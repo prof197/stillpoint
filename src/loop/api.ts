@@ -11,8 +11,8 @@ import {
 /**
  * The run API: how an agent fills a contract, through the MCP tools or the run wrapper, and how
  * a person reviews the result, through the CLI or an app's own queue. Every result is a Zod
- * schema, so the tools, the scripted client and the CLI parse one shape. Calls are synchronous
- * because validation and the ledger are; only a lookup's own function may be async.
+ * schema, so the tools, the scripted client and the CLI parse one shape. Every call returns a
+ * promise, because the ledger does; validation inside them stays synchronous.
  */
 
 const json = z.json();
@@ -117,12 +117,12 @@ export interface RunApi {
       readonly label?: string;
       readonly fulfiller?: { readonly name: string; readonly configHash: string };
     },
-  ): StartedRun;
+  ): Promise<StartedRun>;
   /** Calls the lookup and records the call: its result as a source, or its error. */
   lookup(runId: string, lookup: string, args: unknown): Promise<LookupCallResult>;
-  offer(runId: string, offer: OfferInput): OfferResult;
-  submit(runId: string, mode: z.input<typeof submitModeSchema>): SubmitResult;
-  getRun(runId: string): RunView;
+  offer(runId: string, offer: OfferInput): Promise<OfferResult>;
+  submit(runId: string, mode: z.input<typeof submitModeSchema>): Promise<SubmitResult>;
+  getRun(runId: string): Promise<RunView>;
 }
 
 /** A person's verdict on a flag they cleared. */
@@ -174,11 +174,11 @@ export interface RunDetail {
 /** The person's side: the documented review API that the CLI is a thin layer over. */
 export interface ReviewApi {
   /** Runs waiting for a person, optionally for one population, oldest first. */
-  waiting(filter?: { readonly population?: string }): readonly RunView[];
-  show(runId: string): RunDetail;
-  approve(runId: string, input: z.input<typeof approveInputSchema>): ReviewResult;
-  correct(runId: string, input: z.input<typeof correctInputSchema>): ReviewResult;
-  reject(runId: string, input: z.input<typeof rejectInputSchema>): ReviewResult;
+  waiting(filter?: { readonly population?: string }): Promise<readonly RunView[]>;
+  show(runId: string): Promise<RunDetail>;
+  approve(runId: string, input: z.input<typeof approveInputSchema>): Promise<ReviewResult>;
+  correct(runId: string, input: z.input<typeof correctInputSchema>): Promise<ReviewResult>;
+  reject(runId: string, input: z.input<typeof rejectInputSchema>): Promise<ReviewResult>;
 }
 
 /** What a loop runs on. The clock and the run ids are passed in, so tests and replay repeat. */

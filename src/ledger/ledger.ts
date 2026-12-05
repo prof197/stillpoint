@@ -5,22 +5,22 @@ export type Rung = "assist" | "auto";
 
 /**
  * The append-only record of every run. It has no way to change or remove an event: it only
- * appends and reads. Calls are synchronous, as the SQLite drivers it targets are, so the loop
- * stays a plain function of its history.
+ * appends and reads. Calls return promises, so a ledger can be backed by a network database as
+ * well as by a local file; the in-memory and SQLite ledgers resolve at once.
  */
 export interface Ledger {
   /**
-   * Appends one event to its run and returns it as stored, numbered within the run. Throws
-   * LedgerRefusal when the event is malformed, names a run that hasn't started, starts a run a
-   * second time, or settles a run that has already settled.
+   * Appends one event to its run and resolves to it as stored, numbered within the run. Rejects
+   * with LedgerRefusal when the event is malformed, names a run that hasn't started, starts a run a
+   * second time, or settles a run that has already settled. Nothing is written when it rejects.
    */
-  append(event: LedgerEvent): StoredEvent;
+  append(event: LedgerEvent): Promise<StoredEvent>;
   /** One run's history, in the order it was appended; empty for an unknown run. */
-  events(runId: string): readonly StoredEvent[];
+  events(runId: string): Promise<readonly StoredEvent[]>;
   /** Every run's start, in the order runs started, optionally for one population. */
-  runs(filter?: { readonly population?: string }): readonly StoredEventOf<"run_started">[];
+  runs(filter?: { readonly population?: string }): Promise<readonly StoredEventOf<"run_started">[]>;
   /** The rung a population is at. Every population starts at assist. */
-  rungOf(population: string): Rung;
+  rungOf(population: string): Promise<Rung>;
 }
 
 export type LedgerRefusalCode = "invalid_event" | "unknown_run" | "run_exists" | "already_settled";

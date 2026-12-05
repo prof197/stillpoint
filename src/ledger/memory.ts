@@ -15,7 +15,7 @@ export class MemoryLedger implements Ledger {
   readonly #byRun = new Map<string, StoredEvent[]>();
   readonly #starts: StoredEventOf<"run_started">[] = [];
 
-  append(event: LedgerEvent): StoredEvent {
+  async append(event: LedgerEvent): Promise<StoredEvent> {
     const parsed = ledgerEventSchema.safeParse(event);
     if (!parsed.success) {
       throw new LedgerRefusal("invalid_event", `Not a ledger event: ${parsed.error.message}`);
@@ -41,17 +41,19 @@ export class MemoryLedger implements Ledger {
     return stored;
   }
 
-  events(runId: string): readonly StoredEvent[] {
+  async events(runId: string): Promise<readonly StoredEvent[]> {
     return [...(this.#byRun.get(runId) ?? [])];
   }
 
-  runs(filter: { readonly population?: string } = {}): readonly StoredEventOf<"run_started">[] {
+  async runs(
+    filter: { readonly population?: string } = {},
+  ): Promise<readonly StoredEventOf<"run_started">[]> {
     return this.#starts.filter(
       (start) => filter.population === undefined || start.population === filter.population,
     );
   }
 
-  rungOf(_population: string): Rung {
+  async rungOf(_population: string): Promise<Rung> {
     // Rung decisions arrive with promotion; until then every population is at assist.
     return "assist";
   }

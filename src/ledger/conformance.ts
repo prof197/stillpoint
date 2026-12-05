@@ -9,95 +9,103 @@ import { type Ledger, LedgerRefusal, type LedgerRefusalCode } from "./ledger.ts"
  */
 export function describeLedgerConformance(name: string, make: () => Ledger): void {
   describe(`${name} conforms to Ledger`, () => {
-    it("numbers each run's events from 1 and reads them back as appended", () => {
+    it("numbers each run's events from 1 and reads them back as appended", async () => {
       const ledger = make();
-      const appended = sampleRun("run-001").map((event) => ledger.append(event));
+      const appended = await appendAll(ledger, sampleRun("run-001"));
       expect(appended.map((e) => e.seq)).toEqual([1, 2, 3, 4, 5]);
-      expect(ledger.events("run-001")).toEqual(
+      expect(await ledger.events("run-001")).toEqual(
         sampleRun("run-001").map((event, i) => ({ ...event, seq: i + 1 })),
       );
     });
 
-    it("keeps runs apart", () => {
+    it("keeps runs apart", async () => {
       const ledger = make();
-      ledger.append(start("run-001"));
-      ledger.append(start("run-002", "other@1"));
-      ledger.append(lookup("run-002"));
-      expect(ledger.events("run-001").map((e) => e.seq)).toEqual([1]);
-      expect(ledger.events("run-002").map((e) => e.seq)).toEqual([1, 2]);
-      expect(ledger.events("run-404")).toEqual([]);
+      await ledger.append(start("run-001"));
+      await ledger.append(start("run-002", "other@1"));
+      await ledger.append(lookup("run-002"));
+      expect((await ledger.events("run-001")).map((e) => e.seq)).toEqual([1]);
+      expect((await ledger.events("run-002")).map((e) => e.seq)).toEqual([1, 2]);
+      expect(await ledger.events("run-404")).toEqual([]);
     });
 
-    it("lists runs in the order they started, by population when asked", () => {
+    it("lists runs in the order they started, by population when asked", async () => {
       const ledger = make();
-      ledger.append(start("run-b"));
-      ledger.append(start("run-a", "other@1"));
-      ledger.append(start("run-c"));
-      expect(ledger.runs().map((r) => r.runId)).toEqual(["run-b", "run-a", "run-c"]);
-      expect(ledger.runs({ population: "toy@1" }).map((r) => r.runId)).toEqual(["run-b", "run-c"]);
+      await ledger.append(start("run-b"));
+      await ledger.append(start("run-a", "other@1"));
+      await ledger.append(start("run-c"));
+      expect((await ledger.runs()).map((r) => r.runId)).toEqual(["run-b", "run-a", "run-c"]);
+      expect((await ledger.runs({ population: "toy@1" })).map((r) => r.runId)).toEqual([
+        "run-b",
+        "run-c",
+      ]);
     });
 
-    it("starts every population at assist", () => {
-      expect(make().rungOf("toy@1")).toBe("assist");
+    it("starts every population at assist", async () => {
+      expect(await make().rungOf("toy@1")).toBe("assist");
     });
 
-    it("refuses an event for a run that hasn't started", () => {
-      expectRefusal(() => make().append(lookup("run-404")), "unknown_run");
+    it("refuses an event for a run that hasn't started", async () => {
+      await expectRefusal(make().append(lookup("run-404")), "unknown_run");
     });
 
-    it("refuses to start a run twice", () => {
+    it("refuses to start a run twice", async () => {
       const ledger = make();
-      ledger.append(start("run-001"));
-      expectRefusal(() => ledger.append(start("run-001")), "run_exists");
-      expect(ledger.runs()).toHaveLength(1);
+      await ledger.append(start("run-001"));
+      await expectRefusal(ledger.append(start("run-001")), "run_exists");
+      expect(await ledger.runs()).toHaveLength(1);
     });
 
-    it("settles a run once", () => {
+    it("settles a run once", async () => {
       const ledger = make();
-      for (const event of sampleRun("run-001")) ledger.append(event);
-      expectRefusal(() => ledger.append(settle("run-001")), "already_settled");
-      expect(ledger.events("run-001").filter((e) => e.type === "settled")).toHaveLength(1);
+      await appendAll(ledger, sampleRun("run-001"));
+      await expectRefusal(ledger.append(settle("run-001")), "already_settled");
+      expect((await ledger.events("run-001")).filter((e) => e.type === "settled")).toHaveLength(1);
     });
 
-    it("refuses a malformed event and writes nothing", () => {
+    it("refuses a malformed event and writes nothing", async () => {
       const ledger = make();
-      ledger.append(start("run-001"));
+      await ledger.append(start("run-001"));
       const bad = { ...lookup("run-001"), at: "yesterday" } as LedgerEvent;
-      expectRefusal(() => ledger.append(bad), "invalid_event");
+      await expectRefusal(ledger.append(bad), "invalid_event");
       const notJson = {
         ...lookup("run-001"),
         args: { when: new Date(0) },
       } as unknown as LedgerEvent;
-      expectRefusal(() => ledger.append(notJson), "invalid_event");
-      expect(ledger.events("run-001")).toHaveLength(1);
+      await expectRefusal(ledger.append(notJson), "invalid_event");
+      expect(await ledger.events("run-001")).toHaveLength(1);
     });
 
-    it("can't be changed through what it was given or what it returns", () => {
+    it("can't be changed through what it was given or what it returns", async () => {
       const ledger = make();
       const event = start("run-001");
-      const stored = ledger.append(event);
+      const stored = await ledger.append(event);
       (event.input as { tripId: string }).tripId = "changed";
       expect(() => {
         (stored as { runId: string }).runId = "changed";
       }).toThrow();
-      const [read] = ledger.events("run-001");
+      const [read] = await ledger.events("run-001");
       expect(() => {
         (read?.by as { kind: string }).kind = "person";
       }).toThrow();
-      expect(ledger.events("run-001")).toEqual([{ ...start("run-001"), seq: 1 }]);
+      expect(await ledger.events("run-001")).toEqual([{ ...start("run-001"), seq: 1 }]);
     });
   });
 }
 
-function expectRefusal(append: () => unknown, code: LedgerRefusalCode): void {
-  try {
-    append();
-  } catch (error) {
-    expect(error).toBeInstanceOf(LedgerRefusal);
-    expect((error as LedgerRefusal).code).toBe(code);
-    return;
-  }
-  expect.fail(`expected a LedgerRefusal with code ${code}`);
+async function expectRefusal(append: Promise<unknown>, code: LedgerRefusalCode): Promise<void> {
+  const error = await append.then(
+    () => undefined,
+    (reason: unknown) => reason,
+  );
+  expect(error, `expected a LedgerRefusal with code ${code}`).toBeInstanceOf(LedgerRefusal);
+  expect((error as LedgerRefusal).code).toBe(code);
+}
+
+/** Appends events one at a time, in order, as a run would. */
+async function appendAll(ledger: Ledger, events: readonly LedgerEvent[]) {
+  const stored = [];
+  for (const event of events) stored.push(await ledger.append(event));
+  return stored;
 }
 
 const agent = { kind: "agent" } as const;
