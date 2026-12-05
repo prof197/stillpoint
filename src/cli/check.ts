@@ -201,14 +201,15 @@ export function reconcile(options: {
           `${label}: its code changed but its version is still ${now.version}; raise its version`,
         );
       } else if (now.sourceHash !== locked.sourceHash) {
-        // Only formatting or comments moved. Recording it keeps every sourceHash true to the
-        // committed source, which is what lets a parser upgrade prove nothing else changed.
+        // Only formatting or comments moved, which never needs a version. Recording it keeps
+        // the sourceHash true to the source, which a parser upgrade's rehash needs to prove
+        // nothing else changed; until then it's a note, so a comment never blocks a commit.
         if (write) {
           section[entry.name] = now;
           notes.push(`recorded ${label}'s source, changed in formatting or comments only`);
         } else {
-          problems.push(
-            `${label}: its source changed in formatting or comments only, so it needs no new version; run stillpoint check --write to record it`,
+          notes.push(
+            `${label}: its source changed in formatting or comments only, which needs no new version; stillpoint check --write records it, as a parser upgrade will need`,
           );
         }
       }
@@ -292,7 +293,7 @@ export function rehash(options: {
   }
   if (changed.length > 0) {
     problems.push(
-      `refusing to rehash: the source of ${changed.join(", ")} changed since ${lockPath} was written; a parser upgrade goes in a commit of its own, with no rule changes`,
+      `refusing to rehash: the source of ${changed.join(", ")} changed since ${lockPath} was written; with the old parser installed, commit that change with stillpoint check --write first, then upgrade in a commit of its own, with no rule changes`,
     );
   }
 

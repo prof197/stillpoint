@@ -177,16 +177,18 @@ describe("stillpoint check", () => {
     }
   });
 
-  it("needs no new version for formatting or comments, but asks --write to record the source", async () => {
+  it("passes formatting or comments with a note, and records the source with --write", async () => {
     const ws = workspace();
     const src = ws.source("rules.ts", RULES);
     const modules = { "rules.ts": { order: contract("order_total", 1, src) } };
     await check(modules, ws.lock, true);
 
     ws.source("rules.ts", `// The order limit.\nexport const limit = 1_00\n`);
-    expect((await check(modules, ws.lock)).problems).toEqual([
-      'contract "order_total": its source changed in formatting or comments only, so it needs no new version; run stillpoint check --write to record it',
-    ]);
+    const unrecorded = await check(modules, ws.lock);
+    expect(unrecorded.problems).toEqual([]);
+    expect(unrecorded.lines).toContain(
+      'contract "order_total": its source changed in formatting or comments only, which needs no new version; stillpoint check --write records it, as a parser upgrade will need',
+    );
     const written = await check(modules, ws.lock, true);
     expect(written.problems).toEqual([]);
     expect(written.lines[0]).toBe(
@@ -379,7 +381,7 @@ describe("stillpoint check --rehash", () => {
     ws.source("rules.ts", `// A note.\n${RULES}`);
     const { problems } = await check(modules, ws.lock, false, true);
     expect(problems).toEqual([
-      `refusing to rehash: the source of contract "order_total", fulfiller "order_bot" changed since ${ws.lock} was written; a parser upgrade goes in a commit of its own, with no rule changes`,
+      `refusing to rehash: the source of contract "order_total", fulfiller "order_bot" changed since ${ws.lock} was written; with the old parser installed, commit that change with stillpoint check --write first, then upgrade in a commit of its own, with no rule changes`,
     ]);
     expect(readFileSync(ws.lock, "utf8")).toBe(aged);
   });
