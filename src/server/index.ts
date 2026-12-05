@@ -1,3 +1,4 @@
+export { type MountOptions, mountContractTools } from "./mount.ts";
 export {
   type ContractTools,
   contractTools,
