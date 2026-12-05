@@ -11,9 +11,27 @@ const SRC_LAYERS: Record<string, readonly string[]> = {
   contract: [],
   validate: ["contract"],
   schema: ["contract"],
+  ledger: ["contract"],
+  loop: ["contract", "validate", "ledger"],
+  server: ["contract", "validate", "schema", "ledger", "loop"],
+  run: ["contract", "validate", "ledger", "loop"],
+  cli: ["contract", "ledger", "loop", "server", "run"],
 };
 
-const PACKAGES = new Set(["zod", "fast-check", "vitest", "vitest/config"]);
+// Packages any module may import, and the places each other package is confined to, so a
+// driver or framework stays behind the layer that wraps it.
+const ANYWHERE = new Set(["zod", "fast-check", "vitest"]);
+const CONFINED: Record<string, readonly string[]> = {
+  "better-sqlite3": ["src/ledger"],
+  "@modelcontextprotocol/sdk": ["src/server", "test"],
+  commander: ["src/cli"],
+};
+
+/** The package a bare specifier names: `@scope/name` or `name`, without a subpath. */
+function packageOf(specifier: string): string {
+  const parts = specifier.split("/");
+  return (specifier.startsWith("@") ? parts.slice(0, 2) : parts.slice(0, 1)).join("/");
+}
 
 type Place =
   | { kind: "src"; layer: string }
@@ -46,14 +64,23 @@ function importsOf(file: string): string[] {
 /** Why an import breaks the layering rule, or undefined if it's allowed. */
 function violation(file: string, specifier: string): string | undefined {
   const from = placeOf(file);
-  if (specifier.startsWith("node:") || PACKAGES.has(specifier)) return undefined;
+  if (specifier.startsWith("node:")) return undefined;
 
   if (specifier === "stillpoint" || specifier.startsWith("stillpoint/")) {
     return from.kind === "src"
       ? "src imports itself by relative path, not by package name"
       : undefined;
   }
-  if (!specifier.startsWith(".")) return `imports an unlisted package "${specifier}"`;
+  if (!specifier.startsWith(".")) {
+    const name = packageOf(specifier);
+    if (ANYWHERE.has(name)) return undefined;
+    const places = CONFINED[name];
+    if (places === undefined) return `imports an unlisted package "${name}"`;
+    const at = relative(root, file);
+    return places.some((place) => at.startsWith(`${place}/`))
+      ? undefined
+      : `imports "${name}", which only ${places.join(", ")} may import`;
+  }
 
   const to = placeOf(resolve(dirname(file), specifier));
   if (from.kind === "src") {
@@ -103,6 +130,11 @@ describe("the layering rule", () => {
     expect(violation(at("examples/a/contract.ts"), "../../src/index.ts")).toMatch(/"stillpoint"/);
     expect(violation(at("examples/a/contract.ts"), "../b/data.ts")).toMatch(/imports example b/);
     expect(violation(at("evals/x.ts"), "lodash")).toMatch(/unlisted package/);
+    expect(violation(at("src/ledger/a.ts"), "../server/index.ts")).toMatch(/imports src\/server/);
+    expect(violation(at("src/loop/a.ts"), "better-sqlite3")).toMatch(/only src\/ledger/);
+    expect(violation(at("src/loop/a.ts"), "@modelcontextprotocol/sdk/server/mcp.js")).toMatch(
+      /only src\/server, test/,
+    );
   });
 
   it("allows the imports the rule permits", () => {
@@ -112,6 +144,12 @@ describe("the layering rule", () => {
     expect(violation(at("examples/a/contract.ts"), "stillpoint")).toBeUndefined();
     expect(violation(at("examples/a/contract.ts"), "./data.ts")).toBeUndefined();
     expect(violation(at("evals/golden.ts"), "../examples/a/contract.ts")).toBeUndefined();
+    expect(violation(at("src/server/a.ts"), "../loop/index.ts")).toBeUndefined();
+    expect(violation(at("src/ledger/sqlite/a.ts"), "better-sqlite3")).toBeUndefined();
+    expect(violation(at("src/server/a.ts"), "@modelcontextprotocol/sdk/server/mcp.js")).toBe(
+      undefined,
+    );
+    expect(violation(at("vitest.config.ts"), "vitest/config")).toBeUndefined();
   });
 
   it("reads every form of import", () => {
