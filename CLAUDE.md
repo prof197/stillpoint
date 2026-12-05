@@ -85,7 +85,8 @@ build against them, each in its own worktree and folders.
 - Fixtures that aren't real records are visibly synthetic: invented names, ids like `trip-001`,
   round amounts where precision doesn't matter.
 - Dependencies are pinned exactly, with the lockfile committed, and added only after they're
-  agreed. Zod is a peer dependency, so contracts and the library share one copy.
+  agreed. Zod is a peer dependency, so contracts and the library share one copy. better-sqlite3
+  is an optional peer dependency: only `stillpoint/sqlite` and the CLI's ledger commands load it.
 - Comments explain why, not what.
 - In a lane, edit only the files the lane owns. A change to a shared file is asked of main,
   which commits it on its own; the lanes then rebase.

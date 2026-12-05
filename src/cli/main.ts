@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import type { AnyContract } from "../contract/index.ts";
-import { SqliteLedger } from "../ledger/sqlite/index.ts";
+import type { SqliteLedger } from "../ledger/sqlite/index.ts";
 import { createLoop } from "../loop/index.ts";
 import { serveStdio } from "../server/index.ts";
 import { createHandlers } from "./create.ts";
@@ -16,8 +16,19 @@ import { buildProgram } from "./program.ts";
 const opened: SqliteLedger[] = [];
 let serving = false;
 
-function open(db: string): SqliteLedger {
-  const ledger = SqliteLedger.open(db);
+// better-sqlite3 is an optional peer dependency, loaded only by the commands that open a ledger,
+// so `stillpoint check` runs without it.
+async function open(db: string): Promise<SqliteLedger> {
+  let sqlite: typeof import("../ledger/sqlite/index.ts");
+  try {
+    sqlite = await import("../ledger/sqlite/index.ts");
+  } catch (error) {
+    if ((error as { code?: unknown }).code !== "ERR_MODULE_NOT_FOUND") throw error;
+    throw new CommandFailure([
+      "This command records runs with better-sqlite3, which isn't installed: npm install better-sqlite3",
+    ]);
+  }
+  const ledger = sqlite.SqliteLedger.open(db);
   opened.push(ledger);
   return ledger;
 }
@@ -32,14 +43,14 @@ function loopOver(ledger: SqliteLedger, contracts: readonly AnyContract[]) {
 }
 
 const handlers = createHandlers({
-  openReview: (db, contracts) => {
+  openReview: async (db, contracts) => {
     // A review reads runs that were served into a ledger; a missing file is a mistyped path,
     // and opening it would leave an empty ledger behind.
     if (!existsSync(db)) throw new CommandFailure([`There's no ledger at ${db}`]);
-    return loopOver(open(db), contracts);
+    return loopOver(await open(db), contracts);
   },
   serve: async ({ db, contracts, label }) => {
-    const ledger = open(db);
+    const ledger = await open(db);
     // stdout carries the protocol, so nothing else may write to it from here on.
     await serveStdio(loopOver(ledger, contracts), contracts, label === undefined ? {} : { label });
     serving = true;
