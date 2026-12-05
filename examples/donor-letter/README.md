@@ -49,9 +49,11 @@ The $250 line follows [IRS Publication 1771](https://www.irs.gov/pub/irs-pdf/p17
 requires a written acknowledgment, stating whether goods or services were provided, for a single
 contribution of $250 or more.
 
-The built-in checks also apply. Each extracted field must cite the `find_gift` result and match
-the value it cites, so the name, amount and date come from the ledger rather than the agent. Each
-derived field needs a citation, or it raises a flag.
+The built-in checks also apply. Each extracted field must cite its field of the `find_gift`
+result with `at`. The amount must equal the amount cited; the name and date must appear in the
+text cited as whole words, so they come from the ledger rather than the agent. A name cut to some
+of its words, such as "Alpha" for "Alpha Sample", still passes. Each derived field needs a
+citation, or it raises a flag.
 
 No check compares `goodsCents` with the ledger: the statement check only holds the letter to it.
 A letter that agrees with a wrong `goodsCents` passes the checks.

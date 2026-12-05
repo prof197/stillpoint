@@ -1,0 +1,56 @@
+{
+  "description": "An empty donor name, which the field's schema refuses.",
+  "fixture": "gift-001",
+  "offer": {
+    "values": {
+      "donorName": "",
+      "giftCents": 50000,
+      "giftDate": "2026-03-14",
+      "goodsCents": 0,
+      "letter": "Dear Alpha Sample,\n\nThank you for your generous gift of $500.00 to the Example Fund, received on March 14, 2026. Your support keeps the Example Fund's programs running through the year, and we are grateful for it.\n\nNo goods or services were provided in exchange for your gift.\n\nWith gratitude,\nThe Example Fund"
+    },
+    "citations": {
+      "donorName": [
+        {
+          "source": "gift",
+          "at": "donorName"
+        }
+      ],
+      "giftCents": [
+        {
+          "source": "gift",
+          "at": "giftCents"
+        }
+      ],
+      "giftDate": [
+        {
+          "source": "gift",
+          "at": "giftDate"
+        }
+      ],
+      "goodsCents": [
+        {
+          "source": "gift",
+          "at": "received"
+        }
+      ],
+      "letter": [
+        {
+          "source": "gift"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "schema",
+        "path": ["donorName"],
+        "severity": "blocker"
+      }
+    ],
+    "missing": []
+  }
+}

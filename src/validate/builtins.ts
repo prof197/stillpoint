@@ -58,6 +58,10 @@ export function extractedMatchesSource(
 ): RecordedFinding[] {
   const check = BUILTIN_CHECKS.extractedMatchesSource;
   return leaves(contract, values, "extracted").flatMap(({ path, value }) => {
+    // Blank text is found in every source, so it can't show it was copied from one.
+    if (typeof value === "string" && value.trim() === "") {
+      return [finding(check, path, "An extracted value can't be empty; copy it from the source")];
+    }
     const cited = citationsAt(citations, path);
     if (cited.length === 0) {
       return [finding(check, path, "Cite the source this value is copied from")];
@@ -76,9 +80,22 @@ export function extractedMatchesSource(
           ),
         ];
       }
-      return matchesCited(value, resolved.value)
-        ? []
-        : [finding(check, path, `Doesn't match ${where}; copy the value exactly as it appears`)];
+      // Pointing at the field keeps a value from matching some other part of the record.
+      if (citation.at === undefined && typeof resolved.source.content !== "string") {
+        return [
+          finding(
+            check,
+            path,
+            `Cites all of ${where}; give "at", the path of the field this value is copied from`,
+          ),
+        ];
+      }
+      if (matchesCited(value, resolved.value)) return [];
+      const problem =
+        typeof resolved.value === "string"
+          ? `Isn't written in ${where} as whole words; copy it exactly as it appears`
+          : `Doesn't equal ${where}; copy the value exactly`;
+      return [finding(check, path, problem)];
     });
   });
 }

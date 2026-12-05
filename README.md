@@ -134,9 +134,11 @@ Validation runs in fixed stages:
 1. **Schema.** Each field present is parsed. Any issue blocks and stops validation; a field left
    out makes the offer incomplete.
 2. **Built-in checks** on the fields present. Every citation names a source recorded in this
-   run. An extracted value matches the value it cites, or appears word for word in cited text.
-   A derived value with no citation raises a flag, so an unsourced value always reaches a
-   person.
+   run. An extracted value cites the field it was copied from (with `at`, unless the source is a
+   single string) and equals it, or, when the field is text, appears in it as whole words or
+   numbers, with nothing normalized: `3` isn't found in "13 bolts", nor `Ann` in "Annual". An
+   empty value is refused. A derived value with no citation raises a flag, so an unsourced value
+   always reaches a person.
 3. **Contract checks**, on complete offers only, in the order written, until a gate fires.
 
 The outcome is `invalid` on any blocker, otherwise `incomplete` if a field is missing, otherwise

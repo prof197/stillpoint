@@ -180,10 +180,10 @@ describe("extracted_matches_source", () => {
     ]);
   });
 
-  it("accepts text or a number found verbatim in cited text, whitespace collapsed", () => {
+  it("accepts text or a number written whole in cited text", () => {
     expect(
       run({
-        values: { vendor: "dock 4 by Friday" },
+        values: { vendor: "4 by Friday" },
         citations: { vendor: [{ source: "po", at: "memo" }] },
       }),
     ).toEqual([]);
@@ -193,6 +193,54 @@ describe("extracted_matches_source", () => {
         citations: { amount: [{ source: "po", at: "memo" }] },
       }),
     ).toEqual([]);
+  });
+
+  it("refuses text that starts or ends inside a word or number, or differs in spacing", () => {
+    for (const vendor of ["Vend", "endor One", "dock 4 by Friday"]) {
+      expect(
+        run({ values: { vendor }, citations: { vendor: [{ source: "po", at: "memo" }] } }),
+        vendor,
+      ).toEqual([extractedAt("vendor")]);
+    }
+    expect(
+      run({ values: { amount: 120 }, citations: { amount: [{ source: "po", at: "memo" }] } }),
+    ).toEqual([extractedAt("amount")]);
+  });
+
+  it("needs a value cited at a node that isn't text to equal it exactly", () => {
+    expect(run({ values: { amount: 120 } })).toEqual([extractedAt("amount")]);
+    expect(run({ values: { amount: 1200.5 } })).toEqual([extractedAt("amount")]);
+  });
+
+  it("needs `at` unless the source is a single string", () => {
+    const findings = run({ citations: { vendor: [{ source: "po" }] } });
+    expect(findings).toEqual([extractedAt("vendor")]);
+    expect(findings[0]?.message).toMatch(/give "at"/);
+
+    const letter: Source = {
+      id: "letter",
+      kind: "lookup",
+      lookup: "get_letter",
+      args: {},
+      content: "Received from Example Vendor One, with thanks.",
+    };
+    expect(
+      builtinChecks(contract, values, { ...citations, vendor: [{ source: "letter" }] }, [
+        ...sources,
+        letter,
+      ]),
+    ).toEqual([]);
+  });
+
+  it("refuses an empty or blank value, whatever it cites", () => {
+    for (const vendor of ["", "   "]) {
+      const findings = run({ values: { vendor } });
+      expect(findings, JSON.stringify(vendor)).toEqual([extractedAt("vendor")]);
+      expect(findings[0]?.message).toMatch(/can't be empty/);
+    }
+    expect(run({ values: { vendor: "" }, citations: { vendor: [] } })).toEqual([
+      extractedAt("vendor"),
+    ]);
   });
 
   it("is case-sensitive", () => {

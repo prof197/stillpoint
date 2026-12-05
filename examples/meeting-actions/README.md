@@ -29,7 +29,7 @@ Each takes `{ meetingId }` and serves the synthetic meetings in `meetings.ts`.
 | `items.i.owner` | extracted | Who owns the item, as the sources name them.                                 |
 | `items.i.task`  | derived   | What the owner will do, in a short sentence.                                 |
 | `items.i.due`   | derived   | When it's due, as an ISO date; optional, for items the meeting left undated. |
-| `items.i.quote` | extracted | The words in the transcript the item comes from, verbatim.                   |
+| `items.i.quote` | extracted | The words in the transcript the item comes from, as whole words.             |
 
 An owner cites an attendee (`{ "source": "attendees", "at": "attendees.1" }`) or a transcript
 line that names them; a quote cites the line's text (`lines.3.text`); the task and due date are
@@ -49,9 +49,11 @@ meetings are ignored. Every check covers `items`, the only field, and none gates
 
 Two rules come from the built-in checks rather than this contract:
 
-- `extracted_matches_source` (blocker): each owner and quote cites a recorded lookup and equals
-  the value it cites or appears in the cited text word for word, so every quote is in the
-  transcript. Words cited to notes the agent supplied don't count.
+- `extracted_matches_source` (blocker): each owner and quote cites a field of a recorded lookup
+  with `at`. An owner cited to a speaker or an attendee must equal that name. A quote must
+  appear in the transcript line it cites as whole words, with case and spacing unchanged, so a
+  quote can be part of a line but can't stop inside a word or a number. Words cited to notes the
+  agent supplied don't count.
 - `derived_has_citation` (flag): each task and due date cites a source, at its own path or at
   its item's.
 

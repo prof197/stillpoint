@@ -69,8 +69,8 @@ export type Check<
  * The checks stillpoint runs on every contract, by id. Contract checks can't reuse these ids.
  * - `schema`: the offer's values parse; any issue but an absent field blocks and stops there.
  * - `cites_recorded_source`: every citation names a source recorded in this run.
- * - `extracted_matches_source`: an extracted value equals the value it cites, or appears word
- *   for word in cited text.
+ * - `extracted_matches_source`: an extracted value isn't empty, cites the field it was copied
+ *   from, and equals it or, when the field is text, appears in it as whole words or numbers.
  * - `derived_has_citation`: a derived value cites something, so no unsourced value settles
  *   without a person.
  */

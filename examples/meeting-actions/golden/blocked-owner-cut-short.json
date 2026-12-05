@@ -1,0 +1,106 @@
+{
+  "description": "The owner's name is cut short; it isn't the speaker's name it cites, and no attendee has it.",
+  "fixture": "mtg-001",
+  "submit": "complete",
+  "offer": {
+    "values": {
+      "items": [
+        {
+          "owner": "Brav",
+          "task": "Send the revised floor plan to everyone",
+          "due": "2026-03-06",
+          "quote": "I'll send the revised floor plan to everyone by Friday."
+        },
+        {
+          "owner": "Charlie",
+          "task": "Chase the surveyor and file the permit",
+          "due": "2026-03-20",
+          "quote": "can you chase the surveyor and file the permit by the twentieth?"
+        },
+        {
+          "owner": "Alpha",
+          "task": "Compare the supplier quotes and circulate a summary",
+          "due": "2026-03-03",
+          "quote": "I'll compare the supplier quotes and circulate a summary by tomorrow."
+        }
+      ]
+    },
+    "citations": {
+      "items.0.owner": [
+        {
+          "source": "attendees",
+          "at": "attendees.1"
+        }
+      ],
+      "items.0": [
+        {
+          "source": "transcript",
+          "at": "lines.1"
+        }
+      ],
+      "items.0.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.1.text"
+        }
+      ],
+      "items.1.owner": [
+        {
+          "source": "attendees",
+          "at": "attendees.2"
+        }
+      ],
+      "items.1": [
+        {
+          "source": "transcript",
+          "at": "lines.3"
+        },
+        {
+          "source": "transcript",
+          "at": "lines.4"
+        }
+      ],
+      "items.1.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.3.text"
+        }
+      ],
+      "items.2.owner": [
+        {
+          "source": "transcript",
+          "at": "lines.6.speaker"
+        }
+      ],
+      "items.2": [
+        {
+          "source": "transcript",
+          "at": "lines.6"
+        }
+      ],
+      "items.2.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.6.text"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "extracted_matches_source",
+        "path": ["items.0.owner"],
+        "severity": "blocker"
+      },
+      {
+        "checkId": "owner_attended",
+        "path": ["items.0.owner"],
+        "severity": "blocker"
+      }
+    ],
+    "missing": []
+  }
+}

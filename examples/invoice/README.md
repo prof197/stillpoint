@@ -59,12 +59,15 @@ on its own. A gate on the subtotal check would stop them on nearly any change to
 Two rules come from the built-in checks rather than this contract:
 
 - `extracted_matches_source` (blocker): each line's description, quantity and unit price cites a
-  recorded lookup and equals the value it cites, so every billed line appears in the estimate as
-  written. A price cited to text the agent supplied doesn't count.
+  field of a recorded lookup with `at`. The quantity and unit price must equal the numbers they
+  cite; the description must appear in the text it cites as whole words. A price cited to text
+  the agent supplied doesn't count.
 - `derived_has_citation` (flag): freight, the subtotal and the total each cite a source.
 
 ## What no check sees
 
+- **A shortened description.** A description cut to some whole words of the estimate's, such
+  as "Steel shelving" for "Steel shelving unit", passes; one cut inside a word doesn't.
 - **Which lines to bill.** A line that matches the estimate passes even if an earlier invoice
   already billed it, as long as the PO isn't exceeded.
 - **The freight amount** when the PO doesn't include freight: any amount passes.
