@@ -9,3 +9,4 @@ export {
   type FulfillerIdentity,
   isFulfiller,
 } from "./fulfiller.ts";
+export { RunAttemptError, type RunOptions, type RunOutcome, run } from "./run.ts";
