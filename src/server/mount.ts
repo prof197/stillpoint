@@ -6,6 +6,11 @@ import { contractTools, type ToolSpec } from "./tools.ts";
 
 export interface MountOptions {
   /**
+   * Recorded on every run these tools start. It joins the population's key, so runs under one
+   * label are measured apart from runs under another.
+   */
+  readonly label?: string;
+  /**
    * Hears every error that isn't a RunError, with the tool it came from. The agent only learns
    * that the call failed, so this is where the cause can be logged.
    */
@@ -55,7 +60,15 @@ export function mountContractTools(
   for (const contract of contracts) {
     const tools = contractTools(contract);
 
-    register(tools.startRun, ({ input }: { input: unknown }) => api.startRun(contract.name, input));
+    register(tools.startRun, ({ input }: { input: unknown }) => {
+      // The client's name and major version split runs into populations, because a client we
+      // don't control can change its model and prompt under one name.
+      const client = server.server.getClientVersion();
+      return api.startRun(contract.name, input, {
+        ...(client === undefined ? {} : { client: { name: client.name, version: client.version } }),
+        ...(options.label === undefined ? {} : { label: options.label }),
+      });
+    });
 
     tools.lookups.forEach((spec, i) => {
       const lookup = contract.lookups[i];
