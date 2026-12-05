@@ -35,6 +35,26 @@ export interface Handlers {
   }): Promise<void>;
 }
 
+/** Where a handler writes: one line at a time, results to `out` and problems to `err`. */
+export interface Output {
+  out(line: string): void;
+  err(line: string): void;
+}
+
+/**
+ * A command that ran and found problems: each is one line for the person to act on. The entry
+ * point prints them and exits 1; any other error is a fault, printed by its message.
+ */
+export class CommandFailure extends Error {
+  readonly problems: readonly string[];
+
+  constructor(problems: readonly string[]) {
+    super(problems.join("\n"));
+    this.name = "CommandFailure";
+    this.problems = problems;
+  }
+}
+
 /** Handlers for commands not built yet: each says so and fails. */
 export const UNBUILT: Handlers = {
   reviewList: unbuilt("review list"),
