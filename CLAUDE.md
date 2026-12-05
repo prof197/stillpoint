@@ -9,10 +9,12 @@ as an eval case. `docs/roadmap.md` lists the milestones and their acceptance box
 
 ```sh
 npm ci                 # install the locked dependencies
-npm run check          # typecheck, Biome, Vitest: every commit passes this
+npm run check          # typecheck, Biome, unit tests and evals: every commit passes this
 npm run typecheck      # tsc, strict, no emit
-npm run lint           # Biome lint and format check (npm run format applies fixes)
-npm test               # Vitest, once
+npm run lint           # Biome lint and format check, warnings included (npm run format fixes)
+npm test               # the unit tests, once
+npm run evals          # the check evals: golden offers, break-one-field, coverage reports
+npx vitest run evals -u   # rewrite evals/coverage/ after a deliberate change to checks or covers
 npx vitest <pattern>   # one test file or folder, watching
 npm run guard          # the text guard over every tracked file and commit message
 
