@@ -26,3 +26,7 @@ by construction, so it needs no proof.
 ## Unchecked fields
 
 None: every field is covered by a contract check or the built-in `extracted_matches_source`.
+
+## Golden offers
+
+24 golden offers, each held to its exact findings, outcome and route: 5 settle, 4 go to review and 15 are blocked.

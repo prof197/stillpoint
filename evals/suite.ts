@@ -68,7 +68,8 @@ function describeExample(example: Example, { validate, coverageDir }: EvalOption
       async () => {
         const [first] = await goldenResults();
         const unchecked = first?.validation.unchecked ?? [];
-        const report = coverageReport(example.contract, await proofResult(), unchecked);
+        const routes = example.golden.map(({ golden }) => golden.expected.route);
+        const report = coverageReport(example.contract, await proofResult(), unchecked, routes);
         const dir = typeof coverageDir === "string" ? coverageDir : fileURLToPath(coverageDir);
         await expect(report).toMatchFileSnapshot(join(dir, `${example.contract.name}.md`));
       },

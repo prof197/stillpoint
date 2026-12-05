@@ -1,4 +1,4 @@
-import { type AnyContract, BUILTIN_CHECKS, type Field } from "stillpoint";
+import { type AnyContract, BUILTIN_CHECKS, type Field, type Route } from "stillpoint";
 import type { BreakOneFieldResult } from "./break-one-field.ts";
 
 const EXTRACTED_MATCHES_SOURCE = BUILTIN_CHECKS.extractedMatchesSource.id;
@@ -6,13 +6,16 @@ const EXTRACTED_MATCHES_SOURCE = BUILTIN_CHECKS.extractedMatchesSource.id;
 /**
  * The contract's coverage as Markdown: each field against each contract check, marking every
  * declared cover proven or not, the built-in check on extracted values, and the fields no check
- * covers. The text depends only on the contract and the proof, so a committed copy shows drift.
+ * covers, and how many golden offers prove it by route. The text depends only on the contract,
+ * the proof and the golden offers, so a committed copy shows drift.
  */
 export function coverageReport(
   contract: AnyContract,
   proof: Pick<BreakOneFieldResult, "fires">,
   unchecked: readonly string[],
+  routes: readonly Route[],
 ): string {
+  const count = (route: Route) => routes.filter((r) => r === route).length;
   const checks = contract.checks;
   const header = [
     "Field",
@@ -58,6 +61,11 @@ export function coverageReport(
     unchecked.length === 0
       ? "None: every field is covered by a contract check or the built-in `extracted_matches_source`."
       : unchecked.map((name) => `- \`${name}\``).join("\n"),
+    "",
+    "## Golden offers",
+    "",
+    `${routes.length} golden offers, each held to its exact findings, outcome and route: ` +
+      `${count("settled")} settle, ${count("review")} go to review and ${count("blocked")} are blocked.`,
     "",
   ].join("\n");
 }

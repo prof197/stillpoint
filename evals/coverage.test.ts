@@ -45,6 +45,7 @@ describe("coverageReport", () => {
     contract,
     { fires: fires({ subtotal_is_sum: ["lines"], no_empty_lines: ["lines", "subtotalCents"] }) },
     ["memo"],
+    ["settled", "blocked", "blocked", "review"],
   );
 
   it("marks each declared cover proven or not, and a stray firing", () => {
@@ -87,11 +88,18 @@ describe("coverageReport", () => {
     expect(report).toContain("## Unchecked fields\n\n- `memo`\n");
   });
 
+  it("counts the golden offers by route", () => {
+    expect(report).toContain(
+      "4 golden offers, each held to its exact findings, outcome and route: 1 settle, 1 go to review and 2 are blocked.",
+    );
+  });
+
   it("is the same text every time", () => {
     const again = coverageReport(
       contract,
       { fires: fires({ no_empty_lines: ["subtotalCents", "lines"], subtotal_is_sum: ["lines"] }) },
       ["memo"],
+      ["settled", "blocked", "blocked", "review"],
     );
     expect(again).toBe(report);
   });
