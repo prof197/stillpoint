@@ -1,4 +1,5 @@
 export { type MountOptions, mountContractTools } from "./mount.ts";
+export { createServer, type StdioOptions, serveStdio } from "./serve.ts";
 export {
   type ContractTools,
   contractTools,
