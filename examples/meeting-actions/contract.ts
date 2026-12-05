@@ -24,6 +24,7 @@ export function latestFor<T extends { readonly args: { readonly meetingId: strin
 export const contract = defineContract({
   name: "meeting_action_items",
   version: 1,
+  source: import.meta.url,
   description: "The action items from one meeting, each with an owner, a task and its source.",
   input: z.object({
     meetingId: z.string().min(1).describe("The meeting, such as mtg-001."),

@@ -1,7 +1,6 @@
-import { z } from "zod";
+import type { z } from "zod";
 import { BUILTIN_CHECK_IDS, type Check, type CheckContext, type Recorded } from "./checks.ts";
-import type { Field, Fields } from "./fields.ts";
-import { hashJson } from "./hash.ts";
+import type { Fields } from "./fields.ts";
 import { type AnyLookup, NAME_PATTERN } from "./lookup.ts";
 import type { RunContext } from "./sources.ts";
 
@@ -15,8 +14,17 @@ export interface ContractDefinition<
 > {
   /** Lower snake case; tool names carry it, so one server can host several contracts. */
   readonly name: N;
-  /** Bumped by hand whenever fields, lookups or checks change. */
+  /**
+   * Bumped by hand whenever the rules change: the fields, lookups, checks or the code they call.
+   * The check command fingerprints the code and fails when it changed under the same version.
+   */
   readonly version: number;
+  /**
+   * The defining module's URL: pass `import.meta.url`. The check command reads the module and
+   * its relative imports from here to fingerprint the contract; nothing reads it while runs are
+   * filled, so a deployment needn't ship its source.
+   */
+  readonly source: string;
   readonly description: string;
   /** The run's input, validated when a run starts. */
   readonly input: I;
@@ -33,11 +41,6 @@ export interface Contract<
   L extends readonly AnyLookup[] = readonly AnyLookup[],
 > extends ContractDefinition<N, I, F, L> {
   readonly lookups: L;
-  /**
-   * A hash of the fields, lookups and checks, each check's code included, so a change made
-   * without a version bump shows up as two fingerprints under one version.
-   */
-  readonly fingerprint: string;
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: any contract, whatever its types
@@ -51,11 +54,18 @@ export function defineContract<
 >(definition: ContractDefinition<N, I, F, L>): Contract<N, I, F, L> {
   const lookups = (definition.lookups ?? []) as L;
   assertWellFormed(definition, lookups);
-  return Object.freeze({
-    ...definition,
-    lookups,
-    fingerprint: fingerprint({ ...definition, lookups }),
-  });
+  const contract = { ...definition, lookups };
+  Object.defineProperty(contract, BRAND, { value: true });
+  return Object.freeze(contract);
+}
+
+// A registered symbol, so a contract is recognized even by another copy of stillpoint, as when
+// the check command imports a project's contracts.
+const BRAND = Symbol.for("stillpoint.contract");
+
+/** Whether a value was made by defineContract, and so passed its checks. */
+export function isContract(value: unknown): value is AnyContract {
+  return typeof value === "object" && value !== null && Object.hasOwn(value, BRAND);
 }
 
 // Types already enforce most of this; these checks catch JavaScript callers and casts.
@@ -69,6 +79,9 @@ function assertWellFormed(
   if (!NAME_PATTERN.test(definition.name)) fail("its name must be lower snake case.");
   if (!Number.isInteger(definition.version) || definition.version < 1) {
     fail("its version must be a positive integer.");
+  }
+  if (typeof definition.source !== "string" || !URL.canParse(definition.source)) {
+    fail("its source must be the defining module's URL: pass import.meta.url.");
   }
 
   for (const [name, field] of Object.entries(definition.fields)) {
@@ -106,48 +119,6 @@ function assertWellFormed(
       }
     }
   }
-}
-
-/**
- * Hashes what the contract checks, not how it's presented: the version and description are left
- * out. Check code is read with Function.prototype.toString, so helpers a check calls are not
- * included, and the same source compiled two ways (a test transform, a build) hashes
- * differently; runs from one deployment compare cleanly.
- */
-function fingerprint(
-  contract: ContractDefinition<string, z.ZodType, Fields, readonly AnyLookup[]> & {
-    readonly lookups: readonly AnyLookup[];
-  },
-): string {
-  const schema = (type: z.ZodType) => z.toJSONSchema(type, { unrepresentable: "any" });
-  const code = (fn: (...args: never[]) => unknown) => fn.toString().replace(/\s+/g, " ");
-  const field = (f: Field) =>
-    f.kind === "list"
-      ? {
-          kind: f.kind,
-          parts: Object.fromEntries(Object.entries(f.parts).map(([n, p]) => [n, p.kind])),
-          schema: schema(f.schema),
-        }
-      : { kind: f.kind, schema: schema(f.schema) };
-  const content = {
-    name: contract.name,
-    input: schema(contract.input),
-    fields: Object.fromEntries(Object.entries(contract.fields).map(([n, f]) => [n, field(f)])),
-    lookups: contract.lookups.map((l) => ({
-      name: l.name,
-      description: l.description,
-      input: schema(l.input),
-      output: schema(l.output),
-    })),
-    checks: contract.checks.map((c) => ({
-      id: c.id,
-      severity: c.severity,
-      gate: c.gate ?? false,
-      covers: c.covers,
-      run: code(c.run),
-    })),
-  };
-  return hashJson(content);
 }
 
 /**

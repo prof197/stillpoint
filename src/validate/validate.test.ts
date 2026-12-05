@@ -19,6 +19,7 @@ import { coverage, validate } from "./index.ts";
 const contract = defineContract({
   name: "toy_quote",
   version: 1,
+  source: import.meta.url,
   description: "A quote for one job.",
   input: z.object({ jobId: z.string() }),
   fields: {
@@ -163,6 +164,7 @@ describe("coverage", () => {
   const covered = defineContract({
     name: "toy_coverage",
     version: 1,
+    source: import.meta.url,
     description: "Fields covered every way, and not at all.",
     input: z.object({}),
     fields: {
@@ -238,6 +240,7 @@ const build = (fields: Fields, checks: readonly Check[]): AnyContract =>
   defineContract({
     name: "generated",
     version: 1,
+    source: import.meta.url,
     description: "A generated contract.",
     input: z.unknown(),
     fields,

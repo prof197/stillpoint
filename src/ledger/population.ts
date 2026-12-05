@@ -1,13 +1,15 @@
 /**
  * What a population is keyed by: the contract version and the configuration that filled it.
  * Runs from a client we don't control group by its name, its major version and the label; runs
- * through the run wrapper group by the fulfiller's name and configuration hash.
+ * through the run wrapper group by the fulfiller's name, declared version and configuration hash.
  */
 export interface PopulationOf {
   readonly contract: { readonly name: string; readonly version: number };
   readonly client?: { readonly name: string; readonly version: string } | undefined;
   readonly label?: string | undefined;
-  readonly fulfiller?: { readonly name: string; readonly configHash: string } | undefined;
+  readonly fulfiller?:
+    | { readonly name: string; readonly version: number; readonly configHash: string }
+    | undefined;
 }
 
 /**
@@ -20,7 +22,9 @@ export function populationKey(run: PopulationOf): string {
     parts.push(`client=${run.client.name}@${majorOf(run.client.version)}`);
   }
   if (run.fulfiller !== undefined) {
-    parts.push(`fulfiller=${run.fulfiller.name}#${run.fulfiller.configHash}`);
+    parts.push(
+      `fulfiller=${run.fulfiller.name}@${run.fulfiller.version}#${run.fulfiller.configHash}`,
+    );
   }
   if (run.label !== undefined) parts.push(`label=${run.label}`);
   return parts.join(" ");

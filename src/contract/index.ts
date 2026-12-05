@@ -16,6 +16,7 @@ export {
   type ContractDefinition,
   createCheckContext,
   defineContract,
+  isContract,
 } from "./contract.ts";
 export {
   derived,
@@ -55,3 +56,4 @@ export {
 } from "./lookup.ts";
 export type { Citation, Citations, RunContext, Source } from "./sources.ts";
 export type { Offer, Outcome, Validate, Validation } from "./validate.ts";
+export { STILLPOINT_VERSION } from "./version.ts";

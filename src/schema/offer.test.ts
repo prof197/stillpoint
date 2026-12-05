@@ -6,6 +6,7 @@ import { offerJsonSchema, offerSchema } from "./index.ts";
 const contract = defineContract({
   name: "toy_invoice",
   version: 1,
+  source: import.meta.url,
   description: "An invoice for one job.",
   input: z.object({ jobId: z.string() }),
   fields: {

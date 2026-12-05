@@ -6,7 +6,7 @@ import {
   defineContract,
   derived,
   extracted,
-  list,
+  isContract,
   lookup,
 } from "./index.ts";
 
@@ -21,6 +21,7 @@ const findThing = lookup({
 const base = {
   name: "toy",
   version: 1,
+  source: import.meta.url,
   description: "Two fields and one check.",
   input: z.object({ id: z.string() }),
   lookups: [findThing],
@@ -94,48 +95,22 @@ describe("defineContract", () => {
   });
 });
 
-describe("fingerprint", () => {
-  const fingerprintOf = (overrides: Record<string, unknown>) =>
-    defineLoosely(overrides).fingerprint;
-  const original = fingerprintOf({});
-
-  it("is the same for the same contract", () => {
-    expect(fingerprintOf({})).toBe(original);
-    expect(original).toMatch(/^[0-9a-f]{64}$/);
+describe("source and isContract", () => {
+  it("requires the defining module's URL", () => {
+    expect(() => defineLoosely({ source: undefined })).toThrow(/import\.meta\.url/);
+    expect(() => defineLoosely({ source: "contract.ts" })).toThrow(/import\.meta\.url/);
+    expect(defineLoosely({}).source).toBe(import.meta.url);
   });
 
-  it("ignores the version and description, which don't change what is checked", () => {
-    expect(fingerprintOf({ version: 2, description: "Reworded." })).toBe(original);
+  it("recognizes a contract made by defineContract, and nothing else", () => {
+    expect(isContract(defineLoosely({}))).toBe(true);
+    expect(isContract({ ...defineLoosely({}) })).toBe(false);
+    expect(isContract(base)).toBe(false);
+    expect(isContract(null)).toBe(false);
   });
 
-  it.each([
-    ["a check's code", { checks: [{ ...base.checks[0], run: () => [] }] }],
-    ["a check's severity", { checks: [{ ...base.checks[0], severity: "flag" }] }],
-    ["a check's covers", { checks: [{ ...base.checks[0], covers: ["summary"] }] }],
-    ["a check's gate", { checks: [{ ...base.checks[0], gate: true }] }],
-    ["a field's schema", { fields: { ...base.fields, label: extracted(z.string().min(1)) } }],
-    ["a field's kind", { fields: { ...base.fields, label: derived(z.string()) } }],
-    [
-      "a field's description",
-      { fields: { ...base.fields, label: extracted(z.string().describe("The label.")) } },
-    ],
-    ["the input", { input: z.object({ id: z.number() }) }],
-    ["a lookup's output", { lookups: [{ ...findThing, output: z.object({ label: z.string() }) }] }],
-    [
-      "a list part's kind",
-      {
-        fields: { ...base.fields, items: list({ a: extracted(z.string()) }) },
-        checks: [{ ...base.checks[0], covers: ["label", "summary", "items"] }],
-      },
-    ],
-  ])("changes with %s", (_what, overrides) => {
-    expect(fingerprintOf(overrides)).not.toBe(original);
-  });
-
-  it("tells list parts of different kinds apart", () => {
-    const withItems = (kind: typeof extracted | typeof derived) =>
-      fingerprintOf({ fields: { ...base.fields, items: list({ a: kind(z.string()) }) } });
-    expect(withItems(extracted)).not.toBe(withItems(derived));
+  it("carries no fingerprint: the check command computes it from the source", () => {
+    expect(Object.keys(defineLoosely({}))).not.toContain("fingerprint");
   });
 });
 

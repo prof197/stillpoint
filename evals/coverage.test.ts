@@ -7,6 +7,7 @@ import { coverageReport } from "./coverage.ts";
 const contract = defineContract({
   name: "toy_invoice",
   version: 2,
+  source: import.meta.url,
   description: "Invoice lines, a subtotal and a memo nothing checks.",
   input: z.object({}),
   fields: {

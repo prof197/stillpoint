@@ -56,18 +56,29 @@ const base = { runId: z.string().min(1), at, by: actorSchema };
 export const runStartedSchema = z.strictObject({
   ...base,
   type: z.literal("run_started"),
-  contract: z.strictObject({
-    name: z.string().min(1),
-    version: z.number().int().positive(),
-    fingerprint: z.string().min(1),
-  }),
+  /**
+   * The contract's name and declared version. The check command holds each version to a
+   * fingerprint of its code before it ships, so runs don't read source to fingerprint it again.
+   */
+  contract: z.strictObject({ name: z.string().min(1), version: z.number().int().positive() }),
+  /** stillpoint's own version: a change to validation changes findings, not contracts. */
+  stillpoint: z.string().min(1),
   input: json,
   /** From the MCP handshake, on the server path. */
   client: z.strictObject({ name: z.string().min(1), version: z.string().min(1) }).optional(),
   /** From the server's or the wrapper's configuration. */
   label: z.string().min(1).optional(),
-  /** On the run wrapper's path: who filled the run and a hash of its configuration and code. */
-  fulfiller: z.strictObject({ name: z.string().min(1), configHash: z.string().min(1) }).optional(),
+  /**
+   * On the run wrapper's path: who filled the run, its declared version, held to its code by the
+   * check command as a contract's is, and a hash of its configuration.
+   */
+  fulfiller: z
+    .strictObject({
+      name: z.string().min(1),
+      version: z.number().int().positive(),
+      configHash: z.string().min(1),
+    })
+    .optional(),
   population: z.string().min(1),
   blockedSubmitLimit: z.number().int().positive(),
 });

@@ -31,6 +31,7 @@ const toy = (checks: readonly ToyCheck[]): AnyContract =>
   defineContract({
     name: "toy_job",
     version: 1,
+    source: import.meta.url,
     description: "A job quote.",
     input: z.object({ jobId: z.string() }),
     lookups: [getJob],

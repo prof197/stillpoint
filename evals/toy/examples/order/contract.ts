@@ -30,6 +30,7 @@ const getOrder = lookup({
 export const contract = defineContract({
   name: "toy_order",
   version: 1,
+  source: import.meta.url,
   description: "How many units of one order to ship, and what they cost.",
   input: z.object({ orderId: z.string() }),
   lookups: [getOrder],

@@ -96,6 +96,7 @@ both results.
 const contract = defineContract({
   name: "donor_thank_you",
   version: 1,
+  source: import.meta.url,
   description: "A thank-you letter for one gift, ready to send.",
   input: z.object({ giftId: z.string() }),
   lookups: [findGift],
@@ -126,8 +127,10 @@ const contract = defineContract({
   clock or live data, so replaying a run gives the same findings.
 - **Lookups** declare Zod arguments and a Zod result. Every call is recorded as a source that
   values can cite.
-- A **fingerprint** hashes the fields, lookups and checks, each check's code included, so a
-  change made without bumping `version` shows up.
+- **`source`** is the defining module's URL, `import.meta.url`. Nothing reads it while runs are
+  filled. A check command, coming in this milestone, will fingerprint the module and its
+  relative imports from it and fail when the code changed but `version` didn't. Imports of
+  packages stop at the package's name.
 
 Validation runs in fixed stages:
 

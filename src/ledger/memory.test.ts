@@ -14,10 +14,10 @@ describe("populationKey", () => {
     ).toBe("expense_split@2 client=example-client@3 label=a");
   });
 
-  it("keys the run wrapper's runs by fulfiller and configuration hash", () => {
-    expect(populationKey({ contract, fulfiller: { name: "scripted", configHash: "abc" } })).toBe(
-      "expense_split@2 fulfiller=scripted#abc",
-    );
+  it("keys the run wrapper's runs by fulfiller, version and configuration hash", () => {
+    expect(
+      populationKey({ contract, fulfiller: { name: "scripted", version: 1, configHash: "abc" } }),
+    ).toBe("expense_split@2 fulfiller=scripted@1#abc");
   });
 
   it("starts a new population with each contract version", () => {

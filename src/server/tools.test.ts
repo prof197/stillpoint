@@ -15,6 +15,7 @@ const toy = (name: string) =>
   defineContract({
     name,
     version: 1,
+    source: import.meta.url,
     description: "A toy order summary.",
     input: z.object({ orderId: z.string() }),
     lookups: [findOrder],

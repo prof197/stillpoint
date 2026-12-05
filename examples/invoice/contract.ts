@@ -34,6 +34,7 @@ const money = (amount: number) => (amount / 100).toFixed(2);
 export const contract = defineContract({
   name: "invoice_from_po",
   version: 1,
+  source: import.meta.url,
   description:
     "An invoice for one job, billing lines from the job's estimate against its purchase order.",
   input: z.object({

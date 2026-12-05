@@ -13,6 +13,7 @@ import { builtinChecks } from "./builtins.ts";
 const contract = defineContract({
   name: "toy_order",
   version: 1,
+  source: import.meta.url,
   description: "An order with extracted, derived and list fields.",
   input: z.object({ orderId: z.string() }),
   fields: {

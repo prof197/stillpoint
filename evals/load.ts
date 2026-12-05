@@ -7,6 +7,7 @@ import {
   fixtureSchema,
   type GoldenOffer,
   goldenOfferSchema,
+  isContract,
 } from "stillpoint";
 import { type ZodType, z } from "zod";
 
@@ -66,13 +67,12 @@ async function importContract(file: string): Promise<AnyContract> {
   } catch (error) {
     throw new Error(`${display(file)}: can't be imported: ${String(error)}`, { cause: error });
   }
-  const contract = module.contract as Partial<AnyContract> | undefined;
-  // defineContract is the only thing that sets a fingerprint, so this tells a contract apart
-  // from a definition exported without it.
-  if (typeof contract?.fingerprint !== "string") {
+  const { contract } = module;
+  // A definition exported without defineContract has skipped its checks, so it's refused.
+  if (!isContract(contract)) {
     throw new Error(`${display(file)}: must export \`contract\`, made with defineContract.`);
   }
-  return contract as AnyContract;
+  return contract;
 }
 
 async function readFolder<S extends ZodType>(

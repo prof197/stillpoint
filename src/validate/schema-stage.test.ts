@@ -6,6 +6,7 @@ import { schemaStage } from "./schema-stage.ts";
 const contract = defineContract({
   name: "toy_invoice",
   version: 1,
+  source: import.meta.url,
   description: "An invoice with a list of lines.",
   input: z.object({ jobId: z.string() }),
   fields: {

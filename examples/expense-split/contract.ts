@@ -21,6 +21,7 @@ function recordedTrip(
 export const contract = defineContract({
   name: "expense_split",
   version: 1,
+  source: import.meta.url,
   description: "Who pays whom, and how much, to settle a group trip's shared receipts.",
   input,
   lookups: [getExpenses],

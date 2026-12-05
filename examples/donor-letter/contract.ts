@@ -12,6 +12,7 @@ export const PAGE_CHARACTERS = 2_000;
 export const contract = defineContract({
   name: "donor_thank_you",
   version: 1,
+  source: import.meta.url,
   description: "A thank-you letter for one gift to the Example Fund, ready to send.",
   input: z.object({ giftId: z.string().min(1).describe("The gift to thank, such as gift-001.") }),
   lookups: [findGift],

@@ -115,7 +115,11 @@ export interface RunApi {
     options?: {
       readonly client?: { readonly name: string; readonly version: string };
       readonly label?: string;
-      readonly fulfiller?: { readonly name: string; readonly configHash: string };
+      readonly fulfiller?: {
+        readonly name: string;
+        readonly version: number;
+        readonly configHash: string;
+      };
     },
   ): Promise<StartedRun>;
   /** Calls the lookup and records the call: its result as a source, or its error. */

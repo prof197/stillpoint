@@ -24,6 +24,7 @@ describe("defineContract types", () => {
     defineContract({
       name: "expense_split",
       version: 1,
+      source: import.meta.url,
       description: "Who pays whom to settle a group trip.",
       input: z.object({ tripId: z.string() }),
       lookups: [getExpenses],
@@ -58,6 +59,7 @@ describe("defineContract types", () => {
       defineContract({
         name: "toy",
         version: 1,
+        source: import.meta.url,
         description: "Toy.",
         input: z.object({}),
         fields,
@@ -79,6 +81,7 @@ describe("defineContract types", () => {
       defineContract({
         name: "toy",
         version: 1,
+        source: import.meta.url,
         description: "Toy.",
         input: z.object({}),
         fields,
@@ -94,6 +97,7 @@ describe("defineContract types", () => {
     defineContract({
       name: "toy",
       version: 1,
+      source: import.meta.url,
       description: "Toy.",
       input: z.object({}),
       lookups: [getExpenses],

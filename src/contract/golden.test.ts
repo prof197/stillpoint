@@ -20,6 +20,7 @@ const findThing = lookup({
 const contract = defineContract({
   name: "toy",
   version: 1,
+  source: import.meta.url,
   description: "One field.",
   input: z.object({ id: z.string() }),
   lookups: [findThing],
