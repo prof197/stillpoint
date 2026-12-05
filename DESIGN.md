@@ -1,0 +1,223 @@
+# Design
+
+stillpoint is a library for work contracts. A contract declares what a finished piece of work
+must contain and how to check it. An agent fills it through MCP tools, or the developer's own
+code fills it through the run wrapper. Code checks every attempt, a person settles what the
+checks can't, and every step is kept in an append-only ledger. Each review becomes a labeled
+case: an eval of the checks, of the agent, and of anything cheaper that might fill the contract
+later.
+
+This document describes the design as built, and what is deferred and why. The
+[roadmap](docs/roadmap.md) lists the milestones and their acceptance boxes.
+
+## The goal
+
+The aim is convergence: people stop changing the output. Where a field can be checked, that
+means accuracy, and the number that matters is **wrong but valid**: a value the checks pass that
+a person then corrects. Where a field can't be checked, it means agreement: corrections stop.
+
+Everything below follows from treating the person's review as the scarce resource. Checks catch
+what code can catch before a person looks; the review queue says why each run is waiting; and
+every decision is kept as a labeled case, so the review that settles a run also measures the
+checks that passed it.
+
+## Contracts
+
+A contract is one object built with `defineContract`:
+
+- **`name` and `version`.** A run records both, and its evidence belongs to that version. The
+  author raises `version` by hand when the rules change; the check command (below) catches a
+  change made without one.
+- **`source`**: the defining module's URL, `import.meta.url`. Nothing reads it at run time; the
+  check command uses it to find the code to fingerprint.
+- **`input`**: a Zod schema for what one run is about, such as a gift id. `start_run` validates
+  it, and checks read it.
+- **`fields`**, each a Zod schema of one of two kinds. An **extracted** field copies a value from
+  a source, such as a donor's name. A **derived** field is written from sources, such as a
+  letter or a total. A **list** field holds items whose parts are themselves extracted or
+  derived. One schema per field types the values inside every check, validates offers, and
+  becomes the JSON Schema of the `offer` tool, so the agent sees the shape the checks enforce.
+- **`lookups`**: tools the contract serves, each with Zod arguments and a Zod result. Every
+  successful call is recorded as a source.
+- **`checks`**: plain objects with an `id`, a `severity` (blocker, flag or info), the fields it
+  `covers`, an optional `gate`, and `run`. `run` reads the offer's values and the run's context:
+  its input, the lookup results recorded in it, and its start time. It never reads the clock,
+  the network or a live lookup, so replaying a run gives the same findings.
+
+`covers` names every field whose change can make the check fire. It is typed against the
+contract's field names, and the break-one-field eval proves it in both directions: some change to
+each covered field fires the check, and no change to an uncovered field does. A field no check
+covers is reported as unchecked, to the agent at `start_run` and in the coverage report.
+
+### Sources and citations
+
+A source is something a value can cite. There are two kinds, and they differ in what the agent
+can do to them:
+
+- **Recorded**: a lookup result the server served and wrote to the ledger as it happened. The
+  agent can't alter it.
+- **Supplied**: text the agent sends with an offer, such as something it found with its own
+  tools. It is stored and citable, but marked as the agent's word.
+
+A citation names a source and, with `at`, a place inside its content (`lines.2.unitCents`). An
+extracted value must cite a recorded source, with `at` unless the source is a single string. If
+the cited node isn't a string, the value must equal it exactly. If it is a string, the value must
+appear in it as whole words or numbers: a match can't start or end inside a word or a number, so
+"3" doesn't match in "13 bolts" and "250" doesn't match in "1,250". Empty values are refused, and
+nothing is normalized; a looser rule belongs in a named contract check.
+
+A lookup that fails is recorded with its error and returned to the agent as a tool error. It is
+never a citable source, so a check that needs it blocks.
+
+## Validation
+
+Every offer is validated in fixed stages:
+
+1. **Schema.** Zod parses the offer. A wrong shape is a blocker and validation stops; an absent
+   field makes the offer incomplete.
+2. **Built-in checks**, on the fields present. Every citation names a source recorded in this
+   run and resolves inside it (`cites_recorded_source`); every extracted value matches what it
+   cites (`extracted_matches_source`). Both are blockers. A derived value with no citation at or
+   above its path raises a flag (`derived_has_citation`), so an unsourced value always reaches a
+   person.
+3. **Contract checks**, only on a complete offer, so every check sees fully typed values. They
+   run in the order written; a blocker from a check marked `gate` stops the ones after it. A
+   check that throws becomes a blocker naming it.
+
+Every finding names its check, the check's kind (built-in or contract) and its severity. Info
+findings are recorded and shown, but never route a run.
+
+## Runs
+
+The agent's side of a run is five kinds of tool per contract, named `<contract>__<tool>` so one
+server can host several contracts:
+
+| Tool           | Takes                                                         | Returns                                                                                                                                  |
+| -------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `start_run`    | The run's input                                               | A run id; each field with its kind and description; each check with the fields it covers; the unchecked fields; the blocked-submit limit |
+| One per lookup | The lookup's arguments                                        | The result, and the id of the source it was recorded as                                                                                  |
+| `offer`        | Values for some or all fields, their citations, supplied text | The findings, and whether the draft is valid, invalid or incomplete                                                                      |
+| `submit`       | `complete` or `as_is`                                         | Blocked, review or settled, with every reason                                                                                            |
+| `get_run`      | The run id                                                    | Its status and reasons and, once settled, the settled values                                                                             |
+
+Offers add up into one draft per run. Each offer is stored as sent; values and citations replace
+per field, a list replaces as a whole, and a value's citations travel with it, so replacing a
+value drops every citation at or under its path. Checks and submit judge the combined draft.
+
+### How submit decides
+
+1. **Blocked** if the draft has any blocker, or a field is missing and the agent submitted
+   `complete`. The run stays open, and the agent can revise and submit again.
+2. **Review** if any flag stands, the agent submitted `as_is`, or the run's population is at
+   assist. The run waits for a person.
+3. **Settled** otherwise. A run settles once, and its values are final.
+
+Every applicable reason is recorded separately. Only blocked submits count toward the limit:
+the third, by default, suspends the run for exhaustion and sends it to review with its blockers.
+Flags never loop back to the agent; a flagged submit ends the agent's turn.
+
+Every population starts at **assist**, where a person reviews every run, even one with no
+findings. Moving a population to auto, where clean runs settle on their own, is the next
+milestone's work, and only a person will be able to do it.
+
+## Review
+
+A person decides a run through the review API, which the CLI is a thin layer over, so an app can
+show its own queue:
+
+- **List and show.** Runs waiting for review, by population, with why each waits; and one run's
+  values, findings, the source behind each value, and the offer to approve.
+- **Approve** binds to the offer the person saw, by its sequence number, so a newer offer can't
+  settle on an older approval. An approval can't settle a draft with a blocker or a gap.
+- **Correct** stores the person's values as an offer by a person, validated like the agent's.
+  If nothing blocks, the run settles with them; with an override and a stated reason it settles
+  anyway, and the override is recorded.
+- **Reject** closes a run unsettled, with a person and a reason.
+
+Every decision names a person. A review records a verdict, right or wrong, on each flag it
+clears, and each corrected field's value before and after, with an optional note. Each review is
+a **labeled case**: the run's input, every lookup it made and what came back, the agent's values,
+the values the person accepted, the fields they changed, and the verdicts, notes and reasons.
+
+## The ledger
+
+The ledger is the append-only history of every run, as events: `run_started`, `lookup_called`,
+`offer_made`, `submitted`, `reviewed` and `settled`, each with its time and who acted, the agent
+or a named person. The loop holds no state of its own: every call reads the run's events, works
+out where the run stands, decides, and appends.
+
+Two ledgers implement one interface and pass one conformance suite: an in-memory ledger, and a
+SQLite ledger (`stillpoint/sqlite`, a separate entry so code that only defines contracts needs no
+native build). In SQLite the rules are the database's own: triggers refuse every update and
+delete, and constraints allow one start and one settlement per run, in sequence, whoever writes
+to the file. The interface returns promises, so a ledger can sit on a network database.
+
+The ledger stores each lookup's result, not just the call, because a replay can't re-call a live
+system and expect the same answer.
+
+### Populations
+
+Evidence belongs to a population: the runs that share a contract version and a configuration. A
+run from an MCP client is keyed by the client's name and major version from the handshake (the
+minor while the major is 0) and the server's label. A run through the run wrapper is keyed by the
+fulfiller's name, declared version and configuration hash. Neither proves which model produced a
+run, which limits comparing configurations, not judging an output: the checks treat every offer
+the same.
+
+## Two ways in
+
+**MCP.** The contract tools mount onto any MCP server with `mountContractTools`, and
+`stillpoint serve` runs them over stdio on a SQLite ledger. Each MCP session needs its own server
+instance, because client identity comes from that session's handshake.
+
+**The run wrapper.** `run(contract, input, fulfiller, { api })` fills a contract from the
+developer's own code. A fulfiller, made with `defineFulfiller`, declares a name, a version and
+its configuration (model, prompt, tools), and makes whatever call it likes; stillpoint never
+calls a model. The wrapper offers each attempt and submits it; when a submit is blocked, it feeds
+the findings back and tries again, until the run settles, waits for review, or reaches the limit.
+
+## Versions and fingerprints
+
+A run records names and declared versions only, never source code. The `stillpoint check`
+command holds each declared version to a fingerprint of the code, in a committed
+`stillpoint.lock.json`, and runs where the source exists: in a pre-commit hook and in CI.
+
+The fingerprint covers the contract's module and every module it reaches by relative import,
+parsed with `@babel/parser` and hashed as syntax trees with positions, comments and raw text
+stripped, so formatting and comments don't move it and any change to code does. A package import
+stops at its name. Data read at run time is outside it, so editing synthetic data needs no bump.
+An import the check can't follow, such as a path alias or a computed `import()`, fails it, since
+the fingerprint would otherwise miss code the contract runs.
+
+The check fails when a fingerprint changed but the version didn't, or a version went down.
+`--write` records new entries and raised versions, and never records a changed fingerprint at an
+unchanged version. The lockfile records the parser and fingerprint scheme; after a parser upgrade,
+`--rehash` recomputes every fingerprint, but only when no source byte changed since the lockfile
+was written, so an upgrade lands as its own commit with no version bumps.
+
+## Evals
+
+The check evals run in CI with no model. Each example has golden offers with their expected
+findings, outcome and submit route; break-one-field proves every `covers` claim; and the coverage
+report lists each contract's fields by the checks proven to cover them, and its unchecked fields.
+CI fails when a committed report drifts. End-to-end tests drive every route on all four examples
+through a scripted MCP client and scripted fulfillers, with no model.
+
+## Deferred, and why
+
+- **Stats, case export and agent evals** (next milestone). They read the ledger and the labeled
+  cases this milestone writes. Agent evals are the first work that calls a model, so they wait
+  for an agreed spending cap.
+- **Promotion to auto, with spot checks.** Promotion spends labeled cases on less review, so it
+  needs the stats and cases first. Until then every population stays at assist.
+- **Judgment.** A model's answers to a contract's questions, run last, able to flag but never to
+  block. Its shape is settled before it is built; the check context is kept easy to extend so
+  recorded answers can join it.
+- **What a version bump does to evidence.** Until promotion decides it, a new version starts
+  fresh.
+- **Whether an agent gets a try at fixing flags** before a person sees them. Today a flag ends
+  the agent's turn, which keeps a model from arguing a person's review away; it stays that way
+  until there's evidence the retries would pay for themselves.
+- **Dependencies between contracts and fulfiller swaps.** A labeled case records the lookup
+  results, so any fulfiller can be replayed on the same inputs offline; replacing an agent with
+  something cheaper waits until there are enough cases to test it against.
