@@ -1,0 +1,87 @@
+import { type AnyContract, BUILTIN_CHECKS, type Field } from "stillpoint";
+import type { BreakOneFieldResult } from "./break-one-field.ts";
+
+const EXTRACTED_MATCHES_SOURCE = BUILTIN_CHECKS.extractedMatchesSource.id;
+
+/**
+ * The contract's coverage as Markdown: each field against each contract check, marking every
+ * declared cover proven or not, the built-in check on extracted values, and the fields no check
+ * covers. The text depends only on the contract and the proof, so a committed copy shows drift.
+ */
+export function coverageReport(
+  contract: AnyContract,
+  proof: Pick<BreakOneFieldResult, "fires">,
+  unchecked: readonly string[],
+): string {
+  const checks = contract.checks;
+  const header = [
+    "Field",
+    "Kind",
+    ...checks.map((check) => `\`${check.id}\``),
+    `\`${EXTRACTED_MATCHES_SOURCE}\``,
+  ];
+  const rows = Object.entries(contract.fields).map(([name, field]) => [
+    `\`${name}\``,
+    kindOf(field),
+    ...checks.map((check) => {
+      const covered = (check.covers as readonly string[]).includes(name);
+      const fired = proof.fires.get(check.id)?.has(name) ?? false;
+      if (covered) return fired ? "proven" : "**not proven**";
+      return fired ? "**fires, not covered**" : "";
+    }),
+    extractedParts(field),
+  ]);
+
+  return [
+    `# Coverage: ${contract.name}`,
+    "",
+    `Version ${contract.version}. Written by the check evals; \`npx vitest run evals -u\` rewrites it.`,
+    "",
+    table([header, ...rows]),
+    "",
+    "A contract check's column marks each field it covers: proven when break-one-field found a",
+    "change to the field that made the check fire on a golden offer where it had passed, not",
+    "proven when no change did. A field it doesn't cover is blank unless a change to the field",
+    "made the check fire, which break-one-field fails on. The built-in",
+    `\`${EXTRACTED_MATCHES_SOURCE}\` covers every extracted value, or extracted part of a list,`,
+    "by construction, so it needs no proof.",
+    "",
+    "## Checks",
+    "",
+    ...checks.map((check) => {
+      const gate = check.severity === "blocker" && check.gate === true ? ", gate" : "";
+      return `- \`${check.id}\`: ${check.severity}${gate}`;
+    }),
+    "",
+    "## Unchecked fields",
+    "",
+    unchecked.length === 0
+      ? "None: every field is covered by at least one contract check."
+      : unchecked.map((name) => `- \`${name}\``).join("\n"),
+    "",
+  ].join("\n");
+}
+
+function kindOf(field: Field): string {
+  if (field.kind !== "list") return field.kind;
+  const parts = Object.entries(field.parts).map(([name, part]) => `${name} (${part.kind})`);
+  return `list: ${parts.join(", ")}`;
+}
+
+/** Which values the built-in check compares to their sources: the field, or its extracted parts. */
+function extractedParts(field: Field): string {
+  if (field.kind !== "list") return field.kind === "extracted" ? "yes" : "";
+  const parts = Object.entries(field.parts).filter(([, part]) => part.kind === "extracted");
+  return parts.length === 0 ? "" : parts.map(([name]) => name).join(", ");
+}
+
+/** A Markdown table with padded columns, as Biome formats it, so the committed report lints. */
+function table(rows: readonly (readonly string[])[]): string {
+  const [header = [], ...body] = rows;
+  const widths = header.map((_, at) => Math.max(3, ...rows.map((row) => (row[at] ?? "").length)));
+  const line = (cells: readonly string[]) =>
+    `| ${widths.map((width, at) => (cells[at] ?? "").padEnd(width)).join(" | ")} |`;
+  return [line(header), line(widths.map((width) => "-".repeat(width))), ...body.map(line)].join(
+    "\n",
+  );
+}
