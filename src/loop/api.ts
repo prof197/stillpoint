@@ -208,7 +208,14 @@ export type RunErrorCode =
   | "stale_approval"
   | "invalid_offer"
   /** A submit's mode is neither `complete` nor `as_is`. */
-  | "invalid_mode";
+  | "invalid_mode"
+  /**
+   * An approval of a draft that still has a blocker or a missing field; only a correction, with
+   * an override if one stands, can settle it.
+   */
+  | "blocked_draft"
+  /** A review's input doesn't parse, or names a flag or field the reviewed draft doesn't have. */
+  | "invalid_review";
 
 /**
  * A call the run can't take. The MCP tools return it to the agent as a tool error, and the CLI

@@ -7,6 +7,7 @@ import type { RunStatus } from "./api.ts";
  * run's events and folds them, so a loop restarted over the same ledger picks up where it was.
  */
 export interface RunState {
+  readonly events: readonly StoredEvent[];
   readonly start: StoredEventOf<"run_started">;
   readonly status: RunStatus;
   /** Every successful lookup and every supplied text, in the order they were recorded. */
@@ -65,7 +66,7 @@ export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
         break;
     }
   }
-  return { start: first, status, sources, offers, lastSubmit, blockedSubmits, settled };
+  return { events, start: first, status, sources, offers, lastSubmit, blockedSubmits, settled };
 }
 
 /**

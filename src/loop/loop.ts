@@ -19,15 +19,21 @@ import {
 } from "../ledger/index.ts";
 import { coverage, validate } from "../validate/index.ts";
 import {
+  approveInputSchema,
+  correctInputSchema,
   DEFAULT_BLOCKED_SUBMIT_LIMIT,
   type LookupCallResult,
   type LoopOptions,
   type OfferResult,
   offerInputSchema,
+  type ReviewApi,
+  type ReviewResult,
   type RunApi,
+  type RunDetail,
   RunError,
   type RunErrorCode,
   type RunView,
+  rejectInputSchema,
   type StartedRun,
   type SubmitResult,
   submitModeSchema,
@@ -47,7 +53,7 @@ const AGENT: Actor = { kind: "agent" };
  * run's history from the ledger, decides, and appends; ids and times come only from the options,
  * so the same calls over the same ledger record the same events.
  */
-export function createLoop(options: LoopOptions): RunApi {
+export function createLoop(options: LoopOptions): RunApi & ReviewApi {
   const { ledger, now, newRunId } = options;
   const contracts = contractsByName(options);
   const exclusive = perRunQueue();
@@ -65,6 +71,15 @@ export function createLoop(options: LoopOptions): RunApi {
       fail("run_closed", `Run "${runId}" is ${state.status}; it takes no more lookups or offers`);
     }
     return { state, contract: contractOf(state) };
+  }
+
+  /** A run waiting for a person; only such a run can be approved, corrected or rejected. */
+  async function loadInReview(runId: string): Promise<RunState> {
+    const state = await load(runId);
+    if (state.status !== "review") {
+      fail("not_in_review", `Run "${runId}" is ${state.status}, not waiting for review`);
+    }
+    return state;
   }
 
   function contractOf(state: RunState): AnyContract {
@@ -119,6 +134,24 @@ export function createLoop(options: LoopOptions): RunApi {
       draft,
       validation: judge(contract, state, draft, sources),
     }) as Promise<StoredEventOf<"offer_made">>;
+  }
+
+  /** Settles a run on an offer a person reviewed. */
+  async function settleByReview(
+    state: RunState,
+    person: Actor,
+    offer: StoredEventOf<"offer_made">,
+    reviewedSeq: number,
+  ): Promise<void> {
+    await ledger.append({
+      type: "settled",
+      runId: state.start.runId,
+      at: now(),
+      by: person,
+      offerSeq: offer.seq,
+      values: offer.draft.values,
+      via: { type: "reviewed", seq: reviewedSeq },
+    });
   }
 
   return {
@@ -226,7 +259,8 @@ export function createLoop(options: LoopOptions): RunApi {
     submit(runId, mode): Promise<SubmitResult> {
       return exclusive(runId, async () => {
         const parsedMode = submitModeSchema.safeParse(mode);
-        if (!parsedMode.success) fail("invalid_mode", `Submit "complete" or "as_is", not ${mode}`);
+        if (!parsedMode.success)
+          fail("invalid_mode", `Submit "complete" or "as_is", not ${String(mode)}`);
         const { state, contract } = await loadOpen(runId);
         const offer = latestOffer(state);
         // The draft's validation was recorded with its offer; with no offer yet, the empty
@@ -279,7 +313,189 @@ export function createLoop(options: LoopOptions): RunApi {
     async getRun(runId): Promise<RunView> {
       return runView(await load(runId));
     },
+
+    async waiting(filter = {}): Promise<readonly RunView[]> {
+      const views: RunView[] = [];
+      for (const start of await ledger.runs(filter)) {
+        const state = foldRun(await ledger.events(start.runId));
+        if (state?.status === "review") views.push(runView(state));
+      }
+      return views;
+    },
+
+    async show(runId): Promise<RunDetail> {
+      const state = await load(runId);
+      const offer = latestOffer(state);
+      return {
+        view: runView(state),
+        draft: offer?.draft,
+        offerSeq: offer?.seq,
+        history: state.events,
+      };
+    },
+
+    approve(runId, input): Promise<ReviewResult> {
+      return exclusive(runId, async () => {
+        const { by, offerSeq, verdicts } = parseReview(approveInputSchema, input);
+        const state = await loadInReview(runId);
+        const offer = latestOffer(state);
+        // An approval covers the draft the person saw; once a newer offer exists, it says
+        // nothing about that one.
+        if (offer?.seq !== offerSeq) {
+          fail(
+            "stale_approval",
+            offer === undefined
+              ? `Run "${runId}" has no offer to approve`
+              : `Offer ${offerSeq} isn't the latest; offer ${offer.seq} is`,
+          );
+        }
+        if (standingBlockers(offer.validation).stands) {
+          fail(
+            "blocked_draft",
+            "An approval can't settle a draft with a blocker or a missing field; correct it, or correct it with an override",
+          );
+        }
+        checkVerdicts(verdicts, offer.validation);
+        const person = personNamed(by);
+        const reviewed = await ledger.append({
+          type: "reviewed",
+          runId,
+          at: now(),
+          by: person,
+          action: "approve",
+          offerSeq,
+          verdicts,
+          changes: [],
+        });
+        await settleByReview(state, person, offer, reviewed.seq);
+        return { status: "settled", values: offer.draft.values, blockers: [] };
+      });
+    },
+
+    correct(runId, input): Promise<ReviewResult> {
+      return exclusive(runId, async () => {
+        const correction = parseReview(correctInputSchema, input);
+        const state = await loadInReview(runId);
+        const contract = contractOf(state);
+        const before = latestOffer(state);
+        checkVerdicts(correction.verdicts, before?.validation);
+        for (const field of Object.keys(correction.notes)) {
+          if (!Object.hasOwn(correction.values, field)) {
+            fail("invalid_review", `A note on "${field}" needs a corrected value for it`);
+          }
+        }
+        const person = personNamed(correction.by);
+        // The person's values are an offer like the agent's, so they are validated the same way
+        // and the case records exactly what the person changed. Flags don't hold a correction:
+        // the person reading them is the review a flag asks for.
+        const offer = await appendOffer(
+          contract,
+          state,
+          person,
+          { values: correction.values, citations: correction.citations },
+          [],
+        );
+        const { stands, blockers } = standingBlockers(offer.validation);
+        const override = stands ? correction.override : undefined;
+        const reviewed = await ledger.append({
+          type: "reviewed",
+          runId,
+          at: now(),
+          by: person,
+          action: "correct",
+          offerSeq: offer.seq,
+          verdicts: correction.verdicts,
+          changes: Object.entries(correction.values).map(([field, after]) => {
+            const note = correction.notes[field];
+            return {
+              field,
+              ...(before !== undefined && Object.hasOwn(before.draft.values, field)
+                ? { before: before.draft.values[field] }
+                : {}),
+              after,
+              ...(note === undefined ? {} : { note }),
+            };
+          }),
+          // Only an override that settled something is recorded, so a case marked overridden
+          // always had a blocker or a gap a person chose to settle over.
+          ...(override === undefined ? {} : { override }),
+        });
+        if (stands && override === undefined) return { status: "review", blockers };
+        await settleByReview(state, person, offer, reviewed.seq);
+        return { status: "settled", values: offer.draft.values, blockers };
+      });
+    },
+
+    reject(runId, input): Promise<ReviewResult> {
+      return exclusive(runId, async () => {
+        const { by, reason } = parseReview(rejectInputSchema, input);
+        const state = await loadInReview(runId);
+        const offer = latestOffer(state);
+        await ledger.append({
+          type: "reviewed",
+          runId,
+          at: now(),
+          by: personNamed(by),
+          action: "reject",
+          ...(offer === undefined ? {} : { offerSeq: offer.seq }),
+          verdicts: [],
+          changes: [],
+          reason,
+        });
+        return { status: "rejected", blockers: [] };
+      });
+    },
   };
+}
+
+function personNamed(name: string): Actor {
+  return { kind: "person", name };
+}
+
+function parseReview<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) fail("invalid_review", z.prettifyError(parsed.error));
+  return parsed.data;
+}
+
+/** The blockers on a draft, and whether it can't settle without an override. */
+function standingBlockers(validation: RecordedValidation): {
+  readonly stands: boolean;
+  readonly blockers: RecordedValidation["findings"];
+} {
+  const blockers = validation.findings.filter((finding) => finding.severity === "blocker");
+  return { stands: blockers.length > 0 || validation.missing.length > 0, blockers };
+}
+
+/**
+ * Verdicts become labels on eval cases, so each must name a flag the person actually saw on
+ * the draft they reviewed, and name it once.
+ */
+function checkVerdicts(
+  verdicts: readonly { readonly checkId: string; readonly path: readonly string[] }[],
+  validation: RecordedValidation | undefined,
+): void {
+  const flags = new Set(
+    (validation?.findings ?? [])
+      .filter((finding) => finding.severity === "flag")
+      .map((finding) => flagKey(finding)),
+  );
+  const seen = new Set<string>();
+  for (const verdict of verdicts) {
+    const key = flagKey(verdict);
+    if (!flags.has(key)) {
+      fail(
+        "invalid_review",
+        `There is no flag from ${verdict.checkId} at ${verdict.path.join(", ")} to give a verdict on`,
+      );
+    }
+    if (seen.has(key)) fail("invalid_review", `${verdict.checkId} has two verdicts on one flag`);
+    seen.add(key);
+  }
+}
+
+function flagKey(flag: { readonly checkId: string; readonly path: readonly string[] }): string {
+  return JSON.stringify([flag.checkId, ...flag.path]);
 }
 
 function runView(state: RunState): RunView {

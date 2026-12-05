@@ -590,6 +590,317 @@ describe("exhaustion", () => {
   });
 });
 
+/** A run in review on its clean offer (seq 3), or on a flagged one for order-002. */
+async function inReview(orderId = "order-001", ledger = new MemoryLedger()) {
+  const loop = await started(ledger, undefined, orderId);
+  await loop.offer("run-001", cleanOffer(orderId));
+  await loop.submit("run-001", "complete");
+  return { loop, ledger };
+}
+
+/** A run suspended for exhaustion with a wrong total, its last offer seq 5. */
+async function exhausted() {
+  const ledger = new MemoryLedger();
+  const loop = await started(ledger, 2);
+  await loop.offer("run-001", { ...cleanOffer(), values: { ...cleanOffer().values, total: 1 } });
+  await loop.submit("run-001", "complete");
+  await loop.offer("run-001", { ...cleanOffer(), values: { ...cleanOffer().values, total: 2 } });
+  await loop.submit("run-001", "complete");
+  return { loop, ledger };
+}
+
+const roundFlag = { checkId: "total_is_round", path: ["total"] };
+
+describe("waiting and show", () => {
+  it("lists the runs waiting for a person, oldest first, by population when asked", async () => {
+    const { loop } = setup();
+    for (const label of ["a", "b", "a", "a"]) {
+      await loop.startRun("toy_order", { orderId: "order-001" }, { label });
+    }
+    await loop.submit("run-003", "as_is");
+    await loop.submit("run-001", "as_is");
+    await loop.submit("run-002", "as_is");
+    await loop.reject("run-002", { by: "Reviewer One", reason: "Duplicate" });
+    const ids = (views: readonly { runId: string }[]) => views.map((v) => v.runId);
+    expect(ids(await loop.waiting())).toEqual(["run-001", "run-003"]);
+    expect(ids(await loop.waiting({ population: "toy_order@2 label=a" }))).toEqual([
+      "run-001",
+      "run-003",
+    ]);
+    expect(ids(await loop.waiting({ population: "toy_order@2 label=b" }))).toEqual([]);
+  });
+
+  it("shows a run's view, latest draft and whole history", async () => {
+    const { loop, ledger } = await inReview();
+    expect(await loop.show("run-001")).toEqual({
+      view: await loop.getRun("run-001"),
+      draft: { values: cleanOffer().values, citations: cleanOffer().citations },
+      offerSeq: 3,
+      history: await ledger.events("run-001"),
+    });
+    const { loop: fresh } = setup();
+    await fresh.startRun("toy_order", { orderId: "order-001" });
+    expect(await fresh.show("run-001")).toMatchObject({ draft: undefined, offerSeq: undefined });
+    expect(await rejection(fresh.show("run-404"))).toBe("unknown_run");
+  });
+});
+
+describe("approve", () => {
+  it("settles the offer the person saw, through their review", async () => {
+    const { loop, ledger } = await inReview();
+    expect(await loop.approve("run-001", { by: "Reviewer One", offerSeq: 3 })).toEqual({
+      status: "settled",
+      values: cleanOffer().values,
+      blockers: [],
+    });
+    const events = await ledger.events("run-001");
+    const person = { kind: "person", name: "Reviewer One" };
+    expect(of(events, "reviewed")).toMatchObject([
+      { seq: 5, by: person, action: "approve", offerSeq: 3, verdicts: [], changes: [] },
+    ]);
+    expect(of(events, "settled")).toMatchObject([
+      { by: person, offerSeq: 3, values: cleanOffer().values, via: { type: "reviewed", seq: 5 } },
+    ]);
+    expect(await loop.getRun("run-001")).toMatchObject({
+      status: "settled",
+      reasons: [{ kind: "assist" }],
+      values: cleanOffer().values,
+    });
+    expect(await rejection(loop.approve("run-001", { by: "Reviewer One", offerSeq: 3 }))).toBe(
+      "not_in_review",
+    );
+  });
+
+  it("records a verdict on each flag the person cleared, and only on flags they saw", async () => {
+    const { loop, ledger } = await inReview("order-002");
+    const approve = (verdicts: { checkId: string; path: string[]; verdict: string }[]) =>
+      loop.approve("run-001", { by: "Reviewer One", offerSeq: 3, verdicts } as never);
+    expect(await rejection(approve([{ ...roundFlag, path: ["customer"], verdict: "wrong" }]))).toBe(
+      "invalid_review",
+    );
+    expect(
+      await rejection(
+        approve([
+          { ...roundFlag, verdict: "wrong" },
+          { ...roundFlag, verdict: "right" },
+        ]),
+      ),
+    ).toBe("invalid_review");
+    expect(await approve([{ ...roundFlag, verdict: "wrong" }])).toMatchObject({
+      status: "settled",
+    });
+    expect(of(await ledger.events("run-001"), "reviewed")[0]?.verdicts).toEqual([
+      { ...roundFlag, verdict: "wrong" },
+    ]);
+  });
+
+  it("refuses an approval of any offer but the latest", async () => {
+    const loop = await started();
+    await loop.offer("run-001", cleanOffer());
+    await loop.offer("run-001", cleanOffer());
+    await loop.submit("run-001", "complete");
+    expect(await rejection(loop.approve("run-001", { by: "Reviewer One", offerSeq: 3 }))).toBe(
+      "stale_approval",
+    );
+    expect(await loop.approve("run-001", { by: "Reviewer One", offerSeq: 4 })).toMatchObject({
+      status: "settled",
+    });
+  });
+
+  it("refuses an approval after a correction made a newer offer", async () => {
+    const { loop } = await exhausted();
+    const kept = await loop.correct("run-001", { by: "Reviewer One", values: { tags: [] } });
+    expect(kept.status).toBe("review");
+    expect(await rejection(loop.approve("run-001", { by: "Reviewer Two", offerSeq: 5 }))).toBe(
+      "stale_approval",
+    );
+  });
+
+  it("can't settle a draft with a blocker or a gap", async () => {
+    const { loop } = await exhausted();
+    expect(await rejection(loop.approve("run-001", { by: "Reviewer One", offerSeq: 5 }))).toBe(
+      "blocked_draft",
+    );
+    const { loop: gappy } = setup();
+    await gappy.startRun("toy_order", { orderId: "order-001" });
+    await gappy.offer("run-001", { values: { tags: [] } });
+    await gappy.submit("run-001", "as_is");
+    expect(await rejection(gappy.approve("run-001", { by: "Reviewer One", offerSeq: 2 }))).toBe(
+      "blocked_draft",
+    );
+    expect(await rejection(gappy.approve("run-001", { by: "" } as never))).toBe("invalid_review");
+  });
+
+  it("only acts on a run waiting for review", async () => {
+    const loop = await started();
+    await loop.offer("run-001", cleanOffer());
+    const approval = { by: "Reviewer One", offerSeq: 3 };
+    expect(await rejection(loop.approve("run-001", approval))).toBe("not_in_review");
+    expect(await rejection(loop.approve("run-404", approval))).toBe("unknown_run");
+  });
+});
+
+describe("correct", () => {
+  it("stores the person's values as their offer, records each change, and settles", async () => {
+    const { loop, ledger } = await inReview("order-002");
+    const result = await loop.correct("run-001", {
+      by: "Reviewer One",
+      values: { total: 3100 },
+      citations: { total: [{ source: "get_order-1", at: "total" }] },
+      notes: { total: "Rounded up, as agreed by phone." },
+      verdicts: [{ ...roundFlag, verdict: "right" }],
+    });
+    // The corrected total no longer matches the order; the gate's blocker stands.
+    expect(result).toMatchObject({
+      status: "review",
+      blockers: [finding("total_matches_order", "blocker")],
+    });
+    const events = await ledger.events("run-001");
+    const person = { kind: "person", name: "Reviewer One" };
+    expect(of(events, "offer_made").at(-1)).toMatchObject({
+      seq: 5,
+      by: person,
+      sent: { values: { total: 3100 } },
+      supplied: [],
+      draft: { values: { customer: "Customer 2", total: 3100, tags: [] } },
+    });
+    expect(of(events, "reviewed")).toMatchObject([
+      {
+        by: person,
+        action: "correct",
+        offerSeq: 5,
+        verdicts: [{ ...roundFlag, verdict: "right" }],
+        changes: [
+          { field: "total", before: 3050, after: 3100, note: "Rounded up, as agreed by phone." },
+        ],
+      },
+    ]);
+    expect(of(events, "reviewed")[0]).not.toHaveProperty("override");
+    expect(of(events, "settled")).toEqual([]);
+    expect(await loop.getRun("run-001")).toMatchObject({ status: "review" });
+
+    expect(
+      await loop.correct("run-001", {
+        by: "Reviewer One",
+        values: { total: 3050 },
+        citations: { total: [{ source: "get_order-1", at: "total" }] },
+      }),
+    ).toEqual({
+      status: "settled",
+      values: { customer: "Customer 2", total: 3050, tags: [] },
+      blockers: [],
+    });
+    expect(of(await ledger.events("run-001"), "settled")).toMatchObject([
+      { by: person, offerSeq: 7, via: { type: "reviewed", seq: 8 } },
+    ]);
+  });
+
+  it("settles over a standing blocker with an override, and records it", async () => {
+    const { loop, ledger } = await exhausted();
+    const result = await loop.correct("run-001", {
+      by: "Reviewer One",
+      values: { total: 2999 },
+      override: { reason: "The order system's total is out of date." },
+    });
+    expect(result).toMatchObject({
+      status: "settled",
+      values: { total: 2999 },
+      blockers: [finding("total_matches_order", "blocker")],
+    });
+    const [reviewed] = of(await ledger.events("run-001"), "reviewed");
+    expect(reviewed).toMatchObject({
+      changes: [{ field: "total", before: 2, after: 2999 }],
+      override: { reason: "The order system's total is out of date." },
+    });
+  });
+
+  it("records no override when nothing stood to override", async () => {
+    const { loop, ledger } = await exhausted();
+    const result = await loop.correct("run-001", {
+      by: "Reviewer One",
+      values: { total: 3000 },
+      citations: { total: [{ source: "get_order-1", at: "total" }] },
+      override: { reason: "Just in case." },
+    });
+    expect(result).toEqual({ status: "settled", values: cleanOffer().values, blockers: [] });
+    expect(of(await ledger.events("run-001"), "reviewed")[0]).not.toHaveProperty("override");
+  });
+
+  it("holds a person's extracted value to its source like the agent's", async () => {
+    const { loop } = await inReview();
+    const result = await loop.correct("run-001", {
+      by: "Reviewer One",
+      values: { customer: "Customer One" },
+    });
+    expect(result).toMatchObject({
+      status: "review",
+      blockers: [finding("extracted_matches_source", "blocker")],
+    });
+  });
+
+  it("settles a gap the person fills, and refuses notes and verdicts it can't place", async () => {
+    const { loop } = setup();
+    await loop.startRun("toy_order", { orderId: "order-001" });
+    await loop.lookup("run-001", "get_order", { orderId: "order-001" });
+    await loop.offer("run-001", {
+      values: { customer: "Customer 1" },
+      citations: { customer: [{ source: "get_order-1", at: "customer" }] },
+    });
+    expect(await loop.submit("run-001", "as_is")).toMatchObject({ result: "review" });
+    const fill = { by: "Reviewer One", values: { total: 3000, tags: [] } };
+    expect(
+      await rejection(loop.correct("run-001", { ...fill, notes: { customer: "Checked." } })),
+    ).toBe("invalid_review");
+    expect(
+      await rejection(
+        loop.correct("run-001", { ...fill, verdicts: [{ ...roundFlag, verdict: "right" }] }),
+      ),
+    ).toBe("invalid_review");
+    expect(
+      await loop.correct("run-001", {
+        ...fill,
+        citations: { total: [{ source: "get_order-1", at: "total" }] },
+      }),
+    ).toMatchObject({ status: "settled", values: cleanOffer().values });
+  });
+});
+
+describe("reject", () => {
+  it("closes a run in review without settling it", async () => {
+    const { loop, ledger } = await inReview();
+    expect(await loop.reject("run-001", { by: "Reviewer One", reason: "Wrong order" })).toEqual({
+      status: "rejected",
+      blockers: [],
+    });
+    const events = await ledger.events("run-001");
+    expect(of(events, "reviewed")).toMatchObject([
+      {
+        by: { kind: "person", name: "Reviewer One" },
+        action: "reject",
+        offerSeq: 3,
+        reason: "Wrong order",
+      },
+    ]);
+    expect(of(events, "settled")).toEqual([]);
+    expect(await loop.getRun("run-001")).toMatchObject({ status: "rejected" });
+    expect(await loop.waiting()).toEqual([]);
+    expect(await rejection(loop.approve("run-001", { by: "Reviewer One", offerSeq: 3 }))).toBe(
+      "not_in_review",
+    );
+    expect(await rejection(loop.reject("run-001", { by: "Reviewer One", reason: "Again" }))).toBe(
+      "not_in_review",
+    );
+    expect(await rejection(loop.offer("run-001", cleanOffer()))).toBe("run_closed");
+  });
+
+  it("needs a person and a reason", async () => {
+    const { loop } = await inReview();
+    expect(await rejection(loop.reject("run-001", { by: "Reviewer One" } as never))).toBe(
+      "invalid_review",
+    );
+  });
+});
+
 describe("the loop's record", () => {
   it("is the same for the same calls", async () => {
     const play = async () => {
