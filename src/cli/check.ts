@@ -1,11 +1,12 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { z } from "zod";
 import { isContract } from "../contract/index.ts";
 import {
   type Fingerprint,
   FingerprintError,
+  type FingerprintOptions,
   fingerprintModule,
   installedParser,
   type ParserIdentity,
@@ -114,11 +115,23 @@ function isFulfiller(value: unknown): boolean {
 /** Fingerprints each declared entry from its source, keeping a failure as that entry's problem. */
 export function measure(
   declared: readonly Declared[],
-  fingerprint: (source: string) => Fingerprint = fingerprintModule,
+  fingerprint: (source: string, options: FingerprintOptions) => Fingerprint = fingerprintModule,
 ): Measured[] {
+  // A fulfiller's fingerprint stops at the contracts checked beside it, whose own versions
+  // cover them, and leaves out type-only imports.
+  const contracts = new Map<string, string>();
+  for (const entry of declared) {
+    if (entry.kind !== "contract") continue;
+    try {
+      contracts.set(realpathSync(fileURLToPath(entry.source)), entry.name);
+    } catch {
+      // A contract whose source can't be found fails on its own entry.
+    }
+  }
   return declared.map((entry) => {
     try {
-      const { fingerprint: hash, sourceHash } = fingerprint(entry.source);
+      const options = entry.kind === "fulfiller" ? { contracts, skipTypeOnly: true } : {};
+      const { fingerprint: hash, sourceHash } = fingerprint(entry.source, options);
       return { ...entry, measured: { version: entry.version, fingerprint: hash, sourceHash } };
     } catch (error) {
       if (!(error instanceof FingerprintError)) throw error;
@@ -201,15 +214,20 @@ export function reconcile(options: {
           `${label}: its code changed but its version is still ${now.version}; raise its version`,
         );
       } else if (now.sourceHash !== locked.sourceHash) {
-        // Only formatting or comments moved, which never needs a version. Recording it keeps
-        // the sourceHash true to the source, which a parser upgrade's rehash needs to prove
-        // nothing else changed; until then it's a note, so a comment never blocks a commit.
+        // Only formatting or comments moved, or for a fulfiller a contract it imports, which
+        // carries its own version. Recording it keeps the sourceHash true to the source, which a
+        // parser upgrade's rehash needs to prove nothing else changed; until then it's a note,
+        // so a comment never blocks a commit.
+        const what =
+          entry.kind === "fulfiller"
+            ? "formatting, comments or a contract it imports"
+            : "formatting or comments";
         if (write) {
           section[entry.name] = now;
-          notes.push(`recorded ${label}'s source, changed in formatting or comments only`);
+          notes.push(`recorded ${label}'s source, changed in ${what} only`);
         } else {
           notes.push(
-            `${label}: its source changed in formatting or comments only, which needs no new version; stillpoint check --write records it, as a parser upgrade will need`,
+            `${label}: its source changed in ${what} only, which needs no new version; stillpoint check --write records it, as a parser upgrade will need`,
           );
         }
       }

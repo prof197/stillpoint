@@ -67,7 +67,8 @@ build against them, each in its own worktree and folders.
   `scripts/` or `test/`; an example imports no other example. `test/layering.test.ts` enforces
   it; a new layer adds its row there in its milestone's main step.
 - A change to a contract's code (its module or anything it imports relatively) raises its
-  version. The fingerprint ignores formatting, comments and the synthetic data read from JSON.
+  version, and so does a change to a fulfiller's code, up to the contract modules it imports.
+  The fingerprint ignores formatting, comments and the synthetic data read from JSON.
 - Checks are pure: they read the offer's values and their context (the run's input, recorded
   lookups and start time), never the clock, the network or a lookup called live.
 - No LLM or agent framework (LangChain, LangGraph, agent SDKs).

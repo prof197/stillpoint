@@ -304,6 +304,36 @@ describe("stillpoint check", () => {
     );
   });
 
+  it("stops a fulfiller's fingerprint at a contract's module, which carries its own version", async () => {
+    const ws = workspace();
+    const contractSrc = ws.source("contract.ts", RULES);
+    const botSrc = ws.source(
+      "bot.ts",
+      'import { limit } from "./contract.ts";\nexport const bot = () => limit;\n',
+    );
+    const modules = (version: number) => ({
+      "contract.ts": { order: contract("order_total", version, contractSrc) },
+      "bot.ts": { bot: fulfiller("order_bot", 1, botSrc) },
+    });
+    await check(modules(1), ws.lock, true);
+    const before = JSON.parse(readFileSync(ws.lock, "utf8"));
+
+    ws.source("contract.ts", RULES.replace("100", "200"));
+    const unbumped = await check(modules(1), ws.lock);
+    expect(unbumped.problems).toEqual([
+      'contract "order_total": its code changed but its version is still 1; raise its version',
+    ]);
+    expect(unbumped.lines).toContain(
+      'fulfiller "order_bot": its source changed in formatting, comments or a contract it imports only, which needs no new version; stillpoint check --write records it, as a parser upgrade will need',
+    );
+    expect((await check(modules(2), ws.lock, true)).problems).toEqual([]);
+    const after = JSON.parse(readFileSync(ws.lock, "utf8"));
+    // Its source hash moves, since that covers every file reached, so a rehash stays provable.
+    expect(after.fulfillers.order_bot.fingerprint).toBe(before.fulfillers.order_bot.fingerprint);
+    expect(after.fulfillers.order_bot.version).toBe(1);
+    expect(after.contracts.order_total.version).toBe(2);
+  });
+
   it("imports the modules it's given by path", async () => {
     const ws = workspace();
     ws.source(

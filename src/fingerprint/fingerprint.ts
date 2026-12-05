@@ -23,16 +23,33 @@ export interface ParserIdentity {
  * combined: each moves every fingerprint while the parser stays the same, and a lockfile
  * written under the old scheme then asks for a rehash rather than for version bumps.
  */
-export const FINGERPRINT_SCHEME = 1;
+export const FINGERPRINT_SCHEME = 2;
 
 export interface Fingerprint {
   /** SHA-256 over the parser and every module's syntax tree, without positions or comments. */
   readonly fingerprint: string;
-  /** SHA-256 over the same files' raw bytes, so a parser upgrade can prove no source moved. */
+  /**
+   * SHA-256 over the raw bytes of every file reached by relative import, past the fingerprint's
+   * boundaries, so a parser or scheme upgrade can prove no source moved.
+   */
   readonly sourceHash: string;
   readonly parser: ParserIdentity;
   /** Every module hashed, relative to the entry's directory with POSIX separators, sorted. */
   readonly modules: readonly string[];
+}
+
+export interface FingerprintOptions {
+  /**
+   * Modules that define a contract the check holds to its own version, by real path, with the
+   * contract's name. The fingerprint stops at them, keeping only the name, so a fulfiller that
+   * imports a contract needs no bump when only the contract's rules change.
+   */
+  readonly contracts?: ReadonlyMap<string, string>;
+  /**
+   * Leave out `import type`, `export type ... from` and `typeof import()`, which load nothing at
+   * run time. An import with inline `type` specifiers still loads its module, so it's followed.
+   */
+  readonly skipTypeOnly?: boolean;
 }
 
 /** Why a module graph can't be fingerprinted; the fingerprint would miss code it runs. */
@@ -65,46 +82,88 @@ export function installedParser(): ParserIdentity {
  * code does. A package import stops at its specifier: the package's code and version are its
  * own release's business, and a lockfile pins them.
  */
-export function fingerprintModule(entry: string | URL): Fingerprint {
+export function fingerprintModule(
+  entry: string | URL,
+  options: FingerprintOptions = {},
+): Fingerprint {
+  const { contracts, skipTypeOnly = false } = options;
   const entryPath = realpathOf(toPath(entry), `the entry ${String(entry)}`);
   const root = dirname(entryPath);
-  const modules = new Map<string, { tree: unknown; bytes: Buffer }>();
-  const pending = [entryPath];
 
-  for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
+  // Every module reached by any relative import, boundaries ignored.
+  const files = new Map<string, Parsed>();
+  for (let pending = [entryPath], file = pending.pop(); file !== undefined; file = pending.pop()) {
+    if (files.has(file)) continue;
     const path = relative(root, file).split(sep).join("/");
-    if (modules.has(path)) continue;
     const bytes = readFileSync(file);
     const text = bytes.toString("utf8");
     if (extname(file) === ".json") {
-      modules.set(path, { tree: { json: parseJson(text, path) }, bytes });
+      files.set(file, { path, bytes, tree: { json: parseJson(text, path) }, imports: [] });
       continue;
     }
     const ast = parseModule(text, file, path);
-    for (const specifier of importsOf(ast, path)) {
+    const imports: Import[] = [];
+    for (const { specifier, typeOnly } of importsOf(ast, path)) {
       const target = resolveImport(specifier, file, path);
-      if (target !== undefined) pending.push(target);
+      if (target === undefined) continue;
+      imports.push({ target, typeOnly });
+      pending.push(target);
     }
-    modules.set(path, { tree: { ast: strip(ast) }, bytes });
+    files.set(file, { path, bytes, tree: { ast: strip(ast) }, imports });
   }
 
-  const paths = [...modules.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  const parser = installedParser();
+  // The modules the fingerprint covers: it stops at a contract's module, keeping only the
+  // contract's name, since the contract's own version covers that module and its imports.
+  const covered = new Map<string, unknown>();
+  for (let pending = [entryPath], file = pending.pop(); file !== undefined; file = pending.pop()) {
+    const parsed = files.get(file) as Parsed;
+    if (covered.has(parsed.path)) continue;
+    const contract = file === entryPath ? undefined : contracts?.get(file);
+    if (contract !== undefined) {
+      covered.set(parsed.path, { contract });
+      continue;
+    }
+    covered.set(parsed.path, parsed.tree);
+    for (const { target, typeOnly } of parsed.imports) {
+      if (!(skipTypeOnly && typeOnly)) pending.push(target);
+    }
+  }
+
+  // The source hash covers every file reached, boundaries ignored, so it means the same thing
+  // under every scheme: a rehash after a boundary changes can still prove no byte moved.
   const sources = createHash("sha256");
-  for (const path of paths) {
-    const { bytes } = modules.get(path) as { bytes: Buffer };
+  for (const { path, bytes } of [...files.values()].sort((a, b) => compare(a.path, b.path))) {
     // The path and length frame each file, so moving bytes between files changes the hash.
     sources.update(`${path}\0${bytes.length}\0`).update(bytes);
   }
+  const paths = [...covered.keys()].sort(compare);
+  const parser = installedParser();
   return {
     fingerprint: hashJson({
       parser: { name: parser.name, version: parser.version, scheme: parser.scheme },
-      modules: paths.map((path) => ({ path, ...(modules.get(path)?.tree as object) })),
+      modules: paths.map((path) => ({ path, ...(covered.get(path) as object) })),
     }),
     sourceHash: sources.digest("hex"),
     parser,
     modules: paths,
   };
+}
+
+interface Import {
+  readonly target: string;
+  /** `import type` and the like, which load nothing at run time. */
+  readonly typeOnly: boolean;
+}
+
+interface Parsed {
+  readonly path: string;
+  readonly bytes: Buffer;
+  readonly tree: unknown;
+  readonly imports: readonly Import[];
+}
+
+function compare(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 // Positions, raw text (`extra` also holds parenthesization and trailing commas), comments and
@@ -176,38 +235,47 @@ function parseJson(text: string, path: string): unknown {
  * imports, `import()` and `typeof import()` types, and `import x = require()`. A dynamic import
  * of anything but a string literal fails, because the module it loads can't be known.
  */
-function importsOf(ast: unknown, path: string): string[] {
-  const specifiers: string[] = [];
-  const visit = (node: unknown): void => {
+function importsOf(ast: unknown, path: string): { specifier: string; typeOnly: boolean }[] {
+  const found: { specifier: string; typeOnly: boolean }[] = [];
+  const visit = (node: unknown, inType: boolean): void => {
     if (Array.isArray(node)) {
-      for (const child of node) visit(child);
+      for (const child of node) visit(child, inType);
       return;
     }
     if (node === null || typeof node !== "object") return;
     const n = node as Record<string, unknown> & { type?: unknown };
+    // An inline `type` specifier doesn't count: the declaration still loads its module.
+    const typeOnly = inType || n.importKind === "type" || n.exportKind === "type";
     switch (n.type) {
       case "ImportDeclaration":
       case "ExportAllDeclaration":
       case "ExportNamedDeclaration":
-        if (n.source != null) specifiers.push(stringOf(n.source, path, "an import"));
+        if (n.source != null) {
+          found.push({ specifier: stringOf(n.source, path, "an import"), typeOnly });
+        }
         break;
       case "ImportExpression":
-        specifiers.push(stringOf(n.source, path, "a dynamic import"));
+        found.push({ specifier: stringOf(n.source, path, "a dynamic import"), typeOnly });
         break;
       case "TSImportType":
         // Babel 8 names it `source`; Babel 7 named it `argument`, which a rehash may meet.
-        specifiers.push(stringOf(n.source ?? n.argument, path, "an import type"));
+        found.push({
+          specifier: stringOf(n.source ?? n.argument, path, "an import type"),
+          typeOnly: true,
+        });
         break;
       case "TSExternalModuleReference":
-        specifiers.push(stringOf(n.expression, path, "an import require"));
+        found.push({ specifier: stringOf(n.expression, path, "an import require"), typeOnly });
         break;
     }
+    // Only `import type x = require()` passes its kind down, to the reference inside it.
+    const passDown = typeOnly && n.type === "TSImportEqualsDeclaration";
     for (const [key, value] of Object.entries(n)) {
-      if (!STRIPPED.has(key)) visit(value);
+      if (!STRIPPED.has(key)) visit(value, inType || passDown);
     }
   };
-  visit(ast);
-  return specifiers;
+  visit(ast, false);
+  return found;
 }
 
 function stringOf(node: unknown, path: string, what: string): string {

@@ -140,7 +140,9 @@ const contract = defineContract({
   package, a workspace package or a Node builtin stops at the name: only the specifier is
   hashed, never the package's code or version, which your package lockfile pins. Data read at
   run time, such as a JSON file loaded with `fs`, is outside the fingerprint. An import the
-  check can't follow, such as a path alias or a computed `import()`, fails it.
+  check can't follow, such as a path alias or a computed `import()`, fails it. A fulfiller's
+  fingerprint is taken the same way, but stops at any module that defines a contract, since that
+  contract carries its own version, and skips type-only imports, which load nothing at run time.
 
 Validation runs in fixed stages:
 

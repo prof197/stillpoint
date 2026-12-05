@@ -189,11 +189,19 @@ stops at its name. Data read at run time is outside it, so editing synthetic dat
 An import the check can't follow, such as a path alias or a computed `import()`, fails it, since
 the fingerprint would otherwise miss code the contract runs.
 
+A fulfiller declares a version and is held to its fingerprint the same way, with two boundaries.
+Its fingerprint stops at any module that defines a contract, keeping only the contract's name,
+because the contract carries its own version: a fulfiller that imports a contract needs no bump
+when only the contract's rules change. And it skips type-only imports, which load nothing at run
+time.
+
 The check fails when a fingerprint changed but the version didn't, or a version went down.
 `--write` records new entries and raised versions, and never records a changed fingerprint at an
 unchanged version. The lockfile records the parser and fingerprint scheme; after a parser upgrade,
 `--rehash` recomputes every fingerprint, but only when no source byte changed since the lockfile
-was written, so an upgrade lands as its own commit with no version bumps.
+was written, so an upgrade lands as its own commit with no version bumps. That proof uses a hash
+of every file the entry reaches, past the fingerprint's boundaries, so it holds when a new scheme
+moves a boundary.
 
 ## Evals
 

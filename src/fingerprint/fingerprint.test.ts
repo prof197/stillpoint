@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -234,5 +234,56 @@ describe("strip", () => {
       type: "File",
       program: { type: "NumericLiteral", value: 1000, body: [{ type: "Identifier", name: "a" }] },
     });
+  });
+});
+
+describe("a fulfiller's fingerprint", () => {
+  const FULFILLER =
+    'import { contract } from "./contract.ts";\nimport type { Shape } from "./types.ts";\nimport { round } from "./math.ts";\nexport const bot = { contract, fill: (s: Shape) => round(s.n) };\n';
+  const files = {
+    "bot.ts": FULFILLER,
+    "contract.ts": 'import { limit } from "./rules.ts";\nexport const contract = { limit };\n',
+    "rules.ts": "export const limit = 100;\n",
+    "types.ts": "export interface Shape { n: number }\n",
+    "math.ts": "export const round = Math.round;\n",
+  };
+  const of = (changed: Record<string, string>) => {
+    const root = graph({ ...files, ...changed });
+    const contracts = new Map([[realpathSync(join(root, "contract.ts")), "toy_contract"]]);
+    return fingerprintModule(join(root, "bot.ts"), { contracts, skipTypeOnly: true });
+  };
+
+  it("stops at a contract's module, keeping only its name, and skips type-only imports", () => {
+    expect(of({}).modules).toEqual(["bot.ts", "contract.ts", "math.ts"]);
+    const base = of({});
+    expect(of({ "contract.ts": "export const contract = { limit: 5 };\n" }).fingerprint).toBe(
+      base.fingerprint,
+    );
+    expect(of({ "rules.ts": "export const limit = 7;\n" }).fingerprint).toBe(base.fingerprint);
+    expect(of({ "types.ts": "export interface Shape { n: string }\n" }).fingerprint).toBe(
+      base.fingerprint,
+    );
+    expect(of({ "math.ts": "export const round = Math.floor;\n" }).fingerprint).not.toBe(
+      base.fingerprint,
+    );
+  });
+
+  it("still follows an import whose specifiers are all inline types, since it loads the module", () => {
+    const inline = FULFILLER.replace(
+      'import type { Shape } from "./types.ts";',
+      'import { type Shape } from "./types.ts";',
+    );
+    expect(of({ "bot.ts": inline }).modules).toContain("types.ts");
+  });
+
+  it("follows type-only imports for a contract, as before", () => {
+    const root = graph(files);
+    expect(fingerprintModule(join(root, "bot.ts")).modules).toEqual([
+      "bot.ts",
+      "contract.ts",
+      "math.ts",
+      "rules.ts",
+      "types.ts",
+    ]);
   });
 });
