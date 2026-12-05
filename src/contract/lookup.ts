@@ -26,3 +26,14 @@ export type LookupNamed<L extends readonly AnyLookup[], N extends string> = Extr
   L[number],
   { readonly name: N }
 >;
+
+export const NAME_PATTERN = /^[a-z][a-z0-9_]*$/;
+
+export function lookup<const N extends string, A extends z.ZodType, R extends z.ZodType>(
+  definition: Lookup<N, A, R>,
+): Lookup<N, A, R> {
+  if (!NAME_PATTERN.test(definition.name)) {
+    throw new Error(`Lookup name "${definition.name}" must be lower snake case.`);
+  }
+  return Object.freeze({ ...definition });
+}

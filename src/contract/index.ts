@@ -11,6 +11,13 @@ export {
   type Severity,
 } from "./checks.ts";
 export {
+  type AnyContract,
+  type Contract,
+  type ContractDefinition,
+  createCheckContext,
+  defineContract,
+} from "./contract.ts";
+export {
   derived,
   describeField,
   extracted,
@@ -26,11 +33,12 @@ export {
   list,
   type Values,
 } from "./fields.ts";
-export type {
-  AnyLookup,
-  Lookup,
-  LookupArgs,
-  LookupNamed,
-  LookupResult,
+export {
+  type AnyLookup,
+  type Lookup,
+  type LookupArgs,
+  type LookupNamed,
+  type LookupResult,
+  lookup,
 } from "./lookup.ts";
 export type { Citation, Citations, RunContext, Source } from "./sources.ts";
