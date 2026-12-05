@@ -23,7 +23,14 @@ export function registerCheck(program: Command, handlers: Handlers): void {
         .default(false)
         .conflicts("write"),
     )
-    .action((modules: string[], options: { lock: string; write: boolean; rehash: boolean }) =>
-      handlers.check({ modules, ...options }),
+    .option(
+      "--since <revision>",
+      "Hold the lockfile to the one at this git revision: a change of parser or scheme since then can't come with a change to any entry's source.",
+    )
+    .action(
+      (
+        modules: string[],
+        options: { lock: string; write: boolean; rehash: boolean; since?: string },
+      ) => handlers.check({ modules, ...options }),
     );
 }

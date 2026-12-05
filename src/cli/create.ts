@@ -6,6 +6,7 @@ import { parseCites } from "./citations.ts";
 import { loadContracts } from "./contracts.ts";
 import { CommandFailure, type Handlers, type Output, UNBUILT } from "./handlers.ts";
 import { formatRun, formatWaiting, type OpenReview, offerAt } from "./review.ts";
+import type { ReadAtRevision } from "./revision.ts";
 import { resolveVerdicts } from "./verdicts.ts";
 
 export interface HandlerOptions {
@@ -19,11 +20,13 @@ export interface HandlerOptions {
   readonly output: Output;
   /** How check loads a module it's given; tests pass modules built in memory. */
   readonly importModule?: ImportModule;
+  /** How check --since reads the lockfile at a revision; tests pass one without git. */
+  readonly readAtRevision?: ReadAtRevision;
 }
 
 /** The handlers the `stillpoint` command runs, over the review API that `openReview` opens. */
 export function createHandlers(options: HandlerOptions): Handlers {
-  const { openReview, serve, output, importModule = importFromPath } = options;
+  const { openReview, serve, output, importModule = importFromPath, readAtRevision } = options;
   const print = (lines: readonly string[]) => {
     for (const line of lines) output.out(line);
   };
@@ -85,13 +88,15 @@ export function createHandlers(options: HandlerOptions): Handlers {
       await serve({ db, contracts, ...(label === undefined ? {} : { label }) });
     },
 
-    async check({ modules, lock, write, rehash }) {
+    async check({ modules, lock, write, rehash, since }) {
       const { problems, notes, checked } = await runCheck({
         modules,
         lock,
         write,
         rehash,
         importModule,
+        ...(since === undefined ? {} : { since }),
+        ...(readAtRevision === undefined ? {} : { readAtRevision }),
       });
       print(notes);
       if (problems.length > 0) throw new CommandFailure(problems);

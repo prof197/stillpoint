@@ -32,16 +32,21 @@ export const DEFAULT_LOCKFILE = "stillpoint.lock.json";
 /** The lockfile at `path`, or undefined when there's none yet. */
 export function readLockfile(path: string): Lockfile | undefined {
   if (!existsSync(path)) return undefined;
+  return parseLockfile(readFileSync(path, "utf8"), path);
+}
+
+/** A lockfile's text, parsed; `where` names it in a problem. */
+export function parseLockfile(text: string, where: string): Lockfile {
   let raw: unknown;
   try {
-    raw = JSON.parse(readFileSync(path, "utf8"));
+    raw = JSON.parse(text);
   } catch (error) {
-    throw new CommandFailure([`${path} isn't JSON: ${(error as Error).message}`]);
+    throw new CommandFailure([`${where} isn't JSON: ${(error as Error).message}`]);
   }
   const parsed = lockfileSchema.safeParse(raw);
   if (!parsed.success) {
     throw new CommandFailure([
-      `${path} isn't a stillpoint lockfile:`,
+      `${where} isn't a stillpoint lockfile:`,
       z.prettifyError(parsed.error),
     ]);
   }

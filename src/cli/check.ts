@@ -1,5 +1,5 @@
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { z } from "zod";
 import { isContract } from "../contract/index.ts";
@@ -11,7 +11,14 @@ import {
   installedParser,
   type ParserIdentity,
 } from "../fingerprint/index.ts";
-import { formatLockfile, type LockEntry, type Lockfile, readLockfile } from "./lockfile.ts";
+import {
+  formatLockfile,
+  type LockEntry,
+  type Lockfile,
+  parseLockfile,
+  readLockfile,
+} from "./lockfile.ts";
+import { type ReadAtRevision, readWithGit } from "./revision.ts";
 
 /**
  * The brand the run wrapper puts on a fulfiller. It's a registered symbol, so the check command
@@ -345,7 +352,10 @@ export async function runCheck(options: {
   readonly lock: string;
   readonly write: boolean;
   readonly rehash: boolean;
+  /** A git revision whose lockfile this one is held against, for the upgrade guard. */
+  readonly since?: string;
   readonly importModule: ImportModule;
+  readonly readAtRevision?: ReadAtRevision;
 }): Promise<{ problems: string[]; notes: string[]; checked: Measured[] }> {
   if (options.write && options.rehash) {
     return {
@@ -365,12 +375,70 @@ export async function runCheck(options: {
     ? rehash({ lock, lockPath: options.lock, installed, entries })
     : reconcile({ lock, lockPath: options.lock, installed, entries, write: options.write });
   const notes = [...result.notes];
+  if (options.since !== undefined) {
+    const guard = guardUpgrade({
+      since: options.since,
+      base: (options.readAtRevision ?? readWithGit)(
+        options.since,
+        relative(process.cwd(), resolve(options.lock)),
+      ),
+      lockPath: options.lock,
+      now: (result.next ?? lock)?.parser,
+      entries,
+    });
+    problems.push(...guard.problems);
+    notes.push(...guard.notes);
+  }
   // A rehash writes all or nothing, so a module it couldn't read stops it too.
   const next = options.rehash && problems.length > 0 ? undefined : result.next;
   if (next !== undefined && writeIfChanged(options.lock, next)) {
     notes.push(`wrote ${options.lock}`);
   }
   return { problems: [...problems, ...result.problems], notes, checked: entries };
+}
+
+/**
+ * A parser or scheme upgrade lands in a commit of its own: when the lockfile's method differs
+ * from the one at `since`, no entry's source may have moved since then and none may be new, so
+ * every fingerprint that changed in the commit changed only because of how it was taken.
+ */
+export function guardUpgrade(options: {
+  readonly since: string;
+  readonly base: ReturnType<ReadAtRevision>;
+  readonly lockPath: string;
+  readonly now: ParserIdentity | undefined;
+  readonly entries: readonly Measured[];
+}): { problems: string[]; notes: string[] } {
+  const { since, base, lockPath, now, entries } = options;
+  if (base.kind === "no-revision") {
+    return { problems: [], notes: [`there's no revision ${since}, so no upgrade guard ran`] };
+  }
+  if (base.kind === "absent" || now === undefined) return { problems: [], notes: [] };
+  const before = parseLockfile(base.text, `${lockPath} at ${since}`);
+  const same =
+    before.parser.name === now.name &&
+    before.parser.version === now.version &&
+    before.parser.scheme === now.scheme;
+  if (same) return { problems: [], notes: [] };
+  const moved = entries
+    .filter((entry) => {
+      // One that couldn't be fingerprinted is already a problem of its own.
+      if (entry.error !== undefined) return false;
+      const was = before[SECTION[entry.kind]][entry.name];
+      return (
+        was === undefined ||
+        was.version !== entry.version ||
+        was.sourceHash !== entry.measured.sourceHash
+      );
+    })
+    .map((entry) => `${entry.kind} "${entry.name}"`);
+  if (moved.length === 0) return { problems: [], notes: [] };
+  return {
+    problems: [
+      `${lockPath} moved from ${method(before.parser)} to ${method(now)} since ${since}, so this change can't also change fingerprinted code, but ${moved.join(", ")} changed or is new; commit the upgrade on its own`,
+    ],
+    notes: [],
+  };
 }
 
 function writeIfChanged(path: string, lock: Lockfile): boolean {

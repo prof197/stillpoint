@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +10,7 @@ import { FINGERPRINT_SCHEME, installedParser } from "../fingerprint/index.ts";
 import { FULFILLER_BRAND } from "./check.ts";
 import { createHandlers } from "./create.ts";
 import { CommandFailure } from "./handlers.ts";
+import { type AtRevision, gitIn } from "./revision.ts";
 
 const roots: string[] = [];
 afterAll(() => {
@@ -52,10 +54,15 @@ async function check(
   lock: string,
   write = false,
   rehash = false,
+  since?: { revision: string; base: AtRevision },
 ): Promise<{ lines: string[]; problems: readonly string[] }> {
   const lines: string[] = [];
   const handlers = createHandlers({
     openReview: noLedger,
+    readAtRevision: (revision) => {
+      if (revision !== since?.revision) throw new Error(`unexpected revision ${revision}`);
+      return since.base;
+    },
     output: { out: (line) => lines.push(line), err: (line) => lines.push(`ERR ${line}`) },
     importModule: async (module) => {
       const exports = modules[module];
@@ -64,7 +71,13 @@ async function check(
     },
   });
   try {
-    await handlers.check({ modules: Object.keys(modules), lock, write, rehash });
+    await handlers.check({
+      modules: Object.keys(modules),
+      lock,
+      write,
+      rehash,
+      ...(since === undefined ? {} : { since: since.revision }),
+    });
     return { lines, problems: [] };
   } catch (error) {
     if (!(error instanceof CommandFailure)) throw error;
@@ -456,5 +469,111 @@ describe("stillpoint check --rehash", () => {
     expect((await check(modules, ws.lock, true, true)).problems).toEqual([
       "--write and --rehash go in separate commits; give one",
     ]);
+  });
+});
+
+describe("stillpoint check --since", () => {
+  /** The lockfile as a revision under another parser held it: same sources and versions. */
+  function olderMethod(text: string): AtRevision {
+    const lock = JSON.parse(text);
+    lock.parser.scheme += 1000;
+    for (const section of [lock.contracts, lock.fulfillers]) {
+      for (const entry of Object.values(section) as { fingerprint: string }[]) {
+        entry.fingerprint = "a".repeat(64);
+      }
+    }
+    return { kind: "found", text: `${JSON.stringify(lock, null, 2)}\n` };
+  }
+
+  it("passes an upgrade that moves no source, and refuses one that comes with code", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    const botSrc = ws.source("bot.ts", RULES);
+    const modules = (version: number) => ({
+      "rules.ts": { order: contract("order_total", version, src) },
+      "bot.ts": { bot: fulfiller("order_bot", 1, botSrc) },
+    });
+    await check(modules(1), ws.lock, true);
+    const base = olderMethod(readFileSync(ws.lock, "utf8"));
+    const since = { revision: "HEAD", base };
+
+    expect((await check(modules(1), ws.lock, false, false, since)).problems).toEqual([]);
+
+    // A comment counts as well: the rule is about files, not code.
+    ws.source("rules.ts", `// A note.\n${RULES}`);
+    expect((await check(modules(1), ws.lock, false, false, since)).problems).toEqual([
+      expect.stringMatching(/but contract "order_total" changed or is new;/),
+    ]);
+
+    ws.source("rules.ts", RULES.replace("100", "200"));
+    const changed = await check(modules(2), ws.lock, true, false, since);
+    const scheme = FINGERPRINT_SCHEME;
+    const parser = `${installedParser().name} ${installedParser().version}`;
+    expect(changed.problems).toEqual([
+      `${ws.lock} moved from ${parser}, scheme ${scheme + 1000} to ${parser}, scheme ${scheme} since HEAD, so this change can't also change fingerprinted code, but contract "order_total" changed or is new; commit the upgrade on its own`,
+    ]);
+  });
+
+  it("refuses a new entry with an upgrade, and lets either alone through", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    const order = contract("order_total", 1, src);
+    await check({ "rules.ts": { order } }, ws.lock, true);
+    const text = readFileSync(ws.lock, "utf8");
+    const modules = { "rules.ts": { order, bot: fulfiller("order_bot", 1, src) } };
+    await check(modules, ws.lock, true);
+
+    const upgraded = await check(modules, ws.lock, false, false, {
+      revision: "HEAD",
+      base: olderMethod(text),
+    });
+    expect(upgraded.problems[0]).toMatch(/but fulfiller "order_bot" changed or is new;/);
+
+    const sameMethod = { revision: "HEAD", base: { kind: "found", text } as const };
+    expect((await check(modules, ws.lock, false, false, sameMethod)).problems).toEqual([]);
+  });
+
+  it("notes a revision that doesn't exist, and passes a lockfile that's new", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    const modules = { "rules.ts": { order: contract("order_total", 1, src) } };
+    const first = await check(modules, ws.lock, true, false, {
+      revision: "HEAD",
+      base: { kind: "no-revision" },
+    });
+    expect(first.problems).toEqual([]);
+    expect(first.lines).toContain("there's no revision HEAD, so no upgrade guard ran");
+
+    const fresh = await check(modules, ws.lock, false, false, {
+      revision: "HEAD",
+      base: { kind: "absent" },
+    });
+    expect(fresh).toEqual({
+      lines: [`1 contract and 0 fulfillers match ${ws.lock}.`],
+      problems: [],
+    });
+  });
+
+  it("reads a file at a revision with git", () => {
+    const ws = workspace();
+    const git = (...args: string[]) =>
+      execFileSync(
+        "git",
+        ["-c", "user.name=test", "-c", "user.email=test@example.invalid", ...args],
+        { cwd: ws.root, stdio: "ignore" },
+      );
+    const read = gitIn(ws.root);
+    git("init", "-q");
+    expect(read("HEAD", "lock.json")).toEqual({ kind: "no-revision" });
+    ws.source("other.txt", "x\n");
+    git("add", "other.txt");
+    git("commit", "-q", "-m", "first");
+    expect(read("HEAD", "lock.json")).toEqual({ kind: "absent" });
+    ws.source("lock.json", "{}\n");
+    git("add", "lock.json");
+    git("commit", "-q", "-m", "second");
+    ws.source("lock.json", "changed\n");
+    expect(read("HEAD", "lock.json")).toEqual({ kind: "found", text: "{}\n" });
+    expect(read("HEAD^", "lock.json")).toEqual({ kind: "absent" });
   });
 });

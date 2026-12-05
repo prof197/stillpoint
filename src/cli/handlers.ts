@@ -40,6 +40,7 @@ export interface Handlers {
     readonly lock: string;
     readonly write: boolean;
     readonly rehash: boolean;
+    readonly since?: string;
   }): Promise<void>;
 }
 

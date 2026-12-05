@@ -201,7 +201,10 @@ unchanged version. The lockfile records the parser and fingerprint scheme; after
 `--rehash` recomputes every fingerprint, but only when no source byte changed since the lockfile
 was written, so an upgrade lands as its own commit with no version bumps. That proof uses a hash
 of every file the entry reaches, past the fingerprint's boundaries, so it holds when a new scheme
-moves a boundary.
+moves a boundary. `--since <revision>` enforces the upgrade's own commit: when the lockfile's
+parser or scheme differs from the one at that git revision, no entry's source may have changed
+and none may be new. This repository's check holds each commit to `HEAD` before it's made, and CI
+holds the tip to its parent.
 
 ## Evals
 
