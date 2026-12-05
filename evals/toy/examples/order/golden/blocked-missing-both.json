@@ -1,0 +1,13 @@
+{
+  "description": "An empty offer submitted as complete.",
+  "fixture": "order-001",
+  "offer": {
+    "values": {}
+  },
+  "expected": {
+    "outcome": "incomplete",
+    "route": "blocked",
+    "findings": [],
+    "missing": ["quantity", "totalCents"]
+  }
+}

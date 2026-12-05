@@ -1,0 +1,28 @@
+{
+  "description": "The last unit in stock, ordered exactly.",
+  "fixture": "order-004",
+  "offer": {
+    "values": {
+      "quantity": 1,
+      "totalCents": 9900
+    },
+    "citations": {
+      "quantity": [
+        {
+          "source": "order",
+          "at": "ordered"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "order"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}

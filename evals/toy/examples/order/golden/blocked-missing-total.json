@@ -1,0 +1,23 @@
+{
+  "description": "Submitted as complete with the total left out.",
+  "fixture": "order-001",
+  "offer": {
+    "values": {
+      "quantity": 3
+    },
+    "citations": {
+      "quantity": [
+        {
+          "source": "order",
+          "at": "ordered"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "incomplete",
+    "route": "blocked",
+    "findings": [],
+    "missing": ["totalCents"]
+  }
+}

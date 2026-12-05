@@ -1,0 +1,34 @@
+{
+  "description": "A correct order over the large-order line, flagged for a person.",
+  "fixture": "order-002",
+  "offer": {
+    "values": {
+      "quantity": 2,
+      "totalCents": 80000
+    },
+    "citations": {
+      "quantity": [
+        {
+          "source": "order",
+          "at": "ordered"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "order"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": [
+      {
+        "checkId": "large_order",
+        "path": ["totalCents"],
+        "severity": "flag"
+      }
+    ]
+  }
+}

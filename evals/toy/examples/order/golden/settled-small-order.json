@@ -1,0 +1,28 @@
+{
+  "description": "Three units at 2.50 each, all in stock.",
+  "fixture": "order-001",
+  "offer": {
+    "values": {
+      "quantity": 3,
+      "totalCents": 750
+    },
+    "citations": {
+      "quantity": [
+        {
+          "source": "order",
+          "at": "ordered"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "order"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}

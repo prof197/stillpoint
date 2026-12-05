@@ -1,0 +1,16 @@
+{
+  "description": "One lookup of order-002.",
+  "input": {
+    "orderId": "order-002"
+  },
+  "startedAt": "2026-01-05T09:00:00Z",
+  "lookups": [
+    {
+      "source": "order",
+      "lookup": "get_order",
+      "args": {
+        "orderId": "order-002"
+      }
+    }
+  ]
+}

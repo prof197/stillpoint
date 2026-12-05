@@ -1,0 +1,29 @@
+{
+  "description": "Nothing wrong, but submitted as is, so a person still looks.",
+  "fixture": "order-004",
+  "offer": {
+    "values": {
+      "quantity": 1,
+      "totalCents": 9900
+    },
+    "citations": {
+      "quantity": [
+        {
+          "source": "order",
+          "at": "ordered"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "order"
+        }
+      ]
+    }
+  },
+  "submit": "as_is",
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": []
+  }
+}

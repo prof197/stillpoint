@@ -1,0 +1,35 @@
+{
+  "description": "A blocker blocks even when submitted as is.",
+  "fixture": "order-003",
+  "offer": {
+    "values": {
+      "quantity": 12,
+      "totalCents": 1200
+    },
+    "citations": {
+      "quantity": [
+        {
+          "source": "order",
+          "at": "ordered"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "order"
+        }
+      ]
+    }
+  },
+  "submit": "as_is",
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "quantity_in_stock",
+        "path": ["quantity"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

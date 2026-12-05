@@ -1,0 +1,39 @@
+{
+  "description": "A wrong total that is also over the large-order line: a blocker and a flag.",
+  "fixture": "order-002",
+  "offer": {
+    "values": {
+      "quantity": 2,
+      "totalCents": 90000
+    },
+    "citations": {
+      "quantity": [
+        {
+          "source": "order",
+          "at": "ordered"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "order"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "total_is_quantity_times_price",
+        "path": ["totalCents"],
+        "severity": "blocker"
+      },
+      {
+        "checkId": "large_order",
+        "path": ["totalCents"],
+        "severity": "flag"
+      }
+    ]
+  }
+}
