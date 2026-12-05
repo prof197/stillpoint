@@ -2,5 +2,9 @@
 # Enabled with: git config core.hooksPath .githooks
 set -e
 node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/text-guard.ts --staged
-# Every contract's code is held to its declared version; a change without a bump stops here.
-npm run -s fingerprints >/dev/null
+# Every commit passes the full check: typecheck, Biome, fingerprints, tests and evals. It runs on
+# the working tree, so stage or set aside anything the commit leaves out.
+npm run -s check >/dev/null 2>&1 || {
+  echo "npm run check failed; run it to see why. Nothing was committed." >&2
+  exit 1
+}

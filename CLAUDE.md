@@ -21,7 +21,7 @@ npx vitest run evals -u   # rewrite evals/coverage/ after a deliberate change to
 npx vitest <pattern>   # one test file or folder, watching
 npm run guard          # the text guard over every tracked file and commit message
 
-git config core.hooksPath .githooks          # run the guard and fingerprints before each commit, once per clone
+git config core.hooksPath .githooks          # run the guard and npm run check before each commit, once per clone
 git config textguard.termsFile <path>        # the guard's local terms file, relative to the main checkout
 ```
 
