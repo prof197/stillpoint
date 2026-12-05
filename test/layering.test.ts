@@ -64,6 +64,20 @@ function importsOf(file: string): string[] {
   return [...text.matchAll(IMPORT)].map((m) => m[1] ?? m[2] ?? m[3] ?? "");
 }
 
+/** Every module an entry loads through relative imports, the entry included. */
+function reachable(entry: string): Set<string> {
+  const seen = new Set<string>();
+  const queue = [entry];
+  for (let file = queue.pop(); file !== undefined; file = queue.pop()) {
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const specifier of importsOf(file)) {
+      if (specifier.startsWith(".")) queue.push(resolve(dirname(file), specifier));
+    }
+  }
+  return seen;
+}
+
 /** Why an import breaks the layering rule, or undefined if it's allowed. */
 function violation(file: string, specifier: string): string | undefined {
   const from = placeOf(file);
@@ -157,6 +171,18 @@ describe("the layering rule", () => {
       undefined,
     );
     expect(violation(at("vitest.config.ts"), "vitest/config")).toBeUndefined();
+  });
+
+  it("keeps the native SQLite driver out of the main entry", () => {
+    // Defining or checking a contract mustn't need a native build; the ledger has its own entry.
+    const loadsDriver = (entry: string) =>
+      [...reachable(join(root, entry))]
+        .filter((file) => importsOf(file).some((s) => packageOf(s) === "better-sqlite3"))
+        .map((file) => relative(root, file));
+    expect(loadsDriver("src/index.ts")).toEqual([]);
+    expect(loadsDriver("src/ledger/sqlite/index.ts")).toEqual([
+      "src/ledger/sqlite/better-sqlite3.ts",
+    ]);
   });
 
   it("reads every form of import", () => {
