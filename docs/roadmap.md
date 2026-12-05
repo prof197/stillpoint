@@ -11,24 +11,49 @@ notice.
 
 ## M1: Contracts and checks
 
-- [ ] `defineContract` with extracted and derived fields, checks as plain objects (`severity`,
+- [x] `defineContract` with extracted and derived fields, checks as plain objects (`severity`,
       `covers`, `gate`, `run`), the `lookup` helper, the fixed validation stages and the two
       built-in checks
-- [ ] A contract's Zod fields produce the JSON Schema of its `offer` tool
-- [ ] All four example contracts exist, each with synthetic fixtures and at least 10 golden
+
+      Evidence: `npm test`: 21 files, 366 tests pass, among them `src/contract/` and
+      `src/validate/`.
+- [x] A contract's Zod fields produce the JSON Schema of its `offer` tool
+
+      Evidence: `npm run evals`: 167 tests pass; `evals/offer-schemas.test.ts` matches each
+      example's schema to `evals/schemas/<name>.json`.
+- [x] All four example contracts exist, each with synthetic fixtures and at least 10 golden
       offers covering settled, blocked and review
+
+      Evidence: `jq -r .expected.route examples/*/golden/*.json` per example: donor letter 24
+      (5 settled, 4 review, 15 blocked), expense split 16 (3, 4, 9), invoice 20 (3, 5, 12),
+      meeting actions 22 (3, 5, 14).
 - [ ] Check evals pass in CI: every golden offer gets its expected findings and outcome
-- [ ] Break-one-field tests prove every `covers` claim: each check fires on some break of every
+- [x] Break-one-field tests prove every `covers` claim: each check fires on some break of every
       field it covers, and never on a field it doesn't
-- [ ] Fields no check covers are reported as unchecked
-- [ ] Every finding names its check and that check's kind (built-in or contract), so judgment
+
+      Evidence: `npm run evals`: "break-one-field proves every covers claim" passes for all four
+      examples; `evals/break-one-field.test.ts` shows a wrong claim caught in each direction.
+- [x] Fields no check covers are reported as unchecked
+
+      Evidence: `npm test`: `src/validate/validate.test.ts` passes, including the property that
+      `unchecked` is exactly the fields no check covers; `npm run evals`:
+      `evals/coverage.test.ts` passes, writing unchecked fields into the coverage report.
+- [x] Every finding names its check and that check's kind (built-in or contract), so judgment
       joins in M5 without changing the finding's shape
+
+      Evidence: `npm run evals`: the golden runner requires `checkKind` on every finding and
+      passes; `examples/donor-letter/quickstart.test.ts` pins one finding's full shape.
 - [ ] CI runs tsc in strict mode, Biome and Vitest on every push, on the active and maintenance
       Node LTS lines (22, 24 and 26)
-- [ ] A contract declares a Zod input, and checks get the run's start time, never the clock
-- [ ] Build only: the text guard passes on every file and commit message, and no test reaches
+- [x] A contract declares a Zod input, and checks get the run's start time, never the clock
+
+      Evidence: `npm test`: `src/contract/checks.test.ts` pins the check context's keys to
+      `input`, `startedAt`, `sources` and `recorded`.
+- [x] Build only: the text guard passes on every file and commit message, and no test reaches
       the network
 
+      Evidence: `npm run guard` exits 0 over every tracked file and commit message;
+      `test/setup.test.ts` passes, failing any test that opens a socket or calls `fetch`.
 ## M2: Wrapper, server, ledger, review and first release
 
 - [ ] An MCP server hosting one or more contracts exposes, for each, `start_run`, one tool per
