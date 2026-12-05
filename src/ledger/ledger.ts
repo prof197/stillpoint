@@ -1,3 +1,4 @@
+import type { LabeledCase } from "./cases.ts";
 import type { LedgerEvent, StoredEvent, StoredEventOf } from "./events.ts";
 
 /** How much review a population gets: every run at assist, only flagged ones at auto. */
@@ -19,6 +20,12 @@ export interface Ledger {
   events(runId: string): Promise<readonly StoredEvent[]>;
   /** Every run's start, in the order runs started, optionally for one population. */
   runs(filter?: { readonly population?: string }): Promise<readonly StoredEventOf<"run_started">[]>;
+  /**
+   * Every person's review as a labeled case, derived from its run's events by `casesOf`: runs in
+   * the order they started, each run's cases in the order it was reviewed, optionally for one
+   * population.
+   */
+  cases(filter?: { readonly population?: string }): Promise<readonly LabeledCase[]>;
   /** The rung a population is at. Every population starts at assist. */
   rungOf(population: string): Promise<Rung>;
 }

@@ -1,3 +1,4 @@
+export { casesOf, type LabeledCase, labeledCaseSchema } from "./cases.ts";
 export {
   type Actor,
   actorSchema,

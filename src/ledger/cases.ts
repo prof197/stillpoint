@@ -1,0 +1,113 @@
+import { z } from "zod";
+import { canonicalJson } from "../contract/index.ts";
+import {
+  lookupCalledSchema,
+  reviewedSchema,
+  runStartedSchema,
+  type StoredEvent,
+  type StoredEventOf,
+} from "./events.ts";
+
+const json = z.json();
+const values = z.record(z.string(), json);
+
+/**
+ * One person's review of one run, as an eval case: what the agent was given and found, what it
+ * offered, and what the person decided. Every case is derived from the run's events by
+ * `casesOf`, never stored on its own, so every ledger gives the same cases for the same history.
+ */
+export const labeledCaseSchema = z.strictObject({
+  runId: z.string().min(1),
+  population: z.string().min(1),
+  contract: runStartedSchema.shape.contract,
+  input: json,
+  /** Every lookup call the run made before the review, with its result or its error. */
+  lookups: z.array(
+    z.strictObject({
+      lookup: lookupCalledSchema.shape.lookup,
+      args: json,
+      result: lookupCalledSchema.shape.result,
+    }),
+  ),
+  /** The reviewed event's seq: with the run id, what names the case. */
+  reviewSeq: z.number().int().positive(),
+  reviewedAt: reviewedSchema.shape.at,
+  /** The agent's last offer before the review; absent when the agent never offered. */
+  agentOfferSeq: z.number().int().positive().optional(),
+  /** That offer's draft values; empty when the agent never offered. */
+  agentValues: values,
+  /** The values the review settled; absent for a reject, or a correction that didn't settle. */
+  acceptedValues: values.optional(),
+  /** Fields whose accepted value differs from the agent's, in name order. */
+  changedFields: z.array(z.string()),
+  action: reviewedSchema.shape.action,
+  reviewer: z.string().min(1),
+  verdicts: reviewedSchema.shape.verdicts,
+  /** Each corrected field's value before and after, with the person's note. */
+  changes: reviewedSchema.shape.changes,
+  /** Why the person settled a correction despite a blocker. */
+  overrideReason: z.string().min(1).optional(),
+  /** Why the person rejected the run. */
+  rejectReason: z.string().min(1).optional(),
+});
+export type LabeledCase = z.output<typeof labeledCaseSchema>;
+
+/**
+ * The labeled cases in one run's history, in the order it was reviewed: one per review by a
+ * person. A review recorded as the agent's isn't a person's judgment, so it isn't a label.
+ * `events` is the run's history as a ledger returns it, in seq order.
+ */
+export function casesOf(events: readonly StoredEvent[]): LabeledCase[] {
+  const [start] = events;
+  if (start?.type !== "run_started") return [];
+  return events.filter(isPersonReview).map((review) => {
+    const before = events.filter((event) => event.seq < review.seq);
+    const agentOffer = before.findLast(
+      (event): event is StoredEventOf<"offer_made"> =>
+        event.type === "offer_made" && event.by.kind === "agent",
+    );
+    const settlement = events.find(
+      (event): event is StoredEventOf<"settled"> =>
+        event.type === "settled" && event.via.type === "reviewed" && event.via.seq === review.seq,
+    );
+    const agentValues = agentOffer?.draft.values ?? {};
+    return labeledCaseSchema.parse({
+      runId: start.runId,
+      population: start.population,
+      contract: start.contract,
+      input: start.input,
+      lookups: before
+        .filter((event) => event.type === "lookup_called")
+        .map(({ lookup, args, result }) => ({ lookup, args, result })),
+      reviewSeq: review.seq,
+      reviewedAt: review.at,
+      ...(agentOffer && { agentOfferSeq: agentOffer.seq }),
+      agentValues,
+      ...(settlement && { acceptedValues: settlement.values }),
+      changedFields: settlement ? changedFields(agentValues, settlement.values) : [],
+      action: review.action,
+      reviewer: review.by.name,
+      verdicts: review.verdicts,
+      changes: review.changes,
+      ...(review.override && { overrideReason: review.override.reason }),
+      ...(review.reason !== undefined && { rejectReason: review.reason }),
+    });
+  });
+}
+
+type PersonReview = StoredEventOf<"reviewed"> & { by: { kind: "person"; name: string } };
+
+function isPersonReview(event: StoredEvent): event is PersonReview {
+  return event.type === "reviewed" && event.by.kind === "person";
+}
+
+/** Compared as canonical JSON, so key order inside a value never counts as a change. */
+function changedFields(
+  agent: Readonly<Record<string, unknown>>,
+  accepted: Readonly<Record<string, unknown>>,
+): string[] {
+  const fields = new Set([...Object.keys(agent), ...Object.keys(accepted)]);
+  return [...fields]
+    .filter((field) => canonicalJson(agent[field]) !== canonicalJson(accepted[field]))
+    .sort();
+}

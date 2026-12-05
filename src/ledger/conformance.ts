@@ -89,6 +89,128 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
       }).toThrow();
       expect(await ledger.events("run-001")).toEqual([{ ...start("run-001"), seq: 1 }]);
     });
+
+    it("writes no case for a run no person reviewed", async () => {
+      const ledger = make();
+      await appendAll(ledger, [
+        start("run-001"),
+        agentOffer("run-001", { total: 3000 }),
+        { ...settle("run-001"), by: agent, offerSeq: 2, via: { type: "submitted", seq: 2 } },
+      ]);
+      expect(await ledger.cases()).toEqual([]);
+    });
+
+    it("writes an approval as a case", async () => {
+      const ledger = make();
+      await appendAll(ledger, sampleRun("run-001"));
+      expect(await ledger.cases()).toEqual([
+        {
+          runId: "run-001",
+          population: "toy@1",
+          contract: { name: "toy", version: 1 },
+          input: { tripId: "trip-001" },
+          lookups: [
+            {
+              lookup: "get_expenses",
+              args: { tripId: "trip-404" },
+              result: { ok: false, error: 'No trip has the id "trip-404".' },
+            },
+          ],
+          reviewSeq: 4,
+          reviewedAt: "2026-08-01T09:04:00Z",
+          agentOfferSeq: 3,
+          agentValues: { total: 3000 },
+          acceptedValues: { total: 3000 },
+          changedFields: [],
+          action: "approve",
+          reviewer: "reviewer-one",
+          verdicts: [],
+          changes: [],
+        },
+      ]);
+    });
+
+    it("writes a settled correction with its changes, notes, verdicts and override", async () => {
+      const ledger = make();
+      await appendAll(ledger, correctedRun("run-001"));
+      const [labeled, ...rest] = await ledger.cases();
+      expect(rest).toEqual([]);
+      expect(labeled).toEqual({
+        runId: "run-001",
+        population: "toy@1",
+        contract: { name: "toy", version: 1 },
+        input: { tripId: "trip-001" },
+        lookups: [{ lookup: "get_expenses", args: { tripId: "trip-001" }, result: lookupResult }],
+        reviewSeq: 6,
+        reviewedAt: "2026-08-01T09:04:00Z",
+        agentOfferSeq: 3,
+        agentValues: { total: 3000, payer: "alpha" },
+        acceptedValues: { total: 2500, payer: "alpha" },
+        changedFields: ["total"],
+        action: "correct",
+        reviewer: "reviewer-one",
+        verdicts: [{ checkId: "receipts_sum", path: ["total"], verdict: "wrong" }],
+        changes: [
+          { field: "total", before: 3000, after: 2500, note: "One receipt was counted twice." },
+        ],
+        overrideReason: "The duplicate receipt trips the sum check.",
+      });
+    });
+
+    it("writes every review of a run, settled or not, in the order it was made", async () => {
+      const ledger = make();
+      await appendAll(ledger, [
+        start("run-001"),
+        agentOffer("run-001", { total: 3000 }),
+        personOffer("run-001", { total: 2500 }),
+        {
+          type: "reviewed",
+          runId: "run-001",
+          at: "2026-08-01T09:04:00Z",
+          by: reviewer,
+          action: "correct",
+          offerSeq: 3,
+          verdicts: [],
+          changes: [{ field: "total", before: 3000, after: 2500 }],
+        },
+        {
+          type: "reviewed",
+          runId: "run-001",
+          at: "2026-08-01T09:06:00Z",
+          by: { kind: "person", name: "reviewer-two" },
+          action: "reject",
+          verdicts: [],
+          changes: [],
+          reason: "The receipts belong to another trip.",
+        },
+      ]);
+      const cases = await ledger.cases();
+      expect(cases.map((c) => [c.reviewSeq, c.action, c.reviewer])).toEqual([
+        [4, "correct", "reviewer-one"],
+        [5, "reject", "reviewer-two"],
+      ]);
+      for (const labeled of cases) {
+        expect(labeled).not.toHaveProperty("acceptedValues");
+        expect(labeled.changedFields).toEqual([]);
+        expect(labeled.agentValues).toEqual({ total: 3000 });
+      }
+      expect(cases[0]?.changes).toEqual([{ field: "total", before: 3000, after: 2500 }]);
+      expect(cases[1]?.rejectReason).toBe("The receipts belong to another trip.");
+    });
+
+    it("lists cases by population, in the order runs started", async () => {
+      const ledger = make();
+      await appendAll(ledger, correctedRun("run-b"));
+      await appendAll(ledger, correctedRun("run-a", "other@1"));
+      await ledger.append(start("run-c"));
+      await appendAll(ledger, sampleRun("run-d"));
+      expect((await ledger.cases()).map((c) => c.runId)).toEqual(["run-b", "run-a", "run-d"]);
+      expect((await ledger.cases({ population: "toy@1" })).map((c) => c.runId)).toEqual([
+        "run-b",
+        "run-d",
+      ]);
+      expect(await ledger.cases({ population: "none@1" })).toEqual([]);
+    });
   });
 }
 
@@ -127,6 +249,14 @@ function start(runId: string, population = "toy@1"): LedgerEventOf<"run_started"
   };
 }
 
+const reviewer = { kind: "person", name: "reviewer-one" } as const;
+const lookupResult = {
+  ok: true,
+  sourceId: "expenses",
+  content,
+  contentHash: hashJson(content),
+} as const;
+
 function lookup(runId: string): LedgerEventOf<"lookup_called"> {
   return {
     type: "lookup_called",
@@ -135,8 +265,73 @@ function lookup(runId: string): LedgerEventOf<"lookup_called"> {
     by: agent,
     lookup: "get_expenses",
     args: { tripId: "trip-001" },
-    result: { ok: true, sourceId: "expenses", content, contentHash: hashJson(content) },
+    result: lookupResult,
   };
+}
+
+function offer(
+  runId: string,
+  by: LedgerEvent["by"],
+  values: Record<string, number | string>,
+): LedgerEventOf<"offer_made"> {
+  const draft = { values, citations: {} };
+  return {
+    type: "offer_made",
+    runId,
+    at: "2026-08-01T09:01:00Z",
+    by,
+    sent: draft,
+    supplied: [],
+    draft,
+    validation: { outcome: "valid", findings: [], missing: [] },
+  };
+}
+
+const agentOffer = (runId: string, values: Record<string, number | string>) =>
+  offer(runId, agent, values);
+const personOffer = (runId: string, values: Record<string, number | string>) =>
+  offer(runId, reviewer, values);
+
+/**
+ * A run a person corrected and settled over a blocker: the agent's offer, a submit to review,
+ * the correction stored as the person's offer, the review, and the settlement it made.
+ */
+function correctedRun(runId: string, population = "toy@1"): LedgerEvent[] {
+  return [
+    start(runId, population),
+    lookup(runId),
+    agentOffer(runId, { total: 3000, payer: "alpha" }),
+    {
+      type: "submitted",
+      runId,
+      at: "2026-08-01T09:02:00Z",
+      by: agent,
+      mode: "complete",
+      offerSeq: 3,
+      result: "review",
+      reasons: [{ kind: "assist" }],
+    },
+    personOffer(runId, { total: 2500, payer: "alpha" }),
+    {
+      type: "reviewed",
+      runId,
+      at: "2026-08-01T09:04:00Z",
+      by: reviewer,
+      action: "correct",
+      offerSeq: 5,
+      verdicts: [{ checkId: "receipts_sum", path: ["total"], verdict: "wrong" }],
+      changes: [
+        { field: "total", before: 3000, after: 2500, note: "One receipt was counted twice." },
+      ],
+      override: { reason: "The duplicate receipt trips the sum check." },
+    },
+    {
+      ...settle(runId),
+      offerSeq: 5,
+      values: { total: 2500, payer: "alpha" },
+      via: { type: "reviewed", seq: 6 },
+    },
+  ];
 }
 
 function settle(runId: string): LedgerEventOf<"settled"> {

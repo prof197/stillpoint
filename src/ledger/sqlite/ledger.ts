@@ -1,3 +1,4 @@
+import { casesOf, type LabeledCase } from "../cases.ts";
 import {
   type LedgerEvent,
   ledgerEventSchema,
@@ -22,6 +23,8 @@ export class SqliteLedger implements Ledger {
   readonly #events: Statement;
   readonly #runs: Statement;
   readonly #runsOf: Statement;
+  readonly #reviewed: Statement;
+  readonly #reviewedOf: Statement;
 
   private constructor(driver: Driver) {
     this.#driver = driver;
@@ -39,6 +42,15 @@ export class SqliteLedger implements Ledger {
     this.#runsOf = driver.prepare(
       "SELECT seq, body FROM events WHERE type = 'run_started' AND population = ? ORDER BY id",
     );
+    // Only runs with a review can hold a case, so the rest are never read or parsed.
+    const reviewedRuns = (population: string) => `
+      SELECT e.run_id, e.seq, e.body
+      FROM events AS s JOIN events AS e ON e.run_id = s.run_id
+      WHERE s.type = 'run_started' ${population}
+        AND EXISTS (SELECT 1 FROM events AS r WHERE r.run_id = s.run_id AND r.type = 'reviewed')
+      ORDER BY s.id, e.seq`;
+    this.#reviewed = driver.prepare(reviewedRuns(""));
+    this.#reviewedOf = driver.prepare(reviewedRuns("AND s.population = ?"));
   }
 
   /** Opens the ledger in a file, creating and migrating it as needed; `:memory:` for none. */
@@ -77,6 +89,21 @@ export class SqliteLedger implements Ledger {
     const rows =
       filter.population === undefined ? this.#runs.all() : this.#runsOf.all(filter.population);
     return rows.map(storedEvent) as StoredEventOf<"run_started">[];
+  }
+
+  async cases(filter: { readonly population?: string } = {}): Promise<readonly LabeledCase[]> {
+    const rows =
+      filter.population === undefined
+        ? this.#reviewed.all()
+        : this.#reviewedOf.all(filter.population);
+    // Rows arrive grouped by run, in the order runs started.
+    const byRun = new Map<unknown, StoredEvent[]>();
+    for (const row of rows) {
+      const history = byRun.get(row.run_id);
+      if (history === undefined) byRun.set(row.run_id, [storedEvent(row)]);
+      else history.push(storedEvent(row));
+    }
+    return [...byRun.values()].flatMap((history) => casesOf(history));
   }
 
   async rungOf(_population: string): Promise<Rung> {

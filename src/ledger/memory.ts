@@ -1,3 +1,4 @@
+import { casesOf, type LabeledCase } from "./cases.ts";
 import {
   type LedgerEvent,
   ledgerEventSchema,
@@ -52,6 +53,11 @@ export class MemoryLedger implements Ledger {
     return this.#starts.filter(
       (start) => filter.population === undefined || start.population === filter.population,
     );
+  }
+
+  async cases(filter: { readonly population?: string } = {}): Promise<readonly LabeledCase[]> {
+    const starts = await this.runs(filter);
+    return starts.flatMap((start) => casesOf(this.#byRun.get(start.runId) ?? []));
   }
 
   async rungOf(_population: string): Promise<Rung> {
