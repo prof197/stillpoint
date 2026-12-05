@@ -1,7 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
 import type { AnyContract } from "../contract/index.ts";
-import { type OfferInput, type RunApi, RunError } from "../loop/index.ts";
+import { type RunApi, RunError } from "../loop/index.ts";
 import { contractTools, type ToolSpec } from "./tools.ts";
 
 export interface MountOptions {
@@ -21,9 +22,13 @@ export interface MountOptions {
  * Registers every contract's tools on an MCP server the caller owns, so they can sit beside the
  * server's own tools: `start_run`, one tool per lookup, `offer`, `submit` and `get_run`.
  *
- * The SDK parses each call's arguments with the tool's input schema before the handler runs and
- * answers a bad call with a tool error, so handlers see parsed values only. Parsing them again
- * here would run a contract's transforms twice.
+ * Each tool advertises its full input schema, field schemas included, so the agent sees the
+ * shape the checks enforce. But the SDK is given a schema that lets any object through, and the
+ * loop parses what arrives, as it does for the run wrapper: a bad value reaches validation and
+ * gets schema findings, and a refused offer or a malformed lookup call is recorded with its
+ * error. Were the SDK to refuse them first, the same agent behavior would leave a record on one
+ * path and none on the other. Only the call's own wrapping, `runId` and the keys each tool
+ * takes, is checked here.
  */
 export function mountContractTools(
   server: McpServer,
@@ -39,13 +44,17 @@ export function mountContractTools(
     seen.add(contract.name);
   }
 
-  const register = (spec: ToolSpec, call: (args: never) => Promise<unknown>) => {
+  const register = (spec: ToolSpec, call: (args: Record<string, unknown>) => Promise<unknown>) => {
     server.registerTool(
       spec.name,
-      { description: spec.description, inputSchema: spec.input, outputSchema: spec.output },
-      async (args) => {
+      {
+        description: spec.description,
+        inputSchema: advertised(spec.input),
+        outputSchema: spec.output,
+      },
+      async (args: Record<string, unknown>) => {
         try {
-          return success(spec.output.parse(await call(args as never)));
+          return success(spec.output.parse(await call(args)));
         } catch (error) {
           if (error instanceof RunError) return failure(`${error.code}: ${error.message}`);
           options.onError?.(error, spec.name);
@@ -60,11 +69,12 @@ export function mountContractTools(
   for (const contract of contracts) {
     const tools = contractTools(contract);
 
-    register(tools.startRun, ({ input }: { input: unknown }) => {
+    register(tools.startRun, (args) => {
+      only(args, ["input"]);
       // The client's name and major version split runs into populations, because a client we
       // don't control can change its model and prompt under one name.
       const client = server.server.getClientVersion();
-      return api.startRun(contract.name, input, {
+      return api.startRun(contract.name, args.input, {
         ...(client === undefined ? {} : { client: { name: client.name, version: client.version } }),
         ...(options.label === undefined ? {} : { label: options.label }),
       });
@@ -73,21 +83,54 @@ export function mountContractTools(
     tools.lookups.forEach((spec, i) => {
       const lookup = contract.lookups[i];
       if (lookup === undefined) throw new Error(`No lookup behind the tool ${spec.name}`);
-      register(spec, ({ runId, args }: { runId: string; args: unknown }) =>
-        api.lookup(runId, lookup.name, args),
-      );
+      register(spec, (args) => {
+        only(args, ["runId", "args"]);
+        return api.lookup(runIdOf(args), lookup.name, args.args);
+      });
     });
 
-    register(tools.offer, ({ runId, ...offer }: { runId: string } & OfferInput) =>
-      api.offer(runId, offer),
-    );
+    // Everything but the run id is the offer, unknown keys included, so the loop refuses and
+    // records an offer the wrapper's fulfiller could have returned just the same.
+    register(tools.offer, ({ runId, ...offer }) => api.offer(runIdOf({ runId }), offer as never));
 
-    register(tools.submit, ({ runId, mode }: { runId: string; mode: "complete" | "as_is" }) =>
-      api.submit(runId, mode),
-    );
+    register(tools.submit, (args) => {
+      only(args, ["runId", "mode"]);
+      return api.submit(runIdOf(args), (args.mode ?? "complete") as never);
+    });
 
-    register(tools.getRun, ({ runId }: { runId: string }) => api.getRun(runId));
+    register(tools.getRun, (args) => {
+      only(args, ["runId"]);
+      return api.getRun(runIdOf(args));
+    });
   }
+}
+
+/**
+ * A schema the SDK lists as `schema` but that parses any object, leaving the parsing to the
+ * loop. The SDK renders a tool's input schema with Zod's JSON Schema output, which takes a
+ * schema's metadata over what it would render; the `$schema` key is left to the SDK.
+ */
+function advertised(schema: z.ZodObject): z.ZodObject {
+  const { $schema: _, ...rendered } = z.toJSONSchema(schema, { io: "input" });
+  return z.looseObject({}).meta(rendered);
+}
+
+function only(args: Record<string, unknown>, keys: readonly string[]): void {
+  const extra = Object.keys(args).filter((key) => !keys.includes(key));
+  if (extra.length > 0) {
+    throw new RunError(
+      "invalid_call",
+      `This tool takes ${keys.join(" and ")}, not ${extra.map((key) => `"${key}"`).join(", ")}`,
+    );
+  }
+}
+
+function runIdOf(args: Record<string, unknown>): string {
+  const { runId } = args;
+  if (typeof runId !== "string" || runId.length === 0) {
+    throw new RunError("invalid_call", "runId must be the run id start_run returned");
+  }
+  return runId;
 }
 
 function success(value: Record<string, unknown>): CallToolResult {

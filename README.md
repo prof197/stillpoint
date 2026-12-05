@@ -393,11 +393,12 @@ What's measured so far, with no model; agent evals, which call models, come next
 - **Scripted outcomes.** `npx vitest run test/e2e` drives the real server over stdio with a
   scripted MCP client, one server hosting all four examples. It replays every golden offer and
   gets the route it should at assist: blocked, review, or review for a person who then approves
-  it and settles the run. An offer whose values break the offer tool's own schema, such as a
-  fractional quantity, is refused by the tool before it reaches the checks, and the run stays
-  open. It also exhausts a run on each example, reviews runs with the CLI on
+  it and settles the run. It also exhausts a run on each example, reviews runs with the CLI on
   the ledger the server wrote, fills each example through the run wrapper with scripted
-  fulfillers, and fills a run through the tools hosted over HTTP.
+  fulfillers, and fills a run through the tools hosted over HTTP. One agent's behavior,
+  malformed lookup arguments, a value its field's schema refuses and something that isn't an
+  offer, is played through both the tools and the run wrapper, and leaves the same ledger and
+  the same errors on both.
 
 ## Development
 

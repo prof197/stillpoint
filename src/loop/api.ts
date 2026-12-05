@@ -204,6 +204,11 @@ export type RunErrorCode =
   | "invalid_input"
   | "unknown_lookup"
   | "invalid_args"
+  /**
+   * A tool call's own arguments, around what the run takes, don't parse: a missing `runId`, or
+   * a key the tool doesn't take. Only the MCP tools have them.
+   */
+  | "invalid_call"
   | "lookup_failed"
   | "run_closed"
   | "not_in_review"

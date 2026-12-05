@@ -1,6 +1,11 @@
 import type { z } from "zod";
 import { type AnyContract, isContract } from "../contract/index.ts";
-import { offerInputSchema, type RunApi, type SubmitResult } from "../loop/index.ts";
+import {
+  type OfferInput,
+  offerInputSchema,
+  type RunApi,
+  type SubmitResult,
+} from "../loop/index.ts";
 import { type Attempt, type Fulfiller, isFulfiller } from "./fulfiller.ts";
 
 export interface RunOptions {
@@ -19,8 +24,8 @@ export interface RunOutcome {
 }
 
 /**
- * A run the wrapper started but couldn't finish: the fulfiller threw or returned something that
- * isn't an offer, or a call to the loop failed. The run is left open, as the loop has no way to
+ * A run the wrapper started but couldn't finish: the fulfiller threw, or a call to the loop
+ * failed, as it does on an offer it refuses. The run is left open, as the loop has no way to
  * abandon one; submitting it as is would put a failure in front of a person as though it were
  * work. `runId` names it for `getRun`, and `cause` is the original error.
  */
@@ -81,8 +86,10 @@ export async function run<C extends AnyContract>(
         },
       });
       open = false;
+      // The loop parses it, and records a refusal with its error, as it does for an offer that
+      // comes through the tools; once it's accepted it parses here too.
+      const offerResult = await api.offer(runId, sent as OfferInput);
       const offer = offerInputSchema.parse(sent);
-      const offerResult = await api.offer(runId, offer);
       const submit = await api.submit(runId, "complete");
       attempts.push({ number, offer, offerResult, submit });
       if (submit.result !== "blocked") return { runId, submit, attempts };

@@ -107,6 +107,18 @@ export const lookupCalledSchema = z.strictObject({
 });
 
 /**
+ * An offer the loop refused before judging it, because it isn't an offer at all: not values
+ * with citations and supplied text, or supplying text under a source id already taken. It
+ * makes no draft. `sent` is what arrived, or null when it wasn't JSON.
+ */
+export const offerRefusedSchema = z.strictObject({
+  ...base,
+  type: z.literal("offer_refused"),
+  sent: json,
+  error: z.string().min(1),
+});
+
+/**
  * One offer as sent, by the agent or, for a correction, by a person, with the draft it makes
  * and that draft's validation. Text the agent supplies with an offer becomes a source.
  */
@@ -181,6 +193,7 @@ export const ledgerEventSchema = z.discriminatedUnion("type", [
   runStartedSchema,
   lookupCalledSchema,
   offerMadeSchema,
+  offerRefusedSchema,
   submittedSchema,
   reviewedSchema,
   settledSchema,

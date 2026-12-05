@@ -194,22 +194,28 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
         if (declared === undefined) {
           fail("unknown_lookup", `${contract.name} has no lookup "${name}"`);
         }
-        // A call with bad arguments never reaches the lookup, so nothing happened that a run
-        // could cite or replay; only the agent hears about it.
         const rawArgs = json.safeParse(args);
-        if (!rawArgs.success) fail("invalid_args", "The arguments must be JSON");
-        const parsedArgs = declared.input.safeParse(rawArgs.data);
-        if (!parsedArgs.success) fail("invalid_args", z.prettifyError(parsedArgs.error));
-
-        const called = await callLookup(declared, parsedArgs.data);
         const event = {
           type: "lookup_called" as const,
           runId,
           at: now(),
           by: AGENT,
           lookup: name,
-          args: rawArgs.data,
+          args: rawArgs.success ? rawArgs.data : null,
         };
+        // A call with bad arguments never reaches the lookup, but it's still something the agent
+        // did, recorded with its error like a failed call, and never citable.
+        const parsedArgs = rawArgs.success ? declared.input.safeParse(rawArgs.data) : undefined;
+        if (parsedArgs === undefined || !parsedArgs.success) {
+          const error =
+            parsedArgs === undefined
+              ? "The arguments must be JSON"
+              : z.prettifyError(parsedArgs.error);
+          await ledger.append({ ...event, result: { ok: false, error } });
+          fail("invalid_args", error);
+        }
+
+        const called = await callLookup(declared, parsedArgs.data);
         if (!called.ok) {
           await ledger.append({ ...event, result: { ok: false, error: called.error } });
           fail("lookup_failed", `Lookup "${name}" failed: ${called.error}`);
@@ -231,12 +237,20 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
     offer(runId, offer): Promise<OfferResult> {
       return exclusive(runId, async () => {
         const { state, contract } = await loadOpen(runId);
+        // An offer refused before it's judged is recorded with its error, so a refusal leaves
+        // the same record whichever way the offer came: the tools or the run wrapper.
+        const refuse = async (error: string): Promise<never> => {
+          const raw = json.safeParse(offer);
+          const sent = raw.success ? raw.data : null;
+          await ledger.append({ type: "offer_refused", runId, at: now(), by: AGENT, sent, error });
+          fail("invalid_offer", error);
+        };
         const parsed = offerInputSchema.safeParse(offer);
-        if (!parsed.success) fail("invalid_offer", z.prettifyError(parsed.error));
+        if (!parsed.success) return refuse(z.prettifyError(parsed.error));
         const taken = new Set(state.sources.map((source) => source.id));
         for (const { id } of parsed.data.supplied) {
           if (taken.has(id)) {
-            fail("invalid_offer", `Source id "${id}" is taken; supply the text under a new id`);
+            return refuse(`Source id "${id}" is taken; supply the text under a new id`);
           }
           taken.add(id);
         }

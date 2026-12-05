@@ -12,7 +12,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
     it("numbers each run's events from 1 and reads them back as appended", async () => {
       const ledger = make();
       const appended = await appendAll(ledger, sampleRun("run-001"));
-      expect(appended.map((e) => e.seq)).toEqual([1, 2, 3, 4, 5]);
+      expect(appended.map((e) => e.seq)).toEqual([1, 2, 3, 4, 5, 6]);
       expect(await ledger.events("run-001")).toEqual(
         sampleRun("run-001").map((event, i) => ({ ...event, seq: i + 1 })),
       );
@@ -116,7 +116,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
               result: { ok: false, error: 'No trip has the id "trip-404".' },
             },
           ],
-          reviewSeq: 4,
+          reviewSeq: 5,
           reviewedAt: "2026-08-01T09:04:00Z",
           agentOfferSeq: 3,
           agentValues: { total: 3000 },
@@ -346,7 +346,7 @@ function settle(runId: string): LedgerEventOf<"settled"> {
   };
 }
 
-/** A whole run: start, a failed and a recorded lookup, an offer, approval, settlement. */
+/** A whole run: start, a failed lookup, an offer, a refused offer, approval, settlement. */
 function sampleRun(runId: string): LedgerEvent[] {
   const draft = { values: { total: 3000 }, citations: { total: [{ source: "expenses" }] } };
   return [
@@ -371,6 +371,14 @@ function sampleRun(runId: string): LedgerEvent[] {
       validation: { outcome: "valid", findings: [], missing: [] },
     },
     {
+      type: "offer_refused",
+      runId,
+      at: "2026-08-01T09:02:00Z",
+      by: agent,
+      sent: { values: {}, notes: "see the receipts" },
+      error: 'Unrecognized key: "notes"',
+    },
+    {
       type: "reviewed",
       runId,
       at: "2026-08-01T09:04:00Z",
@@ -380,6 +388,6 @@ function sampleRun(runId: string): LedgerEvent[] {
       verdicts: [],
       changes: [],
     },
-    settle(runId),
+    { ...settle(runId), via: { type: "reviewed", seq: 5 } },
   ];
 }

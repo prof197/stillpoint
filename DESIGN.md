@@ -67,7 +67,8 @@ appear in it as whole words or numbers: a match can't start or end inside a word
 nothing is normalized; a looser rule belongs in a named contract check.
 
 A lookup that fails is recorded with its error and returned to the agent as a tool error. It is
-never a citable source, so a check that needs it blocks.
+never a citable source, so a check that needs it blocks. A call whose arguments don't parse is
+recorded the same way, as a failed call.
 
 ## Validation
 
@@ -142,7 +143,7 @@ the values the person accepted, the fields they changed, and the verdicts, notes
 ## The ledger
 
 The ledger is the append-only history of every run, as events: `run_started`, `lookup_called`,
-`offer_made`, `submitted`, `reviewed` and `settled`, each with its time and who acted, the agent
+`offer_made`, `offer_refused`, `submitted`, `reviewed` and `settled`, each with its time and who acted, the agent
 or a named person. The loop holds no state of its own: every call reads the run's events, works
 out where the run stands, decides, and appends.
 
@@ -175,6 +176,15 @@ developer's own code. A fulfiller, made with `defineFulfiller`, declares a name,
 its configuration (model, prompt, tools), and makes whatever call it likes; stillpoint never
 calls a model. The wrapper offers each attempt and submits it; when a submit is blocked, it feeds
 the findings back and tries again, until the run settles, waits for review, or reaches the limit.
+
+Both ways in reach the same loop, which parses everything an agent sends, so the same behavior
+leaves the same record. Each tool advertises its full input schema, field schemas included, but
+the MCP SDK is given one that lets any object through: were the SDK to refuse a bad value first,
+an offer the wrapper's fulfiller could send would be judged on one path and leave nothing on the
+other. A value a field's schema refuses becomes schema findings on a recorded offer; something
+that isn't an offer at all is recorded as `offer_refused` with its error; a lookup call with bad
+arguments is recorded as a failed call. The tools check only their own wrapping, the run id and
+the keys each takes.
 
 ## Versions and fingerprints
 

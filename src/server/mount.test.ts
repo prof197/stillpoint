@@ -207,7 +207,8 @@ describe("mountContractTools", () => {
         { client: { name: "scripted-client", version: "1.2.3" } },
       ],
       ["lookup", "run-001", "find_order", { orderId: "order-001" }],
-      ["offer", "run-001", { values: { total: 1200 }, citations: {}, supplied: [] }],
+      // As sent: the loop fills the defaults when it parses the offer.
+      ["offer", "run-001", { values: { total: 1200 } }],
       ["submit", "run-001", "as_is"],
       ["getRun", "run-001"],
     ]);
@@ -229,24 +230,44 @@ describe("mountContractTools", () => {
     ]);
   });
 
-  it("answers arguments that don't parse with a tool error, without calling the api", async () => {
+  it("refuses a call's own wrapping that doesn't parse, without calling the api", async () => {
     const { api, calls } = fakeApi();
     const client = await connect(api);
     const bad = [
-      ["order_summary__start_run", { input: {} }, /input\.orderId/],
-      ["order_summary__find_order", { runId: "run-001", args: { orderId: 7 } }, /args\.orderId/],
-      ["order_summary__offer", { runId: "run-001", values: { totl: 1 } }, /values/],
-      ["order_summary__submit", { runId: "run-001", mode: "later" }, /mode/],
-      ["order_summary__get_run", { runId: "" }, /runId/],
-      ["note_title__get_run", { runId: "run-001", extra: true }, /extra/],
+      ["order_summary__start_run", { input: {}, runId: "run-001" }, 'takes input, not "runId"'],
+      ["order_summary__find_order", { args: { orderId: "order-001" } }, "runId must be"],
+      ["order_summary__offer", { runId: 7, values: {} }, "runId must be"],
+      ["order_summary__submit", { runId: "run-001", now: true }, 'takes runId and mode, not "now"'],
+      ["order_summary__get_run", { runId: "" }, "runId must be"],
+      ["note_title__get_run", { runId: "run-001", extra: true }, 'takes runId, not "extra"'],
     ] as const;
-    for (const [name, args, where] of bad) {
+    for (const [name, args, message] of bad) {
       const response = await client.callTool({ name, arguments: args });
       expect(response.isError).toBe(true);
-      expect(textOf(response)).toMatch(/Input validation error/);
-      expect(textOf(response)).toMatch(where);
+      expect(textOf(response)).toMatch(/^invalid_call: /);
+      expect(textOf(response)).toContain(message);
     }
     expect(calls).toEqual([]);
+  });
+
+  it("passes what the run takes to the loop as sent, for the loop to parse and record", async () => {
+    const { api, calls } = fakeApi();
+    const client = await connect(api);
+    const sent = [
+      ["order_summary__start_run", { input: {} }],
+      ["order_summary__find_order", { runId: "run-001", args: { orderId: 7 } }],
+      ["order_summary__find_order", { runId: "run-001" }],
+      ["order_summary__offer", { runId: "run-001", values: { totl: "x" }, extra: 1 }],
+      ["order_summary__submit", { runId: "run-001", mode: "later" }],
+    ] as const;
+    for (const [name, args] of sent) await client.callTool({ name, arguments: args });
+    expect(calls.map(([method, ...args]) => [method, ...args.slice(0, 3)])).toEqual([
+      ["startRun", "order_summary", {}, { client: { name: "scripted-client", version: "1.2.3" } }],
+      ["lookup", "run-001", "find_order", { orderId: 7 }],
+      ["lookup", "run-001", "find_order", undefined],
+      ["offer", "run-001", { values: { totl: "x" }, extra: 1 }],
+      ["submit", "run-001", "later"],
+    ]);
   });
 
   it("returns a RunError to the agent as a tool error carrying its code", async () => {

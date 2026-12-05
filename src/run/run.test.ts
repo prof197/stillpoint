@@ -167,7 +167,9 @@ function fakeApi(
     async offer(runId, sent) {
       calls.push("offer");
       const r = open(runId);
-      const offer = offerInputSchema.parse(sent);
+      const parsed = offerInputSchema.safeParse(sent);
+      if (!parsed.success) throw new RunError("invalid_offer", parsed.error.message);
+      const offer = parsed.data;
       for (const { id, text } of offer.supplied) {
         r.sources.push({ id, kind: "supplied", content: text });
       }
@@ -447,13 +449,13 @@ describe("run when something fails", () => {
     expect((await api.getRun("run-001")).status).toBe("open");
   });
 
-  it("ends the attempt on a fulfiller that returns something other than an offer", async () => {
+  it("offers what a fulfiller returns as it is, so the loop refuses what isn't an offer", async () => {
     const { api, calls } = fakeApi(itemNote);
     const fulfiller = scriptedFulfiller({ steps: [{ label: "Item item-001" } as never] });
     const error = await run(itemNote, input, fulfiller, { api }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(RunAttemptError);
-    expect((error as RunAttemptError).cause).toBeInstanceOf(z.ZodError);
-    expect(calls).toEqual(["startRun"]);
+    expect((error as RunAttemptError).cause).toMatchObject({ code: "invalid_offer" });
+    expect(calls).toEqual(["startRun", "offer"]);
   });
 
   it("ends the attempt when a scripted fulfiller runs out of steps", async () => {

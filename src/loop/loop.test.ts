@@ -272,15 +272,27 @@ describe("lookup", () => {
     });
   });
 
-  it("refuses unknown lookups and bad arguments without recording a call", async () => {
+  it("records a call with bad arguments with its error, but not one to no lookup or run", async () => {
     const { ledger, loop } = setup();
     await loop.startRun("toy_order", { orderId: "order-001" });
     expect(await rejection(loop.lookup("run-001", "get_other", {}))).toBe("unknown_lookup");
-    expect(await rejection(loop.lookup("run-001", "get_order", { orderId: "" }))).toBe(
-      "invalid_args",
-    );
     expect(await rejection(loop.lookup("run-404", "get_order", {}))).toBe("unknown_run");
-    expect(of(await ledger.events("run-001"), "lookup_called")).toEqual([]);
+    const bad = await loop.lookup("run-001", "get_order", { orderId: "" }).catch((e) => e);
+    expect(bad).toMatchObject({ code: "invalid_args" });
+    expect(await rejection(loop.lookup("run-001", "get_order", () => 1))).toBe("invalid_args");
+
+    expect(of(await ledger.events("run-001"), "lookup_called")).toMatchObject([
+      { lookup: "get_order", args: { orderId: "" }, result: { ok: false, error: bad.message } },
+      {
+        lookup: "get_order",
+        args: null,
+        result: { ok: false, error: "The arguments must be JSON" },
+      },
+    ]);
+    // Neither is a source, so the first good call still takes the first id.
+    expect(await loop.lookup("run-001", "get_order", { orderId: "order-001" })).toMatchObject({
+      sourceId: "get_order-1",
+    });
   });
 
   it("skips a source id the agent already supplied text under", async () => {
@@ -381,7 +393,7 @@ describe("offer", () => {
     expect(result.findings.filter((f) => f.checkId === "cites_recorded_source")).toHaveLength(2);
   });
 
-  it("refuses a supplied id that collides with a source or repeats, recording nothing", async () => {
+  it("refuses a supplied id that collides with a source or repeats, recording the refusal", async () => {
     const { ledger, loop } = setup();
     await loop.startRun("toy_order", { orderId: "order-001" });
     await loop.lookup("run-001", "get_order", { orderId: "order-001" });
@@ -392,7 +404,35 @@ describe("offer", () => {
     expect(await rejection(supply("note"))).toBe("invalid_offer");
     expect(await rejection(supply("fresh", "fresh"))).toBe("invalid_offer");
     expect(await rejection(loop.offer("run-001", { values: 3 } as never))).toBe("invalid_offer");
-    expect(of(await ledger.events("run-001"), "offer_made")).toHaveLength(1);
+    expect(await rejection(loop.offer("run-001", { values: {}, extra: () => 1 } as never))).toBe(
+      "invalid_offer",
+    );
+    const events = await ledger.events("run-001");
+    expect(of(events, "offer_made")).toHaveLength(1);
+    expect(of(events, "offer_refused").map(({ sent, error }) => ({ sent, error }))).toEqual([
+      {
+        sent: { values: {}, supplied: [{ id: "get_order-1", text: "b" }] },
+        error: 'Source id "get_order-1" is taken; supply the text under a new id',
+      },
+      {
+        sent: { values: {}, supplied: [{ id: "note", text: "b" }] },
+        error: 'Source id "note" is taken; supply the text under a new id',
+      },
+      {
+        sent: {
+          values: {},
+          supplied: [
+            { id: "fresh", text: "b" },
+            { id: "fresh", text: "b" },
+          ],
+        },
+        error: 'Source id "fresh" is taken; supply the text under a new id',
+      },
+      { sent: { values: 3 }, error: expect.stringContaining("values") },
+      { sent: null, error: expect.stringContaining("extra") },
+    ]);
+    // A refusal makes no draft, so the next offer is judged against the one before it.
+    expect((await loop.getRun("run-001")).status).toBe("open");
   });
 });
 

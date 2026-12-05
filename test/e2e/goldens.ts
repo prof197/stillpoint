@@ -36,20 +36,9 @@ export function goldenNamed(example: Example, id: string): GoldenOffer {
   return found.golden;
 }
 
-/**
- * Field schemas are part of the offer tool's input, so the MCP SDK refuses an offer whose values
- * fail them before the loop sees it; in process, the same offer reaches validation and gets
- * schema findings instead.
- */
-export function failsFieldSchemas(golden: GoldenOffer): boolean {
-  return golden.expected.findings.some((finding) => finding.checkId === "schema");
-}
-
 /** The first golden offer, by id, that a run can submit over and over and stay blocked. */
 export function blockedGolden(example: Example): GoldenCase {
-  const found = example.golden.find(
-    ({ golden }) => golden.expected.route === "blocked" && !failsFieldSchemas(golden),
-  );
+  const found = example.golden.find(({ golden }) => golden.expected.route === "blocked");
   if (found === undefined) throw new Error(`${example.name}: no blocked golden offer`);
   return found;
 }

@@ -63,6 +63,7 @@ export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
         status = "settled";
         break;
       case "run_started":
+      case "offer_refused":
         break;
     }
   }

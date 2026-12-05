@@ -16,7 +16,6 @@ import {
   type Example,
   examples,
   expectedReasons,
-  failsFieldSchemas,
   findingKey,
   type GoldenCase,
   reasonKeys,
@@ -87,25 +86,7 @@ describe.each(examples)("$name", (example) => {
     const { runId, offer } = await startGolden(example, golden);
 
     const offered = await server.call(toolOf(example, "offer"), offer);
-    if (failsFieldSchemas(golden.golden)) {
-      // The tool's input schema holds each field's schema, so the agent hears of the bad value
-      // at once, and the run keeps no offer.
-      expect(offered.ok).toBe(false);
-      if (offered.ok) return;
-      expect(offered.message).toMatch(/Input validation error/);
-      for (const path of expected.findings.flatMap((finding) => finding.path)) {
-        // Zod names a bad value by where it sits, and an unknown key by its name.
-        const at = `at values.${path.replace(/\.(\d+)/g, "[$1]")}`;
-        const key = `"${path.split(".").at(-1)}"`;
-        expect(
-          [at, key].some((name) => offered.message.includes(name)),
-          offered.message,
-        ).toBe(true);
-      }
-      expect(await getRun(example, runId)).toMatchObject({ status: "open", reasons: [] });
-      return;
-    }
-
+    // A bad value reaches validation over the tools too, as schema findings on a recorded offer.
     expect(offered.ok, offered.ok ? "" : offered.message).toBe(true);
     const result = offerResultSchema.parse(offered.ok ? offered.value : undefined);
     expect(result.outcome).toBe(expected.outcome);
