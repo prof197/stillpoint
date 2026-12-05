@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
-import type { GoldenOffer, Validate, Validation } from "stillpoint";
+import type { GoldenOffer, Validate } from "stillpoint";
 import { describe, expect, it } from "vitest";
-import { goldenSetProblems, routeOf, runGolden, runGoldens } from "./golden.ts";
+import { goldenSetProblems, runGolden, runGoldens } from "./golden.ts";
 import { type Example, loadExample } from "./load.ts";
 import { fakeValidate } from "./toy/fake-validate.ts";
 
@@ -16,36 +16,6 @@ function caseOf(id: string, change: (golden: GoldenOffer) => GoldenOffer = (g) =
 const expecting = (expected: Partial<GoldenOffer["expected"]>) => (golden: GoldenOffer) => ({
   ...golden,
   expected: { ...golden.expected, ...expected },
-});
-
-describe("routeOf", () => {
-  const validation = (findings: Validation["findings"], missing: string[] = []): Validation => ({
-    outcome: "valid",
-    findings,
-    missing,
-    unchecked: [],
-  });
-  const finding = (severity: "blocker" | "flag" | "info") => ({
-    checkId: "c",
-    checkKind: "contract" as const,
-    severity,
-    path: ["f"],
-    message: "m",
-  });
-
-  it.each([
-    ["a clean complete submit", validation([]), "complete", "settled"],
-    ["an info finding", validation([finding("info")]), "complete", "settled"],
-    ["a clean submit as is", validation([]), "as_is", "review"],
-    ["a flag", validation([finding("flag")]), "complete", "review"],
-    ["a blocker", validation([finding("blocker")]), "complete", "blocked"],
-    ["a blocker submitted as is", validation([finding("blocker")]), "as_is", "blocked"],
-    ["a missing field submitted complete", validation([], ["f"]), "complete", "blocked"],
-    ["a missing field submitted as is", validation([], ["f"]), "as_is", "review"],
-    ["a flag and a blocker", validation([finding("flag"), finding("blocker")]), "as_is", "blocked"],
-  ] as const)("routes %s", (_name, v, submit, route) => {
-    expect(routeOf(v, submit)).toBe(route);
-  });
 });
 
 describe("runGolden", () => {

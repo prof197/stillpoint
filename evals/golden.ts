@@ -5,6 +5,7 @@ import {
   type RecordedFinding,
   type Route,
   type RunContext,
+  routeOf,
   runFromFixture,
   type Validate,
   type Validation,
@@ -13,19 +14,6 @@ import { byCodePoint, type Example, type GoldenCase } from "./load.ts";
 
 export const MIN_GOLDEN_OFFERS = 10;
 const ROUTES: readonly Route[] = ["settled", "blocked", "review"];
-
-/**
- * The route `submit` gives a validation at a rung where clean runs settle: blocked on any
- * blocker, or on anything missing when the agent says it's complete; review on any flag, or
- * when the agent submits as is; settled otherwise.
- */
-export function routeOf(validation: Validation, submit: GoldenOffer["submit"]): Route {
-  const has = (severity: RecordedFinding["severity"]) =>
-    validation.findings.some((finding) => finding.severity === severity);
-  if (has("blocker") || (validation.missing.length > 0 && submit === "complete")) return "blocked";
-  if (has("flag") || submit === "as_is") return "review";
-  return "settled";
-}
 
 /** One golden offer's run, its validation, and every way the validation differs from it. */
 export interface GoldenResult {

@@ -1,6 +1,7 @@
 export {
   type Actor,
   actorSchema,
+  citationsSchema,
   type Draft,
   draftSchema,
   type LedgerEvent,
@@ -8,6 +9,7 @@ export {
   ledgerEventSchema,
   type Reason,
   reasonSchema,
+  recordedFindingSchema,
   type StoredEvent,
   type StoredEventOf,
   storedEventSchema,
