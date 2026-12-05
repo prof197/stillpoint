@@ -1,0 +1,184 @@
+import { z } from "zod";
+import { citationSchema } from "../contract/index.ts";
+
+/**
+ * The ledger's records. A run's history is a list of events, appended in order and never
+ * changed: the run starting, each lookup call, each offer, each submit, each review and at most
+ * one settlement. Every stored form is JSON, so any storage can keep it, and every event is
+ * parsed with these schemas on the way in and on the way out.
+ */
+
+const at = z.iso.datetime({ offset: true }).describe("When it happened, ISO 8601.");
+const json = z.json();
+const hash = z.string().regex(/^[0-9a-f]{64}$/, "a SHA-256 hash in hex");
+
+/** Who acted: the agent filling the contract, or a named person reviewing it. */
+export const actorSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("agent") }),
+  z.strictObject({ kind: z.literal("person"), name: z.string().min(1) }),
+]);
+export type Actor = z.output<typeof actorSchema>;
+
+export const recordedFindingSchema = z.strictObject({
+  checkId: z.string().min(1),
+  checkKind: z.enum(["builtin", "contract", "judgment"]),
+  severity: z.enum(["blocker", "flag", "info"]),
+  path: z.array(z.string().min(1)).min(1),
+  message: z.string(),
+});
+
+export const citationsSchema = z.record(z.string(), z.array(citationSchema));
+
+/** Values and their citations: what one offer sent, or the draft all offers add up to. */
+export const draftSchema = z.strictObject({
+  values: z.record(z.string(), json),
+  citations: citationsSchema,
+});
+export type Draft = z.output<typeof draftSchema>;
+
+/** One reason a submit went where it went. Every reason that applies is recorded. */
+export const reasonSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("blocker"), finding: recordedFindingSchema }),
+  z.strictObject({ kind: z.literal("missing"), fields: z.array(z.string()).min(1) }),
+  z.strictObject({ kind: z.literal("flag"), finding: recordedFindingSchema }),
+  z.strictObject({ kind: z.literal("as_is") }),
+  z.strictObject({ kind: z.literal("assist") }),
+  z.strictObject({
+    kind: z.literal("exhausted"),
+    blockedSubmits: z.number().int().positive(),
+    limit: z.number().int().positive(),
+  }),
+]);
+export type Reason = z.output<typeof reasonSchema>;
+
+const base = { runId: z.string().min(1), at, by: actorSchema };
+
+export const runStartedSchema = z.strictObject({
+  ...base,
+  type: z.literal("run_started"),
+  contract: z.strictObject({
+    name: z.string().min(1),
+    version: z.number().int().positive(),
+    fingerprint: z.string().min(1),
+  }),
+  input: json,
+  /** From the MCP handshake, on the server path. */
+  client: z.strictObject({ name: z.string().min(1), version: z.string().min(1) }).optional(),
+  /** From the server's or the wrapper's configuration. */
+  label: z.string().min(1).optional(),
+  /** On the run wrapper's path: who filled the run and a hash of its configuration and code. */
+  fulfiller: z.strictObject({ name: z.string().min(1), configHash: z.string().min(1) }).optional(),
+  population: z.string().min(1),
+  blockedSubmitLimit: z.number().int().positive(),
+});
+
+/**
+ * One call to a contract's lookup. A result is recorded whole, because replay can't call a live
+ * system again and expect the same answer, and becomes a source the run can cite. A failed call
+ * is recorded with its error and is never a source.
+ */
+export const lookupCalledSchema = z.strictObject({
+  ...base,
+  type: z.literal("lookup_called"),
+  lookup: z.string().min(1),
+  args: json,
+  result: z.discriminatedUnion("ok", [
+    z.strictObject({
+      ok: z.literal(true),
+      sourceId: z.string().min(1),
+      content: json,
+      contentHash: hash,
+    }),
+    z.strictObject({ ok: z.literal(false), error: z.string() }),
+  ]),
+});
+
+/**
+ * One offer as sent, by the agent or, for a correction, by a person, with the draft it makes
+ * and that draft's validation. Text the agent supplies with an offer becomes a source.
+ */
+export const offerMadeSchema = z.strictObject({
+  ...base,
+  type: z.literal("offer_made"),
+  sent: draftSchema,
+  supplied: z.array(
+    z.strictObject({ sourceId: z.string().min(1), content: z.string(), contentHash: hash }),
+  ),
+  draft: draftSchema,
+  validation: z.strictObject({
+    outcome: z.enum(["valid", "invalid", "incomplete"]),
+    findings: z.array(recordedFindingSchema),
+    missing: z.array(z.string()),
+  }),
+});
+
+export const submittedSchema = z.strictObject({
+  ...base,
+  type: z.literal("submitted"),
+  mode: z.enum(["complete", "as_is"]),
+  /** The offer whose draft was judged; absent when the run has no offer yet. */
+  offerSeq: z.number().int().positive().optional(),
+  result: z.enum(["blocked", "review", "settled"]),
+  reasons: z.array(reasonSchema),
+});
+
+export const reviewedSchema = z.strictObject({
+  ...base,
+  type: z.literal("reviewed"),
+  action: z.enum(["approve", "correct", "reject"]),
+  /** The offer the person saw: the agent's draft they approved, or their own correction. */
+  offerSeq: z.number().int().positive().optional(),
+  /** A verdict on each flag the person cleared. */
+  verdicts: z.array(
+    z.strictObject({
+      checkId: z.string().min(1),
+      path: z.array(z.string().min(1)).min(1),
+      verdict: z.enum(["right", "wrong"]),
+    }),
+  ),
+  /** Each corrected field's value before and after, with an optional note. */
+  changes: z.array(
+    z.strictObject({
+      field: z.string().min(1),
+      before: json.optional(),
+      after: json,
+      note: z.string().min(1).optional(),
+    }),
+  ),
+  /** Settles a correction despite a blocker; the case records it. */
+  override: z.strictObject({ reason: z.string().min(1) }).optional(),
+  /** Why a run was rejected. */
+  reason: z.string().min(1).optional(),
+});
+
+export const settledSchema = z.strictObject({
+  ...base,
+  type: z.literal("settled"),
+  offerSeq: z.number().int().positive(),
+  values: z.record(z.string(), json),
+  via: z.strictObject({
+    type: z.enum(["submitted", "reviewed"]),
+    seq: z.number().int().positive(),
+  }),
+});
+
+export const ledgerEventSchema = z.discriminatedUnion("type", [
+  runStartedSchema,
+  lookupCalledSchema,
+  offerMadeSchema,
+  submittedSchema,
+  reviewedSchema,
+  settledSchema,
+]);
+export type LedgerEvent = z.output<typeof ledgerEventSchema>;
+export type LedgerEventOf<T extends LedgerEvent["type"]> = Extract<LedgerEvent, { type: T }>;
+
+/** An event as stored: numbered from 1 within its run, in the order it was appended. */
+export const storedEventSchema = z.intersection(
+  ledgerEventSchema,
+  z.object({ seq: z.number().int().positive() }),
+);
+export type StoredEvent = LedgerEvent & { readonly seq: number };
+export type StoredEventOf<T extends LedgerEvent["type"]> = LedgerEventOf<T> & {
+  readonly seq: number;
+};
