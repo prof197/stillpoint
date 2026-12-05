@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { z } from "zod";
-import { defineContract, derived, extracted, lookup } from "./index.ts";
+import { defineContract, derived, lookup } from "./index.ts";
 
 const getExpenses = lookup({
   name: "get_expenses",
