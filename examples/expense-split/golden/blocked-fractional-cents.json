@@ -1,0 +1,49 @@
+{
+  "description": "Half a cent fails the schema, and validation stops there.",
+  "fixture": "trip-001",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 31500,
+        "bravo": -12000,
+        "charlie": -19500
+      },
+      "transfers": [
+        {
+          "from": "bravo",
+          "to": "alpha",
+          "cents": 12000.5
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 19500
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "expenses",
+          "at": "receipts"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "expenses"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "schema",
+        "path": ["transfers.0.cents"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

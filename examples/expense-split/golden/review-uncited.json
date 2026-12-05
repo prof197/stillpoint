@@ -1,0 +1,47 @@
+{
+  "description": "Right values with no citations: each derived field raises the built-in flag.",
+  "fixture": "trip-002",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 1641,
+        "bravo": -4692,
+        "charlie": -3091,
+        "delta": 6142
+      },
+      "transfers": [
+        {
+          "from": "bravo",
+          "to": "delta",
+          "cents": 4692
+        },
+        {
+          "from": "charlie",
+          "to": "delta",
+          "cents": 1450
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 1641
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": [
+      {
+        "checkId": "derived_has_citation",
+        "path": ["balances"],
+        "severity": "flag"
+      },
+      {
+        "checkId": "derived_has_citation",
+        "path": ["transfers"],
+        "severity": "flag"
+      }
+    ]
+  }
+}

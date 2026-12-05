@@ -1,0 +1,43 @@
+{
+  "description": "Right balances and two transfers for three people; nothing to review.",
+  "fixture": "trip-001",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 31500,
+        "bravo": -12000,
+        "charlie": -19500
+      },
+      "transfers": [
+        {
+          "from": "bravo",
+          "to": "alpha",
+          "cents": 12000
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 19500
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "expenses",
+          "at": "receipts"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "expenses"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}

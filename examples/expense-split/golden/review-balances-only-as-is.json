@@ -1,0 +1,28 @@
+{
+  "description": "Balances without transfers, submitted as is: incomplete, so a person finishes it.",
+  "fixture": "trip-002",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 1641,
+        "bravo": -4692,
+        "charlie": -3091,
+        "delta": 6142
+      }
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "expenses"
+        }
+      ]
+    }
+  },
+  "submit": "as_is",
+  "expected": {
+    "outcome": "incomplete",
+    "route": "review",
+    "findings": [],
+    "missing": ["transfers"]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "description": "Two balances each a cent off in opposite directions: the sum is still zero, but the gate names both.",
+  "fixture": "trip-001",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 31501,
+        "bravo": -12001,
+        "charlie": -19500
+      },
+      "transfers": [
+        {
+          "from": "bravo",
+          "to": "alpha",
+          "cents": 12000
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 19500
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "expenses",
+          "at": "receipts"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "expenses"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "balance_is_paid_minus_share",
+        "path": ["balances.alpha"],
+        "severity": "blocker"
+      },
+      {
+        "checkId": "balance_is_paid_minus_share",
+        "path": ["balances.bravo"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "description": "Leaving out a person whose balance is zero still leaves them unaccounted for.",
+  "fixture": "trip-003",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 0
+      },
+      "transfers": []
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "expenses",
+          "at": "receipts"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "expenses"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "balance_is_paid_minus_share",
+        "path": ["balances.bravo"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

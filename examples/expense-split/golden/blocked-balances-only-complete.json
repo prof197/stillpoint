@@ -1,0 +1,27 @@
+{
+  "description": "Balances without transfers, submitted as complete: blocked until transfers come.",
+  "fixture": "trip-002",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 1641,
+        "bravo": -4692,
+        "charlie": -3091,
+        "delta": 6142
+      }
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "expenses"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "incomplete",
+    "route": "blocked",
+    "findings": [],
+    "missing": ["transfers"]
+  }
+}

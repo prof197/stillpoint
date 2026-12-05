@@ -1,0 +1,31 @@
+{
+  "description": "Everyone paid their share already, so every balance is zero and no one pays.",
+  "fixture": "trip-003",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 0,
+        "bravo": 0
+      },
+      "transfers": []
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "expenses",
+          "at": "receipts"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "expenses"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "description": "Right balances, but one transfer is 500 cents short, leaving two people unsettled.",
+  "fixture": "trip-001",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 31500,
+        "bravo": -12000,
+        "charlie": -19500
+      },
+      "transfers": [
+        {
+          "from": "bravo",
+          "to": "alpha",
+          "cents": 12000
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 19000
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "expenses",
+          "at": "receipts"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "expenses"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "transfers_settle_everyone",
+        "path": ["transfers"],
+        "severity": "blocker"
+      },
+      {
+        "checkId": "transfers_settle_everyone",
+        "path": ["transfers"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

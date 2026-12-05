@@ -1,0 +1,60 @@
+{
+  "description": "The dinner split as three equal shares of 3333, losing a cent: the balances no longer sum to zero.",
+  "fixture": "trip-002",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 1640,
+        "bravo": -4692,
+        "charlie": -3091,
+        "delta": 6142
+      },
+      "transfers": [
+        {
+          "from": "bravo",
+          "to": "delta",
+          "cents": 4692
+        },
+        {
+          "from": "charlie",
+          "to": "delta",
+          "cents": 1450
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 1641
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "expenses",
+          "at": "receipts"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "expenses"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "balances_sum_to_zero",
+        "path": ["balances"],
+        "severity": "blocker"
+      },
+      {
+        "checkId": "balance_is_paid_minus_share",
+        "path": ["balances.alpha"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

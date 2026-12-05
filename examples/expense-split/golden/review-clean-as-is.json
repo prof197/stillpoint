@@ -1,0 +1,32 @@
+{
+  "description": "A right answer submitted as is still goes to a person.",
+  "fixture": "trip-003",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 0,
+        "bravo": 0
+      },
+      "transfers": []
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "expenses",
+          "at": "receipts"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "expenses"
+        }
+      ]
+    }
+  },
+  "submit": "as_is",
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": []
+  }
+}

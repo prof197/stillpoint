@@ -1,0 +1,54 @@
+{
+  "description": "Receipts that leave cents over, split by the rule: the extra cents go to the first sharers by id.",
+  "fixture": "trip-002",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 1641,
+        "bravo": -4692,
+        "charlie": -3091,
+        "delta": 6142
+      },
+      "transfers": [
+        {
+          "from": "bravo",
+          "to": "delta",
+          "cents": 4692
+        },
+        {
+          "from": "charlie",
+          "to": "delta",
+          "cents": 1450
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 1641
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "expenses",
+          "at": "receipts"
+        },
+        {
+          "source": "expenses",
+          "at": "people"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "expenses",
+          "at": "receipts"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}

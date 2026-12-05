@@ -1,0 +1,56 @@
+# Group expense split
+
+A contract for settling a group trip: given a trip id, the agent works out each person's balance
+from the trip's receipts and the transfers that bring everyone to zero. Every value follows from
+the receipts, so code can check all of it.
+
+The example illustrates the library. It implements the rules below and nothing more: it doesn't
+handle currencies, tips, tax, partial payments or any other part of real expense sharing.
+
+## Input
+
+| Field    | Meaning                         |
+| -------- | ------------------------------- |
+| `tripId` | The trip to settle: `trip-001`. |
+
+## Fields
+
+| Field       | Kind    | Meaning                                                                                                                     |
+| ----------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `balances`  | derived | Each person on the trip, by id, with what they paid minus their share, in whole cents. Positive if owed, negative if owing. |
+| `transfers` | derived | Payments `{ from, to, cents }`, each a positive whole number of cents, that bring every balance to zero.                    |
+
+Both schemas take integers only, so a fraction of a cent fails at parsing and needs no check.
+
+## Lookups
+
+`get_expenses({ tripId })` returns the trip's people and its receipts: for each, who paid, how
+many cents, and who shares it. The trips in `data.ts` are synthetic; an unknown trip id is an
+error.
+
+## Splitting a receipt
+
+A receipt's shares are whole cents. Each sharer gets the receipt's amount divided by the number
+of sharers, rounded down; the cents left over go one each to the first sharers in id order
+(compared character by character, so `alpha` before `bravo`). So the 10000-cent dinner on
+`trip-002`, shared by `alpha`, `bravo` and `charlie`, splits into 3334, 3333 and 3333. The
+shares always add up to the receipt, so the expected balances are exact and sum to zero.
+
+## Checks
+
+In the order they run:
+
+| Check                         | Severity      | Covers      | Rule                                                                                                                                                                                                               |
+| ----------------------------- | ------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `balances_sum_to_zero`        | blocker       | `balances`  | The balances add up to zero.                                                                                                                                                                                       |
+| `balance_is_paid_minus_share` | blocker, gate | `balances`  | Each person on the trip has a balance equal to what they paid minus their share, and no one else has a balance. It reads the receipts recorded for the run's own trip; with none recorded, nothing can be checked. |
+| `transfers_settle_everyone`   | blocker       | `transfers` | Paying every transfer brings every balance to zero, counting anyone who appears only in a transfer as starting from zero.                                                                                          |
+| `minimal_transfers`           | flag          | `transfers` | No more transfers than people minus one.                                                                                                                                                                           |
+
+The sum check runs before the gate because, once every balance matches the receipts, the sum is
+zero by construction and the check could never fire. The two transfer checks run only after the
+gate passes, so the balances they read are already known to be right; that is why they cover
+`transfers` alone.
+
+The built-in checks also apply: both fields are derived, so each needs a citation to a source
+recorded in the run, or it raises a flag.

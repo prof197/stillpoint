@@ -1,0 +1,16 @@
+{
+  "description": "Two people who each paid the same for both, so nobody owes anything.",
+  "input": {
+    "tripId": "trip-003"
+  },
+  "startedAt": "2026-06-01T09:00:00Z",
+  "lookups": [
+    {
+      "source": "expenses",
+      "lookup": "get_expenses",
+      "args": {
+        "tripId": "trip-003"
+      }
+    }
+  ]
+}

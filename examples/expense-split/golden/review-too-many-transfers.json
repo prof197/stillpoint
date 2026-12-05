@@ -1,0 +1,54 @@
+{
+  "description": "Three transfers that settle three people, where two would do: valid, but flagged.",
+  "fixture": "trip-001",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 31500,
+        "bravo": -12000,
+        "charlie": -19500
+      },
+      "transfers": [
+        {
+          "from": "bravo",
+          "to": "alpha",
+          "cents": 12000
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 10000
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 9500
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "expenses",
+          "at": "receipts"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "expenses"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": [
+      {
+        "checkId": "minimal_transfers",
+        "path": ["transfers"],
+        "severity": "flag"
+      }
+    ]
+  }
+}
