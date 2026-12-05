@@ -1,0 +1,31 @@
+{
+  "description": "The closing invoice on job-002, whose PO includes freight and which has billed its concrete.",
+  "input": {
+    "jobId": "job-002",
+    "closesJob": true
+  },
+  "startedAt": "2026-04-14T09:00:00Z",
+  "lookups": [
+    {
+      "source": "po",
+      "lookup": "get_po",
+      "args": {
+        "jobId": "job-002"
+      }
+    },
+    {
+      "source": "estimate",
+      "lookup": "get_estimate",
+      "args": {
+        "jobId": "job-002"
+      }
+    },
+    {
+      "source": "billed",
+      "lookup": "get_billed",
+      "args": {
+        "jobId": "job-002"
+      }
+    }
+  ]
+}

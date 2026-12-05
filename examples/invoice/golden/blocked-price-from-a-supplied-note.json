@@ -1,0 +1,73 @@
+{
+  "description": "The paint price comes from a call note the agent passed in, not the estimate; a supplied source is only the agent's word.",
+  "fixture": "job-003-call-note",
+  "submit": "complete",
+  "offer": {
+    "values": {
+      "lines": [
+        {
+          "description": "Exterior paint, gallons",
+          "quantity": 20,
+          "unitCents": 4000
+        }
+      ],
+      "freightCents": 5000,
+      "subtotalCents": 80000,
+      "totalCents": 85000
+    },
+    "citations": {
+      "lines.0.description": [
+        {
+          "source": "estimate",
+          "at": "lines.0.description"
+        }
+      ],
+      "lines.0.quantity": [
+        {
+          "source": "estimate",
+          "at": "lines.0.quantity"
+        }
+      ],
+      "lines.0.unitCents": [
+        {
+          "source": "call-note"
+        }
+      ],
+      "freightCents": [
+        {
+          "source": "estimate",
+          "at": "freightCents"
+        },
+        {
+          "source": "po",
+          "at": "includesFreight"
+        }
+      ],
+      "subtotalCents": [
+        {
+          "source": "estimate",
+          "at": "lines"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "estimate"
+        },
+        {
+          "source": "po"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "extracted_matches_source",
+        "path": ["lines.0.unitCents"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

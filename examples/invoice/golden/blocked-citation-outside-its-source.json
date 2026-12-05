@@ -1,0 +1,120 @@
+{
+  "description": "The subtotal cites an estimate line that doesn't exist.",
+  "fixture": "job-001-first",
+  "submit": "complete",
+  "offer": {
+    "values": {
+      "lines": [
+        {
+          "description": "Steel shelving unit",
+          "quantity": 4,
+          "unitCents": 60000
+        },
+        {
+          "description": "Installation labor, hours",
+          "quantity": 16,
+          "unitCents": 7500
+        },
+        {
+          "description": "Anchor bolt kit",
+          "quantity": 4,
+          "unitCents": 2500
+        }
+      ],
+      "freightCents": 15000,
+      "subtotalCents": 370000,
+      "totalCents": 385000
+    },
+    "citations": {
+      "lines.0.description": [
+        {
+          "source": "estimate",
+          "at": "lines.0.description"
+        }
+      ],
+      "lines.0.quantity": [
+        {
+          "source": "estimate",
+          "at": "lines.0.quantity"
+        }
+      ],
+      "lines.0.unitCents": [
+        {
+          "source": "estimate",
+          "at": "lines.0.unitCents"
+        }
+      ],
+      "lines.1.description": [
+        {
+          "source": "estimate",
+          "at": "lines.1.description"
+        }
+      ],
+      "lines.1.quantity": [
+        {
+          "source": "estimate",
+          "at": "lines.1.quantity"
+        }
+      ],
+      "lines.1.unitCents": [
+        {
+          "source": "estimate",
+          "at": "lines.1.unitCents"
+        }
+      ],
+      "lines.2.description": [
+        {
+          "source": "estimate",
+          "at": "lines.2.description"
+        }
+      ],
+      "lines.2.quantity": [
+        {
+          "source": "estimate",
+          "at": "lines.2.quantity"
+        }
+      ],
+      "lines.2.unitCents": [
+        {
+          "source": "estimate",
+          "at": "lines.2.unitCents"
+        }
+      ],
+      "freightCents": [
+        {
+          "source": "estimate",
+          "at": "freightCents"
+        },
+        {
+          "source": "po",
+          "at": "includesFreight"
+        }
+      ],
+      "subtotalCents": [
+        {
+          "source": "estimate",
+          "at": "lines.7"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "estimate"
+        },
+        {
+          "source": "po"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "cites_recorded_source",
+        "path": ["subtotalCents"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

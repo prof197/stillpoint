@@ -1,0 +1,31 @@
+{
+  "description": "The first invoice on job-003, whose estimate runs past its PO.",
+  "input": {
+    "jobId": "job-003",
+    "closesJob": false
+  },
+  "startedAt": "2026-05-04T09:00:00Z",
+  "lookups": [
+    {
+      "source": "po",
+      "lookup": "get_po",
+      "args": {
+        "jobId": "job-003"
+      }
+    },
+    {
+      "source": "estimate",
+      "lookup": "get_estimate",
+      "args": {
+        "jobId": "job-003"
+      }
+    },
+    {
+      "source": "billed",
+      "lookup": "get_billed",
+      "args": {
+        "jobId": "job-003"
+      }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "description": "The closing invoice bills only the rebar, leaving the pump truck's share of the PO.",
+  "fixture": "job-002-closing",
+  "submit": "complete",
+  "offer": {
+    "values": {
+      "lines": [
+        {
+          "description": "Rebar, tons",
+          "quantity": 2,
+          "unitCents": 50000
+        }
+      ],
+      "freightCents": 0,
+      "subtotalCents": 100000,
+      "totalCents": 100000
+    },
+    "citations": {
+      "lines.0.description": [
+        {
+          "source": "estimate",
+          "at": "lines.1.description"
+        }
+      ],
+      "lines.0.quantity": [
+        {
+          "source": "estimate",
+          "at": "lines.1.quantity"
+        }
+      ],
+      "lines.0.unitCents": [
+        {
+          "source": "estimate",
+          "at": "lines.1.unitCents"
+        }
+      ],
+      "freightCents": [
+        {
+          "source": "estimate",
+          "at": "freightCents"
+        },
+        {
+          "source": "po",
+          "at": "includesFreight"
+        }
+      ],
+      "subtotalCents": [
+        {
+          "source": "estimate",
+          "at": "lines"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "estimate"
+        },
+        {
+          "source": "po"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": [
+      {
+        "checkId": "closing_leaves_po_unbilled",
+        "path": ["lines"],
+        "severity": "flag"
+      }
+    ]
+  }
+}

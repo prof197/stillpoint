@@ -1,0 +1,24 @@
+{
+  "description": "An invoice on job-001 built without looking up what the job has billed.",
+  "input": {
+    "jobId": "job-001",
+    "closesJob": false
+  },
+  "startedAt": "2026-03-10T09:00:00Z",
+  "lookups": [
+    {
+      "source": "po",
+      "lookup": "get_po",
+      "args": {
+        "jobId": "job-001"
+      }
+    },
+    {
+      "source": "estimate",
+      "lookup": "get_estimate",
+      "args": {
+        "jobId": "job-001"
+      }
+    }
+  ]
+}

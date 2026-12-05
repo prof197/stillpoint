@@ -1,0 +1,72 @@
+{
+  "description": "Freight and the total are left out, yet the agent submits the invoice as complete.",
+  "fixture": "job-002-closing",
+  "submit": "complete",
+  "offer": {
+    "values": {
+      "lines": [
+        {
+          "description": "Rebar, tons",
+          "quantity": 2,
+          "unitCents": 50000
+        },
+        {
+          "description": "Pump truck, days",
+          "quantity": 1,
+          "unitCents": 50000
+        }
+      ],
+      "subtotalCents": 150000
+    },
+    "citations": {
+      "lines.0.description": [
+        {
+          "source": "estimate",
+          "at": "lines.1.description"
+        }
+      ],
+      "lines.0.quantity": [
+        {
+          "source": "estimate",
+          "at": "lines.1.quantity"
+        }
+      ],
+      "lines.0.unitCents": [
+        {
+          "source": "estimate",
+          "at": "lines.1.unitCents"
+        }
+      ],
+      "lines.1.description": [
+        {
+          "source": "estimate",
+          "at": "lines.2.description"
+        }
+      ],
+      "lines.1.quantity": [
+        {
+          "source": "estimate",
+          "at": "lines.2.quantity"
+        }
+      ],
+      "lines.1.unitCents": [
+        {
+          "source": "estimate",
+          "at": "lines.2.unitCents"
+        }
+      ],
+      "subtotalCents": [
+        {
+          "source": "estimate",
+          "at": "lines"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "incomplete",
+    "route": "blocked",
+    "findings": [],
+    "missing": ["freightCents", "totalCents"]
+  }
+}

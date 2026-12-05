@@ -1,0 +1,37 @@
+{
+  "description": "The first invoice on job-003, with a call note the agent passed in.",
+  "input": {
+    "jobId": "job-003",
+    "closesJob": false
+  },
+  "startedAt": "2026-05-04T09:00:00Z",
+  "lookups": [
+    {
+      "source": "po",
+      "lookup": "get_po",
+      "args": {
+        "jobId": "job-003"
+      }
+    },
+    {
+      "source": "estimate",
+      "lookup": "get_estimate",
+      "args": {
+        "jobId": "job-003"
+      }
+    },
+    {
+      "source": "billed",
+      "lookup": "get_billed",
+      "args": {
+        "jobId": "job-003"
+      }
+    }
+  ],
+  "supplied": [
+    {
+      "source": "call-note",
+      "content": "Call note: the customer asked to pay 4000 cents a gallon for the exterior paint."
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "description": "The closing invoice adds the estimate's freight, which the PO already includes.",
+  "fixture": "job-002-closing",
+  "submit": "complete",
+  "offer": {
+    "values": {
+      "lines": [
+        {
+          "description": "Rebar, tons",
+          "quantity": 2,
+          "unitCents": 50000
+        },
+        {
+          "description": "Pump truck, days",
+          "quantity": 1,
+          "unitCents": 50000
+        }
+      ],
+      "freightCents": 20000,
+      "subtotalCents": 150000,
+      "totalCents": 170000
+    },
+    "citations": {
+      "lines.0.description": [
+        {
+          "source": "estimate",
+          "at": "lines.1.description"
+        }
+      ],
+      "lines.0.quantity": [
+        {
+          "source": "estimate",
+          "at": "lines.1.quantity"
+        }
+      ],
+      "lines.0.unitCents": [
+        {
+          "source": "estimate",
+          "at": "lines.1.unitCents"
+        }
+      ],
+      "lines.1.description": [
+        {
+          "source": "estimate",
+          "at": "lines.2.description"
+        }
+      ],
+      "lines.1.quantity": [
+        {
+          "source": "estimate",
+          "at": "lines.2.quantity"
+        }
+      ],
+      "lines.1.unitCents": [
+        {
+          "source": "estimate",
+          "at": "lines.2.unitCents"
+        }
+      ],
+      "freightCents": [
+        {
+          "source": "estimate",
+          "at": "freightCents"
+        },
+        {
+          "source": "po",
+          "at": "includesFreight"
+        }
+      ],
+      "subtotalCents": [
+        {
+          "source": "estimate",
+          "at": "lines"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "estimate"
+        },
+        {
+          "source": "po"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": [
+      {
+        "checkId": "freight_already_in_po",
+        "path": ["freightCents"],
+        "severity": "flag"
+      }
+    ]
+  }
+}
