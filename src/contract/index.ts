@@ -42,3 +42,4 @@ export {
   lookup,
 } from "./lookup.ts";
 export type { Citation, Citations, RunContext, Source } from "./sources.ts";
+export type { Offer, Outcome, Validate, Validation } from "./validate.ts";
