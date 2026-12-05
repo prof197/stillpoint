@@ -56,7 +56,7 @@ export function coverageReport(
     "## Unchecked fields",
     "",
     unchecked.length === 0
-      ? "None: every field is covered by at least one contract check."
+      ? "None: every field is covered by a contract check or the built-in `extracted_matches_source`."
       : unchecked.map((name) => `- \`${name}\``).join("\n"),
     "",
   ].join("\n");

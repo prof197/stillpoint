@@ -25,4 +25,4 @@ by construction, so it needs no proof.
 
 ## Unchecked fields
 
-None: every field is covered by at least one contract check.
+None: every field is covered by a contract check or the built-in `extracted_matches_source`.
