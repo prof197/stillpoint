@@ -3,7 +3,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { FingerprintError, fingerprintModule, installedParser, strip } from "./fingerprint.ts";
+import {
+  FINGERPRINT_SCHEME,
+  FingerprintError,
+  fingerprintModule,
+  installedParser,
+  strip,
+} from "./fingerprint.ts";
 
 // Each test writes a small synthetic module graph to its own temporary folder.
 const roots: string[] = [];
@@ -195,7 +201,11 @@ describe("the fingerprint", () => {
     const manifest = JSON.parse(
       readFileSync(join(process.cwd(), "node_modules/@babel/parser/package.json"), "utf8"),
     );
-    expect(installedParser()).toEqual({ name: "@babel/parser", version: manifest.version });
+    expect(installedParser()).toEqual({
+      name: "@babel/parser",
+      version: manifest.version,
+      scheme: FINGERPRINT_SCHEME,
+    });
   });
 });
 

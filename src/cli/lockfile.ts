@@ -13,10 +13,15 @@ export type LockEntry = z.output<typeof lockEntrySchema>;
 
 /**
  * What `stillpoint check` holds each contract and fulfiller to: its declared version with the
- * fingerprint of its code at that version, and the parser the fingerprints were taken with.
+ * fingerprint of its code at that version, and the parser and scheme the fingerprints were
+ * taken with.
  */
 export const lockfileSchema = z.strictObject({
-  parser: z.strictObject({ name: z.string().min(1), version: z.string().min(1) }),
+  parser: z.strictObject({
+    name: z.string().min(1),
+    version: z.string().min(1),
+    scheme: z.number().int().positive(),
+  }),
   contracts: z.record(z.string().min(1), lockEntrySchema),
   fulfillers: z.record(z.string().min(1), lockEntrySchema),
 });

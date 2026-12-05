@@ -1,4 +1,5 @@
 export {
+  FINGERPRINT_SCHEME,
   type Fingerprint,
   FingerprintError,
   fingerprintModule,

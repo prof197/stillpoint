@@ -155,17 +155,19 @@ export function reconcile(options: {
 
   if (
     lock !== undefined &&
-    (lock.parser.name !== installed.name || lock.parser.version !== installed.version)
+    (lock.parser.name !== installed.name ||
+      lock.parser.version !== installed.version ||
+      lock.parser.scheme !== installed.scheme)
   ) {
-    // Trees from different parsers can differ for the same code, so nothing compares.
+    // Trees from different parsers or schemes can differ for the same code, so nothing compares.
     problems.push(
-      `${lockPath} was written with ${lock.parser.name} ${lock.parser.version}, but ${installed.name} ${installed.version} is installed, and fingerprints from different parsers don't compare; run stillpoint check --rehash, in a commit of its own`,
+      `${lockPath} was written with ${method(lock.parser)}, but this is ${method(installed)}, and fingerprints taken differently don't compare; run stillpoint check --rehash, in a commit of its own`,
     );
     return { problems, notes, next: undefined };
   }
 
   const next: Lockfile = {
-    parser: { name: installed.name, version: installed.version },
+    parser: { name: installed.name, version: installed.version, scheme: installed.scheme },
     contracts: { ...lock?.contracts },
     fulfillers: { ...lock?.fulfillers },
   };
@@ -262,7 +264,7 @@ export function rehash(options: {
   const notes: string[] = [];
   const changed: string[] = [];
   const next: Lockfile = {
-    parser: { name: installed.name, version: installed.version },
+    parser: { name: installed.name, version: installed.version, scheme: installed.scheme },
     contracts: { ...lock.contracts },
     fulfillers: { ...lock.fulfillers },
   };
@@ -307,7 +309,7 @@ export function rehash(options: {
   }
   if (problems.length > 0) return { problems, notes, next: undefined };
   notes.unshift(
-    `rehashed ${entries.length} ${entries.length === 1 ? "entry" : "entries"} with ${installed.name} ${installed.version}, replacing ${lock.parser.version}`,
+    `rehashed ${entries.length} ${entries.length === 1 ? "entry" : "entries"} with ${method(installed)}, replacing ${method(lock.parser)}`,
   );
   return { problems, notes, next };
 }
@@ -363,4 +365,9 @@ function writeIfChanged(path: string, lock: Lockfile): boolean {
   if (current === text) return false;
   writeFileSync(path, text);
   return true;
+}
+
+/** A fingerprinting method as a person reads it: `@babel/parser 8.1.5, scheme 1`. */
+function method(parser: ParserIdentity): string {
+  return `${parser.name} ${parser.version}, scheme ${parser.scheme}`;
 }

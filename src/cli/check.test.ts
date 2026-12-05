@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { defineContract } from "../contract/index.ts";
-import { installedParser } from "../fingerprint/index.ts";
+import { FINGERPRINT_SCHEME, installedParser } from "../fingerprint/index.ts";
 import { FULFILLER_BRAND } from "./check.ts";
 import { createHandlers } from "./create.ts";
 import { CommandFailure } from "./handlers.ts";
@@ -219,20 +219,26 @@ describe("stillpoint check", () => {
     ]);
   });
 
-  it("refuses a lockfile from another parser version, and writes nothing", async () => {
+  it("refuses a lockfile from another parser version or scheme, and writes nothing", async () => {
     const ws = workspace();
     const src = ws.source("rules.ts", RULES);
     const modules = { "rules.ts": { order: contract("order_total", 1, src) } };
     await check(modules, ws.lock, true);
     const lock = JSON.parse(readFileSync(ws.lock, "utf8"));
-    const old = `${JSON.stringify({ ...lock, parser: { ...lock.parser, version: "8.0.0" } }, null, 2)}\n`;
-    writeFileSync(ws.lock, old);
-
-    for (const write of [false, true]) {
-      expect((await check(modules, ws.lock, write)).problems).toEqual([
-        `${ws.lock} was written with @babel/parser 8.0.0, but @babel/parser ${installedParser().version} is installed, and fingerprints from different parsers don't compare; run stillpoint check --rehash, in a commit of its own`,
-      ]);
-      expect(readFileSync(ws.lock, "utf8")).toBe(old);
+    const { version } = installedParser();
+    const scheme = FINGERPRINT_SCHEME;
+    for (const [parser, was] of [
+      [{ ...lock.parser, version: "8.0.0" }, `@babel/parser 8.0.0, scheme ${scheme}`],
+      [{ ...lock.parser, scheme: scheme + 1 }, `@babel/parser ${version}, scheme ${scheme + 1}`],
+    ] as const) {
+      const old = `${JSON.stringify({ ...lock, parser }, null, 2)}\n`;
+      writeFileSync(ws.lock, old);
+      for (const write of [false, true]) {
+        expect((await check(modules, ws.lock, write)).problems).toEqual([
+          `${ws.lock} was written with ${was}, but this is @babel/parser ${version}, scheme ${scheme}, and fingerprints taken differently don't compare; run stillpoint check --rehash, in a commit of its own`,
+        ]);
+        expect(readFileSync(ws.lock, "utf8")).toBe(old);
+      }
     }
   });
 
@@ -348,7 +354,7 @@ describe("stillpoint check --rehash", () => {
     const rehashed = await check(modules, ws.lock, false, true);
     expect(rehashed.problems).toEqual([]);
     expect(rehashed.lines.slice(0, 2)).toEqual([
-      `rehashed 2 entries with @babel/parser ${installedParser().version}, replacing 8.0.0`,
+      `rehashed 2 entries with @babel/parser ${installedParser().version}, scheme ${FINGERPRINT_SCHEME}, replacing @babel/parser 8.0.0, scheme ${FINGERPRINT_SCHEME}`,
       `wrote ${ws.lock}`,
     ]);
     expect(readFileSync(ws.lock, "utf8")).toBe(fresh);

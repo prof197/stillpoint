@@ -7,11 +7,23 @@ import { type ParserOptions, parse } from "@babel/parser";
 import { z } from "zod";
 import { hashJson } from "../contract/index.ts";
 
-/** The parser a fingerprint was taken with: a new parser can shape the same code differently. */
+/**
+ * How a fingerprint was taken: the parser, and the scheme that turns its tree into a hash. A new
+ * parser can shape the same code differently, and so can a change to the parse options or to
+ * what is stripped, so fingerprints compare only when all three match.
+ */
 export interface ParserIdentity {
   readonly name: string;
   readonly version: string;
+  readonly scheme: number;
 }
+
+/**
+ * Raise this with any change to the parse options, to STRIPPED, or to how the trees are
+ * combined: each moves every fingerprint while the parser stays the same, and a lockfile
+ * written under the old scheme then asks for a rehash rather than for version bumps.
+ */
+export const FINGERPRINT_SCHEME = 1;
 
 export interface Fingerprint {
   /** SHA-256 over the parser and every module's syntax tree, without positions or comments. */
@@ -41,7 +53,7 @@ export function installedParser(): ParserIdentity {
     const { name, version } = packageJsonSchema.parse(
       createRequire(import.meta.url)("@babel/parser/package.json"),
     );
-    installed = { name, version };
+    installed = { name, version, scheme: FINGERPRINT_SCHEME };
   }
   return installed;
 }
@@ -86,7 +98,7 @@ export function fingerprintModule(entry: string | URL): Fingerprint {
   }
   return {
     fingerprint: hashJson({
-      parser: { name: parser.name, version: parser.version },
+      parser: { name: parser.name, version: parser.version, scheme: parser.scheme },
       modules: paths.map((path) => ({ path, ...(modules.get(path)?.tree as object) })),
     }),
     sourceHash: sources.digest("hex"),
