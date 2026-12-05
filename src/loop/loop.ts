@@ -233,7 +233,13 @@ export function createLoop(options: LoopOptions): RunApi {
         // draft is judged now, and is missing every field.
         const validation = offer?.validation ?? judge(contract, state, EMPTY_DRAFT);
         const rung = await ledger.rungOf(state.start.population);
-        const { result, reasons } = decideSubmit(validation, parsedMode.data, rung);
+        const limit = state.start.blockedSubmitLimit;
+        const { result, reasons, blockedSubmits } = decideSubmit(validation, {
+          mode: parsedMode.data,
+          rung,
+          blockedSubmits: state.blockedSubmits,
+          limit,
+        });
         if (result === "settled" && offer === undefined) {
           fail(
             "invalid_offer",
@@ -250,12 +256,11 @@ export function createLoop(options: LoopOptions): RunApi {
           result,
           reasons: [...reasons],
         });
-        const blocked = result === "blocked" ? 1 : 0;
         const outcome = {
           result,
           reasons: [...reasons],
-          blockedSubmits: state.blockedSubmits + blocked,
-          blockedSubmitLimit: state.start.blockedSubmitLimit,
+          blockedSubmits,
+          blockedSubmitLimit: limit,
         };
         if (result !== "settled" || offer === undefined) return outcome;
         await ledger.append({

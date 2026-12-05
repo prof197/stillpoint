@@ -535,6 +535,61 @@ describe("submit", () => {
   });
 });
 
+describe("exhaustion", () => {
+  const blocker = { kind: "blocker", finding: finding("total_matches_order", "blocker") };
+  const wrongTotal = { ...cleanOffer(), values: { ...cleanOffer().values, total: 1 } };
+
+  it("sends the run to a person on the blocked submit that reaches the limit", async () => {
+    const ledger = new AutoLedger();
+    const loop = await started(ledger);
+    for (const count of [1, 2]) {
+      // Offers between submits don't count toward the limit; only blocked submits do.
+      await loop.offer("run-001", wrongTotal);
+      await loop.offer("run-001", wrongTotal);
+      expect(await loop.submit("run-001", "complete")).toEqual({
+        result: "blocked",
+        reasons: [blocker],
+        blockedSubmits: count,
+        blockedSubmitLimit: 3,
+      });
+    }
+    expect(await loop.submit("run-001", "as_is")).toEqual({
+      result: "review",
+      reasons: [blocker, { kind: "exhausted", blockedSubmits: 3, limit: 3 }],
+      blockedSubmits: 3,
+      blockedSubmitLimit: 3,
+    });
+    expect(await loop.getRun("run-001")).toMatchObject({
+      status: "review",
+      reasons: [blocker, { kind: "exhausted", blockedSubmits: 3, limit: 3 }],
+    });
+    expect(await rejection(loop.submit("run-001", "complete"))).toBe("run_closed");
+    expect(await rejection(loop.offer("run-001", cleanOffer()))).toBe("run_closed");
+    const submits = of(await ledger.events("run-001"), "submitted");
+    expect(submits.map((s) => s.result)).toEqual(["blocked", "blocked", "review"]);
+  });
+
+  it("takes each contract's own limit", async () => {
+    const loop = await started(undefined, 1);
+    await loop.offer("run-001", wrongTotal);
+    expect(await loop.submit("run-001", "complete")).toMatchObject({
+      result: "review",
+      reasons: [blocker, { kind: "exhausted", blockedSubmits: 1, limit: 1 }],
+      blockedSubmits: 1,
+      blockedSubmitLimit: 1,
+    });
+  });
+
+  it("counts a gap submitted complete as blocked", async () => {
+    const loop = await started(undefined, 2);
+    expect(await loop.submit("run-001", "complete")).toMatchObject({ result: "blocked" });
+    expect((await loop.submit("run-001", "complete")).reasons).toEqual([
+      { kind: "missing", fields: ["customer", "total", "tags"] },
+      { kind: "exhausted", blockedSubmits: 2, limit: 2 },
+    ]);
+  });
+});
+
 describe("the loop's record", () => {
   it("is the same for the same calls", async () => {
     const play = async () => {
