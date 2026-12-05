@@ -25,15 +25,15 @@ Each takes `{ jobId }` and serves the synthetic jobs in `jobs.ts`; amounts are w
 
 ## Fields
 
-| Field                 | Kind      | Meaning                                                                   |
-| --------------------- | --------- | ------------------------------------------------------------------------- |
-| `lines`               | list      | The lines this invoice bills.                                             |
-| `lines.i.description` | extracted | The estimate line's description.                                          |
-| `lines.i.quantity`    | extracted | The estimate line's quantity, a positive whole number.                    |
-| `lines.i.unitCents`   | extracted | The estimate line's unit price, in cents.                                 |
-| `freightCents`        | derived   | Freight billed on this invoice, in cents; 0 if none.                      |
-| `subtotalCents`       | derived   | The sum of quantity times unit price over the lines.                      |
-| `totalCents`          | derived   | What the invoice asks for: the subtotal plus freight. No check covers it. |
+| Field                 | Kind      | Meaning                                                |
+| --------------------- | --------- | ------------------------------------------------------ |
+| `lines`               | list      | The lines this invoice bills.                          |
+| `lines.i.description` | extracted | The estimate line's description.                       |
+| `lines.i.quantity`    | extracted | The estimate line's quantity, a positive whole number. |
+| `lines.i.unitCents`   | extracted | The estimate line's unit price, in cents.              |
+| `freightCents`        | derived   | Freight billed on this invoice, in cents; 0 if none.   |
+| `subtotalCents`       | derived   | The sum of quantity times unit price over the lines.   |
+| `totalCents`          | derived   | What the invoice asks for: the subtotal plus freight.  |
 
 Each line part is cited at its own path, into the estimate at the matching place:
 `lines.0.quantity` cites `{ "source": "estimate", "at": "lines.2.quantity" }` when the invoice's
@@ -44,12 +44,13 @@ first line is the estimate's third.
 Checks read the newest recorded call to each lookup for the run's `jobId`; calls for other jobs
 are ignored.
 
-| Check                        | Severity | Covers                   | Fires when                                                                                                                                                          |
-| ---------------------------- | -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `subtotal_is_sum_of_lines`   | blocker  | `lines`, `subtotalCents` | The subtotal isn't the sum of quantity times unit price over the lines.                                                                                             |
-| `billed_within_po`           | blocker  | `lines`                  | What the job has billed so far plus this invoice's lines comes to more than the PO's amount, all before tax and freight; or the PO or the billing wasn't looked up. |
-| `freight_already_in_po`      | flag     | `freightCents`           | The PO already includes freight and this invoice bills some.                                                                                                        |
-| `closing_leaves_po_unbilled` | flag     | `lines`                  | `closesJob` is true and billed so far plus this invoice's lines comes to less than the PO's amount.                                                                 |
+| Check                            | Severity | Covers                                        | Fires when                                                                                                                                                          |
+| -------------------------------- | -------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `subtotal_is_sum_of_lines`       | blocker  | `lines`, `subtotalCents`                      | The subtotal isn't the sum of quantity times unit price over the lines.                                                                                             |
+| `total_is_subtotal_plus_freight` | blocker  | `totalCents`, `subtotalCents`, `freightCents` | The total isn't the subtotal plus freight.                                                                                                                          |
+| `billed_within_po`               | blocker  | `lines`                                       | What the job has billed so far plus this invoice's lines comes to more than the PO's amount, all before tax and freight; or the PO or the billing wasn't looked up. |
+| `freight_already_in_po`          | flag     | `freightCents`                                | The PO already includes freight and this invoice bills some.                                                                                                        |
+| `closing_leaves_po_unbilled`     | flag     | `lines`                                       | `closesJob` is true and billed so far plus this invoice's lines comes to less than the PO's amount.                                                                 |
 
 No check gates. `billed_within_po` and `closing_leaves_po_unbilled` read the lines rather than
 the subtotal, so they hold when the subtotal is wrong, which `subtotal_is_sum_of_lines` reports
@@ -64,9 +65,6 @@ Two rules come from the built-in checks rather than this contract:
 
 ## What no check sees
 
-- **The total.** No check covers `totalCents`, so validation reports it as unchecked. A total
-  that isn't the subtotal plus freight settles if it cites a source; the golden offer
-  `settled-wrong-total-goes-unchecked` is one.
 - **Which lines to bill.** A line that matches the estimate passes even if an earlier invoice
   already billed it, as long as the PO isn't exceeded.
 - **The freight amount** when the PO doesn't include freight: any amount passes.

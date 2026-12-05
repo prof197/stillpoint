@@ -2,12 +2,12 @@
 
 Version 1. Written by the check evals; `npx vitest run evals -u` rewrites it.
 
-| Field           | Kind                                                                       | `subtotal_is_sum_of_lines` | `billed_within_po` | `freight_already_in_po` | `closing_leaves_po_unbilled` | `extracted_matches_source`       |
-| --------------- | -------------------------------------------------------------------------- | -------------------------- | ------------------ | ----------------------- | ---------------------------- | -------------------------------- |
-| `lines`         | list: description (extracted), quantity (extracted), unitCents (extracted) | proven                     | proven             |                         | proven                       | description, quantity, unitCents |
-| `freightCents`  | derived                                                                    |                            |                    | proven                  |                              |                                  |
-| `subtotalCents` | derived                                                                    | proven                     |                    |                         |                              |                                  |
-| `totalCents`    | derived                                                                    |                            |                    |                         |                              |                                  |
+| Field           | Kind                                                                       | `subtotal_is_sum_of_lines` | `total_is_subtotal_plus_freight` | `billed_within_po` | `freight_already_in_po` | `closing_leaves_po_unbilled` | `extracted_matches_source`       |
+| --------------- | -------------------------------------------------------------------------- | -------------------------- | -------------------------------- | ------------------ | ----------------------- | ---------------------------- | -------------------------------- |
+| `lines`         | list: description (extracted), quantity (extracted), unitCents (extracted) | proven                     |                                  | proven             |                         | proven                       | description, quantity, unitCents |
+| `freightCents`  | derived                                                                    |                            | proven                           |                    | proven                  |                              |                                  |
+| `subtotalCents` | derived                                                                    | proven                     | proven                           |                    |                         |                              |                                  |
+| `totalCents`    | derived                                                                    |                            | proven                           |                    |                         |                              |                                  |
 
 A contract check's column marks each field it covers: proven when break-one-field found a
 change to the field that made the check fire on a golden offer where it had passed, not
@@ -19,10 +19,11 @@ by construction, so it needs no proof.
 ## Checks
 
 - `subtotal_is_sum_of_lines`: blocker
+- `total_is_subtotal_plus_freight`: blocker
 - `billed_within_po`: blocker
 - `freight_already_in_po`: flag
 - `closing_leaves_po_unbilled`: flag
 
 ## Unchecked fields
 
-- `totalCents`
+None: every field is covered by a contract check or the built-in `extracted_matches_source`.

@@ -147,12 +147,12 @@ The outcome is `invalid` on any blocker, otherwise `incomplete` if a field is mi
 Four contracts, from fully checkable to mostly judgment. Each README names the rules its contract
 implements and nothing more; the examples illustrate the library and don't cover their domains.
 
-| Example                                            | Checks can see                                                              | No check can see                                           |
-| -------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [Group expense split](examples/expense-split/)     | Every value: balances and transfers follow from the receipts                | Nothing                                                    |
-| [Donor thank-you letter](examples/donor-letter/)   | The donor, the amount, and the goods-or-services statement                  | Whether the tone suits the donor                           |
-| [Invoice from a purchase order](examples/invoice/) | Lines against the estimate, the subtotal, billing within the PO             | Whether this is the moment to bill; the total is unchecked |
-| [Meeting action items](examples/meeting-actions/)  | Owners attended, due dates follow the meeting, quotes are in the transcript | Whether every action item was caught                       |
+| Example                                            | Checks can see                                                              | No check can see                     |
+| -------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------ |
+| [Group expense split](examples/expense-split/)     | Every value: balances and transfers follow from the receipts                | Nothing                              |
+| [Donor thank-you letter](examples/donor-letter/)   | The donor, the amount, and the goods-or-services statement                  | Whether the tone suits the donor     |
+| [Invoice from a purchase order](examples/invoice/) | Lines against the estimate, the subtotal and total, billing within the PO   | Whether this is the moment to bill   |
+| [Meeting action items](examples/meeting-actions/)  | Owners attended, due dates follow the meeting, quotes are in the transcript | Whether every action item was caught |
 
 ## Evals
 

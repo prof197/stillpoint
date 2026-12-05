@@ -73,6 +73,23 @@ export const contract = defineContract({
       },
     },
     {
+      // Covers every amount it reads: a wrong subtotal or freight makes the total disagree too.
+      id: "total_is_subtotal_plus_freight",
+      severity: "blocker",
+      covers: ["totalCents", "subtotalCents", "freightCents"],
+      run: (v) => {
+        const total = v.subtotalCents + v.freightCents;
+        return v.totalCents === total
+          ? []
+          : [
+              {
+                path: "totalCents",
+                message: `The subtotal plus freight is ${money(total)}`,
+              },
+            ];
+      },
+    },
+    {
       // Reads the lines rather than the subtotal, so it holds even when the subtotal is wrong.
       id: "billed_within_po",
       severity: "blocker",

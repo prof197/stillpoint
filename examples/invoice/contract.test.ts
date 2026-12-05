@@ -213,7 +213,11 @@ describe("invoice checks fire on small changes", () => {
 
   it("freight_already_in_po: one cent of freight on job-002", async () => {
     expect(
-      await firedIds("settled-closing-bills-the-remainder", (v) => ({ ...v, freightCents: 1 })),
+      await firedIds("settled-closing-bills-the-remainder", (v) => ({
+        ...v,
+        freightCents: 1,
+        totalCents: v.totalCents + 1,
+      })),
     ).toEqual(["freight_already_in_po"]);
   });
 
@@ -222,11 +226,14 @@ describe("invoice checks fire on small changes", () => {
       await firedIds("settled-first-invoice", (v) => ({
         ...v,
         subtotalCents: v.subtotalCents + 1,
+        totalCents: v.totalCents + 1,
       })),
     ).toEqual(["subtotal_is_sum_of_lines"]);
   });
 
-  it("no check reads the total", async () => {
-    expect(await firedIds("settled-first-invoice", (v) => ({ ...v, totalCents: 0 }))).toEqual([]);
+  it("total_is_subtotal_plus_freight: a total one cent off", async () => {
+    expect(
+      await firedIds("settled-first-invoice", (v) => ({ ...v, totalCents: v.totalCents + 1 })),
+    ).toEqual(["total_is_subtotal_plus_freight"]);
   });
 });
