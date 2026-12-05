@@ -15,9 +15,10 @@
     "typecheck": "tsc",
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",
-    "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm run test",
-    "guard": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/text-guard.ts --files --commits"
+    "test": "vitest run --project unit",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run evals",
+    "guard": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/text-guard.ts --files --commits",
+    "evals": "vitest run --project evals"
   },
   "peerDependencies": {
     "zod": "^4.6.0"
