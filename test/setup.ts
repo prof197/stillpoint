@@ -1,4 +1,5 @@
 import net from "node:net";
+import fc from "fast-check";
 import { afterEach } from "vitest";
 
 // Tests never reach the network or a model. Each attempt throws where it happens and is
@@ -27,3 +28,8 @@ afterEach(() => {
 export function takeNetworkAttempts(): string[] {
   return attempts.splice(0);
 }
+
+// A fixed seed makes property tests, the evals and the committed coverage report come out the
+// same on every run, so CI can fail on drift without flaking. FC_SEED explores other seeds;
+// a failure prints the seed and path that reproduce it.
+fc.configureGlobal({ seed: Number(process.env.FC_SEED ?? 20_261_205) });
