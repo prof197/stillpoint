@@ -9,7 +9,7 @@ export class FakeReview implements ReviewApi {
   readonly calls: [string, ...unknown[]][] = [];
   runs: RunView[] = [];
   details = new Map<string, RunDetail>();
-  result: ReviewResult = { status: "settled", values: {}, blockers: [] };
+  result: ReviewResult = { status: "settled", values: {}, blockers: [], missing: [] };
 
   async waiting(filter?: { readonly population?: string }): Promise<readonly RunView[]> {
     this.calls.push(["waiting", filter]);

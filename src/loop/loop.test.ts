@@ -652,6 +652,7 @@ describe("approve", () => {
       status: "settled",
       values: cleanOffer().values,
       blockers: [],
+      missing: [],
     });
     const events = await ledger.events("run-001");
     const person = { kind: "person", name: "Reviewer One" };
@@ -754,6 +755,7 @@ describe("correct", () => {
     expect(result).toMatchObject({
       status: "review",
       blockers: [finding("total_matches_order", "blocker")],
+      missing: [],
     });
     const events = await ledger.events("run-001");
     const person = { kind: "person", name: "Reviewer One" };
@@ -789,6 +791,7 @@ describe("correct", () => {
       status: "settled",
       values: { customer: "Customer 2", total: 3050, tags: [] },
       blockers: [],
+      missing: [],
     });
     expect(of(await ledger.events("run-001"), "settled")).toMatchObject([
       { by: person, offerSeq: 7, via: { type: "reviewed", seq: 8 } },
@@ -806,6 +809,7 @@ describe("correct", () => {
       status: "settled",
       values: { total: 2999 },
       blockers: [finding("total_matches_order", "blocker")],
+      missing: [],
     });
     const [reviewed] = of(await ledger.events("run-001"), "reviewed");
     expect(reviewed).toMatchObject({
@@ -822,7 +826,12 @@ describe("correct", () => {
       citations: { total: [{ source: "get_order-1", at: "total" }] },
       override: { reason: "Just in case." },
     });
-    expect(result).toEqual({ status: "settled", values: cleanOffer().values, blockers: [] });
+    expect(result).toEqual({
+      status: "settled",
+      values: cleanOffer().values,
+      blockers: [],
+      missing: [],
+    });
     expect(of(await ledger.events("run-001"), "reviewed")[0]).not.toHaveProperty("override");
   });
 
@@ -835,6 +844,7 @@ describe("correct", () => {
     expect(result).toMatchObject({
       status: "review",
       blockers: [finding("extracted_matches_source", "blocker")],
+      missing: [],
     });
   });
 
@@ -847,6 +857,12 @@ describe("correct", () => {
       citations: { customer: [{ source: "get_order-1", at: "customer" }] },
     });
     expect(await loop.submit("run-001", "as_is")).toMatchObject({ result: "review" });
+    expect(
+      await loop.correct("run-001", {
+        by: "Reviewer One",
+        values: { tags: [] },
+      }),
+    ).toEqual({ status: "review", blockers: [], missing: ["total"] });
     const fill = { by: "Reviewer One", values: { total: 3000, tags: [] } };
     expect(
       await rejection(loop.correct("run-001", { ...fill, notes: { customer: "Checked." } })),
@@ -871,6 +887,7 @@ describe("reject", () => {
     expect(await loop.reject("run-001", { by: "Reviewer One", reason: "Wrong order" })).toEqual({
       status: "rejected",
       blockers: [],
+      missing: [],
     });
     const events = await ledger.events("run-001");
     expect(of(events, "reviewed")).toMatchObject([

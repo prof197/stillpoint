@@ -367,7 +367,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
           changes: [],
         });
         await settleByReview(state, person, offer, reviewed.seq);
-        return { status: "settled", values: offer.draft.values, blockers: [] };
+        return { status: "settled", values: offer.draft.values, blockers: [], missing: [] };
       });
     },
 
@@ -394,7 +394,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
           { values: correction.values, citations: correction.citations },
           [],
         );
-        const { stands, blockers } = standingBlockers(offer.validation);
+        const { stands, blockers, missing } = standingBlockers(offer.validation);
         const override = stands ? correction.override : undefined;
         const reviewed = await ledger.append({
           type: "reviewed",
@@ -419,9 +419,9 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
           // always had a blocker or a gap a person chose to settle over.
           ...(override === undefined ? {} : { override }),
         });
-        if (stands && override === undefined) return { status: "review", blockers };
+        if (stands && override === undefined) return { status: "review", blockers, missing };
         await settleByReview(state, person, offer, reviewed.seq);
-        return { status: "settled", values: offer.draft.values, blockers };
+        return { status: "settled", values: offer.draft.values, blockers, missing };
       });
     },
 
@@ -441,7 +441,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
           changes: [],
           reason,
         });
-        return { status: "rejected", blockers: [] };
+        return { status: "rejected", blockers: [], missing: [] };
       });
     },
   };
@@ -461,9 +461,11 @@ function parseReview<S extends z.ZodType>(schema: S, input: unknown): z.output<S
 function standingBlockers(validation: RecordedValidation): {
   readonly stands: boolean;
   readonly blockers: RecordedValidation["findings"];
+  readonly missing: RecordedValidation["missing"];
 } {
   const blockers = validation.findings.filter((finding) => finding.severity === "blocker");
-  return { stands: blockers.length > 0 || validation.missing.length > 0, blockers };
+  const { missing } = validation;
+  return { stands: blockers.length > 0 || missing.length > 0, blockers, missing };
 }
 
 /**

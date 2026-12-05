@@ -126,11 +126,12 @@ function reportReview(
   for (const blocker of result.blockers) {
     problems.push(`  blocker ${blocker.checkId} at ${blocker.path.join(".")}: ${blocker.message}`);
   }
-  if (result.blockers.length > 0) {
+  for (const field of result.missing) problems.push(`  missing ${field}`);
+  if (result.blockers.length > 0 || result.missing.length > 0) {
     problems.push(
       action === "approve"
-        ? "Correct the values, or settle despite the blocker with: stillpoint correct --override <reason>"
-        : "Correct them, or settle despite the blocker with --override <reason>.",
+        ? "Correct the values, or settle despite what stands with: stillpoint correct --override <reason>"
+        : "Correct them, or settle despite what stands with --override <reason>.",
     );
   }
   throw new CommandFailure(problems);

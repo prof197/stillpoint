@@ -36,7 +36,7 @@ const BLOCKER = {
 describe("approve", () => {
   it("approves the offer seen, by the person named, and prints the settled values", async () => {
     const { review, lines, handlers } = setup();
-    review.result = { status: "settled", values: { totalCents: 5000 }, blockers: [] };
+    review.result = { status: "settled", values: { totalCents: 5000 }, blockers: [], missing: [] };
     await handlers.approve({
       db: "x.db",
       runId: "run-001",
@@ -75,12 +75,12 @@ describe("approve", () => {
 
   it("fails with the blockers that stood, and says how to settle anyway", async () => {
     const { review, handlers } = setup();
-    review.result = { status: "review", blockers: [BLOCKER] };
+    review.result = { status: "review", blockers: [BLOCKER], missing: [] };
     const args = { db: "x.db", runId: "run-001", by: "r", offer: 3, verdicts: [] };
     expect(await problemsOf(handlers.approve(args))).toEqual([
       "run-001 isn't settled: it is review.",
       "  blocker total_matches_lines at totalCents: The total isn't the sum of the lines",
-      "Correct the values, or settle despite the blocker with: stillpoint correct --override <reason>",
+      "Correct the values, or settle despite what stands with: stillpoint correct --override <reason>",
     ]);
   });
 
@@ -95,7 +95,7 @@ describe("approve", () => {
 describe("correct", () => {
   it("sends the person's values, notes, verdicts on the latest offer, and an override", async () => {
     const { review, lines, handlers } = setup();
-    review.result = { status: "settled", values: { totalCents: 4000 }, blockers: [] };
+    review.result = { status: "settled", values: { totalCents: 4000 }, blockers: [], missing: [] };
     await handlers.correct({
       db: "x.db",
       runId: "run-001",
@@ -124,7 +124,7 @@ describe("correct", () => {
 
   it("sends no override unless one is given, and fails when a blocker stands", async () => {
     const { review, handlers } = setup();
-    review.result = { status: "review", blockers: [BLOCKER] };
+    review.result = { status: "review", blockers: [BLOCKER], missing: [] };
     const args = {
       db: "x.db",
       runId: "run-001",
@@ -135,10 +135,30 @@ describe("correct", () => {
     };
     const problems = await problemsOf(handlers.correct(args));
     expect(problems.at(-1)).toBe(
-      "Correct them, or settle despite the blocker with --override <reason>.",
+      "Correct them, or settle despite what stands with --override <reason>.",
     );
     expect(review.calls).toEqual([
       ["correct", "run-001", { by: "r", values: { totalCents: 4000 }, notes: {}, verdicts: [] }],
+    ]);
+  });
+
+  it("names each field a correction left missing", async () => {
+    const { review, handlers } = setup();
+    review.result = { status: "review", blockers: [], missing: ["freightCents"] };
+    const problems = await problemsOf(
+      handlers.correct({
+        db: "x.db",
+        runId: "run-001",
+        by: "r",
+        values: {},
+        notes: {},
+        verdicts: [],
+      }),
+    );
+    expect(problems).toEqual([
+      "run-001 isn't settled: it is review.",
+      "  missing freightCents",
+      "Correct them, or settle despite what stands with --override <reason>.",
     ]);
   });
 
@@ -162,7 +182,7 @@ describe("correct", () => {
 describe("reject", () => {
   it("closes the run with the person and the reason", async () => {
     const { review, lines, handlers } = setup();
-    review.result = { status: "rejected", blockers: [] };
+    review.result = { status: "rejected", blockers: [], missing: [] };
     await handlers.reject({ db: "x.db", runId: "run-001", by: "r", reason: "Wrong order" });
     expect(review.calls).toEqual([["reject", "run-001", { by: "r", reason: "Wrong order" }]]);
     expect(lines).toEqual(["run-001 rejected by r."]);

@@ -164,6 +164,8 @@ export const reviewResultSchema = z.strictObject({
   status: runStatusSchema,
   values: z.record(z.string(), json).optional(),
   blockers: z.array(recordedFindingSchema).default([]),
+  /** Fields the draft still lacks; like a blocker, a gap keeps a correction from settling. */
+  missing: z.array(z.string()).default([]),
 });
 export type ReviewResult = z.output<typeof reviewResultSchema>;
 
