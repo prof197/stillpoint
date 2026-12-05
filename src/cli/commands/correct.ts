@@ -12,6 +12,10 @@ export function registerCorrect(program: Command, handlers: Handlers): void {
     .argument("<run>", "The run id.")
     .argument("<field=value...>", "Each field you change; the value is JSON, or text.")
     .requiredOption("--by <name>", "Who is correcting.")
+    .requiredOption(
+      "--contracts <modules...>",
+      "Modules that export the run's contract, to check your values by its rules.",
+    )
     .option(`--cite ${CITE_SYNTAX}`, CITE_HELP, [])
     .option("--note <field=text...>", "A note on why a field changed.", [])
     .option(`--verdict ${VERDICT_SYNTAX}`, VERDICT_HELP, [])
@@ -23,6 +27,7 @@ export function registerCorrect(program: Command, handlers: Handlers): void {
         assignments: string[],
         options: {
           by: string;
+          contracts: string[];
           cite: string[];
           note: string[];
           verdict: string[];
@@ -32,6 +37,7 @@ export function registerCorrect(program: Command, handlers: Handlers): void {
       ) =>
         handlers.correct({
           db: options.db,
+          contracts: options.contracts,
           runId,
           by: options.by,
           values: parseAssignments(assignments, true),

@@ -1,13 +1,21 @@
 import type { z } from "zod";
+import type { AnyContract } from "../contract/index.ts";
 import type { correctInputSchema, ReviewApi, ReviewResult } from "../loop/index.ts";
 import { type ImportModule, importFromPath, runCheck } from "./check.ts";
 import { parseCites } from "./citations.ts";
+import { loadContracts } from "./contracts.ts";
 import { CommandFailure, type Handlers, type Output, UNBUILT } from "./handlers.ts";
 import { formatRun, formatWaiting, type OpenReview, offerAt } from "./review.ts";
 import { resolveVerdicts } from "./verdicts.ts";
 
 export interface HandlerOptions {
   readonly openReview: OpenReview;
+  /** Serves the contracts' tools, recording runs in the ledger at `db`, until stdin closes. */
+  readonly serve?: (options: {
+    readonly db: string;
+    readonly contracts: readonly AnyContract[];
+    readonly label?: string;
+  }) => Promise<void>;
   readonly output: Output;
   /** How check loads a module it's given; tests pass modules built in memory. */
   readonly importModule?: ImportModule;
@@ -15,7 +23,7 @@ export interface HandlerOptions {
 
 /** The handlers the `stillpoint` command runs, over the review API that `openReview` opens. */
 export function createHandlers(options: HandlerOptions): Handlers {
-  const { openReview, output, importModule = importFromPath } = options;
+  const { openReview, serve, output, importModule = importFromPath } = options;
   const print = (lines: readonly string[]) => {
     for (const line of lines) output.out(line);
   };
@@ -24,17 +32,17 @@ export function createHandlers(options: HandlerOptions): Handlers {
     ...UNBUILT,
 
     async reviewList({ db, population }) {
-      const review = await openReview(db);
+      const review = await openReview(db, []);
       print(formatWaiting(await review.waiting(population === undefined ? {} : { population })));
     },
 
     async reviewShow({ db, runId }) {
-      const review = await openReview(db);
+      const review = await openReview(db, []);
       print(formatRun(await review.show(runId)));
     },
 
     async approve({ db, runId, by, offer, verdicts }) {
-      const review = await openReview(db);
+      const review = await openReview(db, []);
       const result = await review.approve(runId, {
         by,
         offerSeq: offer,
@@ -44,7 +52,7 @@ export function createHandlers(options: HandlerOptions): Handlers {
       print(reportReview(runId, by, result, "approve"));
     },
 
-    async correct({ db, runId, by, values, notes, cites, verdicts, override }) {
+    async correct({ db, contracts, runId, by, values, notes, cites, verdicts, override }) {
       const unchanged = Object.keys(notes).filter((field) => !Object.hasOwn(values, field));
       if (unchanged.length > 0) {
         throw new CommandFailure(
@@ -52,7 +60,7 @@ export function createHandlers(options: HandlerOptions): Handlers {
         );
       }
       const citations = parseCites(cites);
-      const review = await openReview(db);
+      const review = await openReview(db, await loadContracts(contracts, importModule));
       const result = await review.correct(runId, {
         by,
         // The handler parses values as JSON or text, so each is JSON; the API parses them again.
@@ -67,8 +75,14 @@ export function createHandlers(options: HandlerOptions): Handlers {
     },
 
     async reject({ db, runId, by, reason }) {
-      const review = await openReview(db);
+      const review = await openReview(db, []);
       print(reportReview(runId, by, await review.reject(runId, { by, reason }), "reject"));
+    },
+
+    async serve({ modules, db, label }) {
+      if (serve === undefined) throw new CommandFailure(["stillpoint serve isn't available here"]);
+      const contracts = await loadContracts(modules, importModule);
+      await serve({ db, contracts, ...(label === undefined ? {} : { label }) });
     },
 
     async check({ modules, lock, write, rehash }) {

@@ -15,6 +15,7 @@ export interface Handlers {
   }): Promise<void>;
   correct(args: {
     readonly db: string;
+    readonly contracts: readonly string[];
     readonly runId: string;
     readonly by: string;
     readonly values: Readonly<Record<string, unknown>>;

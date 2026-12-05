@@ -1,4 +1,4 @@
-import { canonicalJson } from "../contract/index.ts";
+import { type AnyContract, canonicalJson } from "../contract/index.ts";
 import type { Actor, Reason, StoredEvent, StoredEventOf } from "../ledger/index.ts";
 import type { ReviewApi, RunDetail, RunView } from "../loop/index.ts";
 
@@ -6,7 +6,15 @@ import type { ReviewApi, RunDetail, RunView } from "../loop/index.ts";
  * Opens the review API over a ledger file. The CLI takes it as a factory so it stays a thin
  * layer over the documented API, and so tests drive the handlers with a fake.
  */
-export type OpenReview = (db: string) => ReviewApi | Promise<ReviewApi>;
+/**
+ * Opens the review API over the ledger at `db`. Only a correction needs the run's contract, to
+ * judge the person's values by the rules the run started under; the other decisions read the
+ * ledger alone.
+ */
+export type OpenReview = (
+  db: string,
+  contracts: readonly AnyContract[],
+) => ReviewApi | Promise<ReviewApi>;
 
 /** The queue, grouped by population in the order each first waits, oldest run first. */
 export function formatWaiting(runs: readonly RunView[]): string[] {

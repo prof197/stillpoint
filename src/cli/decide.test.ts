@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { defineContract, derived } from "../contract/index.ts";
 import { citeArgSchema } from "./citations.ts";
 import { createHandlers } from "./create.ts";
 import { FakeReview, sampleRun } from "./fake-review.ts";
@@ -6,15 +8,32 @@ import { CommandFailure } from "./handlers.ts";
 import { buildProgram } from "./program.ts";
 import { resolveVerdicts, verdictArgSchema } from "./verdicts.ts";
 
+// Only a correction loads the run's contract; the fake review API never reads it.
+const invoiceDefinition = {
+  name: "invoice",
+  version: 1,
+  source: import.meta.url,
+  description: "A toy invoice.",
+  input: z.object({}),
+  fields: { totalCents: derived(z.number()) },
+  checks: [],
+};
+const invoice = defineContract(invoiceDefinition);
+
 function setup() {
   const review = new FakeReview();
   review.details.set("run-001", sampleRun());
   const lines: string[] = [];
+  const opened: (readonly unknown[])[] = [];
   const handlers = createHandlers({
-    openReview: () => review,
+    openReview: (_db, contracts) => {
+      opened.push(contracts);
+      return review;
+    },
+    importModule: async (path) => (path === "invoice.ts" ? { invoice } : {}),
     output: { out: (line) => lines.push(line), err: (line) => lines.push(`ERR ${line}`) },
   });
-  return { review, lines, handlers };
+  return { review, lines, handlers, opened };
 }
 
 async function problemsOf(promise: Promise<unknown>): Promise<readonly string[]> {
@@ -99,6 +118,7 @@ describe("correct", () => {
     review.result = { status: "settled", values: { totalCents: 4000 }, blockers: [], missing: [] };
     await handlers.correct({
       db: "x.db",
+      contracts: ["invoice.ts"],
       runId: "run-001",
       by: "reviewer-one",
       values: { totalCents: 4000 },
@@ -129,6 +149,7 @@ describe("correct", () => {
     review.result = { status: "review", blockers: [BLOCKER], missing: [] };
     const args = {
       db: "x.db",
+      contracts: ["invoice.ts"],
       runId: "run-001",
       by: "r",
       values: { totalCents: 4000 },
@@ -149,6 +170,7 @@ describe("correct", () => {
     const { review, handlers } = setup();
     await handlers.correct({
       db: "x.db",
+      contracts: ["invoice.ts"],
       runId: "run-001",
       by: "r",
       values: { customer: "Customer One" },
@@ -177,6 +199,7 @@ describe("correct", () => {
     const problems = await problemsOf(
       handlers.correct({
         db: "x.db",
+        contracts: ["invoice.ts"],
         runId: "run-001",
         by: "r",
         values: { customer: "Customer One" },
@@ -201,6 +224,7 @@ describe("correct", () => {
     const problems = await problemsOf(
       handlers.correct({
         db: "x.db",
+        contracts: ["invoice.ts"],
         runId: "run-001",
         by: "r",
         values: {},
@@ -216,10 +240,29 @@ describe("correct", () => {
     ]);
   });
 
+  it("opens the review API with the contracts its modules export", async () => {
+    const { handlers, opened } = setup();
+    const args = {
+      db: "x.db",
+      runId: "run-001",
+      by: "r",
+      values: {},
+      notes: {},
+      cites: [],
+      verdicts: [],
+    };
+    await handlers.correct({ ...args, contracts: ["invoice.ts", "invoice.ts"] });
+    expect(opened).toEqual([[invoice]]);
+    expect(await problemsOf(handlers.correct({ ...args, contracts: ["other.ts"] }))).toEqual([
+      "no contract is exported by other.ts",
+    ]);
+  });
+
   it("refuses a note on a field it doesn't correct", async () => {
     const { review, handlers } = setup();
     const args = {
       db: "x.db",
+      contracts: ["invoice.ts"],
       runId: "run-001",
       by: "r",
       values: { totalCents: 4000 },
@@ -301,5 +344,40 @@ describe("--verdict", () => {
     const help = approve?.helpInformation() ?? "";
     expect(help).toMatch(/--verdict <check\[@path\]=right\|wrong\.\.\.>/);
     expect(help).toMatch(/qty_sane@lines\.0\.qty=right/);
+  });
+});
+
+describe("serve", () => {
+  it("serves the contracts its modules export, on the ledger and label given", async () => {
+    const served: unknown[] = [];
+    const handlers = createHandlers({
+      openReview: () => new FakeReview(),
+      serve: async (options) => {
+        served.push(options);
+      },
+      importModule: async () => ({ invoice, again: invoice }),
+      output: { out() {}, err() {} },
+    });
+    await handlers.serve({ modules: ["invoice.ts"], db: "runs.db", label: "trial" });
+    expect(served).toEqual([{ db: "runs.db", contracts: [invoice], label: "trial" }]);
+  });
+
+  it("refuses two contracts with one name, and a module it can't import", async () => {
+    const handlers = createHandlers({
+      openReview: () => new FakeReview(),
+      serve: async () => {},
+      importModule: async (path) => {
+        if (path === "gone.ts") throw new Error("not found");
+        // A copy loses the brand, so a second contract by that name is defined anew.
+        return { invoice: path === "a.ts" ? invoice : defineContract({ ...invoiceDefinition }) };
+      },
+      output: { out() {}, err() {} },
+    });
+    const problems = await problemsOf(
+      handlers.serve({ modules: ["a.ts", "b.ts", "gone.ts"], db: "runs.db" }),
+    );
+    expect(problems).toHaveLength(2);
+    expect(problems[0]).toBe('two contracts are named "invoice": a.ts#invoice, b.ts#invoice');
+    expect(problems[1]).toBe("gone.ts: couldn't import it: not found");
   });
 });

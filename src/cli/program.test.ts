@@ -85,6 +85,8 @@ describe("the stillpoint command", () => {
       "description=Steel shelving unit",
       "--by",
       "reviewer-one",
+      "--contracts",
+      "examples/invoice/contract.ts",
       "--cite",
       "description=get_estimate-1@lines.0.description",
       "--note",
@@ -97,6 +99,7 @@ describe("the stillpoint command", () => {
         "correct",
         {
           db: "stillpoint.db",
+          contracts: ["examples/invoice/contract.ts"],
           runId: "run-001",
           by: "reviewer-one",
           values: { freightCents: 0, description: "Steel shelving unit" },

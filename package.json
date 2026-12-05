@@ -12,6 +12,9 @@
     ".": "./src/index.ts",
     "./sqlite": "./src/ledger/sqlite/index.ts"
   },
+  "bin": {
+    "stillpoint": "./src/cli/main.ts"
+  },
   "scripts": {
     "typecheck": "tsc",
     "lint": "biome check --error-on-warnings .",
@@ -19,7 +22,8 @@
     "test": "vitest run --project unit",
     "check": "npm run typecheck && npm run lint && npm run test && npm run evals",
     "guard": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/text-guard.ts --files --commits",
-    "evals": "vitest run --project evals"
+    "evals": "vitest run --project evals",
+    "stillpoint": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/cli/main.ts"
   },
   "peerDependencies": {
     "zod": "^4.6.0"
