@@ -31,9 +31,9 @@ async function parse(argv: string[]): Promise<{ calls: [string, unknown][]; erro
 }
 
 describe("the stillpoint command", () => {
-  it("has the review commands and serve", () => {
+  it("has the review commands, serve and check", () => {
     const names = buildProgram(UNBUILT).commands.map((c) => c.name());
-    expect(names).toEqual(["review", "approve", "correct", "reject", "serve"]);
+    expect(names).toEqual(["review", "approve", "correct", "reject", "serve", "check"]);
   });
 
   it("parses review list and review show", async () => {
@@ -111,6 +111,16 @@ describe("the stillpoint command", () => {
     expect((await parse(["serve", "a.ts", "b.ts", "--label", "trial"])).calls).toEqual([
       ["serve", { modules: ["a.ts", "b.ts"], db: "stillpoint.db", label: "trial" }],
     ]);
+  });
+
+  it("checks modules against the lockfile, which --lock moves", async () => {
+    expect((await parse(["check", "a.ts", "b.ts"])).calls).toEqual([
+      ["check", { modules: ["a.ts", "b.ts"], lock: "stillpoint.lock.json", write: false }],
+    ]);
+    expect((await parse(["check", "a.ts", "--lock", "x.json", "--write"])).calls).toEqual([
+      ["check", { modules: ["a.ts"], lock: "x.json", write: true }],
+    ]);
+    expect((await parse(["check"])).errors).toMatch(/missing required argument/);
   });
 
   it("says a command isn't built yet rather than doing nothing", async () => {

@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { correctInputSchema, ReviewApi, ReviewResult } from "../loop/index.ts";
+import { type ImportModule, importFromPath, runCheck } from "./check.ts";
 import { CommandFailure, type Handlers, type Output, UNBUILT } from "./handlers.ts";
 import { formatRun, formatWaiting, type OpenReview, offerAt } from "./review.ts";
 import { resolveVerdicts } from "./verdicts.ts";
@@ -7,11 +8,13 @@ import { resolveVerdicts } from "./verdicts.ts";
 export interface HandlerOptions {
   readonly openReview: OpenReview;
   readonly output: Output;
+  /** How check loads a module it's given; tests pass modules built in memory. */
+  readonly importModule?: ImportModule;
 }
 
 /** The handlers the `stillpoint` command runs, over the review API that `openReview` opens. */
 export function createHandlers(options: HandlerOptions): Handlers {
-  const { openReview, output } = options;
+  const { openReview, output, importModule = importFromPath } = options;
   const print = (lines: readonly string[]) => {
     for (const line of lines) output.out(line);
   };
@@ -63,6 +66,17 @@ export function createHandlers(options: HandlerOptions): Handlers {
     async reject({ db, runId, by, reason }) {
       const review = await openReview(db);
       print(reportReview(runId, by, await review.reject(runId, { by, reason }), "reject"));
+    },
+
+    async check({ modules, lock, write }) {
+      const { problems, notes, checked } = await runCheck({ modules, lock, write, importModule });
+      print(notes);
+      if (problems.length > 0) throw new CommandFailure(problems);
+      const count = (kind: string) => {
+        const n = checked.filter((entry) => entry.kind === kind).length;
+        return `${n} ${kind}${n === 1 ? "" : "s"}`;
+      };
+      output.out(`${count("contract")} and ${count("fulfiller")} match ${lock}.`);
     },
   };
 }

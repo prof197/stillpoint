@@ -1,0 +1,312 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterAll, describe, expect, it } from "vitest";
+import { z } from "zod";
+import { defineContract } from "../contract/index.ts";
+import { installedParser } from "../fingerprint/index.ts";
+import { FULFILLER_BRAND } from "./check.ts";
+import { createHandlers } from "./create.ts";
+import { CommandFailure } from "./handlers.ts";
+
+const roots: string[] = [];
+afterAll(() => {
+  for (const root of roots) rmSync(root, { recursive: true, force: true });
+});
+
+/** A folder of synthetic sources and a lockfile path in it. */
+function workspace() {
+  const root = mkdtempSync(join(tmpdir(), "stillpoint-check-"));
+  roots.push(root);
+  return {
+    root,
+    lock: join(root, "stillpoint.lock.json"),
+    /** Writes a source file and returns its URL, as `import.meta.url` would be. */
+    source(path: string, text: string): string {
+      writeFileSync(join(root, path), text);
+      return pathToFileURL(join(root, path)).href;
+    },
+  };
+}
+
+function contract(name: string, version: number, source: string) {
+  return defineContract({
+    name,
+    version,
+    source,
+    description: "A synthetic contract.",
+    input: z.object({}),
+    fields: {},
+    checks: [],
+  });
+}
+
+function fulfiller(name: string, version: number, source: string) {
+  return { name, version, source, configuration: { model: "model-a" }, [FULFILLER_BRAND]: true };
+}
+
+/** Runs check over modules built in memory, keyed by the path a person would pass. */
+async function check(
+  modules: Record<string, Record<string, unknown>>,
+  lock: string,
+  write = false,
+): Promise<{ lines: string[]; problems: readonly string[] }> {
+  const lines: string[] = [];
+  const handlers = createHandlers({
+    openReview: noLedger,
+    output: { out: (line) => lines.push(line), err: (line) => lines.push(`ERR ${line}`) },
+    importModule: async (module) => {
+      const exports = modules[module];
+      if (exports === undefined) throw new Error(`Cannot find module '${module}'`);
+      return exports;
+    },
+  });
+  try {
+    await handlers.check({ modules: Object.keys(modules), lock, write });
+    return { lines, problems: [] };
+  } catch (error) {
+    if (!(error instanceof CommandFailure)) throw error;
+    return { lines, problems: error.problems };
+  }
+}
+
+function noLedger(): never {
+  throw new Error("check opens no ledger");
+}
+
+const RULES = "export const limit = 100;\n";
+
+describe("stillpoint check", () => {
+  it("fails on entries the lockfile lacks, and --write records them, sorted", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    const modules = {
+      "rules.ts": {
+        order: contract("order_total", 1, src),
+        filler: fulfiller("order_bot", 2, src),
+      },
+    };
+
+    const first = await check(modules, ws.lock);
+    expect(first.problems).toEqual([
+      `contract "order_total" isn't in ${ws.lock}; run stillpoint check --write to record it`,
+      `fulfiller "order_bot" isn't in ${ws.lock}; run stillpoint check --write to record it`,
+    ]);
+
+    const written = await check(modules, ws.lock, true);
+    expect(written.problems).toEqual([]);
+    expect(written.lines).toEqual([
+      'recorded contract "order_total" at version 1',
+      'recorded fulfiller "order_bot" at version 2',
+      `wrote ${ws.lock}`,
+      `1 contract and 1 fulfiller match ${ws.lock}.`,
+    ]);
+    const text = readFileSync(ws.lock, "utf8");
+    const lock = JSON.parse(text);
+    expect(Object.keys(lock)).toEqual(["contracts", "fulfillers", "parser"]);
+    expect(Object.keys(lock.contracts.order_total)).toEqual([
+      "fingerprint",
+      "sourceHash",
+      "version",
+    ]);
+    expect(lock.parser).toEqual(installedParser());
+    expect(text).toBe(`${JSON.stringify(lock, null, 2)}\n`);
+
+    expect(await check(modules, ws.lock)).toEqual({
+      lines: [`1 contract and 1 fulfiller match ${ws.lock}.`],
+      problems: [],
+    });
+  });
+
+  it("fails when the code changed and the version didn't, and --write won't record it", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    await check({ "rules.ts": { order: contract("order_total", 1, src) } }, ws.lock, true);
+    const before = readFileSync(ws.lock, "utf8");
+
+    ws.source("rules.ts", RULES.replace("100", "200"));
+    for (const write of [false, true]) {
+      const { problems } = await check(
+        { "rules.ts": { order: contract("order_total", 1, src) } },
+        ws.lock,
+        write,
+      );
+      expect(problems).toEqual([
+        'contract "order_total": its code changed but its version is still 1; raise its version',
+      ]);
+      expect(readFileSync(ws.lock, "utf8")).toBe(before);
+    }
+  });
+
+  it("asks for --write when a version rose, and records it, noting a raise with no code change", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    await check({ "rules.ts": { order: contract("order_total", 1, src) } }, ws.lock, true);
+
+    ws.source("rules.ts", RULES.replace("100", "200"));
+    const raised = { "rules.ts": { order: contract("order_total", 2, src) } };
+    expect((await check(raised, ws.lock)).problems).toEqual([
+      'contract "order_total": its version rose from 1 to 2; run stillpoint check --write to record it',
+    ]);
+    expect((await check(raised, ws.lock, true)).lines[0]).toBe(
+      'recorded contract "order_total" at version 2, raised from 1',
+    );
+
+    const bumpedOnly = await check(
+      { "rules.ts": { order: contract("order_total", 3, src) } },
+      ws.lock,
+      true,
+    );
+    expect(bumpedOnly.problems).toEqual([]);
+    expect(bumpedOnly.lines[0]).toBe(
+      'recorded contract "order_total" at version 3, raised from 2 with no change to its code',
+    );
+  });
+
+  it("fails when a version goes down, with or without --write", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    await check({ "rules.ts": { order: contract("order_total", 3, src) } }, ws.lock, true);
+    for (const write of [false, true]) {
+      const lowered = { "rules.ts": { order: contract("order_total", 2, src) } };
+      expect((await check(lowered, ws.lock, write)).problems).toEqual([
+        'contract "order_total": its version went down from 3 to 2; versions only rise',
+      ]);
+    }
+  });
+
+  it("needs no new version for formatting or comments, but asks --write to record the source", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    const modules = { "rules.ts": { order: contract("order_total", 1, src) } };
+    await check(modules, ws.lock, true);
+
+    ws.source("rules.ts", `// The order limit.\nexport const limit = 1_00\n`);
+    expect((await check(modules, ws.lock)).problems).toEqual([
+      'contract "order_total": its source changed in formatting or comments only, so it needs no new version; run stillpoint check --write to record it',
+    ]);
+    const written = await check(modules, ws.lock, true);
+    expect(written.problems).toEqual([]);
+    expect(written.lines[0]).toBe(
+      `recorded contract "order_total"'s source, changed in formatting or comments only`,
+    );
+    expect((await check(modules, ws.lock)).problems).toEqual([]);
+  });
+
+  it("fails when two exports share a name, but not on one export seen twice", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    const order = contract("order_total", 1, src);
+    const shared = await check(
+      { "a.ts": { order, alias: order }, "b.ts": { order } },
+      ws.lock,
+      true,
+    );
+    expect(shared.problems).toEqual([]);
+
+    const clash = await check(
+      {
+        "a.ts": { order, bot: fulfiller("order_total", 1, src) },
+        "b.ts": { other: contract("order_total", 1, src), again: contract("order_total", 1, src) },
+      },
+      ws.lock,
+    );
+    expect(clash.problems).toEqual([
+      '3 contracts are named "order_total": a.ts#order, b.ts#other, b.ts#again',
+      `fulfiller "order_total" isn't in ${ws.lock}; run stillpoint check --write to record it`,
+    ]);
+  });
+
+  it("refuses a lockfile from another parser version, and writes nothing", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    const modules = { "rules.ts": { order: contract("order_total", 1, src) } };
+    await check(modules, ws.lock, true);
+    const lock = JSON.parse(readFileSync(ws.lock, "utf8"));
+    const old = `${JSON.stringify({ ...lock, parser: { ...lock.parser, version: "8.0.0" } }, null, 2)}\n`;
+    writeFileSync(ws.lock, old);
+
+    for (const write of [false, true]) {
+      expect((await check(modules, ws.lock, write)).problems).toEqual([
+        `${ws.lock} was written with @babel/parser 8.0.0, but @babel/parser ${installedParser().version} is installed, and fingerprints from different parsers don't compare`,
+      ]);
+      expect(readFileSync(ws.lock, "utf8")).toBe(old);
+    }
+  });
+
+  it("keeps an entry no module exports, so its version can't start over", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    await check(
+      { "rules.ts": { a: contract("order_total", 4, src), b: contract("refund", 1, src) } },
+      ws.lock,
+      true,
+    );
+    const result = await check({ "rules.ts": { b: contract("refund", 1, src) } }, ws.lock, true);
+    expect(result.problems).toEqual([]);
+    expect(result.lines[0]).toBe(
+      `contract "order_total" is in ${ws.lock} but no module checked exports it; its entry stays, so its version can't start over`,
+    );
+    expect(JSON.parse(readFileSync(ws.lock, "utf8")).contracts.order_total.version).toBe(4);
+    const restarted = { "rules.ts": { a: contract("order_total", 1, src) } };
+    expect((await check(restarted, ws.lock, true)).problems).toEqual([
+      'contract "order_total": its version went down from 4 to 1; versions only rise',
+    ]);
+  });
+
+  it("reports what it can't fingerprint, import or read, one problem each", async () => {
+    const ws = workspace();
+    const aliased = ws.source("aliased.ts", 'import { limit } from "@/limits.ts";\n');
+    const src = ws.source("rules.ts", RULES);
+    const { problems } = await check(
+      {
+        "aliased.ts": { order: contract("order_total", 1, aliased) },
+        "bad.ts": { bot: { ...fulfiller("order_bot", 0, src) } },
+        "rules.ts": { refund: contract("refund", 1, src) },
+      },
+      ws.lock,
+      true,
+    );
+    expect(problems).toHaveLength(2);
+    expect(problems[0]).toBe(
+      "bad.ts#bot: a fulfiller's version is invalid: Too small: expected number to be >0",
+    );
+    expect(problems[1]).toMatch(
+      /^contract "order_total" \(aliased\.ts#order\): aliased\.ts: "@\/limits\.ts" doesn't resolve to an installed package/,
+    );
+    // What could be recorded was.
+    expect(Object.keys(JSON.parse(readFileSync(ws.lock, "utf8")).contracts)).toEqual(["refund"]);
+
+    const handlers = createHandlers({
+      openReview: noLedger,
+      output: { out() {}, err() {} },
+      importModule: () => Promise.reject(new Error("Cannot find module")),
+    });
+    await expect(
+      handlers.check({ modules: ["missing.ts"], lock: ws.lock, write: false }),
+    ).rejects.toThrow("missing.ts: couldn't import it: Cannot find module");
+    expect((await check({ "empty.ts": { limit: 100 } }, ws.lock)).problems).toEqual([
+      "empty.ts export no contracts or fulfillers",
+    ]);
+    writeFileSync(ws.lock, '{"parser":{}}');
+    expect((await check({ "rules.ts": {} }, ws.lock)).problems[0]).toMatch(
+      /isn't a stillpoint lockfile:$/,
+    );
+  });
+
+  it("imports the modules it's given by path", async () => {
+    const ws = workspace();
+    ws.source(
+      "filler.mjs",
+      `export const bot = { name: "order_bot", version: 1, source: import.meta.url, [Symbol.for("stillpoint.fulfiller")]: true };\n`,
+    );
+    const lines: string[] = [];
+    const handlers = createHandlers({
+      openReview: noLedger,
+      output: { out: (line) => lines.push(line), err: (line) => lines.push(line) },
+    });
+    await handlers.check({ modules: [join(ws.root, "filler.mjs")], lock: ws.lock, write: true });
+    expect(lines.at(-1)).toBe(`0 contracts and 1 fulfiller match ${ws.lock}.`);
+  });
+});

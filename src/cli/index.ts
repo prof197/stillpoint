@@ -1,3 +1,16 @@
+export {
+  collect,
+  type Declared,
+  FULFILLER_BRAND,
+  type ImportModule,
+  importFromPath,
+  type Kind,
+  type Measured,
+  measure,
+  type Reconciled,
+  reconcile,
+  runCheck,
+} from "./check.ts";
 export { createHandlers, type HandlerOptions } from "./create.ts";
 export {
   CommandFailure,
@@ -6,6 +19,15 @@ export {
   parseAssignments,
   UNBUILT,
 } from "./handlers.ts";
+export {
+  DEFAULT_LOCKFILE,
+  formatLockfile,
+  type LockEntry,
+  type Lockfile,
+  lockEntrySchema,
+  lockfileSchema,
+  readLockfile,
+} from "./lockfile.ts";
 export { buildProgram } from "./program.ts";
 export {
   describeReason,

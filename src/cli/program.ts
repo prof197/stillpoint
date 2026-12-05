@@ -1,5 +1,6 @@
 import { Command } from "commander";
 import { registerApprove } from "./commands/approve.ts";
+import { registerCheck } from "./commands/check.ts";
 import { registerCorrect } from "./commands/correct.ts";
 import { registerReject } from "./commands/reject.ts";
 import { registerReview } from "./commands/review.ts";
@@ -9,12 +10,13 @@ import type { Handlers } from "./handlers.ts";
 /** The `stillpoint` command, with each subcommand handing its parsed arguments to a handler. */
 export function buildProgram(handlers: Handlers): Command {
   const program = new Command("stillpoint").description(
-    "Review contract runs and serve contract tools.",
+    "Review contract runs, serve contract tools, and hold versions to code.",
   );
   registerReview(program, handlers);
   registerApprove(program, handlers);
   registerCorrect(program, handlers);
   registerReject(program, handlers);
   registerServe(program, handlers);
+  registerCheck(program, handlers);
   return program;
 }

@@ -1,7 +1,7 @@
 /**
  * What each command does once its arguments are parsed. The CLI is a thin layer: the handlers
- * call the review API and the server, and the commands only parse. Values in `field=value` are
- * read as JSON when they parse as JSON, and as text otherwise.
+ * call the review API, the server and the fingerprint, and the commands only parse. Values in
+ * `field=value` are read as JSON when they parse as JSON, and as text otherwise.
  */
 export interface Handlers {
   reviewList(args: { readonly db: string; readonly population?: string }): Promise<void>;
@@ -33,6 +33,11 @@ export interface Handlers {
     readonly db: string;
     readonly label?: string;
   }): Promise<void>;
+  check(args: {
+    readonly modules: readonly string[];
+    readonly lock: string;
+    readonly write: boolean;
+  }): Promise<void>;
 }
 
 /** Where a handler writes: one line at a time, results to `out` and problems to `err`. */
@@ -63,6 +68,7 @@ export const UNBUILT: Handlers = {
   correct: unbuilt("correct"),
   reject: unbuilt("reject"),
   serve: unbuilt("serve"),
+  check: unbuilt("check"),
 };
 
 function unbuilt(command: string): () => Promise<void> {
