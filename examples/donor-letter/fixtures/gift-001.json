@@ -1,0 +1,16 @@
+{
+  "description": "A $500.00 gift with nothing given in return.",
+  "input": {
+    "giftId": "gift-001"
+  },
+  "startedAt": "2026-08-01T09:00:00Z",
+  "lookups": [
+    {
+      "source": "gift",
+      "lookup": "find_gift",
+      "args": {
+        "giftId": "gift-001"
+      }
+    }
+  ]
+}

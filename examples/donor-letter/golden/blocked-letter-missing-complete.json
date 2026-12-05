@@ -1,0 +1,37 @@
+{
+  "description": "The extracted facts alone, submitted as complete: blocked until the rest comes.",
+  "fixture": "gift-002",
+  "offer": {
+    "values": {
+      "donorName": "Bravo Sample",
+      "giftCents": 100000,
+      "giftDate": "2026-04-02"
+    },
+    "citations": {
+      "donorName": [
+        {
+          "source": "gift",
+          "at": "donorName"
+        }
+      ],
+      "giftCents": [
+        {
+          "source": "gift",
+          "at": "giftCents"
+        }
+      ],
+      "giftDate": [
+        {
+          "source": "gift",
+          "at": "giftDate"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "incomplete",
+    "route": "blocked",
+    "findings": [],
+    "missing": ["goodsCents", "letter"]
+  }
+}

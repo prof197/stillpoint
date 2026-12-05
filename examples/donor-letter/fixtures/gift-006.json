@@ -1,0 +1,16 @@
+{
+  "description": "A $300.00 gift for which the donor received two items.",
+  "input": {
+    "giftId": "gift-006"
+  },
+  "startedAt": "2026-08-01T09:00:00Z",
+  "lookups": [
+    {
+      "source": "gift",
+      "lookup": "find_gift",
+      "args": {
+        "giftId": "gift-006"
+      }
+    }
+  ]
+}

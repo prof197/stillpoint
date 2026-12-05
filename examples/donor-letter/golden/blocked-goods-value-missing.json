@@ -1,0 +1,55 @@
+{
+  "description": "The letter mentions the dinner seats but not their $120.00 value.",
+  "fixture": "gift-002",
+  "offer": {
+    "values": {
+      "donorName": "Bravo Sample",
+      "giftCents": 100000,
+      "giftDate": "2026-04-02",
+      "goodsCents": 12000,
+      "letter": "Dear Bravo Sample,\n\nThank you for your generous gift of $1,000.00 to the Example Fund, received on April 2, 2026. Your support keeps the Example Fund's programs running through the year, and we are grateful for it.\n\nIn return you received two seats at the spring dinner.\n\nWith gratitude,\nThe Example Fund"
+    },
+    "citations": {
+      "donorName": [
+        {
+          "source": "gift",
+          "at": "donorName"
+        }
+      ],
+      "giftCents": [
+        {
+          "source": "gift",
+          "at": "giftCents"
+        }
+      ],
+      "giftDate": [
+        {
+          "source": "gift",
+          "at": "giftDate"
+        }
+      ],
+      "goodsCents": [
+        {
+          "source": "gift",
+          "at": "received"
+        }
+      ],
+      "letter": [
+        {
+          "source": "gift"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "goods_or_services_statement",
+        "path": ["letter", "goodsCents"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

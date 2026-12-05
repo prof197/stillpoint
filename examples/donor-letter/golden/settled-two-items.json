@@ -1,0 +1,49 @@
+{
+  "description": "Two items received; the derived value is their total, and the letter states it.",
+  "fixture": "gift-006",
+  "offer": {
+    "values": {
+      "donorName": "Foxtrot Sample",
+      "giftCents": 30000,
+      "giftDate": "2026-07-09",
+      "goodsCents": 5000,
+      "letter": "Dear Foxtrot Sample,\n\nThank you for your generous gift of $300.00 to the Example Fund, received on July 9, 2026. Your support keeps the Example Fund's programs running through the year, and we are grateful for it.\n\nIn return you received a tote bag and a framed print, which together we value at $50.00.\n\nWith gratitude,\nThe Example Fund"
+    },
+    "citations": {
+      "donorName": [
+        {
+          "source": "gift",
+          "at": "donorName"
+        }
+      ],
+      "giftCents": [
+        {
+          "source": "gift",
+          "at": "giftCents"
+        }
+      ],
+      "giftDate": [
+        {
+          "source": "gift",
+          "at": "giftDate"
+        }
+      ],
+      "goodsCents": [
+        {
+          "source": "gift",
+          "at": "received"
+        }
+      ],
+      "letter": [
+        {
+          "source": "gift"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}

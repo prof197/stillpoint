@@ -1,0 +1,55 @@
+{
+  "description": "A gift of exactly $250.00 needs the statement, and this letter leaves it out.",
+  "fixture": "gift-005",
+  "offer": {
+    "values": {
+      "donorName": "Echo Sample",
+      "giftCents": 25000,
+      "giftDate": "2026-06-15",
+      "goodsCents": 0,
+      "letter": "Dear Echo Sample,\n\nThank you for your generous gift of $250.00 to the Example Fund, received on June 15, 2026. Your support keeps the Example Fund's programs running through the year, and we are grateful for it.\n\nWith gratitude,\nThe Example Fund"
+    },
+    "citations": {
+      "donorName": [
+        {
+          "source": "gift",
+          "at": "donorName"
+        }
+      ],
+      "giftCents": [
+        {
+          "source": "gift",
+          "at": "giftCents"
+        }
+      ],
+      "giftDate": [
+        {
+          "source": "gift",
+          "at": "giftDate"
+        }
+      ],
+      "goodsCents": [
+        {
+          "source": "gift",
+          "at": "received"
+        }
+      ],
+      "letter": [
+        {
+          "source": "gift"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "goods_or_services_statement",
+        "path": ["letter", "goodsCents"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

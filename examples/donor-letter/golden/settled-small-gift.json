@@ -1,0 +1,49 @@
+{
+  "description": "A $100.00 gift is under the line, so the letter needs no goods statement.",
+  "fixture": "gift-003",
+  "offer": {
+    "values": {
+      "donorName": "Charlie Sample",
+      "giftCents": 10000,
+      "giftDate": "2026-05-20",
+      "goodsCents": 0,
+      "letter": "Dear Charlie Sample,\n\nThank you for your generous gift of $100.00 to the Example Fund, received on May 20, 2026. Your support keeps the Example Fund's programs running through the year, and we are grateful for it.\n\nWith gratitude,\nThe Example Fund"
+    },
+    "citations": {
+      "donorName": [
+        {
+          "source": "gift",
+          "at": "donorName"
+        }
+      ],
+      "giftCents": [
+        {
+          "source": "gift",
+          "at": "giftCents"
+        }
+      ],
+      "giftDate": [
+        {
+          "source": "gift",
+          "at": "giftDate"
+        }
+      ],
+      "goodsCents": [
+        {
+          "source": "gift",
+          "at": "received"
+        }
+      ],
+      "letter": [
+        {
+          "source": "gift"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}

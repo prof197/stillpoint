@@ -1,0 +1,22 @@
+{
+  "description": "The $500.00 gift, plus a note the agent supplied from its own tools.",
+  "input": {
+    "giftId": "gift-001"
+  },
+  "startedAt": "2026-08-01T09:00:00Z",
+  "lookups": [
+    {
+      "source": "gift",
+      "lookup": "find_gift",
+      "args": {
+        "giftId": "gift-001"
+      }
+    }
+  ],
+  "supplied": [
+    {
+      "source": "note",
+      "content": "From the event sign-in sheet: Alpha Sample, table 4."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "description": "A $249.99 gift, a cent under the line for the goods-or-services statement.",
+  "input": {
+    "giftId": "gift-004"
+  },
+  "startedAt": "2026-08-01T09:00:00Z",
+  "lookups": [
+    {
+      "source": "gift",
+      "lookup": "find_gift",
+      "args": {
+        "giftId": "gift-004"
+      }
+    }
+  ]
+}

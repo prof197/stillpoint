@@ -1,0 +1,45 @@
+{
+  "description": "Everything but the letter, submitted as is: incomplete, so a person writes it.",
+  "fixture": "gift-001",
+  "offer": {
+    "values": {
+      "donorName": "Alpha Sample",
+      "giftCents": 50000,
+      "giftDate": "2026-03-14",
+      "goodsCents": 0
+    },
+    "citations": {
+      "donorName": [
+        {
+          "source": "gift",
+          "at": "donorName"
+        }
+      ],
+      "giftCents": [
+        {
+          "source": "gift",
+          "at": "giftCents"
+        }
+      ],
+      "giftDate": [
+        {
+          "source": "gift",
+          "at": "giftDate"
+        }
+      ],
+      "goodsCents": [
+        {
+          "source": "gift",
+          "at": "received"
+        }
+      ]
+    }
+  },
+  "submit": "as_is",
+  "expected": {
+    "outcome": "incomplete",
+    "route": "review",
+    "findings": [],
+    "missing": ["letter"]
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "description": "A letter to a dear friend for a generous gift names neither the donor nor the amount.",
+  "fixture": "gift-006",
+  "offer": {
+    "values": {
+      "donorName": "Foxtrot Sample",
+      "giftCents": 30000,
+      "giftDate": "2026-07-09",
+      "goodsCents": 5000,
+      "letter": "Dear friend,\n\nThank you for your generous gift of time and money to the Example Fund, received on July 9, 2026. Your support keeps the Example Fund's programs running through the year, and we are grateful for it.\n\nIn return you received a tote bag and a framed print, which together we value at $50.00.\n\nWith gratitude,\nThe Example Fund"
+    },
+    "citations": {
+      "donorName": [
+        {
+          "source": "gift",
+          "at": "donorName"
+        }
+      ],
+      "giftCents": [
+        {
+          "source": "gift",
+          "at": "giftCents"
+        }
+      ],
+      "giftDate": [
+        {
+          "source": "gift",
+          "at": "giftDate"
+        }
+      ],
+      "goodsCents": [
+        {
+          "source": "gift",
+          "at": "received"
+        }
+      ],
+      "letter": [
+        {
+          "source": "gift"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "names_donor_and_amount",
+        "path": ["letter"],
+        "severity": "blocker"
+      },
+      {
+        "checkId": "names_donor_and_amount",
+        "path": ["letter"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}
