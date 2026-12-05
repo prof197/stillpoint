@@ -8,6 +8,6 @@ export default defineConfig({
   },
   test: {
     include: ["{src,test,examples,evals,scripts}/**/*.test.ts"],
-    passWithNoTests: true,
+    setupFiles: ["test/setup.ts"],
   },
 });
