@@ -54,3 +54,12 @@ gate passes, so the balances they read are already known to be right; that is wh
 
 The built-in checks also apply: both fields are derived, so each needs a citation to a source
 recorded in the run, or it raises a flag.
+
+## Filling it with plain code
+
+Every value follows from the receipts, so no model is needed. [`fulfiller.ts`](fulfiller.ts) is a
+fulfiller that looks up the trip, computes the balances with the same helpers the checks use,
+and settles up with the largest debtor paying the largest creditor, which never takes more
+transfers than people minus one. Its test fills two trips through the run wrapper: each offer
+has no findings, waits for a person because every population starts at assist, and settles on
+approval.

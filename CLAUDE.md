@@ -14,8 +14,8 @@ npm run typecheck      # tsc, strict, no emit
 npm run lint           # Biome lint and format check, warnings included (npm run format fixes)
 npm test               # the unit tests, once
 npm run evals          # the check evals: golden offers, break-one-field, coverage reports
-npm run fingerprints   # each example contract's code against its version in stillpoint.lock.json
-npm run stillpoint -- check examples/*/contract.ts --write   # record a raised version
+npm run fingerprints   # each example contract's and fulfiller's code against stillpoint.lock.json
+npm run fingerprints -- --write   # record a new entry or a raised version
 npm run stillpoint -- <command>   # the CLI from source: serve, review, approve, correct, reject
 npx vitest run evals -u   # rewrite evals/coverage/ after a deliberate change to checks or covers
 npx vitest <pattern>   # one test file or folder, watching

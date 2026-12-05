@@ -24,7 +24,7 @@
     "guard": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/text-guard.ts --files --commits",
     "evals": "vitest run --project evals",
     "stillpoint": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/cli/main.ts",
-    "fingerprints": "npm run -s stillpoint -- check examples/*/contract.ts"
+    "fingerprints": "npm run -s stillpoint -- check examples/*/contract.ts examples/expense-split/fulfiller.ts"
   },
   "peerDependencies": {
     "zod": "^4.6.0"
