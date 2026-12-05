@@ -1,0 +1,29 @@
+{
+  "description": "Action items from mtg-001, with the agent's own notes passed in.",
+  "input": {
+    "meetingId": "mtg-001"
+  },
+  "startedAt": "2026-03-02T17:00:00Z",
+  "lookups": [
+    {
+      "source": "transcript",
+      "lookup": "get_transcript",
+      "args": {
+        "meetingId": "mtg-001"
+      }
+    },
+    {
+      "source": "attendees",
+      "lookup": "get_attendees",
+      "args": {
+        "meetingId": "mtg-001"
+      }
+    }
+  ],
+  "supplied": [
+    {
+      "source": "notes",
+      "content": "Notes: Bravo, floor plan to everyone by Friday. Charlie, permit by the 20th."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "description": "Action items from mtg-002, a launch checklist with an owner for every item.",
+  "input": {
+    "meetingId": "mtg-002"
+  },
+  "startedAt": "2026-04-06T17:00:00Z",
+  "lookups": [
+    {
+      "source": "transcript",
+      "lookup": "get_transcript",
+      "args": {
+        "meetingId": "mtg-002"
+      }
+    },
+    {
+      "source": "attendees",
+      "lookup": "get_attendees",
+      "args": {
+        "meetingId": "mtg-002"
+      }
+    }
+  ]
+}

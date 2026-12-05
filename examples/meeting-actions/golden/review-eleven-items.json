@@ -1,0 +1,288 @@
+{
+  "description": "All eleven items from the launch checklist, more than ten.",
+  "fixture": "mtg-002",
+  "submit": "complete",
+  "offer": {
+    "values": {
+      "items": [
+        {
+          "owner": "Bravo",
+          "task": "Update the pricing page",
+          "due": "2026-04-08",
+          "quote": "I'll update the pricing page by April 8."
+        },
+        {
+          "owner": "Charlie",
+          "task": "Write the release notes",
+          "due": "2026-04-09",
+          "quote": "I'll write the release notes by April 9."
+        },
+        {
+          "owner": "Delta",
+          "task": "Run the final load test",
+          "due": "2026-04-10",
+          "quote": "I'll run the final load test by April 10."
+        },
+        {
+          "owner": "Echo",
+          "task": "Brief the support team",
+          "due": "2026-04-13",
+          "quote": "I'll brief the support team by April 13."
+        },
+        {
+          "owner": "Foxtrot",
+          "task": "Prepare the launch email",
+          "due": "2026-04-14",
+          "quote": "I'll prepare the launch email by April 14."
+        },
+        {
+          "owner": "Alpha",
+          "task": "Confirm the launch date with legal",
+          "due": "2026-04-07",
+          "quote": "I'll confirm the launch date with legal by April 7."
+        },
+        {
+          "owner": "Bravo",
+          "task": "Record the demo video",
+          "due": "2026-04-15",
+          "quote": "I'll record the demo video by April 15."
+        },
+        {
+          "owner": "Charlie",
+          "task": "Update the help center articles",
+          "due": "2026-04-16",
+          "quote": "I'll update the help center articles by April 16."
+        },
+        {
+          "owner": "Delta",
+          "task": "Set up the status page alerts",
+          "due": "2026-04-17",
+          "quote": "I'll set up the status page alerts by April 17."
+        },
+        {
+          "owner": "Echo",
+          "task": "Schedule the social posts",
+          "due": "2026-04-20",
+          "quote": "I'll schedule the social posts by April 20."
+        },
+        {
+          "owner": "Foxtrot",
+          "task": "Collect the beta feedback into one document",
+          "due": "2026-04-21",
+          "quote": "I'll collect the beta feedback into one document by April 21."
+        }
+      ]
+    },
+    "citations": {
+      "items.0.owner": [
+        {
+          "source": "transcript",
+          "at": "lines.1.speaker"
+        }
+      ],
+      "items.0": [
+        {
+          "source": "transcript",
+          "at": "lines.1"
+        }
+      ],
+      "items.0.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.1.text"
+        }
+      ],
+      "items.1.owner": [
+        {
+          "source": "transcript",
+          "at": "lines.2.speaker"
+        }
+      ],
+      "items.1": [
+        {
+          "source": "transcript",
+          "at": "lines.2"
+        }
+      ],
+      "items.1.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.2.text"
+        }
+      ],
+      "items.2.owner": [
+        {
+          "source": "transcript",
+          "at": "lines.3.speaker"
+        }
+      ],
+      "items.2": [
+        {
+          "source": "transcript",
+          "at": "lines.3"
+        }
+      ],
+      "items.2.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.3.text"
+        }
+      ],
+      "items.3.owner": [
+        {
+          "source": "transcript",
+          "at": "lines.4.speaker"
+        }
+      ],
+      "items.3": [
+        {
+          "source": "transcript",
+          "at": "lines.4"
+        }
+      ],
+      "items.3.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.4.text"
+        }
+      ],
+      "items.4.owner": [
+        {
+          "source": "transcript",
+          "at": "lines.5.speaker"
+        }
+      ],
+      "items.4": [
+        {
+          "source": "transcript",
+          "at": "lines.5"
+        }
+      ],
+      "items.4.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.5.text"
+        }
+      ],
+      "items.5.owner": [
+        {
+          "source": "transcript",
+          "at": "lines.6.speaker"
+        }
+      ],
+      "items.5": [
+        {
+          "source": "transcript",
+          "at": "lines.6"
+        }
+      ],
+      "items.5.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.6.text"
+        }
+      ],
+      "items.6.owner": [
+        {
+          "source": "transcript",
+          "at": "lines.7.speaker"
+        }
+      ],
+      "items.6": [
+        {
+          "source": "transcript",
+          "at": "lines.7"
+        }
+      ],
+      "items.6.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.7.text"
+        }
+      ],
+      "items.7.owner": [
+        {
+          "source": "transcript",
+          "at": "lines.8.speaker"
+        }
+      ],
+      "items.7": [
+        {
+          "source": "transcript",
+          "at": "lines.8"
+        }
+      ],
+      "items.7.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.8.text"
+        }
+      ],
+      "items.8.owner": [
+        {
+          "source": "transcript",
+          "at": "lines.9.speaker"
+        }
+      ],
+      "items.8": [
+        {
+          "source": "transcript",
+          "at": "lines.9"
+        }
+      ],
+      "items.8.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.9.text"
+        }
+      ],
+      "items.9.owner": [
+        {
+          "source": "transcript",
+          "at": "lines.10.speaker"
+        }
+      ],
+      "items.9": [
+        {
+          "source": "transcript",
+          "at": "lines.10"
+        }
+      ],
+      "items.9.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.10.text"
+        }
+      ],
+      "items.10.owner": [
+        {
+          "source": "transcript",
+          "at": "lines.11.speaker"
+        }
+      ],
+      "items.10": [
+        {
+          "source": "transcript",
+          "at": "lines.11"
+        }
+      ],
+      "items.10.quote": [
+        {
+          "source": "transcript",
+          "at": "lines.11.text"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": [
+      {
+        "checkId": "at_most_ten_items",
+        "path": ["items"],
+        "severity": "flag"
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "description": "No items at all, yet submitted as complete.",
+  "fixture": "mtg-002",
+  "submit": "complete",
+  "offer": {
+    "values": {},
+    "citations": {}
+  },
+  "expected": {
+    "outcome": "incomplete",
+    "route": "blocked",
+    "findings": [],
+    "missing": ["items"]
+  }
+}
