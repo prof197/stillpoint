@@ -8,6 +8,8 @@ export {
   type LedgerEvent,
   type LedgerEventOf,
   ledgerEventSchema,
+  type Person,
+  personSchema,
   type Reason,
   reasonSchema,
   recordedFindingSchema,

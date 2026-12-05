@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { casesOf } from "./cases.ts";
-import type { Draft, LedgerEvent, StoredEvent } from "./events.ts";
+import { type Draft, type LedgerEvent, ledgerEventSchema, type StoredEvent } from "./events.ts";
 
 const agent = { kind: "agent" } as const;
 const person = { kind: "person", name: "reviewer-one" } as const;
@@ -38,7 +38,7 @@ function offer(by: LedgerEvent["by"], values: Values): LedgerEvent {
   };
 }
 
-function review(by: LedgerEvent["by"], action: "approve" | "correct" | "reject"): LedgerEvent {
+function review(by: typeof person, action: "approve" | "correct" | "reject"): LedgerEvent {
   return { type: "reviewed", runId: "run-001", at, by, action, verdicts: [], changes: [] };
 }
 
@@ -71,10 +71,9 @@ describe("casesOf", () => {
     expect(casesOf([])).toEqual([]);
   });
 
-  it("takes no review recorded as the agent's for a person's label", () => {
-    expect(casesOf(history(start, offer(agent, { total: 1 }), review(agent, "approve")))).toEqual(
-      [],
-    );
+  it("can't be handed a review recorded as the agent's, since the ledger refuses one", () => {
+    const byAgent = { ...review(person, "approve"), by: agent };
+    expect(ledgerEventSchema.safeParse(byAgent).success).toBe(false);
   });
 
   it("compares the agent's last offer before the review, not a person's or a later one", () => {

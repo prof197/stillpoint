@@ -12,6 +12,7 @@ import {
   type Actor,
   type Draft,
   type LedgerEventOf,
+  type Person,
   populationKey,
   type StoredEventOf,
 } from "../ledger/index.ts";
@@ -137,7 +138,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
   /** Settles a run on an offer a person reviewed. */
   async function settleByReview(
     state: RunState,
-    person: Actor,
+    person: Person,
     offer: StoredEventOf<"offer_made">,
     reviewedSeq: number,
   ): Promise<void> {
@@ -446,7 +447,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
   };
 }
 
-function personNamed(name: string): Actor {
+function personNamed(name: string): Person {
   return { kind: "person", name };
 }
 

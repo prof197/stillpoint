@@ -13,11 +13,13 @@ const json = z.json();
 const hash = z.string().regex(/^[0-9a-f]{64}$/, "a SHA-256 hash in hex");
 
 /** Who acted: the agent filling the contract, or a named person reviewing it. */
+export const personSchema = z.strictObject({ kind: z.literal("person"), name: z.string().min(1) });
 export const actorSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("agent") }),
-  z.strictObject({ kind: z.literal("person"), name: z.string().min(1) }),
+  personSchema,
 ]);
 export type Actor = z.output<typeof actorSchema>;
+export type Person = z.output<typeof personSchema>;
 
 export const recordedFindingSchema = z.strictObject({
   checkId: z.string().min(1),
@@ -135,6 +137,8 @@ export const submittedSchema = z.strictObject({
 
 export const reviewedSchema = z.strictObject({
   ...base,
+  // Only a person reviews: a review is what turns a run into a labeled case.
+  by: personSchema,
   type: z.literal("reviewed"),
   action: z.enum(["approve", "correct", "reject"]),
   /** The offer the person saw: the agent's draft they approved, or their own correction. */

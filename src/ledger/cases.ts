@@ -60,7 +60,7 @@ export type LabeledCase = z.output<typeof labeledCaseSchema>;
 export function casesOf(events: readonly StoredEvent[]): LabeledCase[] {
   const [start] = events;
   if (start?.type !== "run_started") return [];
-  return events.filter(isPersonReview).map((review) => {
+  return events.filter(isReview).map((review) => {
     const before = events.filter((event) => event.seq < review.seq);
     const agentOffer = before.findLast(
       (event): event is StoredEventOf<"offer_made"> =>
@@ -95,10 +95,8 @@ export function casesOf(events: readonly StoredEvent[]): LabeledCase[] {
   });
 }
 
-type PersonReview = StoredEventOf<"reviewed"> & { by: { kind: "person"; name: string } };
-
-function isPersonReview(event: StoredEvent): event is PersonReview {
-  return event.type === "reviewed" && event.by.kind === "person";
+function isReview(event: StoredEvent): event is StoredEventOf<"reviewed"> {
+  return event.type === "reviewed";
 }
 
 /** Compared as canonical JSON, so key order inside a value never counts as a change. */
