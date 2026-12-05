@@ -15,7 +15,7 @@ ones listed below and no others, and the jobs, parties and amounts are synthetic
 
 ## Lookups
 
-Each takes `{ jobId }` and serves the synthetic jobs in `jobs.ts`; amounts are whole cents.
+Each takes `{ jobId }` and serves the synthetic jobs in `data/jobs.json`; amounts are whole cents.
 
 | Lookup         | Returns                                                                                            |
 | -------------- | -------------------------------------------------------------------------------------------------- |
@@ -77,6 +77,7 @@ Two rules come from the built-in checks rather than this contract:
 ## Files
 
 - `contract.ts`: the contract and the helpers its checks use.
-- `jobs.ts`: the synthetic jobs and the three lookups.
-- `fixtures/`: runs, each an input and the lookup calls it made; results come from `jobs.ts`.
+- `jobs.ts`: the jobs' schemas and the three lookups.
+- `data/jobs.json`: the synthetic jobs, read at run time, so editing them needs no version bump.
+- `fixtures/`: runs, each an input and the lookup calls it made; results come from `data/jobs.json`.
 - `golden/`: offers with the findings, outcome and route each must get.

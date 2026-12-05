@@ -1,0 +1,101 @@
+[
+  {
+    "jobId": "job-001",
+    "po": {
+      "poId": "po-001",
+      "customer": "Sample Builders",
+      "amountCents": 400000,
+      "includesFreight": false
+    },
+    "estimate": {
+      "estimateId": "est-001",
+      "lines": [
+        {
+          "description": "Steel shelving unit",
+          "quantity": 4,
+          "unitCents": 60000
+        },
+        {
+          "description": "Installation labor, hours",
+          "quantity": 16,
+          "unitCents": 7500
+        },
+        {
+          "description": "Anchor bolt kit",
+          "quantity": 4,
+          "unitCents": 2500
+        }
+      ],
+      "freightCents": 15000
+    },
+    "billed": {
+      "invoices": []
+    }
+  },
+  {
+    "jobId": "job-002",
+    "po": {
+      "poId": "po-002",
+      "customer": "Example Homes",
+      "amountCents": 300000,
+      "includesFreight": true
+    },
+    "estimate": {
+      "estimateId": "est-002",
+      "lines": [
+        {
+          "description": "Concrete, cubic yards",
+          "quantity": 10,
+          "unitCents": 15000
+        },
+        {
+          "description": "Rebar, tons",
+          "quantity": 2,
+          "unitCents": 50000
+        },
+        {
+          "description": "Pump truck, days",
+          "quantity": 1,
+          "unitCents": 50000
+        }
+      ],
+      "freightCents": 20000
+    },
+    "billed": {
+      "invoices": [
+        {
+          "invoiceId": "inv-002-1",
+          "subtotalCents": 150000
+        }
+      ]
+    }
+  },
+  {
+    "jobId": "job-003",
+    "po": {
+      "poId": "po-003",
+      "customer": "Placeholder Properties",
+      "amountCents": 200000,
+      "includesFreight": false
+    },
+    "estimate": {
+      "estimateId": "est-003",
+      "lines": [
+        {
+          "description": "Exterior paint, gallons",
+          "quantity": 20,
+          "unitCents": 4500
+        },
+        {
+          "description": "Painting labor, hours",
+          "quantity": 24,
+          "unitCents": 5000
+        }
+      ],
+      "freightCents": 5000
+    },
+    "billed": {
+      "invoices": []
+    }
+  }
+]

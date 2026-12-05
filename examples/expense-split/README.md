@@ -25,7 +25,7 @@ Both schemas take integers only, so a fraction of a cent fails at parsing and ne
 ## Lookups
 
 `get_expenses({ tripId })` returns the trip's people and its receipts: for each, who paid, how
-many cents, and who shares it. The trips in `data.ts` are synthetic; an unknown trip id is an
+many cents, and who shares it. The trips in `data/trips.json` are synthetic; an unknown trip id is an
 error.
 
 ## Splitting a receipt

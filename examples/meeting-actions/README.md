@@ -14,7 +14,7 @@ listed below and no others, and the meetings and people are synthetic.
 
 ## Lookups
 
-Each takes `{ meetingId }` and serves the synthetic meetings in `meetings.ts`.
+Each takes `{ meetingId }` and serves the synthetic meetings in `data/meetings.json`.
 
 | Lookup           | Returns                                                                        |
 | ---------------- | ------------------------------------------------------------------------------ |
@@ -70,6 +70,8 @@ Two rules come from the built-in checks rather than this contract:
 ## Files
 
 - `contract.ts`: the contract and the helpers its checks use.
-- `meetings.ts`: the synthetic meetings and the two lookups.
-- `fixtures/`: runs, each an input and the lookup calls it made; results come from `meetings.ts`.
+- `meetings.ts`: the meetings' schemas and the two lookups.
+- `data/meetings.json`: the synthetic meetings, read at run time, so editing them needs no
+  version bump.
+- `fixtures/`: runs, each an input and the lookup calls it made; results come from `data/meetings.json`.
 - `golden/`: offers with the findings, outcome and route each must get.

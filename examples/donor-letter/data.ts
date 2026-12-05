@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { z } from "zod";
 
 export const giftSchema = z.object({
@@ -12,56 +13,14 @@ export const giftSchema = z.object({
 
 export type Gift = z.output<typeof giftSchema>;
 
+// The data lives in JSON beside this module, read when it loads rather than imported, so it
+// isn't part of the code the contract's fingerprint covers: editing data needs no version bump.
+function readData<T>(file: string, schema: z.ZodType<T>): T {
+  return schema.parse(JSON.parse(readFileSync(new URL(`./data/${file}`, import.meta.url), "utf8")));
+}
+
 // A synthetic gift ledger for the Example Fund. Two gifts sit either side of the $250 line,
 // where the goods-or-services statement starts to be required.
 export const gifts: ReadonlyMap<string, Gift> = new Map(
-  (
-    [
-      {
-        giftId: "gift-001",
-        donorName: "Alpha Sample",
-        giftCents: 50000,
-        giftDate: "2026-03-14",
-        received: [],
-      },
-      {
-        giftId: "gift-002",
-        donorName: "Bravo Sample",
-        giftCents: 100000,
-        giftDate: "2026-04-02",
-        received: [{ description: "Two seats at the spring dinner", cents: 12000 }],
-      },
-      {
-        giftId: "gift-003",
-        donorName: "Charlie Sample",
-        giftCents: 10000,
-        giftDate: "2026-05-20",
-        received: [],
-      },
-      {
-        giftId: "gift-004",
-        donorName: "Delta Sample",
-        giftCents: 24999,
-        giftDate: "2026-06-01",
-        received: [],
-      },
-      {
-        giftId: "gift-005",
-        donorName: "Echo Sample",
-        giftCents: 25000,
-        giftDate: "2026-06-15",
-        received: [],
-      },
-      {
-        giftId: "gift-006",
-        donorName: "Foxtrot Sample",
-        giftCents: 30000,
-        giftDate: "2026-07-09",
-        received: [
-          { description: "A tote bag", cents: 2000 },
-          { description: "A framed print", cents: 3000 },
-        ],
-      },
-    ] satisfies Gift[]
-  ).map((gift) => [gift.giftId, gift]),
+  readData("gifts.json", z.array(giftSchema)).map((gift) => [gift.giftId, gift]),
 );

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { z } from "zod";
 
 export const receiptSchema = z.object({
@@ -17,92 +18,14 @@ export const tripSchema = z.object({
 export type Receipt = z.output<typeof receiptSchema>;
 export type Trip = z.output<typeof tripSchema>;
 
+// The data lives in JSON beside this module, read when it loads rather than imported, so it
+// isn't part of the code the contract's fingerprint covers: editing data needs no version bump.
+function readData<T>(file: string, schema: z.ZodType<T>): T {
+  return schema.parse(JSON.parse(readFileSync(new URL(`./data/${file}`, import.meta.url), "utf8")));
+}
+
 // Synthetic trips. Amounts are chosen so that some receipts divide evenly and some leave a
 // remainder, which is what the splitting rule in split.ts exists for.
 export const trips: ReadonlyMap<string, Trip> = new Map(
-  (
-    [
-      {
-        tripId: "trip-001",
-        people: ["alpha", "bravo", "charlie"],
-        receipts: [
-          {
-            id: "r1",
-            description: "Cabin, two nights",
-            payer: "alpha",
-            cents: 60000,
-            sharedBy: ["alpha", "bravo", "charlie"],
-          },
-          {
-            id: "r2",
-            description: "Groceries",
-            payer: "bravo",
-            cents: 12000,
-            sharedBy: ["alpha", "bravo", "charlie"],
-          },
-          {
-            id: "r3",
-            description: "Fuel",
-            payer: "charlie",
-            cents: 9000,
-            sharedBy: ["alpha", "charlie"],
-          },
-        ],
-      },
-      {
-        tripId: "trip-002",
-        people: ["alpha", "bravo", "charlie", "delta"],
-        receipts: [
-          {
-            id: "r1",
-            description: "Dinner",
-            payer: "delta",
-            cents: 10000,
-            sharedBy: ["alpha", "bravo", "charlie"],
-          },
-          {
-            id: "r2",
-            description: "Museum tickets",
-            payer: "alpha",
-            cents: 8000,
-            sharedBy: ["alpha", "bravo", "charlie", "delta"],
-          },
-          {
-            id: "r3",
-            description: "Taxi",
-            payer: "bravo",
-            cents: 2500,
-            sharedBy: ["bravo", "charlie", "delta"],
-          },
-          {
-            id: "r4",
-            description: "Breakfast",
-            payer: "charlie",
-            cents: 4100,
-            sharedBy: ["alpha", "bravo", "charlie", "delta"],
-          },
-        ],
-      },
-      {
-        tripId: "trip-003",
-        people: ["alpha", "bravo"],
-        receipts: [
-          {
-            id: "r1",
-            description: "Lunch",
-            payer: "alpha",
-            cents: 3000,
-            sharedBy: ["alpha", "bravo"],
-          },
-          {
-            id: "r2",
-            description: "Coffee and snacks",
-            payer: "bravo",
-            cents: 3000,
-            sharedBy: ["alpha", "bravo"],
-          },
-        ],
-      },
-    ] satisfies Trip[]
-  ).map((trip) => [trip.tripId, trip]),
+  readData("trips.json", z.array(tripSchema)).map((trip) => [trip.tripId, trip]),
 );

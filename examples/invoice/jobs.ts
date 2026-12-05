@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { lookup } from "stillpoint";
 import { z } from "zod";
 
@@ -32,76 +33,23 @@ export const billedSchema = z.object({
   ),
 });
 
-interface Job {
-  readonly po: z.input<typeof poSchema>;
-  readonly estimate: z.input<typeof estimateSchema>;
-  readonly billed: z.input<typeof billedSchema>;
+const jobSchema = z.object({
+  jobId: z.string(),
+  po: poSchema,
+  estimate: estimateSchema,
+  billed: billedSchema,
+});
+type Job = z.output<typeof jobSchema>;
+
+// The data lives in JSON beside this module, read when it loads rather than imported, so it
+// isn't part of the code the contract's fingerprint covers: editing data needs no version bump.
+function readData<T>(file: string, schema: z.ZodType<T>): T {
+  return schema.parse(JSON.parse(readFileSync(new URL(`./data/${file}`, import.meta.url), "utf8")));
 }
 
-export const JOBS: ReadonlyMap<string, Job> = new Map<string, Job>([
-  [
-    "job-001",
-    {
-      po: {
-        poId: "po-001",
-        customer: "Sample Builders",
-        amountCents: 400_000,
-        includesFreight: false,
-      },
-      estimate: {
-        estimateId: "est-001",
-        lines: [
-          { description: "Steel shelving unit", quantity: 4, unitCents: 60_000 },
-          { description: "Installation labor, hours", quantity: 16, unitCents: 7_500 },
-          { description: "Anchor bolt kit", quantity: 4, unitCents: 2_500 },
-        ],
-        freightCents: 15_000,
-      },
-      billed: { invoices: [] },
-    },
-  ],
-  [
-    "job-002",
-    {
-      po: {
-        poId: "po-002",
-        customer: "Example Homes",
-        amountCents: 300_000,
-        includesFreight: true,
-      },
-      estimate: {
-        estimateId: "est-002",
-        lines: [
-          { description: "Concrete, cubic yards", quantity: 10, unitCents: 15_000 },
-          { description: "Rebar, tons", quantity: 2, unitCents: 50_000 },
-          { description: "Pump truck, days", quantity: 1, unitCents: 50_000 },
-        ],
-        freightCents: 20_000,
-      },
-      billed: { invoices: [{ invoiceId: "inv-002-1", subtotalCents: 150_000 }] },
-    },
-  ],
-  [
-    "job-003",
-    {
-      po: {
-        poId: "po-003",
-        customer: "Placeholder Properties",
-        amountCents: 200_000,
-        includesFreight: false,
-      },
-      estimate: {
-        estimateId: "est-003",
-        lines: [
-          { description: "Exterior paint, gallons", quantity: 20, unitCents: 4_500 },
-          { description: "Painting labor, hours", quantity: 24, unitCents: 5_000 },
-        ],
-        freightCents: 5_000,
-      },
-      billed: { invoices: [] },
-    },
-  ],
-]);
+export const JOBS: ReadonlyMap<string, Job> = new Map(
+  readData("jobs.json", z.array(jobSchema)).map((job) => [job.jobId, job]),
+);
 
 function jobFor(jobId: string): Job {
   const job = JOBS.get(jobId);

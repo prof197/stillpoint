@@ -27,7 +27,7 @@ rules.
 
 ## Lookups
 
-`find_gift({ giftId })` returns one gift from the synthetic ledger in `data.ts`: the donor's name,
+`find_gift({ giftId })` returns one gift from the synthetic ledger in `data/gifts.json`: the donor's name,
 the amount in cents, the date, and a list of what the donor received in return, each with its
 value in cents. `goodsCents` is the total of that list. An unknown gift id is an error.
 
