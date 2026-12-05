@@ -27,7 +27,11 @@ notice.
       Evidence: `jq -r .expected.route examples/*/golden/*.json` per example: donor letter 24
       (5 settled, 4 review, 15 blocked), expense split 16 (3, 4, 9), invoice 20 (3, 5, 12),
       meeting actions 22 (3, 5, 14).
-- [ ] Check evals pass in CI: every golden offer gets its expected findings and outcome
+- [x] Check evals pass in CI: every golden offer gets its expected findings and outcome
+
+      Evidence: CI run 47561851438 on `58ae9d2`, a push: the `evals` job runs `npm run evals` on
+      Node 24.22.3, and 158 tests pass
+      (https://github.com/prof197/stillpoint/actions/runs/47561851438).
 - [x] Break-one-field tests prove every `covers` claim: each check fires on some break of every
       field it covers, and never on a field it doesn't
 
@@ -43,8 +47,12 @@ notice.
 
       Evidence: `npm run evals`: the golden runner requires `checkKind` on every finding and
       passes; `examples/donor-letter/quickstart.test.ts` pins one finding's full shape.
-- [ ] CI runs tsc in strict mode, Biome and Vitest on every push, on the active and maintenance
+- [x] CI runs tsc in strict mode, Biome and Vitest on every push, on the active and maintenance
       Node LTS lines (22, 24 and 26)
+
+      Evidence: CI run 47561851438 on `58ae9d2`, a push: the `check` jobs on Node 22.23.5,
+      24.22.3 and 26.13.1 each pass `npm run typecheck` (strict), `npm run lint` and `npm test`,
+      410 tests.
 - [x] A contract declares a Zod input, and checks get the run's start time, never the clock
 
       Evidence: `npm test`: `src/contract/checks.test.ts` pins the check context's keys to
@@ -53,7 +61,8 @@ notice.
       the network
 
       Evidence: `npm run guard` exits 0 over every tracked file and commit message;
-      `test/setup.test.ts` passes, failing any test that opens a socket or calls `fetch`.
+      `test/setup.test.ts` passes, failing any test that opens a socket or calls `fetch`; in CI
+      run 47561851438 the `text-guard` job passes over the full history.
 ## M2: Wrapper, server, ledger, review and first release
 
 - [ ] An MCP server hosting one or more contracts exposes, for each, `start_run`, one tool per
