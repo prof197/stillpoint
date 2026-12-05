@@ -19,6 +19,7 @@ export interface Handlers {
     readonly by: string;
     readonly values: Readonly<Record<string, unknown>>;
     readonly notes: Readonly<Record<string, string>>;
+    readonly cites: readonly string[];
     readonly verdicts: readonly string[];
     readonly override?: string;
   }): Promise<void>;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { citeArgSchema } from "./citations.ts";
 import { createHandlers } from "./create.ts";
 import { FakeReview, sampleRun } from "./fake-review.ts";
 import { CommandFailure } from "./handlers.ts";
@@ -102,6 +103,7 @@ describe("correct", () => {
       by: "reviewer-one",
       values: { totalCents: 4000 },
       notes: { totalCents: "Two units were returned" },
+      cites: [],
       verdicts: ["total_is_round=right"],
       override: "Confirmed with the buyer",
     });
@@ -131,6 +133,7 @@ describe("correct", () => {
       by: "r",
       values: { totalCents: 4000 },
       notes: {},
+      cites: [],
       verdicts: [],
     };
     const problems = await problemsOf(handlers.correct(args));
@@ -140,6 +143,56 @@ describe("correct", () => {
     expect(review.calls).toEqual([
       ["correct", "run-001", { by: "r", values: { totalCents: 4000 }, notes: {}, verdicts: [] }],
     ]);
+  });
+
+  it("sends each --cite as a citation of the corrected value, in the order given", async () => {
+    const { review, handlers } = setup();
+    await handlers.correct({
+      db: "x.db",
+      runId: "run-001",
+      by: "r",
+      values: { customer: "Customer One" },
+      notes: {},
+      cites: ["customer=get_order-1@customer", "customer=note-1", "lines.0=get_order-1@lines.0"],
+      verdicts: [],
+    });
+    expect(review.calls.at(-1)).toEqual([
+      "correct",
+      "run-001",
+      {
+        by: "r",
+        values: { customer: "Customer One" },
+        notes: {},
+        citations: {
+          customer: [{ source: "get_order-1", at: "customer" }, { source: "note-1" }],
+          "lines.0": [{ source: "get_order-1", at: "lines.0" }],
+        },
+        verdicts: [],
+      },
+    ]);
+  });
+
+  it("refuses a --cite it can't read, before opening the ledger", async () => {
+    const { review, handlers } = setup();
+    const problems = await problemsOf(
+      handlers.correct({
+        db: "x.db",
+        runId: "run-001",
+        by: "r",
+        values: { customer: "Customer One" },
+        notes: {},
+        cites: ["customer", "customer=get_order-1@", "=get_order-1"],
+        verdicts: [],
+      }),
+    );
+    expect(problems).toHaveLength(3);
+    expect(problems[0]).toMatch(/^--cite customer: expected path=source/);
+    expect(review.calls).toEqual([]);
+    expect(citeArgSchema.parse("a.0.b=src@x.1")).toEqual({
+      path: "a.0.b",
+      source: "src",
+      at: "x.1",
+    });
   });
 
   it("names each field a correction left missing", async () => {
@@ -152,6 +205,7 @@ describe("correct", () => {
         by: "r",
         values: {},
         notes: {},
+        cites: [],
         verdicts: [],
       }),
     );
@@ -170,6 +224,7 @@ describe("correct", () => {
       by: "r",
       values: { totalCents: 4000 },
       notes: { freightCents: "Free" },
+      cites: [],
       verdicts: [],
     };
     expect(await problemsOf(handlers.correct(args))).toEqual([

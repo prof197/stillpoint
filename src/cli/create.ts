@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { correctInputSchema, ReviewApi, ReviewResult } from "../loop/index.ts";
 import { type ImportModule, importFromPath, runCheck } from "./check.ts";
+import { parseCites } from "./citations.ts";
 import { CommandFailure, type Handlers, type Output, UNBUILT } from "./handlers.ts";
 import { formatRun, formatWaiting, type OpenReview, offerAt } from "./review.ts";
 import { resolveVerdicts } from "./verdicts.ts";
@@ -43,19 +44,21 @@ export function createHandlers(options: HandlerOptions): Handlers {
       print(reportReview(runId, by, result, "approve"));
     },
 
-    async correct({ db, runId, by, values, notes, verdicts, override }) {
+    async correct({ db, runId, by, values, notes, cites, verdicts, override }) {
       const unchanged = Object.keys(notes).filter((field) => !Object.hasOwn(values, field));
       if (unchanged.length > 0) {
         throw new CommandFailure(
           unchanged.map((field) => `--note ${field}: ${field} isn't one of the fields corrected`),
         );
       }
+      const citations = parseCites(cites);
       const review = await openReview(db);
       const result = await review.correct(runId, {
         by,
         // The handler parses values as JSON or text, so each is JSON; the API parses them again.
         values: values as z.input<typeof correctInputSchema>["values"],
         notes: { ...notes },
+        ...(Object.keys(citations).length === 0 ? {} : { citations }),
         // A correction clears the flags on the offer it replaces: the run's latest.
         verdicts: await verdictsOn(review, runId, undefined, verdicts),
         ...(override === undefined ? {} : { override: { reason: override } }),
