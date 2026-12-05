@@ -1,0 +1,288 @@
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { createRequire, isBuiltin } from "node:module";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { type ParserOptions, parse } from "@babel/parser";
+import { z } from "zod";
+import { hashJson } from "../contract/index.ts";
+
+/** The parser a fingerprint was taken with: a new parser can shape the same code differently. */
+export interface ParserIdentity {
+  readonly name: string;
+  readonly version: string;
+}
+
+export interface Fingerprint {
+  /** SHA-256 over the parser and every module's syntax tree, without positions or comments. */
+  readonly fingerprint: string;
+  /** SHA-256 over the same files' raw bytes, so a parser upgrade can prove no source moved. */
+  readonly sourceHash: string;
+  readonly parser: ParserIdentity;
+  /** Every module hashed, relative to the entry's directory with POSIX separators, sorted. */
+  readonly modules: readonly string[];
+}
+
+/** Why a module graph can't be fingerprinted; the fingerprint would miss code it runs. */
+export class FingerprintError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "FingerprintError";
+  }
+}
+
+const packageJsonSchema = z.object({ name: z.string().min(1), version: z.string().min(1) });
+
+let installed: ParserIdentity | undefined;
+
+/** The installed @babel/parser, read from its package.json. */
+export function installedParser(): ParserIdentity {
+  if (installed === undefined) {
+    const { name, version } = packageJsonSchema.parse(
+      createRequire(import.meta.url)("@babel/parser/package.json"),
+    );
+    installed = { name, version };
+  }
+  return installed;
+}
+
+/**
+ * Hashes the module at `entry` (a file URL, as a contract's `source` is, or a path) and every
+ * module it reaches by relative import. Each module's syntax tree is hashed with positions, raw
+ * text and comments stripped, so reformatting or recommenting moves nothing while any change to
+ * code does. A package import stops at its specifier: the package's code and version are its
+ * own release's business, and a lockfile pins them.
+ */
+export function fingerprintModule(entry: string | URL): Fingerprint {
+  const entryPath = realpathOf(toPath(entry), `the entry ${String(entry)}`);
+  const root = dirname(entryPath);
+  const modules = new Map<string, { tree: unknown; bytes: Buffer }>();
+  const pending = [entryPath];
+
+  for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
+    const path = relative(root, file).split(sep).join("/");
+    if (modules.has(path)) continue;
+    const bytes = readFileSync(file);
+    const text = bytes.toString("utf8");
+    if (extname(file) === ".json") {
+      modules.set(path, { tree: { json: parseJson(text, path) }, bytes });
+      continue;
+    }
+    const ast = parseModule(text, file, path);
+    for (const specifier of importsOf(ast, path)) {
+      const target = resolveImport(specifier, file, path);
+      if (target !== undefined) pending.push(target);
+    }
+    modules.set(path, { tree: { ast: strip(ast) }, bytes });
+  }
+
+  const paths = [...modules.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const parser = installedParser();
+  const sources = createHash("sha256");
+  for (const path of paths) {
+    const { bytes } = modules.get(path) as { bytes: Buffer };
+    // The path and length frame each file, so moving bytes between files changes the hash.
+    sources.update(`${path}\0${bytes.length}\0`).update(bytes);
+  }
+  return {
+    fingerprint: hashJson({
+      parser: { name: parser.name, version: parser.version },
+      modules: paths.map((path) => ({ path, ...(modules.get(path)?.tree as object) })),
+    }),
+    sourceHash: sources.digest("hex"),
+    parser,
+    modules: paths,
+  };
+}
+
+// Positions, raw text (`extra` also holds parenthesization and trailing commas), comments and
+// tokens: everything formatting or a comment can change without changing what the code does.
+const STRIPPED = new Set([
+  "start",
+  "end",
+  "loc",
+  "range",
+  "extra",
+  "leadingComments",
+  "trailingComments",
+  "innerComments",
+  "comments",
+  "tokens",
+]);
+
+/** The syntax tree without what formatting and comments can move, and with everything else. */
+export function strip(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(strip);
+  if (node === null || typeof node !== "object") return node;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node)) {
+    if (!STRIPPED.has(key)) out[key] = strip(value);
+  }
+  return out;
+}
+
+const TYPESCRIPT = new Set([".ts", ".mts", ".cts"]);
+const JAVASCRIPT = new Set([".js", ".mjs", ".cjs"]);
+
+function parseModule(text: string, file: string, path: string): unknown {
+  const ext = extname(file);
+  const plugins: ParserOptions["plugins"] = TYPESCRIPT.has(ext)
+    ? ["typescript"]
+    : ext === ".tsx"
+      ? ["typescript", "jsx"]
+      : ext === ".jsx"
+        ? ["jsx"]
+        : JAVASCRIPT.has(ext)
+          ? []
+          : undefined;
+  if (plugins === undefined) {
+    throw new FingerprintError(`${path}: can't fingerprint a ${ext || "extensionless"} module`);
+  }
+  try {
+    return parse(text, {
+      sourceType: ext === ".cjs" || ext === ".cts" ? "commonjs" : "module",
+      plugins,
+      // Spelled out, though they're Babel 8's defaults, because they set the tree's shape.
+      createImportExpressions: true,
+      createParenthesizedExpressions: false,
+    });
+  } catch (error) {
+    throw new FingerprintError(`${path}: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+function parseJson(text: string, path: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new FingerprintError(`${path}: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+/**
+ * Every module specifier the tree names: static imports and re-exports, side-effect and type
+ * imports, `import()` and `typeof import()` types, and `import x = require()`. A dynamic import
+ * of anything but a string literal fails, because the module it loads can't be known.
+ */
+function importsOf(ast: unknown, path: string): string[] {
+  const specifiers: string[] = [];
+  const visit = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child);
+      return;
+    }
+    if (node === null || typeof node !== "object") return;
+    const n = node as Record<string, unknown> & { type?: unknown };
+    switch (n.type) {
+      case "ImportDeclaration":
+      case "ExportAllDeclaration":
+      case "ExportNamedDeclaration":
+        if (n.source != null) specifiers.push(stringOf(n.source, path, "an import"));
+        break;
+      case "ImportExpression":
+        specifiers.push(stringOf(n.source, path, "a dynamic import"));
+        break;
+      case "TSImportType":
+        // Babel 8 names it `source`; Babel 7 named it `argument`, which a rehash may meet.
+        specifiers.push(stringOf(n.source ?? n.argument, path, "an import type"));
+        break;
+      case "TSExternalModuleReference":
+        specifiers.push(stringOf(n.expression, path, "an import require"));
+        break;
+    }
+    for (const [key, value] of Object.entries(n)) {
+      if (!STRIPPED.has(key)) visit(value);
+    }
+  };
+  visit(ast);
+  return specifiers;
+}
+
+function stringOf(node: unknown, path: string, what: string): string {
+  const n = node as { type?: unknown; value?: unknown } | null | undefined;
+  if (n?.type === "StringLiteral" && typeof n.value === "string") return n.value;
+  throw new FingerprintError(
+    `${path}: ${what} whose specifier isn't a string literal can load any module, so it can't be fingerprinted`,
+  );
+}
+
+/**
+ * The file a relative import loads, resolved exactly as written; undefined for a package or a
+ * builtin, which stop at their name. Anything that resolves some other way (a path alias, a
+ * subpath import, a URL) would hide code from the hash, so it fails.
+ */
+function resolveImport(specifier: string, from: string, path: string): string | undefined {
+  const where = `${path}: "${specifier}"`;
+  if (specifier.startsWith("./") || specifier.startsWith("../") || specifier.startsWith("/")) {
+    const target = resolve(dirname(from), specifier);
+    if (!existsSync(target) || !statSync(target).isFile()) {
+      throw new FingerprintError(
+        `${where} doesn't resolve as written: there's no file ${target}. Write the import with its extension.`,
+      );
+    }
+    return realpathOf(target, where);
+  }
+  if (specifier.startsWith("file:")) return realpathOf(fileURLToPath(specifier), where);
+  if (isBuiltin(specifier)) return undefined;
+  if (specifier.startsWith("#")) {
+    throw new FingerprintError(
+      `${where} is a subpath import, which maps to files the fingerprint wouldn't follow; import the file by its relative path`,
+    );
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(specifier)) {
+    throw new FingerprintError(`${where} is a URL, which can't be fingerprinted`);
+  }
+  if (!isInstalled(packageOf(specifier), dirname(from))) {
+    throw new FingerprintError(
+      `${where} doesn't resolve to an installed package. If it's a path alias, import the file by its relative path, so the fingerprint follows it.`,
+    );
+  }
+  return undefined;
+}
+
+/** `@scope/name` or `name`, without a subpath. */
+function packageOf(specifier: string): string {
+  const parts = specifier.split("/");
+  return (specifier.startsWith("@") ? parts.slice(0, 2) : parts.slice(0, 1)).join("/");
+}
+
+/**
+ * Whether Node would find the package from `dir`: in a node_modules above it (workspace packages
+ * are linked there too), or as the enclosing package naming itself, which Node allows when its
+ * package.json has exports.
+ */
+function isInstalled(name: string, dir: string): boolean {
+  let enclosing: string | undefined;
+  for (let at = dir; ; at = dirname(at)) {
+    if (existsSync(join(at, "node_modules", name, "package.json"))) return true;
+    const manifest = join(at, "package.json");
+    if (enclosing === undefined && existsSync(manifest)) enclosing = manifest;
+    if (dirname(at) === at) break;
+  }
+  if (enclosing === undefined) return false;
+  try {
+    const own = JSON.parse(readFileSync(enclosing, "utf8")) as {
+      name?: unknown;
+      exports?: unknown;
+    };
+    return own.name === name && own.exports !== undefined;
+  } catch {
+    return false;
+  }
+}
+
+function toPath(entry: string | URL): string {
+  if (entry instanceof URL || entry.startsWith("file:")) return fileURLToPath(entry);
+  if (URL.canParse(entry) && !/^[a-z]:[\\/]/i.test(entry)) {
+    throw new FingerprintError(`${entry} isn't a file URL, so there's no source to fingerprint`);
+  }
+  return resolve(entry);
+}
+
+function realpathOf(file: string, what: string): string {
+  try {
+    return realpathSync(file);
+  } catch {
+    throw new FingerprintError(`${what}: there's no file ${file}`);
+  }
+}
