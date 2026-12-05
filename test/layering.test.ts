@@ -1,0 +1,123 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+// Which of our own modules each place may import. A new layer adds its row in its milestone's
+// main step; the order is the dependency order, lowest first.
+const SRC_LAYERS: Record<string, readonly string[]> = {
+  contract: [],
+  validate: ["contract"],
+  schema: ["contract"],
+};
+
+const PACKAGES = new Set(["zod", "fast-check", "vitest", "vitest/config"]);
+
+type Place =
+  | { kind: "src"; layer: string }
+  | { kind: "example"; name: string }
+  | { kind: "other"; top: string };
+
+function placeOf(file: string): Place {
+  const [top, second] = relative(root, file).split("/");
+  if (top === "src") {
+    return { kind: "src", layer: second === undefined || second.endsWith(".ts") ? "" : second };
+  }
+  if (top === "examples" && second !== undefined) return { kind: "example", name: second };
+  return { kind: "other", top: top ?? "" };
+}
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
+    .map((entry) => join(entry.parentPath, entry.name));
+}
+
+const IMPORT =
+  /(?:^|\n)\s*(?:import|export)\b[^;]*?\bfrom\s*["']([^"']+)["']|import\s*\(\s*["']([^"']+)["']\s*\)|(?:^|\n)\s*import\s*["']([^"']+)["']/g;
+
+function importsOf(file: string): string[] {
+  const text = readFileSync(file, "utf8");
+  return [...text.matchAll(IMPORT)].map((m) => m[1] ?? m[2] ?? m[3] ?? "");
+}
+
+/** Why an import breaks the layering rule, or undefined if it's allowed. */
+function violation(file: string, specifier: string): string | undefined {
+  const from = placeOf(file);
+  if (specifier.startsWith("node:") || PACKAGES.has(specifier)) return undefined;
+
+  if (specifier === "stillpoint" || specifier.startsWith("stillpoint/")) {
+    return from.kind === "src"
+      ? "src imports itself by relative path, not by package name"
+      : undefined;
+  }
+  if (!specifier.startsWith(".")) return `imports an unlisted package "${specifier}"`;
+
+  const to = placeOf(resolve(dirname(file), specifier));
+  if (from.kind === "src") {
+    if (to.kind !== "src") return "src imports from outside src";
+    if (from.layer === "" || to.layer === from.layer) return undefined;
+    const allowed = SRC_LAYERS[from.layer];
+    if (allowed === undefined) return `src/${from.layer} has no row in SRC_LAYERS`;
+    return allowed.includes(to.layer)
+      ? undefined
+      : `src/${from.layer} imports src/${to.layer || "index"}`;
+  }
+  if (to.kind === "src") return 'imports src by relative path; import "stillpoint" instead';
+  if (from.kind === "example" && to.kind === "example" && to.name !== from.name) {
+    return `example ${from.name} imports example ${to.name}`;
+  }
+  if (from.kind === "example" && to.kind === "other") return `example imports ${to.top}/`;
+  return undefined;
+}
+
+describe("the layering rule", () => {
+  it("holds for every module", () => {
+    const problems = ["src", "examples", "evals", "scripts", "test"]
+      .flatMap((dir) => {
+        try {
+          return sourceFiles(join(root, dir));
+        } catch {
+          return []; // a folder a later milestone adds
+        }
+      })
+      .flatMap((file) =>
+        importsOf(file).flatMap((specifier) => {
+          const why = violation(file, specifier);
+          return why === undefined ? [] : [`${relative(root, file)}: "${specifier}": ${why}`];
+        }),
+      );
+    expect(problems).toEqual([]);
+  });
+
+  it("catches the imports it forbids", () => {
+    const at = (path: string) => join(root, path);
+    expect(violation(at("src/contract/a.ts"), "../validate/index.ts")).toMatch(
+      /imports src\/validate/,
+    );
+    expect(violation(at("src/validate/a.ts"), "../schema/index.ts")).toMatch(/imports src\/schema/);
+    expect(violation(at("src/validate/a.ts"), "../../evals/x.ts")).toMatch(/outside src/);
+    expect(violation(at("src/validate/a.ts"), "stillpoint")).toMatch(/by package name/);
+    expect(violation(at("examples/a/contract.ts"), "../../src/index.ts")).toMatch(/"stillpoint"/);
+    expect(violation(at("examples/a/contract.ts"), "../b/data.ts")).toMatch(/imports example b/);
+    expect(violation(at("evals/x.ts"), "lodash")).toMatch(/unlisted package/);
+  });
+
+  it("allows the imports the rule permits", () => {
+    const at = (path: string) => join(root, path);
+    expect(violation(at("src/validate/a.ts"), "../contract/index.ts")).toBeUndefined();
+    expect(violation(at("src/index.ts"), "./validate/index.ts")).toBeUndefined();
+    expect(violation(at("examples/a/contract.ts"), "stillpoint")).toBeUndefined();
+    expect(violation(at("examples/a/contract.ts"), "./data.ts")).toBeUndefined();
+    expect(violation(at("evals/golden.ts"), "../examples/a/contract.ts")).toBeUndefined();
+  });
+
+  it("reads every form of import", () => {
+    const forms =
+      'import { a } from "./a.ts";\nexport * from "./b.ts";\nimport "./c.ts";\nawait import("./d.ts");';
+    const text = [...forms.matchAll(IMPORT)].map((m) => m[1] ?? m[2] ?? m[3]);
+    expect(text).toEqual(["./a.ts", "./b.ts", "./c.ts", "./d.ts"]);
+  });
+});
