@@ -18,7 +18,8 @@
     "skipLibCheck": true,
     "noEmit": true,
     "paths": {
-      "stillpoint": ["./src/index.ts"]
+      "stillpoint": ["./src/index.ts"],
+      "stillpoint/sqlite": ["./src/ledger/sqlite/index.ts"]
     }
   },
   "include": ["src", "test", "examples", "evals", "scripts", "*.ts"]

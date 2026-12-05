@@ -16,7 +16,10 @@ stillpoint is being built in six milestones ([roadmap](docs/roadmap.md)). The fi
 here: contracts and validation, four example contracts with the check evals that prove their
 checks, the MCP tools and a server, the run wrapper, the ledger, and review from the CLI or a
 library API. Every run waits for a person for now; stats, generated evals and promotion come
-next. [DESIGN.md](DESIGN.md) explains the design. Nothing is published to npm yet.
+next. [DESIGN.md](DESIGN.md) explains the design. Nothing is published to npm yet: install from
+the repository, which builds the package as it installs. `better-sqlite3` is an optional peer
+dependency, needed only for the SQLite ledger (`stillpoint/sqlite`) and the CLI commands that
+record or review runs.
 
 ## Quickstart
 
@@ -173,6 +176,7 @@ An MCP client starts it as a command. In a client's JSON configuration, with you
     "stillpoint": {
       "command": "node",
       "args": [
+        "--conditions=source",
         "--experimental-strip-types",
         "/path/to/stillpoint/src/cli/main.ts",
         "serve",
@@ -396,9 +400,13 @@ What's measured so far, with no model; agent evals, which call models, come next
 ## Development
 
 ```sh
-npm ci
-npm run check   # strict tsc, Biome, fingerprints, unit, end-to-end and eval tests
+npm ci          # also builds dist/, as a git install does
+npm run check   # strict tsc, Biome, fingerprints, unit, end-to-end, package and eval tests
 ```
+
+In the repository, the `source` export condition (`node --conditions=source`) loads the
+TypeScript under `src/`, as the `npm run stillpoint` script does; everywhere else, the package
+loads the JavaScript built into `dist/`.
 
 Node 22.18 or later on the 22 line, or 24.11 or later. See [CLAUDE.md](CLAUDE.md) for the
 layout and conventions.

@@ -11,6 +11,7 @@ as an eval case. `docs/roadmap.md` lists the milestones and their acceptance box
 npm ci                 # install the locked dependencies
 npm run check          # typecheck, Biome, fingerprints, unit tests and evals: every commit passes this
 npm run typecheck      # tsc, strict, no emit
+npm run build          # emit dist/ (npm ci and git installs run it through prepare)
 npm run lint           # Biome lint and format check, warnings included (npm run format fixes)
 npm test               # the unit tests, once
 npm run evals          # the check evals: golden offers, break-one-field, coverage reports
@@ -87,6 +88,8 @@ build against them, each in its own worktree and folders.
 - Dependencies are pinned exactly, with the lockfile committed, and added only after they're
   agreed. Zod is a peer dependency, so contracts and the library share one copy. better-sqlite3
   is an optional peer dependency: only `stillpoint/sqlite` and the CLI's ledger commands load it.
+- The package ships `dist/`, built by `prepare` and never committed: Node won't strip types
+  under `node_modules`.
 - Comments explain why, not what.
 - In a lane, edit only the files the lane owns. A change to a shared file is asked of main,
   which commits it on its own; the lanes then rebase.

@@ -9,12 +9,23 @@
     "node": "^22.18.0 || >=24.11.0"
   },
   "exports": {
-    ".": "./src/index.ts",
-    "./sqlite": "./src/ledger/sqlite/index.ts"
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./sqlite": {
+      "source": "./src/ledger/sqlite/index.ts",
+      "types": "./dist/ledger/sqlite/index.d.ts",
+      "default": "./dist/ledger/sqlite/index.js"
+    }
   },
   "bin": {
-    "stillpoint": "./src/cli/main.ts"
+    "stillpoint": "./dist/cli/main.js"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "typecheck": "tsc",
     "lint": "biome check --error-on-warnings .",
@@ -23,8 +34,10 @@
     "check": "npm run typecheck && npm run lint && npm run fingerprints && npm run test && npm run evals",
     "guard": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/text-guard.ts --files --commits",
     "evals": "vitest run --project evals",
-    "stillpoint": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/cli/main.ts",
-    "fingerprints": "npm run -s stillpoint -- check examples/*/contract.ts examples/expense-split/fulfiller.ts"
+    "stillpoint": "node --conditions=source --experimental-strip-types --disable-warning=ExperimentalWarning src/cli/main.ts",
+    "fingerprints": "npm run -s stillpoint -- check examples/*/contract.ts examples/expense-split/fulfiller.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build"
   },
   "peerDependencies": {
     "better-sqlite3": "^13.2.0",
