@@ -206,7 +206,9 @@ export type RunErrorCode =
   | "run_closed"
   | "not_in_review"
   | "stale_approval"
-  | "invalid_offer";
+  | "invalid_offer"
+  /** A submit's mode is neither `complete` nor `as_is`. */
+  | "invalid_mode";
 
 /**
  * A call the run can't take. The MCP tools return it to the agent as a tool error, and the CLI

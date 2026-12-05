@@ -27,9 +27,13 @@ import {
   type RunApi,
   RunError,
   type RunErrorCode,
+  type RunView,
   type StartedRun,
+  type SubmitResult,
+  submitModeSchema,
 } from "./api.ts";
 import { EMPTY_DRAFT, mergeOffer } from "./merge.ts";
+import { decideSubmit } from "./rules.ts";
 import { foldRun, latestOffer, type RunState } from "./state.ts";
 
 const json = z.json();
@@ -43,7 +47,7 @@ const AGENT: Actor = { kind: "agent" };
  * run's history from the ledger, decides, and appends; ids and times come only from the options,
  * so the same calls over the same ledger record the same events.
  */
-export function createLoop(options: LoopOptions): Pick<RunApi, "startRun" | "lookup" | "offer"> {
+export function createLoop(options: LoopOptions): RunApi {
   const { ledger, now, newRunId } = options;
   const contracts = contractsByName(options);
   const exclusive = perRunQueue();
@@ -218,6 +222,70 @@ export function createLoop(options: LoopOptions): Pick<RunApi, "startRun" | "loo
         return offerResult(stored);
       });
     },
+
+    submit(runId, mode): Promise<SubmitResult> {
+      return exclusive(runId, async () => {
+        const parsedMode = submitModeSchema.safeParse(mode);
+        if (!parsedMode.success) fail("invalid_mode", `Submit "complete" or "as_is", not ${mode}`);
+        const { state, contract } = await loadOpen(runId);
+        const offer = latestOffer(state);
+        // The draft's validation was recorded with its offer; with no offer yet, the empty
+        // draft is judged now, and is missing every field.
+        const validation = offer?.validation ?? judge(contract, state, EMPTY_DRAFT);
+        const rung = await ledger.rungOf(state.start.population);
+        const { result, reasons } = decideSubmit(validation, parsedMode.data, rung);
+        if (result === "settled" && offer === undefined) {
+          fail(
+            "invalid_offer",
+            `${contract.name} has no fields to fill; there's nothing to settle`,
+          );
+        }
+        const submitted = await ledger.append({
+          type: "submitted",
+          runId,
+          at: now(),
+          by: AGENT,
+          mode: parsedMode.data,
+          ...(offer === undefined ? {} : { offerSeq: offer.seq }),
+          result,
+          reasons: [...reasons],
+        });
+        const blocked = result === "blocked" ? 1 : 0;
+        const outcome = {
+          result,
+          reasons: [...reasons],
+          blockedSubmits: state.blockedSubmits + blocked,
+          blockedSubmitLimit: state.start.blockedSubmitLimit,
+        };
+        if (result !== "settled" || offer === undefined) return outcome;
+        await ledger.append({
+          type: "settled",
+          runId,
+          at: now(),
+          by: AGENT,
+          offerSeq: offer.seq,
+          values: offer.draft.values,
+          via: { type: "submitted", seq: submitted.seq },
+        });
+        return { ...outcome, values: offer.draft.values };
+      });
+    },
+
+    async getRun(runId): Promise<RunView> {
+      return runView(await load(runId));
+    },
+  };
+}
+
+function runView(state: RunState): RunView {
+  const { runId, contract, population } = state.start;
+  return {
+    runId,
+    contract: { ...contract },
+    population,
+    status: state.status,
+    reasons: [...(state.lastSubmit?.reasons ?? [])],
+    ...(state.settled === undefined ? {} : { values: state.settled.values }),
   };
 }
 
