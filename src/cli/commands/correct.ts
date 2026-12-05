@@ -1,5 +1,6 @@
 import type { Command } from "commander";
 import { type Handlers, parseAssignments } from "../handlers.ts";
+import { VERDICT_HELP, VERDICT_SYNTAX } from "../verdicts.ts";
 
 export function registerCorrect(program: Command, handlers: Handlers): void {
   program
@@ -11,11 +12,7 @@ export function registerCorrect(program: Command, handlers: Handlers): void {
     .argument("<field=value...>", "Each field you change; the value is JSON, or text.")
     .requiredOption("--by <name>", "Who is correcting.")
     .option("--note <field=text...>", "A note on why a field changed.", [])
-    .option(
-      "--verdict <check=verdict...>",
-      "A verdict, right or wrong, on each flag you clear.",
-      [],
-    )
+    .option(`--verdict ${VERDICT_SYNTAX}`, VERDICT_HELP, [])
     .option("--override <reason>", "Settle despite a blocker, for this reason.")
     .option("--db <path>", "The ledger file.", "stillpoint.db")
     .action(

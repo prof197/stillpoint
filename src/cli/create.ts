@@ -1,5 +1,8 @@
-import { type Handlers, type Output, UNBUILT } from "./handlers.ts";
-import { formatRun, formatWaiting, type OpenReview } from "./review.ts";
+import type { z } from "zod";
+import type { correctInputSchema, ReviewApi, ReviewResult } from "../loop/index.ts";
+import { CommandFailure, type Handlers, type Output, UNBUILT } from "./handlers.ts";
+import { formatRun, formatWaiting, type OpenReview, offerAt } from "./review.ts";
+import { resolveVerdicts } from "./verdicts.ts";
 
 export interface HandlerOptions {
   readonly openReview: OpenReview;
@@ -25,5 +28,90 @@ export function createHandlers(options: HandlerOptions): Handlers {
       const review = await openReview(db);
       print(formatRun(await review.show(runId)));
     },
+
+    async approve({ db, runId, by, offer, verdicts }) {
+      const review = await openReview(db);
+      const result = await review.approve(runId, {
+        by,
+        offerSeq: offer,
+        // Verdicts are on the flags of the offer approved, which is the one the person saw.
+        verdicts: await verdictsOn(review, runId, offer, verdicts),
+      });
+      print(reportReview(runId, by, result, "approve"));
+    },
+
+    async correct({ db, runId, by, values, notes, verdicts, override }) {
+      const unchanged = Object.keys(notes).filter((field) => !Object.hasOwn(values, field));
+      if (unchanged.length > 0) {
+        throw new CommandFailure(
+          unchanged.map((field) => `--note ${field}: ${field} isn't one of the fields corrected`),
+        );
+      }
+      const review = await openReview(db);
+      const result = await review.correct(runId, {
+        by,
+        // The handler parses values as JSON or text, so each is JSON; the API parses them again.
+        values: values as z.input<typeof correctInputSchema>["values"],
+        notes: { ...notes },
+        // A correction clears the flags on the offer it replaces: the run's latest.
+        verdicts: await verdictsOn(review, runId, undefined, verdicts),
+        ...(override === undefined ? {} : { override: { reason: override } }),
+      });
+      print(reportReview(runId, by, result, "correct"));
+    },
+
+    async reject({ db, runId, by, reason }) {
+      const review = await openReview(db);
+      print(reportReview(runId, by, await review.reject(runId, { by, reason }), "reject"));
+    },
   };
+}
+
+/**
+ * Matches the verdicts to the flags on an offer: the one named, or the run's latest. The run is
+ * read only when there are verdicts to match, so a plain approval is one call to the API.
+ */
+async function verdictsOn(
+  review: ReviewApi,
+  runId: string,
+  offerSeq: number | undefined,
+  args: readonly string[],
+) {
+  if (args.length === 0) return [];
+  const detail = await review.show(runId);
+  const offer = offerAt(detail.history, offerSeq ?? detail.offerSeq);
+  return resolveVerdicts(args, offer?.validation.findings ?? []);
+}
+
+/**
+ * What a decision did. A decision that meant to settle the run and didn't is a failure: the
+ * blockers that stood are the person's to act on, so they exit 1 with one line each.
+ */
+function reportReview(
+  runId: string,
+  by: string,
+  result: ReviewResult,
+  action: "approve" | "correct" | "reject",
+): string[] {
+  if (result.status === "settled") {
+    const lines = [`${runId} settled by ${by}.`];
+    for (const [field, value] of Object.entries(result.values ?? {})) {
+      lines.push(`  ${field}  ${JSON.stringify(value)}`);
+    }
+    return lines;
+  }
+  if (result.status === "rejected" && action === "reject") return [`${runId} rejected by ${by}.`];
+
+  const problems = [`${runId} isn't settled: it is ${result.status}.`];
+  for (const blocker of result.blockers) {
+    problems.push(`  blocker ${blocker.checkId} at ${blocker.path.join(".")}: ${blocker.message}`);
+  }
+  if (result.blockers.length > 0) {
+    problems.push(
+      action === "approve"
+        ? "Correct the values, or settle despite the blocker with: stillpoint correct --override <reason>"
+        : "Correct them, or settle despite the blocker with --override <reason>.",
+    );
+  }
+  throw new CommandFailure(problems);
 }

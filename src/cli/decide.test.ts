@@ -1,0 +1,230 @@
+import { describe, expect, it } from "vitest";
+import { createHandlers } from "./create.ts";
+import { FakeReview, sampleRun } from "./fake-review.ts";
+import { CommandFailure } from "./handlers.ts";
+import { buildProgram } from "./program.ts";
+import { resolveVerdicts, verdictArgSchema } from "./verdicts.ts";
+
+function setup() {
+  const review = new FakeReview();
+  review.details.set("run-001", sampleRun());
+  const lines: string[] = [];
+  const handlers = createHandlers({
+    openReview: () => review,
+    output: { out: (line) => lines.push(line), err: (line) => lines.push(`ERR ${line}`) },
+  });
+  return { review, lines, handlers };
+}
+
+async function problemsOf(promise: Promise<unknown>): Promise<readonly string[]> {
+  const error = await promise.then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  expect(error).toBeInstanceOf(CommandFailure);
+  return (error as CommandFailure).problems;
+}
+
+const BLOCKER = {
+  checkId: "total_matches_lines",
+  checkKind: "contract" as const,
+  severity: "blocker" as const,
+  path: ["totalCents"],
+  message: "The total isn't the sum of the lines",
+};
+
+describe("approve", () => {
+  it("approves the offer seen, by the person named, and prints the settled values", async () => {
+    const { review, lines, handlers } = setup();
+    review.result = { status: "settled", values: { totalCents: 5000 }, blockers: [] };
+    await handlers.approve({
+      db: "x.db",
+      runId: "run-001",
+      by: "reviewer-one",
+      offer: 3,
+      verdicts: [],
+    });
+    expect(review.calls).toEqual([
+      ["approve", "run-001", { by: "reviewer-one", offerSeq: 3, verdicts: [] }],
+    ]);
+    expect(lines).toEqual(["run-001 settled by reviewer-one.", "  totalCents  5000"]);
+  });
+
+  it("matches each verdict to a flag on the approved offer", async () => {
+    const { review, handlers } = setup();
+    await handlers.approve({
+      db: "x.db",
+      runId: "run-001",
+      by: "reviewer-one",
+      offer: 3,
+      verdicts: ["total_is_round=wrong", "qty_sane@lines.0.qty=right"],
+    });
+    expect(review.calls.at(-1)).toEqual([
+      "approve",
+      "run-001",
+      {
+        by: "reviewer-one",
+        offerSeq: 3,
+        verdicts: [
+          { checkId: "total_is_round", path: ["totalCents"], verdict: "wrong" },
+          { checkId: "qty_sane", path: ["lines", "0", "qty"], verdict: "right" },
+        ],
+      },
+    ]);
+  });
+
+  it("fails with the blockers that stood, and says how to settle anyway", async () => {
+    const { review, handlers } = setup();
+    review.result = { status: "review", blockers: [BLOCKER] };
+    const args = { db: "x.db", runId: "run-001", by: "r", offer: 3, verdicts: [] };
+    expect(await problemsOf(handlers.approve(args))).toEqual([
+      "run-001 isn't settled: it is review.",
+      "  blocker total_matches_lines at totalCents: The total isn't the sum of the lines",
+      "Correct the values, or settle despite the blocker with: stillpoint correct --override <reason>",
+    ]);
+  });
+
+  it("lets the API's own refusals through", async () => {
+    const { review, handlers } = setup();
+    review.approve = () => Promise.reject(new Error("offer 2 is stale"));
+    const args = { db: "x.db", runId: "run-001", by: "r", offer: 2, verdicts: [] };
+    await expect(handlers.approve(args)).rejects.toThrow(/stale/);
+  });
+});
+
+describe("correct", () => {
+  it("sends the person's values, notes, verdicts on the latest offer, and an override", async () => {
+    const { review, lines, handlers } = setup();
+    review.result = { status: "settled", values: { totalCents: 4000 }, blockers: [] };
+    await handlers.correct({
+      db: "x.db",
+      runId: "run-001",
+      by: "reviewer-one",
+      values: { totalCents: 4000 },
+      notes: { totalCents: "Two units were returned" },
+      verdicts: ["total_is_round=right"],
+      override: "Confirmed with the buyer",
+    });
+    expect(review.calls).toEqual([
+      ["show", "run-001"],
+      [
+        "correct",
+        "run-001",
+        {
+          by: "reviewer-one",
+          values: { totalCents: 4000 },
+          notes: { totalCents: "Two units were returned" },
+          verdicts: [{ checkId: "total_is_round", path: ["totalCents"], verdict: "right" }],
+          override: { reason: "Confirmed with the buyer" },
+        },
+      ],
+    ]);
+    expect(lines[0]).toBe("run-001 settled by reviewer-one.");
+  });
+
+  it("sends no override unless one is given, and fails when a blocker stands", async () => {
+    const { review, handlers } = setup();
+    review.result = { status: "review", blockers: [BLOCKER] };
+    const args = {
+      db: "x.db",
+      runId: "run-001",
+      by: "r",
+      values: { totalCents: 4000 },
+      notes: {},
+      verdicts: [],
+    };
+    const problems = await problemsOf(handlers.correct(args));
+    expect(problems.at(-1)).toBe(
+      "Correct them, or settle despite the blocker with --override <reason>.",
+    );
+    expect(review.calls).toEqual([
+      ["correct", "run-001", { by: "r", values: { totalCents: 4000 }, notes: {}, verdicts: [] }],
+    ]);
+  });
+
+  it("refuses a note on a field it doesn't correct", async () => {
+    const { review, handlers } = setup();
+    const args = {
+      db: "x.db",
+      runId: "run-001",
+      by: "r",
+      values: { totalCents: 4000 },
+      notes: { freightCents: "Free" },
+      verdicts: [],
+    };
+    expect(await problemsOf(handlers.correct(args))).toEqual([
+      "--note freightCents: freightCents isn't one of the fields corrected",
+    ]);
+    expect(review.calls).toEqual([]);
+  });
+});
+
+describe("reject", () => {
+  it("closes the run with the person and the reason", async () => {
+    const { review, lines, handlers } = setup();
+    review.result = { status: "rejected", blockers: [] };
+    await handlers.reject({ db: "x.db", runId: "run-001", by: "r", reason: "Wrong order" });
+    expect(review.calls).toEqual([["reject", "run-001", { by: "r", reason: "Wrong order" }]]);
+    expect(lines).toEqual(["run-001 rejected by r."]);
+  });
+});
+
+describe("--verdict", () => {
+  const findings = sampleRun().history.flatMap((e) =>
+    e.type === "offer_made" ? e.validation.findings : [],
+  );
+  const twice = [...findings, { ...findings[0], path: ["freightCents"] } as (typeof findings)[0]];
+
+  it("parses check=verdict and check@path=verdict", () => {
+    expect(verdictArgSchema.parse("total_is_round=right")).toEqual({
+      checkId: "total_is_round",
+      path: undefined,
+      verdict: "right",
+    });
+    expect(verdictArgSchema.parse("qty_sane@lines.0.qty=wrong")).toEqual({
+      checkId: "qty_sane",
+      path: ["lines", "0", "qty"],
+      verdict: "wrong",
+    });
+  });
+
+  it("refuses anything else", () => {
+    for (const bad of ["x", "total=yes", "Total=right", "a@=right", "a@b..c=wrong", "a=right=x"]) {
+      expect(verdictArgSchema.safeParse(bad).success, bad).toBe(false);
+    }
+  });
+
+  it("refuses a flag the offer doesn't carry, an ambiguous check, and a flag judged twice", () => {
+    expect(() => resolveVerdicts(["nope=right", "bad"], findings)).toThrow(CommandFailure);
+    const problems = (() => {
+      try {
+        resolveVerdicts(["nope=right", "bad", "total_is_round=right"], twice);
+        return [];
+      } catch (error) {
+        return (error as CommandFailure).problems;
+      }
+    })();
+    expect(problems).toEqual([
+      "--verdict nope=right: the offer has no such flag; its flags are total_is_round@totalCents, qty_sane@lines.0.qty, total_is_round@freightCents",
+      "--verdict bad: expected check=right, check=wrong, or check@path=right|wrong",
+      "--verdict total_is_round=right: total_is_round flagged totalCents, freightCents; add @path to name one",
+    ]);
+    expect(() =>
+      resolveVerdicts(["qty_sane=right", "qty_sane@lines.0.qty=wrong"], findings),
+    ).toThrow(/already has a verdict/);
+    expect(() => resolveVerdicts(["qty_sane=right"], [])).toThrow(/it has none/);
+  });
+
+  it("only takes verdicts on flags, not on blockers or info", () => {
+    expect(() => resolveVerdicts(["total_matches_lines=wrong"], [BLOCKER])).toThrow(/no such flag/);
+  });
+
+  it("documents the syntax in --help", () => {
+    const approve = buildProgram(
+      createHandlers({ openReview: () => new FakeReview(), output: { out() {}, err() {} } }),
+    ).commands.find((c) => c.name() === "approve");
+    const help = approve?.helpInformation() ?? "";
+    expect(help).toMatch(/--verdict <check\[@path\]=right\|wrong\.\.\.>/);
+    expect(help).toMatch(/qty_sane@lines\.0\.qty=right/);
+  });
+});

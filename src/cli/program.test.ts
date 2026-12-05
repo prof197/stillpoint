@@ -61,6 +61,22 @@ describe("the stillpoint command", () => {
     ]);
   });
 
+  it("takes several verdicts after one --verdict", async () => {
+    const argv = ["approve", "run-001", "--by", "r", "--offer", "3", "--verdict", "a=right"];
+    expect((await parse([...argv, "b@lines.0.qty=wrong"])).calls).toEqual([
+      [
+        "approve",
+        {
+          db: "stillpoint.db",
+          runId: "run-001",
+          by: "r",
+          offer: 3,
+          verdicts: ["a=right", "b@lines.0.qty=wrong"],
+        },
+      ],
+    ]);
+  });
+
   it("reads corrected values as JSON, or as text when they aren't JSON", async () => {
     const { calls } = await parse([
       "correct",

@@ -14,3 +14,4 @@ export {
   type OpenReview,
   summarizeReason,
 } from "./review.ts";
+export { resolveVerdicts, VERDICT_HELP, VERDICT_SYNTAX, verdictArgSchema } from "./verdicts.ts";

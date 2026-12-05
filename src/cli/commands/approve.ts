@@ -1,5 +1,6 @@
 import { type Command, InvalidArgumentError } from "commander";
 import type { Handlers } from "../handlers.ts";
+import { VERDICT_HELP, VERDICT_SYNTAX } from "../verdicts.ts";
 
 export function registerApprove(program: Command, handlers: Handlers): void {
   program
@@ -8,11 +9,7 @@ export function registerApprove(program: Command, handlers: Handlers): void {
     .argument("<run>", "The run id.")
     .requiredOption("--by <name>", "Who is approving.")
     .requiredOption("--offer <seq>", "The offer you saw, from review show.", positiveInt)
-    .option(
-      "--verdict <check=verdict...>",
-      "A verdict, right or wrong, on each flag you clear.",
-      [],
-    )
+    .option(`--verdict ${VERDICT_SYNTAX}`, VERDICT_HELP, [])
     .option("--db <path>", "The ledger file.", "stillpoint.db")
     .action(
       (runId: string, options: { by: string; offer: number; verdict: string[]; db: string }) =>
