@@ -1,3 +1,6 @@
 #!/bin/sh
 # Enabled with: git config core.hooksPath .githooks
-exec node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/text-guard.ts --staged
+set -e
+node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/text-guard.ts --staged
+# Every contract's code is held to its declared version; a change without a bump stops here.
+npm run -s fingerprints >/dev/null

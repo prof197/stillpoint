@@ -20,10 +20,11 @@
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",
     "test": "vitest run --project unit",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run evals",
+    "check": "npm run typecheck && npm run lint && npm run fingerprints && npm run test && npm run evals",
     "guard": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/text-guard.ts --files --commits",
     "evals": "vitest run --project evals",
-    "stillpoint": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/cli/main.ts"
+    "stillpoint": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/cli/main.ts",
+    "fingerprints": "npm run -s stillpoint -- check examples/*/contract.ts"
   },
   "peerDependencies": {
     "zod": "^4.6.0"

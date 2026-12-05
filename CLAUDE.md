@@ -9,16 +9,19 @@ as an eval case. `docs/roadmap.md` lists the milestones and their acceptance box
 
 ```sh
 npm ci                 # install the locked dependencies
-npm run check          # typecheck, Biome, unit tests and evals: every commit passes this
+npm run check          # typecheck, Biome, fingerprints, unit tests and evals: every commit passes this
 npm run typecheck      # tsc, strict, no emit
 npm run lint           # Biome lint and format check, warnings included (npm run format fixes)
 npm test               # the unit tests, once
 npm run evals          # the check evals: golden offers, break-one-field, coverage reports
+npm run fingerprints   # each example contract's code against its version in stillpoint.lock.json
+npm run stillpoint -- check examples/*/contract.ts --write   # record a raised version
+npm run stillpoint -- <command>   # the CLI from source: serve, review, approve, correct, reject
 npx vitest run evals -u   # rewrite evals/coverage/ after a deliberate change to checks or covers
 npx vitest <pattern>   # one test file or folder, watching
 npm run guard          # the text guard over every tracked file and commit message
 
-git config core.hooksPath .githooks          # run the text guard before each commit, once per clone
+git config core.hooksPath .githooks          # run the guard and fingerprints before each commit, once per clone
 git config textguard.termsFile <path>        # the guard's local terms file, relative to the main checkout
 ```
 
@@ -62,6 +65,8 @@ build against them, each in its own worktree and folders.
   `src/schema/` import only `src/contract/`; `src/` never imports `examples/`, `evals/`,
   `scripts/` or `test/`; an example imports no other example. `test/layering.test.ts` enforces
   it; a new layer adds its row there in its milestone's main step.
+- A change to a contract's code (its module or anything it imports relatively) raises its
+  version. The fingerprint ignores formatting, comments and the synthetic data read from JSON.
 - Checks are pure: they read the offer's values and their context (the run's input, recorded
   lookups and start time), never the clock, the network or a lookup called live.
 - No LLM or agent framework (LangChain, LangGraph, agent SDKs).
