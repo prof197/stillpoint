@@ -6,7 +6,6 @@ import {
   derived,
   extracted,
   lookup,
-  type Offer,
   type Source,
 } from "../contract/index.ts";
 import type { Draft, Reason } from "../ledger/index.ts";
@@ -173,8 +172,7 @@ function fakeApi(
         r.sources.push({ id, kind: "supplied", content: text });
       }
       r.draft = mergeOffer(r.draft, { values: offer.values, citations: offer.citations });
-      // Zod types an absent `at` as possibly undefined; the draft never holds one.
-      const validation = validate(contract, r.draft as Offer, {
+      const validation = validate(contract, r.draft, {
         input: r.input,
         startedAt: "2026-03-01T09:00:00Z",
         sources: r.sources,

@@ -1,10 +1,8 @@
 import { z } from "zod";
 import {
   type AnyContract,
-  type Citation,
   describeField,
   hashJson,
-  type Offer,
   type RunContext,
   type Source,
   STILLPOINT_VERSION,
@@ -104,7 +102,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
       startedAt: state.start.at,
       sources,
     };
-    return recordValidation(validate(contract, asOffer(draft), run));
+    return recordValidation(validate(contract, draft, run));
   }
 
   /** Adds an offer to the draft, validates the result and records both. */
@@ -626,13 +624,6 @@ function nextSourceId(sources: readonly Source[], lookup: string): string {
 }
 
 /** A draft as validation reads it; JSON never holds an undefined `at`, so dropping one is safe. */
-function asOffer(draft: Draft): Offer {
-  const citations = Object.entries(draft.citations).map(([path, list]): [string, Citation[]] => [
-    path,
-    list.map(({ source, at }) => (at === undefined ? { source } : { source, at })),
-  ]);
-  return { values: draft.values, citations: Object.fromEntries(citations) };
-}
 
 function recordValidation(validation: Validation): RecordedValidation {
   return {

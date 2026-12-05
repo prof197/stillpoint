@@ -19,7 +19,9 @@ export type Source =
  */
 export interface Citation {
   readonly source: string;
-  readonly at?: string;
+  // Explicitly undefined as well as absent, so a citation parsed by Zod (whose optional keys
+  // may hold undefined) is a Citation as it stands.
+  readonly at?: string | undefined;
 }
 
 /**
