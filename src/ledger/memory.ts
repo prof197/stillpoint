@@ -4,6 +4,7 @@ import {
   type StoredEvent,
   type StoredEventOf,
 } from "./events.ts";
+import { deepFreeze } from "./freeze.ts";
 import { type Ledger, LedgerRefusal, type Rung } from "./ledger.ts";
 
 /**
@@ -57,12 +58,4 @@ export class MemoryLedger implements Ledger {
     // Rung decisions arrive with promotion; until then every population is at assist.
     return "assist";
   }
-}
-
-function deepFreeze<T>(value: T): T {
-  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const member of Object.values(value)) deepFreeze(member);
-  }
-  return value;
 }

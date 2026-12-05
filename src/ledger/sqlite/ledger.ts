@@ -1,0 +1,107 @@
+import {
+  type LedgerEvent,
+  ledgerEventSchema,
+  type StoredEvent,
+  type StoredEventOf,
+  storedEventSchema,
+} from "../events.ts";
+import { deepFreeze } from "../freeze.ts";
+import { type Ledger, LedgerRefusal, type LedgerRefusalCode, type Rung } from "../ledger.ts";
+import { ConstraintError, type Driver, type Row, type Statement } from "./driver.ts";
+import { openDatabase, REFUSAL_PREFIX } from "./schema.ts";
+
+/**
+ * A ledger kept in a SQLite file. Each event is stored as its JSON, beside the columns the
+ * database's own rules and queries need, and the database refuses an update, a delete, a second
+ * start or a second settlement whoever writes to it. The driver is synchronous; the methods
+ * resolve at once, behind the promise the Ledger interface asks for.
+ */
+export class SqliteLedger implements Ledger {
+  readonly #driver: Driver;
+  readonly #insert: Statement;
+  readonly #events: Statement;
+  readonly #runs: Statement;
+  readonly #runsOf: Statement;
+
+  private constructor(driver: Driver) {
+    this.#driver = driver;
+    // The seq is computed in the insert itself, so it's read and written under one lock and two
+    // connections appending to one run can't both take the same number.
+    this.#insert = driver.prepare(
+      `INSERT INTO events (run_id, seq, type, population, body)
+       SELECT ?, coalesce(max(seq), 0) + 1, ?, ?, ? FROM events WHERE run_id = ?
+       RETURNING seq`,
+    );
+    this.#events = driver.prepare("SELECT seq, body FROM events WHERE run_id = ? ORDER BY seq");
+    this.#runs = driver.prepare(
+      "SELECT seq, body FROM events WHERE type = 'run_started' ORDER BY id",
+    );
+    this.#runsOf = driver.prepare(
+      "SELECT seq, body FROM events WHERE type = 'run_started' AND population = ? ORDER BY id",
+    );
+  }
+
+  /** Opens the ledger in a file, creating and migrating it as needed; `:memory:` for none. */
+  static open(path: string): SqliteLedger {
+    return new SqliteLedger(openDatabase(path));
+  }
+
+  /** Closes the database. The ledger can't be used after. */
+  close(): void {
+    this.#driver.close();
+  }
+
+  async append(event: LedgerEvent): Promise<StoredEvent> {
+    const parsed = ledgerEventSchema.safeParse(event);
+    if (!parsed.success) {
+      throw new LedgerRefusal("invalid_event", `Not a ledger event: ${parsed.error.message}`);
+    }
+    const next = parsed.data;
+    const population = next.type === "run_started" ? next.population : null;
+    let row: Row | undefined;
+    try {
+      row = this.#insert.get(next.runId, next.type, population, JSON.stringify(next), next.runId);
+    } catch (error) {
+      throw refusalFor(error, next.runId) ?? error;
+    }
+    return deepFreeze({ ...next, seq: Number(row?.seq) }) as StoredEvent;
+  }
+
+  async events(runId: string): Promise<readonly StoredEvent[]> {
+    return this.#events.all(runId).map(storedEvent);
+  }
+
+  async runs(
+    filter: { readonly population?: string } = {},
+  ): Promise<readonly StoredEventOf<"run_started">[]> {
+    const rows =
+      filter.population === undefined ? this.#runs.all() : this.#runsOf.all(filter.population);
+    return rows.map(storedEvent) as StoredEventOf<"run_started">[];
+  }
+
+  async rungOf(_population: string): Promise<Rung> {
+    // Rung decisions arrive with promotion; until then every population is at assist.
+    return "assist";
+  }
+}
+
+/** Parses a stored row on the way out, so a row the schema no longer accepts fails loudly. */
+function storedEvent(row: Row): StoredEvent {
+  const event = storedEventSchema.parse({ ...JSON.parse(String(row.body)), seq: row.seq });
+  return deepFreeze(event) as StoredEvent;
+}
+
+const REFUSALS: Partial<Record<string, { code: LedgerRefusalCode; message: string }>> = {
+  unknown_run: { code: "unknown_run", message: "hasn't started" },
+  run_exists: { code: "run_exists", message: "has already started" },
+  already_settled: { code: "already_settled", message: "has already settled" },
+};
+
+/** The LedgerRefusal a database refusal stands for, with the in-memory ledger's wording. */
+function refusalFor(error: unknown, runId: string): LedgerRefusal | undefined {
+  if (!(error instanceof ConstraintError) || !error.message.startsWith(REFUSAL_PREFIX)) {
+    return undefined;
+  }
+  const refusal = REFUSALS[error.message.slice(REFUSAL_PREFIX.length)];
+  return refusal && new LedgerRefusal(refusal.code, `Run "${runId}" ${refusal.message}`);
+}

@@ -17,3 +17,4 @@ export {
 export { type Ledger, LedgerRefusal, type LedgerRefusalCode, type Rung } from "./ledger.ts";
 export { MemoryLedger } from "./memory.ts";
 export { majorOf, type PopulationOf, populationKey } from "./population.ts";
+export { SqliteLedger } from "./sqlite/ledger.ts";
