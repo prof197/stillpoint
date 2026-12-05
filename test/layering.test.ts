@@ -15,7 +15,8 @@ const SRC_LAYERS: Record<string, readonly string[]> = {
   loop: ["contract", "validate", "ledger"],
   server: ["contract", "validate", "schema", "ledger", "loop"],
   run: ["contract", "validate", "ledger", "loop"],
-  cli: ["contract", "ledger", "loop", "server", "run"],
+  fingerprint: ["contract"],
+  cli: ["contract", "ledger", "loop", "server", "run", "fingerprint"],
 };
 
 // Packages any module may import, and the places each other package is confined to, so a
@@ -25,6 +26,8 @@ const CONFINED: Record<string, readonly string[]> = {
   "better-sqlite3": ["src/ledger"],
   "@modelcontextprotocol/sdk": ["src/server", "test"],
   commander: ["src/cli"],
+  // Parsing source is the check command's job alone; nothing that fills or serves runs loads it.
+  "@babel/parser": ["src/fingerprint"],
 };
 
 /** The package a bare specifier names: `@scope/name` or `name`, without a subpath. */
@@ -132,6 +135,10 @@ describe("the layering rule", () => {
     expect(violation(at("evals/x.ts"), "lodash")).toMatch(/unlisted package/);
     expect(violation(at("src/ledger/a.ts"), "../server/index.ts")).toMatch(/imports src\/server/);
     expect(violation(at("src/loop/a.ts"), "better-sqlite3")).toMatch(/only src\/ledger/);
+    expect(violation(at("src/server/a.ts"), "@babel/parser")).toMatch(/only src\/fingerprint/);
+    expect(violation(at("src/loop/a.ts"), "../fingerprint/index.ts")).toMatch(
+      /imports src\/fingerprint/,
+    );
     expect(violation(at("src/loop/a.ts"), "@modelcontextprotocol/sdk/server/mcp.js")).toMatch(
       /only src\/server, test/,
     );
