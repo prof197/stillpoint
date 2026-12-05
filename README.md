@@ -179,7 +179,7 @@ npm ci
 npm run check   # strict tsc, Biome, unit tests and evals
 ```
 
-Node 22 or later. See [CLAUDE.md](CLAUDE.md) for the layout and conventions.
+Node 22.18 or later on the 22 line, or 24.11 or later. See [CLAUDE.md](CLAUDE.md) for the layout and conventions.
 
 ## License
 
