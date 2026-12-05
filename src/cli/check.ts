@@ -159,7 +159,7 @@ export function reconcile(options: {
   ) {
     // Trees from different parsers can differ for the same code, so nothing compares.
     problems.push(
-      `${lockPath} was written with ${lock.parser.name} ${lock.parser.version}, but ${installed.name} ${installed.version} is installed, and fingerprints from different parsers don't compare`,
+      `${lockPath} was written with ${lock.parser.name} ${lock.parser.version}, but ${installed.name} ${installed.version} is installed, and fingerprints from different parsers don't compare; run stillpoint check --rehash, in a commit of its own`,
     );
     return { problems, notes, next: undefined };
   }
@@ -169,12 +169,9 @@ export function reconcile(options: {
     contracts: { ...lock?.contracts },
     fulfillers: { ...lock?.fulfillers },
   };
-  const sorted = [...entries].sort((a, b) =>
-    a.kind !== b.kind ? (a.kind < b.kind ? -1 : 1) : a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
-  );
   const seen = new Set<string>();
 
-  for (const entry of sorted) {
+  for (const entry of byKindAndName(entries)) {
     const label = `${entry.kind} "${entry.name}"`;
     const section = next[SECTION[entry.kind]];
     seen.add(`${entry.kind} ${entry.name}`);
@@ -241,30 +238,118 @@ export function reconcile(options: {
   return { problems, notes, next: write ? next : undefined };
 }
 
-/** The check command: collect, fingerprint, reconcile, and write the lockfile if asked. */
+/**
+ * Takes every fingerprint again with the installed parser, after an upgrade, and writes them with
+ * its version. It refuses unless every entry's source is byte for byte what the lockfile
+ * recorded, so an upgrade can't carry a rule change, and needs no version bumps. All or
+ * nothing: a lockfile mixing two parsers' fingerprints would compare neither.
+ */
+export function rehash(options: {
+  readonly lock: Lockfile | undefined;
+  readonly lockPath: string;
+  readonly installed: ParserIdentity;
+  readonly entries: readonly Measured[];
+}): Reconciled {
+  const { lock, lockPath, installed, entries } = options;
+  if (lock === undefined) {
+    return {
+      problems: [`${lockPath} doesn't exist, so there's nothing to rehash`],
+      notes: [],
+      next: undefined,
+    };
+  }
+  const problems: string[] = [];
+  const notes: string[] = [];
+  const changed: string[] = [];
+  const next: Lockfile = {
+    parser: { name: installed.name, version: installed.version },
+    contracts: { ...lock.contracts },
+    fulfillers: { ...lock.fulfillers },
+  };
+  const seen = new Set<string>();
+
+  for (const entry of byKindAndName(entries)) {
+    const label = `${entry.kind} "${entry.name}"`;
+    seen.add(`${entry.kind} ${entry.name}`);
+    const locked = lock[SECTION[entry.kind]][entry.name];
+    if (entry.error !== undefined) {
+      problems.push(`${label} (${entry.where}): ${entry.error}`);
+    } else if (locked === undefined) {
+      problems.push(
+        `${label} isn't in ${lockPath}; record it with stillpoint check --write in its own commit, not with the upgrade`,
+      );
+    } else if (entry.measured.sourceHash !== locked.sourceHash) {
+      changed.push(label);
+    } else if (entry.measured.version !== locked.version) {
+      problems.push(
+        `${label}: its version is ${entry.measured.version}, but ${lockPath} has ${locked.version}`,
+      );
+    } else {
+      next[SECTION[entry.kind]][entry.name] = entry.measured;
+    }
+  }
+  if (changed.length > 0) {
+    problems.push(
+      `refusing to rehash: the source of ${changed.join(", ")} changed since ${lockPath} was written; a parser upgrade goes in a commit of its own, with no rule changes`,
+    );
+  }
+
+  for (const kind of ["contract", "fulfiller"] as const) {
+    for (const name of Object.keys(lock[SECTION[kind]])) {
+      if (!seen.has(`${kind} ${name}`)) {
+        // Kept as it was: should it come back, its old fingerprint can only fail to match and
+        // ask for a new version, never pass a change.
+        notes.push(
+          `${kind} "${name}" is in ${lockPath} but no module checked exports it; it keeps its old fingerprint`,
+        );
+      }
+    }
+  }
+  if (problems.length > 0) return { problems, notes, next: undefined };
+  notes.unshift(
+    `rehashed ${entries.length} ${entries.length === 1 ? "entry" : "entries"} with ${installed.name} ${installed.version}, replacing ${lock.parser.version}`,
+  );
+  return { problems, notes, next };
+}
+
+function byKindAndName(entries: readonly Measured[]): Measured[] {
+  return [...entries].sort((a, b) =>
+    a.kind !== b.kind ? (a.kind < b.kind ? -1 : 1) : a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+  );
+}
+
+/** The check command: collect, fingerprint, reconcile or rehash, and write the lockfile if asked. */
 export async function runCheck(options: {
   readonly modules: readonly string[];
   readonly lock: string;
   readonly write: boolean;
+  readonly rehash: boolean;
   readonly importModule: ImportModule;
 }): Promise<{ problems: string[]; notes: string[]; checked: Measured[] }> {
+  if (options.write && options.rehash) {
+    return {
+      problems: ["--write and --rehash go in separate commits; give one"],
+      notes: [],
+      checked: [],
+    };
+  }
   const { declared, problems } = await collect(options.modules, options.importModule);
   if (declared.length === 0 && problems.length === 0) {
     problems.push(`${options.modules.join(", ")} export no contracts or fulfillers`);
   }
   const entries = measure(declared);
-  const reconciled = reconcile({
-    lock: readLockfile(options.lock),
-    lockPath: options.lock,
-    installed: installedParser(),
-    entries,
-    write: options.write,
-  });
-  const notes = [...reconciled.notes];
-  if (reconciled.next !== undefined && writeIfChanged(options.lock, reconciled.next)) {
+  const lock = readLockfile(options.lock);
+  const installed = installedParser();
+  const result = options.rehash
+    ? rehash({ lock, lockPath: options.lock, installed, entries })
+    : reconcile({ lock, lockPath: options.lock, installed, entries, write: options.write });
+  const notes = [...result.notes];
+  // A rehash writes all or nothing, so a module it couldn't read stops it too.
+  const next = options.rehash && problems.length > 0 ? undefined : result.next;
+  if (next !== undefined && writeIfChanged(options.lock, next)) {
     notes.push(`wrote ${options.lock}`);
   }
-  return { problems: [...problems, ...reconciled.problems], notes, checked: entries };
+  return { problems: [...problems, ...result.problems], notes, checked: entries };
 }
 
 function writeIfChanged(path: string, lock: Lockfile): boolean {

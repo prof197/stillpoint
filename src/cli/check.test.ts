@@ -51,6 +51,7 @@ async function check(
   modules: Record<string, Record<string, unknown>>,
   lock: string,
   write = false,
+  rehash = false,
 ): Promise<{ lines: string[]; problems: readonly string[] }> {
   const lines: string[] = [];
   const handlers = createHandlers({
@@ -63,7 +64,7 @@ async function check(
     },
   });
   try {
-    await handlers.check({ modules: Object.keys(modules), lock, write });
+    await handlers.check({ modules: Object.keys(modules), lock, write, rehash });
     return { lines, problems: [] };
   } catch (error) {
     if (!(error instanceof CommandFailure)) throw error;
@@ -229,7 +230,7 @@ describe("stillpoint check", () => {
 
     for (const write of [false, true]) {
       expect((await check(modules, ws.lock, write)).problems).toEqual([
-        `${ws.lock} was written with @babel/parser 8.0.0, but @babel/parser ${installedParser().version} is installed, and fingerprints from different parsers don't compare`,
+        `${ws.lock} was written with @babel/parser 8.0.0, but @babel/parser ${installedParser().version} is installed, and fingerprints from different parsers don't compare; run stillpoint check --rehash, in a commit of its own`,
       ]);
       expect(readFileSync(ws.lock, "utf8")).toBe(old);
     }
@@ -284,7 +285,7 @@ describe("stillpoint check", () => {
       importModule: () => Promise.reject(new Error("Cannot find module")),
     });
     await expect(
-      handlers.check({ modules: ["missing.ts"], lock: ws.lock, write: false }),
+      handlers.check({ modules: ["missing.ts"], lock: ws.lock, write: false, rehash: false }),
     ).rejects.toThrow("missing.ts: couldn't import it: Cannot find module");
     expect((await check({ "empty.ts": { limit: 100 } }, ws.lock)).problems).toEqual([
       "empty.ts export no contracts or fulfillers",
@@ -306,7 +307,116 @@ describe("stillpoint check", () => {
       openReview: noLedger,
       output: { out: (line) => lines.push(line), err: (line) => lines.push(line) },
     });
-    await handlers.check({ modules: [join(ws.root, "filler.mjs")], lock: ws.lock, write: true });
+    await handlers.check({
+      modules: [join(ws.root, "filler.mjs")],
+      lock: ws.lock,
+      write: true,
+      rehash: false,
+    });
     expect(lines.at(-1)).toBe(`0 contracts and 1 fulfiller match ${ws.lock}.`);
+  });
+});
+
+describe("stillpoint check --rehash", () => {
+  /** Rewrites the lockfile as an older parser would have left it: same sources, other trees. */
+  function age(lockPath: string): string {
+    const lock = JSON.parse(readFileSync(lockPath, "utf8"));
+    for (const section of [lock.contracts, lock.fulfillers]) {
+      for (const entry of Object.values(section) as { fingerprint: string }[]) {
+        entry.fingerprint = "a".repeat(64);
+      }
+    }
+    lock.parser.version = "8.0.0";
+    const text = `${JSON.stringify(lock, null, 2)}\n`;
+    writeFileSync(lockPath, text);
+    return text;
+  }
+
+  it("is what a parser mismatch asks for, and rewrites every fingerprint when no source moved", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    const modules = {
+      "rules.ts": { order: contract("order_total", 2, src), bot: fulfiller("order_bot", 1, src) },
+    };
+    await check(modules, ws.lock, true);
+    const fresh = readFileSync(ws.lock, "utf8");
+    age(ws.lock);
+
+    expect((await check(modules, ws.lock)).problems[0]).toMatch(
+      /run stillpoint check --rehash, in a commit of its own$/,
+    );
+    const rehashed = await check(modules, ws.lock, false, true);
+    expect(rehashed.problems).toEqual([]);
+    expect(rehashed.lines.slice(0, 2)).toEqual([
+      `rehashed 2 entries with @babel/parser ${installedParser().version}, replacing 8.0.0`,
+      `wrote ${ws.lock}`,
+    ]);
+    expect(readFileSync(ws.lock, "utf8")).toBe(fresh);
+    expect((await check(modules, ws.lock)).problems).toEqual([]);
+  });
+
+  it("refuses when any source changed since the lockfile, naming each, and writes nothing", async () => {
+    const ws = workspace();
+    const rules = ws.source("rules.ts", RULES);
+    const other = ws.source("other.ts", RULES);
+    const modules = {
+      "rules.ts": {
+        order: contract("order_total", 1, rules),
+        bot: fulfiller("order_bot", 1, rules),
+      },
+      "other.ts": { refund: contract("refund", 1, other) },
+    };
+    await check(modules, ws.lock, true);
+    const aged = age(ws.lock);
+
+    // Even a comment counts: with the old parser gone, nothing can show it changed no code.
+    ws.source("rules.ts", `// A note.\n${RULES}`);
+    const { problems } = await check(modules, ws.lock, false, true);
+    expect(problems).toEqual([
+      `refusing to rehash: the source of contract "order_total", fulfiller "order_bot" changed since ${ws.lock} was written; a parser upgrade goes in a commit of its own, with no rule changes`,
+    ]);
+    expect(readFileSync(ws.lock, "utf8")).toBe(aged);
+  });
+
+  it("refuses a new entry and a missing lockfile, and keeps an entry no module exports", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    const order = contract("order_total", 1, src);
+    await check({ "rules.ts": { order, refund: contract("refund", 1, src) } }, ws.lock, true);
+    const aged = age(ws.lock);
+
+    const added = await check(
+      { "rules.ts": { order, bot: fulfiller("order_bot", 1, src) } },
+      ws.lock,
+      false,
+      true,
+    );
+    expect(added.problems).toEqual([
+      `fulfiller "order_bot" isn't in ${ws.lock}; record it with stillpoint check --write in its own commit, not with the upgrade`,
+    ]);
+    expect(readFileSync(ws.lock, "utf8")).toBe(aged);
+
+    const kept = await check({ "rules.ts": { order } }, ws.lock, false, true);
+    expect(kept.problems).toEqual([]);
+    expect(kept.lines).toContain(
+      `contract "refund" is in ${ws.lock} but no module checked exports it; it keeps its old fingerprint`,
+    );
+    expect(JSON.parse(readFileSync(ws.lock, "utf8")).contracts.refund.fingerprint).toBe(
+      "a".repeat(64),
+    );
+
+    const none = await check({ "rules.ts": { order } }, join(ws.root, "none.json"), false, true);
+    expect(none.problems).toEqual([
+      `${join(ws.root, "none.json")} doesn't exist, so there's nothing to rehash`,
+    ]);
+  });
+
+  it("won't rehash and write in one run", async () => {
+    const ws = workspace();
+    const src = ws.source("rules.ts", RULES);
+    const modules = { "rules.ts": { order: contract("order_total", 1, src) } };
+    expect((await check(modules, ws.lock, true, true)).problems).toEqual([
+      "--write and --rehash go in separate commits; give one",
+    ]);
   });
 });

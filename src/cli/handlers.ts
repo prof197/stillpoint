@@ -37,6 +37,7 @@ export interface Handlers {
     readonly modules: readonly string[];
     readonly lock: string;
     readonly write: boolean;
+    readonly rehash: boolean;
   }): Promise<void>;
 }
 

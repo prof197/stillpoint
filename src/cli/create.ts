@@ -68,8 +68,14 @@ export function createHandlers(options: HandlerOptions): Handlers {
       print(reportReview(runId, by, await review.reject(runId, { by, reason }), "reject"));
     },
 
-    async check({ modules, lock, write }) {
-      const { problems, notes, checked } = await runCheck({ modules, lock, write, importModule });
+    async check({ modules, lock, write, rehash }) {
+      const { problems, notes, checked } = await runCheck({
+        modules,
+        lock,
+        write,
+        rehash,
+        importModule,
+      });
       print(notes);
       if (problems.length > 0) throw new CommandFailure(problems);
       const count = (kind: string) => {

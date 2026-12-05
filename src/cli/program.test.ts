@@ -115,11 +115,20 @@ describe("the stillpoint command", () => {
 
   it("checks modules against the lockfile, which --lock moves", async () => {
     expect((await parse(["check", "a.ts", "b.ts"])).calls).toEqual([
-      ["check", { modules: ["a.ts", "b.ts"], lock: "stillpoint.lock.json", write: false }],
+      [
+        "check",
+        { modules: ["a.ts", "b.ts"], lock: "stillpoint.lock.json", write: false, rehash: false },
+      ],
     ]);
     expect((await parse(["check", "a.ts", "--lock", "x.json", "--write"])).calls).toEqual([
-      ["check", { modules: ["a.ts"], lock: "x.json", write: true }],
+      ["check", { modules: ["a.ts"], lock: "x.json", write: true, rehash: false }],
     ]);
+    expect((await parse(["check", "a.ts", "--rehash"])).calls).toEqual([
+      ["check", { modules: ["a.ts"], lock: "stillpoint.lock.json", write: false, rehash: true }],
+    ]);
+    expect((await parse(["check", "a.ts", "--rehash", "--write"])).errors).toMatch(
+      /cannot be used/,
+    );
     expect((await parse(["check"])).errors).toMatch(/missing required argument/);
   });
 

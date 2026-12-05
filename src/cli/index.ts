@@ -9,6 +9,7 @@ export {
   measure,
   type Reconciled,
   reconcile,
+  rehash,
   runCheck,
 } from "./check.ts";
 export { createHandlers, type HandlerOptions } from "./create.ts";
