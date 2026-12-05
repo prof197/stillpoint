@@ -12,9 +12,11 @@ stop.
 
 ## Status
 
-stillpoint is being built in six milestones ([roadmap](docs/roadmap.md)). This is the first:
-contracts, validation, four example contracts and the check evals that prove their checks. The
-MCP server, the run wrapper, the ledger and review come next. Nothing is published to npm yet.
+stillpoint is being built in six milestones ([roadmap](docs/roadmap.md)). The first two are
+here: contracts and validation, four example contracts with the check evals that prove their
+checks, the MCP tools and a server, the run wrapper, the ledger, and review from the CLI or a
+library API. Every run waits for a person for now; stats, generated evals and promotion come
+next. [DESIGN.md](DESIGN.md) explains the design. Nothing is published to npm yet.
 
 ## Quickstart
 
@@ -152,6 +154,200 @@ Validation runs in fixed stages:
 The outcome is `invalid` on any blocker, otherwise `incomplete` if a field is missing, otherwise
 `valid`. Fields no check covers come back as `unchecked`.
 
+## Filling a contract
+
+### Over MCP
+
+`stillpoint serve` hosts contracts over stdio and records every run in a SQLite ledger. From a
+clone, after `npm ci`:
+
+```sh
+npm run stillpoint -- serve examples/expense-split/contract.ts --db runs.db --label trial
+```
+
+An MCP client starts it as a command. In a client's JSON configuration, with your clone's path:
+
+```json
+{
+  "mcpServers": {
+    "stillpoint": {
+      "command": "node",
+      "args": [
+        "--experimental-strip-types",
+        "/path/to/stillpoint/src/cli/main.ts",
+        "serve",
+        "/path/to/stillpoint/examples/expense-split/contract.ts",
+        "--db",
+        "/path/to/runs.db",
+        "--label",
+        "trial"
+      ]
+    }
+  }
+}
+```
+
+Each contract gets five kinds of tool, named `<contract>__<tool>` so one server can host several:
+`start_run`, one per lookup, `offer`, `submit` and `get_run`. Offers add up into one draft, and
+`submit` decides: **blocked** on any blocker, or a missing field submitted `complete`; **review**
+on a flag, an `as_is` submit, or a population still at assist; **settled** otherwise. The third
+blocked submit suspends the run and sends it to review. Every population starts at assist, so
+for now every run waits for a person. A run records the client's name and version from the MCP
+handshake and the server's label, and groups with runs from the same client major version and
+label.
+
+### In your own MCP server
+
+`mountContractTools` adds the contract tools to any `McpServer` from the MCP TypeScript SDK,
+beside the server's own tools. Here they're served over Streamable HTTP with the SDK's
+web-standard transport, so any HTTP framework that speaks `Request` and `Response` can route to
+it. Each session gets its own server, because the tools record the client its handshake names:
+
+```ts
+import { randomUUID } from "node:crypto";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { type AnyContract, type MountOptions, mountContractTools, type RunApi } from "stillpoint";
+
+/**
+ * An app's own MCP server, with the contract tools mounted beside its tools, served over
+ * Streamable HTTP. It answers web-standard Requests, so any HTTP framework can route to it.
+ */
+export function hostContractTools(
+  api: RunApi,
+  contracts: readonly AnyContract[],
+  options: MountOptions = {},
+): (request: Request) => Promise<Response> {
+  // One server per session: the contract tools record the client that each session's handshake
+  // names, so sessions can't share one.
+  const sessions = new Map<string, WebStandardStreamableHTTPServerTransport>();
+
+  function serverForSession(): McpServer {
+    const server = new McpServer({ name: "host-app", version: "1.0.0" });
+    server.registerTool("app_status", { description: "The app's own tool." }, () => ({
+      content: [{ type: "text", text: "ok" }],
+    }));
+    mountContractTools(server, api, contracts, options);
+    return server;
+  }
+
+  return async (request) => {
+    const sessionId = request.headers.get("mcp-session-id");
+    if (sessionId !== null) {
+      const transport = sessions.get(sessionId);
+      return transport?.handleRequest(request) ?? new Response("No such session", { status: 404 });
+    }
+    // A request without a session must initialize one; the transport refuses anything else.
+    const transport = new WebStandardStreamableHTTPServerTransport({
+      sessionIdGenerator: randomUUID,
+      onsessioninitialized: (id) => {
+        sessions.set(id, transport);
+      },
+      onsessionclosed: (id) => {
+        sessions.delete(id);
+      },
+    });
+    await serverForSession().connect(transport);
+    return transport.handleRequest(request);
+  };
+}
+```
+
+`api` is the run API, from `createLoop({ ledger, contracts, now, newRunId })`, over
+`SqliteLedger` from `stillpoint/sqlite` or any other `Ledger`. The file is
+[`test/e2e/http-host.ts`](test/e2e/http-host.ts), and the end-to-end tests fill a run through
+it.
+
+### From your own code
+
+The run wrapper fills a contract from a fulfiller: your function, with a name, a version and its
+configuration (model, prompt, tools), so runs from different configurations never pool. stillpoint
+never calls a model itself. `run` offers each attempt and submits it; when a submit is blocked,
+it feeds the findings back for another attempt, until the run settles, waits for review or
+reaches its limit. The expense split needs no model at all, since its receipts determine every
+value:
+
+```ts
+import { createLoop, defineFulfiller, type FulfillContext, MemoryLedger, run } from "stillpoint";
+import { contract } from "./contract.ts";
+import { tripSchema } from "./data.ts";
+import { expectedBalances } from "./split.ts";
+
+// Plain code fills the expense split, with no model: the receipts determine every value.
+export const splitter = defineFulfiller({
+  name: "plain_splitter",
+  version: 1,
+  source: import.meta.url,
+  config: { transfers: "largest debtor pays largest creditor" },
+  fulfill: async ({ input, lookup }: FulfillContext<{ tripId: string }>) => {
+    const { sourceId, result } = await lookup("get_expenses", { tripId: input.tripId });
+    const balances = expectedBalances(tripSchema.parse(result));
+    const cite = [{ source: sourceId }];
+    return {
+      values: { balances, transfers: settleUp(balances) },
+      citations: { balances: cite, transfers: cite },
+    };
+  },
+});
+
+/** Fills one trip's split and has a person approve it, as every run waits for one at first. */
+export async function splitTrip(tripId: string) {
+  const api = createLoop({
+    ledger: new MemoryLedger(),
+    contracts: [contract],
+    now: () => "2026-06-01T09:00:00Z",
+    newRunId: () => `run-${tripId}`,
+  });
+  const filled = await run(contract, { tripId }, splitter, { api });
+  const offerSeq = filled.attempts.at(-1)?.offerResult.offerSeq ?? 0;
+  const approved = await api.approve(filled.runId, { by: "reviewer-one", offerSeq });
+  return { submitted: filled.submit, approved };
+}
+
+/** At most one transfer fewer than the people with a balance: each one settles someone. */
+function settleUp(balances: Readonly<Record<string, number>>) {
+  const left = Object.entries(balances).filter(([, cents]) => cents !== 0);
+  // A type, not the Transfer interface: offer values must be JSON, and an interface could be
+  // extended with anything.
+  const transfers: { from: string; to: string; cents: number }[] = [];
+  for (;;) {
+    left.sort(([, a], [, b]) => a - b);
+    const debtor = left[0];
+    const creditor = left.at(-1);
+    if (debtor === undefined || creditor === undefined || debtor[1] >= 0) return transfers;
+    const cents = Math.min(-debtor[1], creditor[1]);
+    transfers.push({ from: debtor[0], to: creditor[0], cents });
+    debtor[1] += cents;
+    creditor[1] -= cents;
+    for (let i = left.length - 1; i >= 0; i--) if (left[i]?.[1] === 0) left.splice(i, 1);
+  }
+}
+```
+
+The file is [`examples/expense-split/fulfiller.ts`](examples/expense-split/fulfiller.ts), and its
+test fills two trips.
+
+## Reviewing
+
+Every decision names a person, and each review is kept as a labeled case: the run's input, every
+lookup and what it returned, the agent's values, the values the person accepted, and what changed.
+
+```sh
+npm run stillpoint -- review list --db runs.db          # runs waiting, by population, with why
+npm run stillpoint -- review show <run> --db runs.db    # values, findings, the source behind each value
+npm run stillpoint -- approve <run> --offer <n> --by <name> --db runs.db
+npm run stillpoint -- correct <run> <field>=<value> --by <name> --contracts <module> --db runs.db
+npm run stillpoint -- reject <run> --reason "<why>" --by <name> --db runs.db
+```
+
+An approval names the offer the person saw, so a newer offer needs a new review, and it records a
+verdict, right or wrong, on each flag it clears (`--verdict check=right`). A correction is stored
+as the person's own offer and validated like the agent's: an extracted value needs a citation
+(`--cite donorName=find_gift-1@donorName`), and each change can carry a note. A correction settles the
+run when nothing blocks it, or with `--override <reason>` despite a blocker, and the override is
+recorded. A reject closes the run unsettled. The CLI is a thin layer over the same review API in
+the library (`waiting`, `show`, `approve`, `correct`, `reject`), so an app can show its own queue.
+
 ## Examples
 
 Four contracts, from fully checkable to mostly judgment. Each README names the rules its contract
@@ -177,11 +373,31 @@ implements and nothing more; the examples illustrate the library and don't cover
   checks as proven, and its unchecked fields. The offer tool's JSON Schema for each example is in
   [`evals/schemas/`](evals/schemas/). CI fails if either drifts from its committed copy.
 
+## Outcomes
+
+What's measured so far, with no model; agent evals, which call models, come next.
+
+- **Golden offers.** 82 hand-written offers across the four examples, each held to its exact
+  findings, outcome and route: 24 for the donor letter, 16 for the expense split, 20 for the
+  invoice and 22 for the meeting actions. Each example's offers settle, go to review and block.
+  The counts are in each contract's coverage report under [`evals/coverage/`](evals/coverage/),
+  which `npx vitest run evals` checks.
+- **Proven coverage.** Break-one-field proves every `covers` claim on all four examples, and the
+  same reports list the fields no check covers: none, on any of the four.
+- **Scripted outcomes.** `npx vitest run test/e2e` drives the real server over stdio with a
+  scripted MCP client, one server hosting all four examples. It replays every golden offer and
+  gets the route it should at assist: blocked, review, or review for a person who then approves
+  it and settles the run. An offer whose values break the offer tool's own schema, such as a
+  fractional quantity, is refused by the tool before it reaches the checks, and the run stays
+  open. It also exhausts a run on each example, reviews runs with the CLI on
+  the ledger the server wrote, fills each example through the run wrapper with scripted
+  fulfillers, and fills a run through the tools hosted over HTTP.
+
 ## Development
 
 ```sh
 npm ci
-npm run check   # strict tsc, Biome, contract fingerprints, unit tests and evals
+npm run check   # strict tsc, Biome, fingerprints, unit, end-to-end and eval tests
 ```
 
 Node 22.18 or later on the 22 line, or 24.11 or later. See [CLAUDE.md](CLAUDE.md) for the
