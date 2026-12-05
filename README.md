@@ -128,9 +128,14 @@ const contract = defineContract({
 - **Lookups** declare Zod arguments and a Zod result. Every call is recorded as a source that
   values can cite.
 - **`source`** is the defining module's URL, `import.meta.url`. Nothing reads it while runs are
-  filled. A check command, coming in this milestone, will fingerprint the module and its
-  relative imports from it and fail when the code changed but `version` didn't. Imports of
-  packages stop at the package's name.
+  filled: a run records the contract's name and `version`. `stillpoint check <modules...>` holds
+  each version to a fingerprint in `stillpoint.lock.json`, and fails when the code changed but
+  `version` didn't. The fingerprint covers the contract's module and every module it reaches by
+  relative import, as syntax trees, so formatting and comments don't move it. An import of a
+  package, a workspace package or a Node builtin stops at the name: only the specifier is
+  hashed, never the package's code or version, which your package lockfile pins. Data read at
+  run time, such as a JSON file loaded with `fs`, is outside the fingerprint. An import the
+  check can't follow, such as a path alias or a computed `import()`, fails it.
 
 Validation runs in fixed stages:
 
@@ -176,10 +181,11 @@ implements and nothing more; the examples illustrate the library and don't cover
 
 ```sh
 npm ci
-npm run check   # strict tsc, Biome, unit tests and evals
+npm run check   # strict tsc, Biome, contract fingerprints, unit tests and evals
 ```
 
-Node 22.18 or later on the 22 line, or 24.11 or later. See [CLAUDE.md](CLAUDE.md) for the layout and conventions.
+Node 22.18 or later on the 22 line, or 24.11 or later. See [CLAUDE.md](CLAUDE.md) for the
+layout and conventions.
 
 ## License
 
