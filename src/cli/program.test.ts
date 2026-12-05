@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import { type Handlers, parseAssignments, UNBUILT } from "./handlers.ts";
+import { buildProgram } from "./program.ts";
+
+/** Parses one command line, recording which handler got which arguments. */
+async function parse(argv: string[]): Promise<{ calls: [string, unknown][]; errors: string }> {
+  const calls: [string, unknown][] = [];
+  const record = (name: string) => async (args: unknown) => {
+    calls.push([name, args]);
+  };
+  const handlers = Object.fromEntries(
+    Object.keys(UNBUILT).map((name) => [name, record(name)]),
+  ) as unknown as Handlers;
+  let errors = "";
+  const output = { writeOut: () => {}, writeErr: (text: string) => (errors += text) };
+  const program = buildProgram(handlers);
+  // Subcommands copy these settings when they're created, so each is set on its own.
+  for (const command of [
+    program,
+    ...program.commands,
+    ...program.commands.flatMap((c) => c.commands),
+  ]) {
+    command.exitOverride().configureOutput(output);
+  }
+  try {
+    await program.parseAsync(argv, { from: "user" });
+  } catch {
+    // Commander throws after writing the error; the test reads the error text.
+  }
+  return { calls, errors };
+}
+
+describe("the stillpoint command", () => {
+  it("has the review commands and serve", () => {
+    const names = buildProgram(UNBUILT).commands.map((c) => c.name());
+    expect(names).toEqual(["review", "approve", "correct", "reject", "serve"]);
+  });
+
+  it("parses review list and review show", async () => {
+    expect((await parse(["review", "list"])).calls).toEqual([
+      ["reviewList", { db: "stillpoint.db" }],
+    ]);
+    expect((await parse(["review", "show", "run-001", "--db", "x.db"])).calls).toEqual([
+      ["reviewShow", { db: "x.db", runId: "run-001" }],
+    ]);
+  });
+
+  it("requires a named person and the offer seen to approve", async () => {
+    expect((await parse(["approve", "run-001", "--offer", "3"])).errors).toMatch(/--by/);
+    expect((await parse(["approve", "run-001", "--by", "reviewer-one"])).errors).toMatch(/--offer/);
+    expect((await parse(["approve", "run-001", "--by", "r", "--offer", "0"])).errors).toMatch(
+      /positive integer/,
+    );
+    expect(
+      (await parse(["approve", "run-001", "--by", "reviewer-one", "--offer", "3"])).calls,
+    ).toEqual([
+      [
+        "approve",
+        { db: "stillpoint.db", runId: "run-001", by: "reviewer-one", offer: 3, verdicts: [] },
+      ],
+    ]);
+  });
+
+  it("reads corrected values as JSON, or as text when they aren't JSON", async () => {
+    const { calls } = await parse([
+      "correct",
+      "run-001",
+      "freightCents=0",
+      "description=Steel shelving unit",
+      "--by",
+      "reviewer-one",
+      "--note",
+      "freightCents=The PO includes freight",
+      "--override",
+      "Approved by phone",
+    ]);
+    expect(calls).toEqual([
+      [
+        "correct",
+        {
+          db: "stillpoint.db",
+          runId: "run-001",
+          by: "reviewer-one",
+          values: { freightCents: 0, description: "Steel shelving unit" },
+          notes: { freightCents: "The PO includes freight" },
+          verdicts: [],
+          override: "Approved by phone",
+        },
+      ],
+    ]);
+  });
+
+  it("requires a reason to reject, and serves contract modules", async () => {
+    expect((await parse(["reject", "run-001", "--by", "r"])).errors).toMatch(/--reason/);
+    expect((await parse(["serve", "a.ts", "b.ts", "--label", "trial"])).calls).toEqual([
+      ["serve", { modules: ["a.ts", "b.ts"], db: "stillpoint.db", label: "trial" }],
+    ]);
+  });
+
+  it("says a command isn't built yet rather than doing nothing", async () => {
+    await expect(UNBUILT.reviewList({ db: "x" })).rejects.toThrow(/isn't built yet/);
+  });
+});
+
+describe("parseAssignments", () => {
+  it("refuses a pair without a field, and a field given twice", () => {
+    expect(() => parseAssignments(["=1"], true)).toThrow(/field=value/);
+    expect(() => parseAssignments(["a=1", "a=2"], true)).toThrow(/twice/);
+    expect(parseAssignments(["a=x=y"], false)).toEqual({ a: "x=y" });
+  });
+});
