@@ -34,6 +34,17 @@ export {
   type Values,
 } from "./fields.ts";
 export {
+  citationSchema,
+  expectedFindingSchema,
+  type Fixture,
+  fixtureSchema,
+  type GoldenOffer,
+  goldenOfferSchema,
+  type Route,
+  routeSchema,
+  runFromFixture,
+} from "./golden.ts";
+export {
   type AnyLookup,
   type Lookup,
   type LookupArgs,
