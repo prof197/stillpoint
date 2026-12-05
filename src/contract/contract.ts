@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { BUILTIN_CHECK_IDS, type Check, type CheckContext, type Recorded } from "./checks.ts";
 import type { Field, Fields } from "./fields.ts";
+import { hashJson } from "./hash.ts";
 import { type AnyLookup, NAME_PATTERN } from "./lookup.ts";
 import type { RunContext } from "./sources.ts";
 
@@ -147,18 +147,7 @@ function fingerprint(
       run: code(c.run),
     })),
   };
-  return createHash("sha256").update(canonicalJson(content)).digest("hex");
-}
-
-function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value)
-      .filter(([, v]) => v !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
-  }
-  return JSON.stringify(value);
+  return hashJson(content);
 }
 
 /**

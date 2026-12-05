@@ -44,6 +44,7 @@ export {
   routeSchema,
   runFromFixture,
 } from "./golden.ts";
+export { canonicalJson, hashJson } from "./hash.ts";
 export {
   type AnyLookup,
   type Lookup,
