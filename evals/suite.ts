@@ -1,5 +1,6 @@
 import type { Validate } from "stillpoint";
 import { describe, expect, it } from "vitest";
+import { type BreakOneFieldResult, breakOneField } from "./break-one-field.ts";
 import { type GoldenResult, goldenSetProblems, runGoldens } from "./golden.ts";
 import { type Example, loadExamples } from "./load.ts";
 
@@ -8,6 +9,9 @@ export interface EvalOptions {
   readonly root: string | URL;
   readonly validate: Validate;
 }
+
+// Generous next to the few seconds the proof takes, so a slow CI machine doesn't flake it.
+const PROOF_TIMEOUT_MS = 120_000;
 
 /**
  * Registers the check evals for every example under `root` as Vitest tests. Call it with
@@ -19,11 +23,16 @@ export async function describeEvals(options: EvalOptions): Promise<void> {
 }
 
 function describeExample(example: Example, { validate }: EvalOptions): void {
-  // Each test reads the same golden runs; validating once keeps the suite quick.
+  // Tests share one golden run and one proof per example rather than each recomputing them.
   let golden: Promise<GoldenResult[]> | undefined;
   const goldenResults = () => {
     golden ??= runGoldens(example, validate);
     return golden;
+  };
+  let proof: Promise<BreakOneFieldResult> | undefined;
+  const proofResult = () => {
+    proof ??= goldenResults().then((results) => breakOneField(example, results, validate));
+    return proof;
   };
 
   describe(`example ${example.name}`, () => {
@@ -38,5 +47,13 @@ function describeExample(example: Example, { validate }: EvalOptions): void {
     it("has enough golden offers, every route, and every contract check firing", async () => {
       expect(goldenSetProblems(example, await goldenResults()).join("\n")).toBe("");
     });
+
+    it(
+      "break-one-field proves every covers claim",
+      async () => {
+        expect((await proofResult()).problems.join("\n")).toBe("");
+      },
+      PROOF_TIMEOUT_MS,
+    );
   });
 }

@@ -1,0 +1,16 @@
+{
+  "description": "Over stock with a total past the large-order line; the gate keeps the flag from running.",
+  "fixture": "order-003",
+  "offer": {
+    "values": { "quantity": 12, "totalCents": 60000 },
+    "citations": {
+      "quantity": [{ "source": "order", "at": "ordered" }],
+      "totalCents": [{ "source": "order" }]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [{ "checkId": "quantity_in_stock", "path": ["quantity"], "severity": "blocker" }]
+  }
+}

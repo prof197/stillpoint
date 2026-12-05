@@ -21,7 +21,7 @@ describe("loadExamples", () => {
       "order-004",
     ]);
     const ids = toy?.golden.map((g) => g.id) ?? [];
-    expect(ids).toHaveLength(12);
+    expect(ids).toHaveLength(13);
     expect(ids).toEqual([...ids].sort());
     // Defaults from the golden-offer schema are applied.
     expect(toy?.golden.find((g) => g.id === "settled-small-order")?.golden.submit).toBe("complete");
@@ -44,7 +44,7 @@ describe("loadExample errors", () => {
   afterEach(() => rm(dir, { recursive: true, force: true }));
 
   it("loads an intact copy", async () => {
-    expect((await loadExample(dir)).golden).toHaveLength(12);
+    expect((await loadExample(dir)).golden).toHaveLength(13);
   });
 
   it("names a golden file that isn't JSON", async () => {
