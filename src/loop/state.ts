@@ -1,0 +1,82 @@
+import type { Source } from "../contract/index.ts";
+import type { StoredEvent, StoredEventOf } from "../ledger/index.ts";
+import type { RunStatus } from "./api.ts";
+
+/**
+ * A run as its history says it stands. The loop keeps no state of its own: every call reads the
+ * run's events and folds them, so a loop restarted over the same ledger picks up where it was.
+ */
+export interface RunState {
+  readonly start: StoredEventOf<"run_started">;
+  readonly status: RunStatus;
+  /** Every successful lookup and every supplied text, in the order they were recorded. */
+  readonly sources: readonly Source[];
+  /** Every offer, the agent's and any person's correction, oldest first. */
+  readonly offers: readonly StoredEventOf<"offer_made">[];
+  readonly lastSubmit: StoredEventOf<"submitted"> | undefined;
+  /** Submits that were blocked, the one that exhausted the run included. */
+  readonly blockedSubmits: number;
+  readonly settled: StoredEventOf<"settled"> | undefined;
+}
+
+/** Folds a run's events; undefined when the run never started. */
+export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
+  const [first] = events;
+  if (first?.type !== "run_started") return undefined;
+  let status: RunStatus = "open";
+  const sources: Source[] = [];
+  const offers: StoredEventOf<"offer_made">[] = [];
+  let lastSubmit: StoredEventOf<"submitted"> | undefined;
+  let blockedSubmits = 0;
+  let settled: StoredEventOf<"settled"> | undefined;
+
+  for (const event of events) {
+    switch (event.type) {
+      case "lookup_called":
+        if (event.result.ok) {
+          sources.push({
+            id: event.result.sourceId,
+            kind: "lookup",
+            lookup: event.lookup,
+            args: event.args,
+            content: event.result.content,
+          });
+        }
+        break;
+      case "offer_made":
+        offers.push(event);
+        for (const { sourceId, content } of event.supplied) {
+          sources.push({ id: sourceId, kind: "supplied", content });
+        }
+        break;
+      case "submitted":
+        lastSubmit = event;
+        if (isBlockedSubmit(event)) blockedSubmits += 1;
+        if (event.result === "review") status = "review";
+        break;
+      case "reviewed":
+        if (event.action === "reject") status = "rejected";
+        break;
+      case "settled":
+        settled = event;
+        status = "settled";
+        break;
+      case "run_started":
+        break;
+    }
+  }
+  return { start: first, status, sources, offers, lastSubmit, blockedSubmits, settled };
+}
+
+/**
+ * A submit counts toward the limit when it was blocked, including the one that reached the
+ * limit and went to review for exhaustion instead.
+ */
+export function isBlockedSubmit(event: StoredEventOf<"submitted">): boolean {
+  return event.result === "blocked" || event.reasons.some((reason) => reason.kind === "exhausted");
+}
+
+/** The latest offer, by the agent or by a person correcting the draft. */
+export function latestOffer(state: RunState): StoredEventOf<"offer_made"> | undefined {
+  return state.offers.at(-1);
+}

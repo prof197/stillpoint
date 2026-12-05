@@ -28,5 +28,6 @@ export {
   submitResultSchema,
   verdictSchema,
 } from "./api.ts";
+export { createLoop } from "./loop.ts";
 export { EMPTY_DRAFT, mergeOffer } from "./merge.ts";
 export { routeOf, type SubmitMode } from "./route.ts";
