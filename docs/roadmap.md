@@ -178,30 +178,107 @@ notice.
       `test/e2e/http.test.ts` passes over HTTP.
 ## M3: Generated evals and stats
 
-- [ ] `stats` reports every measure in the stats table, per population
-- [ ] Stats from clients we don't control are grouped by client name, major version and label,
+- [x] `stats` reports every measure in the stats table, per population
+
+      Evidence: `npm test`: `src/stats/stats.test.ts` passes 25 tests, one or more per
+      measure, among them "puts each run in one place, and tells abandoned from open at the
+      instant read" (outcome mix), "judges each run by its first agent offer, and counts only
+      agent offers made" (first-offer pass rate and offers per settlement), "lists every declared
+      check at each field it can fire on when the contract is given" (findings by check and
+      field), "gives each field a person-corrected rate per contract version, by source" (review
+      and correction rates, the convergence curve), "counts a settled value whose citations at or
+      under its path all name supplied text" (supplied-only values), "keeps automated reviews
+      apart from persons' in every count" (labeled cases and flag verdicts), "reports the rung and
+      leaves spot checks undefined until promotion" and "tells numbers, text, lists, filled values
+      and other changes apart" (kinds of change); `src/cli/stats.test.ts` "prints each
+      population's block from the ledger it opens, the client's as labeled" passes.
+- [x] Stats from clients we don't control are grouped by client name, major version and label,
       and carry the call-out
-- [ ] An agent-eval harness runs the golden inputs through the run wrapper with at least two
+
+      Evidence: `npm test`: `src/stats/stats.test.ts` "groups by client name, major version and
+      label, each with the call-out", "counts the minor version as major while the major is 0",
+      "warns when one population pools several full client versions, naming them" and "shows a
+      client population with the call-out, as labeled, and rates as n of m" pass.
+- [x] An agent-eval harness runs the golden inputs through the run wrapper with at least two
       model providers (or two vendors' CLIs, headless), and scores each case in the four cells
       (good settlement, wrong but valid, false alarm, caught)
-- [ ] The README results table covers each contract and client, wrong-but-valid first, with the
+
+      Evidence: `npm run replay`: "No case moved." over 300 committed runs from three
+      providers (Anthropic, OpenAI and Google, a mid and a cheap model each), ten inputs per
+      contract, each run's case scored in the four cells; `npm run evals`:
+      `evals/agent/harness.test.ts` "runs, reviews and scores each input, and writes what replay
+      reads back" passes; `npm test`: `src/cases/score.test.ts` passes a test for each cell.
+- [x] The README results table covers each contract and client, wrong-but-valid first, with the
       cost of a full run under the spend cap
-- [ ] The agent-eval ledgers are committed. A CI replay job rebuilds the results table with no
+
+      Evidence: README's Agent evals table has a row per contract (per version where there are
+      two) and provider, with Wrong but valid as its first cell, and ends "A full run of each
+      contract's latest version, 240 runs in 270 attempts, cost $3.28 at the list prices it used,
+      under the $40.00 spend cap"; `npm run evals`: `evals/replay/replay.test.ts` "rebuilds
+      README.md's results table exactly" passes.
+- [x] The agent-eval ledgers are committed. A CI replay job rebuilds the results table with no
       key, and fails when a check change moves a case
-- [ ] Every labeled case is exported to a file in the repo, and each correction waits in the
+
+      Evidence: the 330 run ledgers are under [`evals/agent/ledgers/`](../evals/agent/ledgers/);
+      CI run 47702219651 on 8494613: the replay job, which has no key, prints "No case moved.";
+      `npm run evals`: `evals/replay/moved.test.ts` "fails the check, naming the moved case" and
+      "lists every case an added check newly objects to, a case staying in its cell included"
+      pass.
+- [x] Every labeled case is exported to a file in the repo, and each correction waits in the
       eval backlog until a person files it
-- [ ] A correction filed as a check eval is committed with the check that catches it, and stays
+
+      Evidence: `npm test`: `src/cli/evals.test.ts` "writes every case of the contracts given and
+      says what it wrote" and "holds a person's correction until it's filed, then drops it" pass;
+      `src/cases/folder.test.ts` "writes each case beside its contract's module as sorted,
+      two-space JSON" and "lists unfiled corrections oldest first, judging each by the checks as
+      they stand" pass. No example has a case file yet: every committed run was reviewed by the
+      automated reviewer, and no person has reviewed one.
+- [x] A correction filed as a check eval is committed with the check that catches it, and stays
       as that check's regression test
-- [ ] Approved cases join the agent-eval inputs, so the agent evals grow with every review
-- [ ] Each committed run's first offer is re-judged under schema only, schema plus citations, and
+
+      Evidence: `npm test`: `src/cases/folder.test.ts` "files a check eval only once a check of
+      the current contract catches the case" passes; `npm run evals`:
+      `evals/cases/regression.test.ts` "passes a check eval while its check still catches the
+      case" and "fails, naming the case and its check, once a change stops the check catching it"
+      pass, and "the committed cases" holds each example's cases folder to its contract.
+- [x] Approved cases join the agent-eval inputs, so the agent evals grow with every review
+
+      Evidence: `npm test`: `src/cli/evals.test.ts` "from a person's approval, and from a
+      correction once it's filed as an agent eval" passes, exporting cases and reading them back
+      as inputs with the two calls the harness's `readInputs` makes on each example's `cases/`;
+      `src/cases/inputs.test.ts` passes 7 tests, among them "takes nothing from an automated
+      approval, an unfiled correction or a reject".
+- [x] Each committed run's first offer is re-judged under schema only, schema plus citations, and
       full stillpoint. For each contract and provider, the report shows the wrong first offers each
       gate stops and the false alarms it adds, and the runs that were wrong at first, drew a
       finding and ended right. CI rebuilds it with no key.
-- [ ] OUTCOMES states the comparison against the bar committed before the first live run,
-      whichever way it comes out.
-- [ ] A release, with the agent-eval results table in OUTCOMES
-- [ ] Build only: no test calls a model, and no run can pass the spend cap
 
+      Evidence: [`evals/gates/report.md`](../evals/gates/report.md), from `npm run gates`: 274
+      first offers by contract, provider and model, each gate's wrong offers stopped and false
+      alarms added, and 16 runs fixed after a finding; CI run 47702219651 on 8494613: the replay
+      job, which has no key, runs `npm run gates`, which fails on a stale report (`npm run evals`:
+      `evals/gates/gates.test.ts` "fails on a stale report and --write rewrites it" passes).
+- [x] OUTCOMES states the comparison against the bar committed before the first live run,
+      whichever way it comes out.
+
+      Evidence: README's "The gate comparison, against its bar" states the bar's verdict, "too
+      few errors to judge; the inputs were too easy", with 18 wrong first offers the schema
+      accepted against the 20 it needs; the [bar](../evals/gates/README.md) was committed in
+      99a9de8 at 18:04 UTC, before the first full run's ledgers, stamped from 18:55 UTC.
+- [x] A release, with the agent-eval results table in OUTCOMES
+
+      Evidence: the results table is in README's Outcomes, under Agent evals; `package.json` and
+      `STILLPOINT_VERSION` are 0.2.0, which `test/version.test.ts` holds equal; `git tag v0.2.0`
+      marks this commit, pushed with it (`git ls-remote --tags origin v0.2.0`).
+- [x] Build only: no test calls a model, and no run can pass the spend cap
+
+      Evidence: `npm test`: `test/setup.test.ts` "refuses fetch" and "refuses sockets, which
+      http clients use" pass, and every test runs behind that block; `npm run evals`:
+      `evals/agent/budget.test.ts` passes 10 tests, among them "allows a call whose worst case
+      fits, and refuses one that could pass the cap" and "refuses before the request is sent:
+      fetch is never called", and `evals/agent/harness.test.ts` "never retries the spend cap, and
+      sends nothing past it" passes. The live runs spent $3.8228 of the $40 cap
+      ([`evals/agent/spend.jsonl`](../evals/agent/spend.jsonl)).
 ## M4: Promotion
 
 - [ ] Runs are grouped into populations by contract version and by client name, major version
