@@ -5,4 +5,5 @@ export * from "./loop/index.ts";
 export * from "./run/index.ts";
 export * from "./schema/index.ts";
 export * from "./server/index.ts";
+export * from "./stats/index.ts";
 export * from "./validate/index.ts";
