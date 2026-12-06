@@ -37,6 +37,18 @@
 
 15 scored runs have no scored field left, every label of their input withdrawn, so they are left out: no offer of theirs can be right or wrong.
 
+False alarms by the checks of the gate that raised them, each counted once per offer:
+
+- `cites_recorded_source`: 23
+- `closing_leaves_po_unbilled`: 20
+- `at_most_ten_items`: 10
+- `item_has_due_date`: 5
+- `derived_has_citation`: 1
+- `extracted_matches_source`: 1
+- `goods_or_services_statement`: 1
+
+Of the 25 citation false alarms, 23 came from offers citing a path that starts with `result.`, at the wrapper a client shows around a lookup's result.
+
 **Too few errors to judge; the inputs were too easy.** The schema accepted 18 wrong first offers across all providers and tiers, short of the 20 the bar needs.
 
 Caveats: the offers came from agents asked to cite and shown the full tools, so an agent asked only for schema-valid output might behave differently; and the inputs and the checks were both written for these examples.

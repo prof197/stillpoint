@@ -30,7 +30,7 @@ function result(
             cell: outcome,
             wrongFields: [],
             unscored,
-            objections: [],
+            objections: outcome === "false_alarm" ? [{ checkId: "a_flag", path: ["total"] }] : [],
             unscoredObjections: unscoredChecks.map((checkId) => ({ checkId, path: ["free"] })),
             missing: [],
           },
@@ -75,6 +75,10 @@ describe("renderTable", () => {
         "",
         "- `expense_split`: none",
         "- `meeting_action_items`: none",
+        "",
+        "The blockers and flags behind the false alarms, each counted once per run it objected to:",
+        "",
+        "- `expense_split`: 1 run (a_flag ×1)",
         "",
         "Unfinished runs, by provider and reason:",
         "",
@@ -215,6 +219,27 @@ describe("renderTable", () => {
     ]);
     expect(rowsOf(table)[0]).toEqual(["invoice_from_po", "openai", "1", "0", "2", "0.00"]);
     expect(table.split("\n")[2]).toMatch(/\| +1 \| +1 \| +0 \| +2 \| +0\.00 \|$/);
+  });
+
+  it("lists the checks behind each contract's false alarms, once per run", () => {
+    const alarm = (inputId: string, checkIds: string[]): RunResult => {
+      const r = result("invoice_from_po", "openai", "model-b", 0, "false_alarm", { inputId });
+      if (r.outcome.kind !== "scored") throw new Error("scored");
+      const objections = checkIds.map((checkId) => ({ checkId, path: ["lines"] }));
+      return { ...r, outcome: { ...r.outcome, objections } };
+    };
+    const table = renderTable([
+      alarm("job-001", ["closing_leaves_po_unbilled", "closing_leaves_po_unbilled"]),
+      alarm("job-006", ["closing_leaves_po_unbilled", "derived_has_citation"]),
+      result("expense_split", "openai", "model-b", 0, "good"),
+    ]);
+    expect(table).toContain(
+      "The blockers and flags behind the false alarms, each counted once per run it objected to:\n\n" +
+        "- `invoice_from_po`: 2 runs (closing_leaves_po_unbilled ×2; derived_has_citation ×1)\n",
+    );
+    expect(renderTable([result("expense_split", "openai", "model-b", 0, "good")])).not.toContain(
+      "behind the false alarms",
+    );
   });
 
   it("collapses the stray spaces a provider's message may carry", () => {

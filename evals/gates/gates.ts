@@ -45,6 +45,10 @@ export interface FirstOffer {
   readonly stoppedBy?: Gate;
   /** Whether the offer the run was reviewed on had right scored values. */
   readonly endedRight: boolean;
+  /** The checks of the gate that stopped it, each once; empty when no gate stops it. */
+  readonly stoppedWith: readonly string[];
+  /** Whether any of its citations gives a path starting `result.`, at the result's wrapper. */
+  readonly citesResultWrapper: boolean;
 }
 
 const count = z.number().int().nonnegative();
@@ -110,6 +114,13 @@ export const gateReportSchema = z.strictObject({
   notReplayable: count,
   /** Scored results whose right values hold no field, so no offer of theirs is right or wrong. */
   nothingScored: count,
+  /**
+   * The false alarms by the checks of the gate that raised them: each right first offer a gate
+   * stopped counts once for each of that gate's checks that objected to it.
+   */
+  falseAlarmChecks: z.record(z.string(), count),
+  /** Citation false alarms whose offer gave a path starting `result.`, at the result's wrapper. */
+  citationFalseAlarmsAtWrapper: count,
 });
 export type GateReport = z.output<typeof gateReportSchema>;
 
@@ -182,6 +193,17 @@ export function compareGates({ results, ledgersDir, contracts, bar }: GateOption
       byCodePoint(a.provider, b.provider) ||
       byCodePoint(a.model, b.model),
   );
+  const falseAlarmChecks: Record<string, number> = {};
+  let citationFalseAlarmsAtWrapper = 0;
+  for (const offer of offers) {
+    if (!offer.valueRight || offer.stoppedBy === undefined || offer.stoppedBy === "schema")
+      continue;
+    for (const checkId of offer.stoppedWith) {
+      falseAlarmChecks[checkId] = (falseAlarmChecks[checkId] ?? 0) + 1;
+    }
+    if (offer.stoppedBy === "citations" && offer.citesResultWrapper)
+      citationFalseAlarmsAtWrapper += 1;
+  }
   return {
     bar,
     rows: sorted,
@@ -190,6 +212,10 @@ export function compareGates({ results, ledgersDir, contracts, bar }: GateOption
     withoutOffer,
     notReplayable,
     nothingScored,
+    falseAlarmChecks: Object.fromEntries(
+      Object.entries(falseAlarmChecks).sort(([a, x], [b, y]) => y - x || byCodePoint(a, b)),
+    ),
+    citationFalseAlarmsAtWrapper,
   };
 }
 
@@ -249,6 +275,23 @@ export function firstOffer(
     valueRight: score.valueRight,
     ...(stoppedBy !== undefined && { stoppedBy }),
     endedRight: outcome.wrongFields.length === 0,
+    stoppedWith:
+      stoppedBy === undefined
+        ? []
+        : [
+            ...new Set(
+              score.objections
+                .filter((finding) =>
+                  stoppedBy === "schema"
+                    ? finding.checkId === BUILTIN_CHECKS.schema.id
+                    : finding.checkKind === (stoppedBy === "citations" ? "builtin" : "contract"),
+                )
+                .map((finding) => finding.checkId),
+            ),
+          ].sort(byCodePoint),
+    citesResultWrapper: Object.values(first.draft.citations).some((list) =>
+      list.some((citation) => citation.at?.startsWith("result.") === true),
+    ),
   };
 }
 
@@ -375,6 +418,7 @@ export function renderGates(report: GateReport): string {
           `${report.notReplayable === 1 ? "1 scored run" : `${report.notReplayable} scored runs`} ran under a contract version no example keeps and ${report.notReplayable === 1 ? "is" : "are"} left out, never judged under another version.`,
         ]
       : []),
+    ...falseAlarmLines(report),
     verdictLines.join("\n"),
     "Caveats: the offers came from agents asked to cite and shown the full tools, so an agent asked only for schema-valid output might behave differently; and the inputs and the checks were both written for these examples.",
   ].join("\n\n");
@@ -396,4 +440,19 @@ function markdownTable(header: string[], rows: string[][], firstNumber: number):
     .map((width, i) => (i >= firstNumber ? `${"-".repeat(width - 1)}:` : "-".repeat(width)))
     .join(" | ")} |`;
   return [line(header), rule, ...rows.map(line)].join("\n");
+}
+
+/** The checks behind the false alarms, and how many citation alarms cite the result's wrapper. */
+function falseAlarmLines(report: GateReport): string[] {
+  const checks = Object.entries(report.falseAlarmChecks);
+  if (checks.length === 0) return [];
+  const byCitations = report.total.falseAlarmsByCitations;
+  return [
+    [
+      "False alarms by the checks of the gate that raised them, each counted once per offer:",
+      "",
+      ...checks.map(([checkId, n]) => `- \`${checkId}\`: ${n}`),
+    ].join("\n"),
+    `Of the ${byCitations === 1 ? "1 citation false alarm" : `${byCitations} citation false alarms`}, ${report.citationFalseAlarmsAtWrapper} came from offers citing a path that starts with \`result.\`, at the wrapper a client shows around a lookup's result.`,
+  ];
 }

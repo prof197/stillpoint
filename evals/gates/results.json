@@ -432,5 +432,15 @@
   },
   "withoutOffer": 1,
   "notReplayable": 0,
-  "nothingScored": 15
+  "nothingScored": 15,
+  "falseAlarmChecks": {
+    "cites_recorded_source": 23,
+    "closing_leaves_po_unbilled": 20,
+    "at_most_ten_items": 10,
+    "item_has_due_date": 5,
+    "derived_has_citation": 1,
+    "extracted_matches_source": 1,
+    "goods_or_services_statement": 1
+  },
+  "citationFalseAlarmsAtWrapper": 23
 }

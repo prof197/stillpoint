@@ -65,6 +65,7 @@ export function renderTable(results: readonly RunResult[]): string {
   const unscored = new Map<string, Set<string>>();
   const withdrawn = new Map<string, Withdrawn>();
   const unscoredChecks = new Map<string, Map<string, number>>();
+  const falseAlarms = new Map<string, { runs: number; checks: Map<string, number> }>();
   const unfinished = new Map<string, Unfinished>();
   const total: Row = emptyRow("**Total**", "");
 
@@ -119,6 +120,15 @@ export function renderTable(results: readonly RunResult[]): string {
         if (!result.withdrawn?.fields.includes(field)) fields.add(field);
       }
       for (const { checkId } of outcome.unscoredObjections) bump(checks, checkId);
+      if (outcome.cell === "false_alarm" && !nothingScored(result)) {
+        const label = labelOf(result);
+        const alarms = falseAlarms.get(label) ?? { runs: 0, checks: new Map() };
+        falseAlarms.set(label, alarms);
+        alarms.runs += 1;
+        for (const checkId of new Set(outcome.objections.map((o) => o.checkId))) {
+          bump(alarms.checks, checkId);
+        }
+      }
       continue;
     }
     const byProvider = unfinished.get(result.provider) ?? {
@@ -183,6 +193,7 @@ export function renderTable(results: readonly RunResult[]): string {
       .sort(([a], [b]) => byCodePoint(a, b))
       .map(([contract, checks]) => `- \`${contract}\`: ${checksOf(checks, contract, results)}`)
       .join("\n"),
+    ...falseAlarmLines(falseAlarms),
     unfinishedLines(unfinished),
     `The full run, ${runs}${attempts}, cost $${dollars(total.micros)} at the list prices it used.`,
   ].join("\n\n");
@@ -258,6 +269,23 @@ function checksOf(
   }
   const count = [...checks.values()].reduce((sum, n) => sum + n, 0);
   return count === 0 ? "none" : `${count} (${reasons(checks)})`;
+}
+
+/** The checks that objected to each right offer, by contract or contract version. */
+function falseAlarmLines(
+  falseAlarms: ReadonlyMap<string, { runs: number; checks: ReadonlyMap<string, number> }>,
+): string[] {
+  if (falseAlarms.size === 0) return [];
+  return [
+    "The blockers and flags behind the false alarms, each counted once per run it objected to:",
+    [...falseAlarms]
+      .sort(([a], [b]) => byCodePoint(a, b))
+      .map(
+        ([label, { runs, checks }]) =>
+          `- \`${label}\`: ${plural(runs, "run")} (${reasons(checks)})`,
+      )
+      .join("\n"),
+  ];
 }
 
 function unfinishedLines(unfinished: ReadonlyMap<string, Unfinished>): string {

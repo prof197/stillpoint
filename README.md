@@ -447,6 +447,13 @@ Blockers and flags that fired only at unscored fields, which stay out of the cel
 - `invoice_from_po`: none
 - `meeting_action_items`: none
 
+The blockers and flags behind the false alarms, each counted once per run it objected to:
+
+- `expense_split`: 1 run (derived_has_citation ×1)
+- `invoice_from_po@1`: 10 runs (closing_leaves_po_unbilled ×10)
+- `invoice_from_po@2`: 12 runs (closing_leaves_po_unbilled ×12)
+- `meeting_action_items`: 17 runs (at_most_ten_items ×11; item_has_due_date ×6)
+
 Unfinished runs, by provider and reason:
 
 - google: 10 unfinished (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×10); 30 finished on a later attempt (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×30)

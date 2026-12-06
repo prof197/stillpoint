@@ -95,6 +95,39 @@ describe("the gate comparison", () => {
   });
 });
 
+describe("the gate comparison's false alarms", () => {
+  it("counts them by the checks that raised them, and the citations at the result's wrapper", async () => {
+    const runs = await freshRuns();
+    const report = compareGates({ ...runs, contracts: [runs.example.contract], bar: BAR });
+    // run-003: a right offer the minimal_transfers flag objects to.
+    expect(report.falseAlarmChecks).toEqual({ minimal_transfers: 1 });
+    expect(report.citationFalseAlarmsAtWrapper).toBe(0);
+    expect(renderGates(report)).toContain(
+      "False alarms by the checks of the gate that raised them, each counted once per offer:\n\n- `minimal_transfers`: 1",
+    );
+  });
+  it("counts a right offer whose paths start at the result's wrapper among the citation alarms", async () => {
+    const runs = await freshRuns();
+    const file = join(runs.ledgersDir, "expense_split", "run-001.jsonl");
+    const events = readFileSync(file, "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    const offer = events.find((event) => event.type === "offer_made" && event.by.kind === "agent");
+    for (const list of Object.values(offer.draft.citations) as { at?: string }[][]) {
+      for (const citation of list)
+        if (citation.at !== undefined) citation.at = `result.${citation.at}`;
+    }
+    writeFileSync(file, `${events.map((event) => JSON.stringify(event)).join("\n")}\n`);
+    const report = compareGates({ ...runs, contracts: [runs.example.contract], bar: BAR });
+    expect(report.falseAlarmChecks).toMatchObject({ cites_recorded_source: 1 });
+    expect(report.citationFalseAlarmsAtWrapper).toBe(1);
+    expect(renderGates(report)).toContain(
+      "Of the 1 citation false alarm, 1 came from offers citing a path that starts with `result.`",
+    );
+  });
+});
+
 describe("the gate comparison across contract versions", () => {
   it("leaves out a run whose version no example keeps, never judging it under another", async () => {
     const runs = await freshRuns();
