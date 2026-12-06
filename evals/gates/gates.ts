@@ -320,7 +320,7 @@ export function renderGates(report: GateReport): string {
     table,
     ...(report.withoutOffer > 0
       ? [
-          `${report.withoutOffer} scored runs had no offer from the agent to judge and are left out.`,
+          `${report.withoutOffer === 1 ? "1 scored run" : `${report.withoutOffer} scored runs`} had no offer from the agent to judge and ${report.withoutOffer === 1 ? "is" : "are"} left out.`,
         ]
       : []),
     verdictLines.join("\n"),

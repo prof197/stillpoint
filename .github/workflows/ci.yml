@@ -58,6 +58,9 @@ jobs:
       # No key and no model: scores every committed agent-eval case again under the current
       # checks, fails listing any case that moved, and holds README's results table to them.
       - run: npm run replay
+      # Each committed run's first offer judged again under schema, citations and stillpoint,
+      # with no key; fails when the committed gate comparison isn't the one the runs rebuild.
+      - run: npm run gates
 
   text-guard:
     runs-on: ubuntu-latest
