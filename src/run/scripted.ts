@@ -21,7 +21,7 @@ export interface ScriptedOptions<I = unknown> {
   readonly name?: string;
   /** 1 by default. */
   readonly version?: number;
-  /** By default the steps themselves, a computed step standing as `"computed"`. */
+  /** By default the steps themselves, a computed step standing as its function's source. */
   readonly config?: FulfillerConfig;
 }
 
@@ -38,8 +38,11 @@ export function scriptedFulfiller<I = unknown>(options: ScriptedOptions<I>): Ful
     version: options.version ?? 1,
     source: import.meta.url,
     config: options.config ?? {
+      // A computed step stands as its source text, so two scripts whose functions differ are
+      // two populations, as two fixed scripts are. A function's closure isn't in its source, so
+      // two steps reading different captured values still hash alike; pass `config` for those.
       steps: steps.map((step) =>
-        typeof step === "function" ? "computed" : (step as FulfillerConfig),
+        typeof step === "function" ? step.toString() : (step as FulfillerConfig),
       ),
     },
     fulfill: (context) => {

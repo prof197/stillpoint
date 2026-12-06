@@ -521,7 +521,17 @@ describe("scriptedFulfiller", () => {
     const again = scriptedFulfiller({ steps: [{ values: { note: "a" } }] });
     expect(a.configHash).not.toBe(b.configHash);
     expect(a.configHash).toBe(again.configHash);
-    expect(scriptedFulfiller({ steps: [goodOffer] }).config).toEqual({ steps: ["computed"] });
+    expect(scriptedFulfiller({ steps: [goodOffer] }).config).toEqual({
+      steps: [goodOffer.toString()],
+    });
+    const twice = (offer: { values: Record<string, string> }) => () => offer;
+    const computedA = scriptedFulfiller({ steps: [() => ({ values: { note: "a" } })] });
+    const computedB = scriptedFulfiller({ steps: [() => ({ values: { note: "b" } })] });
+    expect(computedA.configHash).not.toBe(computedB.configHash);
+    // The closure isn't hashed: the same source reading different values is one population.
+    expect(scriptedFulfiller({ steps: [twice({ values: { note: "a" } })] }).configHash).toBe(
+      scriptedFulfiller({ steps: [twice({ values: { note: "b" } })] }).configHash,
+    );
   });
 
   it("takes a config in place of its script", () => {
