@@ -12,11 +12,11 @@ stop.
 
 ## Status
 
-stillpoint is being built in six milestones ([roadmap](docs/roadmap.md)). The first two are
+stillpoint is being built in six milestones ([roadmap](docs/roadmap.md)). The first three are
 here: contracts and validation, four example contracts with the check evals that prove their
-checks, the MCP tools and a server, the run wrapper, the ledger, and review from the CLI or a
-library API. Every run waits for a person for now; stats, generated evals and promotion come
-next. [DESIGN.md](DESIGN.md) explains the design. Nothing is published to npm yet: install from
+checks, the MCP tools and a server, the run wrapper, the ledger, review from the CLI or a
+library API, stats, and evals generated from reviewed cases and from live agent runs. Every run
+waits for a person for now; promotion comes next. [DESIGN.md](DESIGN.md) explains the design. Nothing is published to npm yet: install from
 the repository, which builds the package as it installs. `better-sqlite3` is an optional peer
 dependency, needed only for the SQLite ledger (`stillpoint/sqlite`) and the CLI commands that
 record or review runs.
@@ -364,12 +364,12 @@ the library (`waiting`, `show`, `approve`, `correct`, `reject`), so an app can s
 Four contracts, from fully checkable to mostly judgment. Each README names the rules its contract
 implements and nothing more; the examples illustrate the library and don't cover their domains.
 
-| Example                                            | Checks can see                                                              | No check can see                     |
-| -------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------ |
-| [Group expense split](examples/expense-split/)     | Every value: balances and transfers follow from the receipts                | Nothing                              |
-| [Donor thank-you letter](examples/donor-letter/)   | The donor, the amount, and the goods-or-services statement                  | Whether the tone suits the donor     |
-| [Invoice from a purchase order](examples/invoice/) | Lines against the estimate, the subtotal and total, billing within the PO   | Whether this is the moment to bill   |
-| [Meeting action items](examples/meeting-actions/)  | Owners attended, due dates follow the meeting, quotes are in the transcript | Whether every action item was caught |
+| Example                                            | Checks can see                                                                      | No check can see                          |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Group expense split](examples/expense-split/)     | Every value: balances and transfers follow from the receipts                        | Nothing                                   |
+| [Donor thank-you letter](examples/donor-letter/)   | The donor, the amount, and the goods-or-services statement                          | Whether the tone suits the donor          |
+| [Invoice from a purchase order](examples/invoice/) | Delivered lines against the estimate, the subtotal and total, billing within the PO | A line billed twice, and the freight rule |
+| [Meeting action items](examples/meeting-actions/)  | Owners attended, due dates follow the meeting, quotes are in the transcript         | Whether every action item was caught      |
 
 ## Evals
 
@@ -386,11 +386,11 @@ implements and nothing more; the examples illustrate the library and don't cover
 
 ## Outcomes
 
-What's measured so far, with no model; agent evals, which call models, come next.
+What's measured, each number with the command that reproduces it.
 
-- **Golden offers.** 82 hand-written offers across the four examples, each held to its exact
-  findings, outcome and route: 24 for the donor letter, 16 for the expense split, 20 for the
-  invoice and 22 for the meeting actions. Each example's offers settle, go to review and block.
+- **Golden offers.** 87 hand-written offers across the four examples, each held to its exact
+  findings, outcome and route: 24 for the donor letter, 16 for the expense split, 24 for the
+  invoice and 23 for the meeting actions. Each example's offers settle, go to review and block.
   The counts are in each contract's coverage report under [`evals/coverage/`](evals/coverage/),
   which `npx vitest run evals` checks.
 - **Proven coverage.** Break-one-field proves every `covers` claim on all four examples, and the
@@ -406,6 +406,14 @@ What's measured so far, with no model; agent evals, which call models, come next
   the same errors on both.
 
 ### Agent evals
+
+The agent-eval harness ran ten inputs per contract through the run wrapper with six models: a
+mid and a cheap tier from each of three providers. Each run's own case was reviewed by an
+automated reviewer against the input's right values and scored into the four cells from the
+offer it reviewed, so an agent that fixed its offer after a finding can score good. The ledgers
+are committed, and `npm run replay` rebuilds this table from them with no key, judging each run
+under the contract version it ran under. A run whose input leaves no field scored, after its
+labels were withdrawn, is counted apart from the cells.
 
 <!-- agent-evals:start -->
 | Contract             | Provider  | Model                               | Wrong but valid | Caught | False alarm | Good | Nothing scored | Unfinished | Runs | Cost (USD) |
@@ -460,6 +468,72 @@ Unfinished runs, by provider and reason:
 
 The full run, 300 runs in 330 attempts, cost $3.77 at the list prices it used.
 <!-- agent-evals:end -->
+
+Every false alarm in the table but one is a flag its input was written to raise: a closing
+invoice that leaves part of its PO unbilled (job-001 and job-006), a meeting that agreed eleven
+items (mtg-002), and an item with no due date (mtg-003). The other is a derived expense-split
+value left without a citation. The 10 unfinished runs are Gemini 4 Neon's on invoice version 1,
+left by a depleted prepaid credit; version 2's runs replace them. Across the milestone the runs
+and a $0.0552 smoke check kept out of the table spent $3.8228 of the $40 cap, as the spend log
+records and `npm run agent-evals -- --dry-run` reports.
+
+#### The gate comparison, against its bar
+
+`npm run gates` judges each run's first offer again under three gates: schema only, schema and
+citations, and all of stillpoint ([report](evals/gates/report.md)). Its bar, committed before
+the first full live run ([bar](evals/gates/README.md)), applies only once the schema accepts at
+least 20 wrong first offers across all providers and tiers.
+
+**Too few errors to judge; the inputs were too easy.** Of 274 first offers judged, the schema
+refused 1 and accepted 18 whose scored values were wrong, short of the 20 the bar needs, so it
+claims nothing. For the record, outside the bar: the gates beyond the schema stopped all 18, 3
+by the citation checks and 15 by the contracts' checks, and 16 of those runs ended right after
+the finding; they also objected to 61 of the 255 right first offers, far more than the 1 in 10
+the bar would allow.
+
+Those 61 false alarms, by cause, from the report's count by check:
+
+- **Designed flag cases, 35:** `closing_leaves_po_unbilled` 20, `at_most_ten_items` 10 and
+  `item_has_due_date` 5, the flags the inputs above were written to raise.
+- **The citation-path habit, 23:** `cites_recorded_source` on right offers whose citations began
+  `result.`, the wrapper clients show around a lookup's result; 22 of them were GPT-6 Luna's.
+- **The rest, 3:** one each from `derived_has_citation`, `extracted_matches_source` and
+  `goods_or_services_statement`.
+
+#### What changed after the runs
+
+- **Labels no input determined.** The rule adopted after the full run: a right value is scored
+  only if the input determines it. An audit of every scored field of every input found the
+  donor letter, expense split and meeting actions determined, and three gaps in invoice
+  version 1. An invoice that doesn't close the job could bill any of the estimate's lines, and
+  nothing said which invoice bills the quoted freight; and one closing invoice's earlier billing
+  was given only as a subtotal that two sets of lines match. Those labels are withdrawn on 36
+  version 1 runs, with the reasons listed under the table, leaving 15 runs with nothing scored.
+  The one wrong-but-valid case of the full run, an agent billing two of five lines on a
+  non-closing invoice, was among them, and replay moved it to good.
+- **Invoice version 2 on the same jobs.** It adds which lines are delivered and what each
+  earlier invoice billed, and states the rules in its field descriptions; its right values are
+  computed from the data ([`right.ts`](examples/invoice/right.ts)). Its 60 runs on the same ten
+  inputs replace the withdrawn labels: 48 good and 12 false alarms, every one the designed
+  closing flag, and none wrong but valid. Version 1 is kept frozen so its runs are still judged
+  by the code that ran them.
+- **A scoring bug.** A finding outside every field, as when an agent put its citations among its
+  values and the schema refused them, was excused like a finding at an unscored field, so that
+  case scored wrong but valid though the checks had blocked it. Fixed after the run; replay moved
+  exactly that one case, to caught.
+- **The citation-path ambiguity.** Clients show a lookup's result as `{"sourceId", "result"}`,
+  and the harness asked for a path "in that result", which some agents read as starting at
+  `result.`. The offer tool now says a path starts inside the result, a finding on a `result.`
+  path names the path meant, and the prompt says the same; such paths are still refused. The
+  prompt change raised the agent fulfillers' versions, so it applies to future runs only; the
+  committed runs above are the record.
+
+#### Caveats
+
+The offers came from agents asked to cite and shown the full tools, so an agent asked only for
+schema-valid output might behave differently; the comparison measures what each gate catches in
+the same offers, not what each setup would have produced. And the inputs and the checks were
+both written for these examples.
 
 ## Development
 
