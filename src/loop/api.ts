@@ -66,7 +66,13 @@ export type OfferInput = z.input<typeof offerInputSchema>;
 
 /** The findings on the draft this offer makes, and whether it's complete. */
 export const offerResultSchema = z.strictObject({
-  offerSeq: z.number().int().positive(),
+  offerSeq: z
+    .number()
+    .int()
+    .positive()
+    .describe(
+      "The offer's position in the run's record, where the run's start is 1 and each lookup and offer after it counts: not a count of offers. A person approving the offer names this number.",
+    ),
   outcome: z.enum(["valid", "invalid", "incomplete"]),
   complete: z.boolean(),
   findings: z.array(recordedFindingSchema),
