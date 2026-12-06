@@ -154,6 +154,15 @@ describe("renderTable", () => {
     );
   });
 
+  it("collapses the stray spaces a provider's message may carry", () => {
+    const table = renderTable([
+      result("expense_split", "google", "model-c", 0, {
+        reason: "provider error: credit  ran out. ",
+      }),
+    ]);
+    expect(table).toContain("- google: 1 unfinished (provider error: credit ran out. ×1)");
+  });
+
   it("says when no run was left unfinished", () => {
     expect(renderTable([result("expense_split", "openai", "model-b", 0.1, "good")])).toContain(
       "\n\nNo run was left unfinished.\n\n",

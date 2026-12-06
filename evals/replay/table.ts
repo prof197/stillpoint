@@ -192,10 +192,13 @@ function unfinishedLines(unfinished: ReadonlyMap<string, Unfinished>): string {
 
 /** Most frequent first, then by name: `provider error: HTTP 500 ×2; spend cap ×1`. */
 function reasons(counts: ReadonlyMap<string, number>): string {
-  return [...counts]
-    .sort(([a, x], [b, y]) => y - x || byCodePoint(a, b))
-    .map(([reason, n]) => `${reason} ×${n}`)
-    .join("; ");
+  return (
+    [...counts]
+      .sort(([a, x], [b, y]) => y - x || byCodePoint(a, b))
+      // A provider's message may carry stray spaces, which a Markdown formatter would collapse.
+      .map(([reason, n]) => `${reason.replace(/\s+/g, " ").trim()} ×${n}`)
+      .join("; ")
+  );
 }
 
 function bump(counts: Map<string, number>, key: string): void {
