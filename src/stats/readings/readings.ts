@@ -1,10 +1,11 @@
-import { type AnyContract, canonicalJson, type Field } from "../../contract/index.ts";
+import { type AnyContract, canonicalJson } from "../../contract/index.ts";
 import type {
   LabeledCase,
   ReadonlyLedger,
   StoredEvent,
   StoredEventOf,
 } from "../../ledger/index.ts";
+import { coverage } from "../../validate/index.ts";
 import type { Rate } from "../types.ts";
 import { correctedRate, spotChecksOf } from "./spot.ts";
 import {
@@ -104,7 +105,7 @@ function uncoveredFields(
       labeled.acceptedValues !== undefined &&
       labeled.agentOfferSeq !== undefined,
   );
-  return unchecked(contract).flatMap((field): Reading[] => {
+  return coverage(contract).unchecked.flatMap((field): Reading[] => {
     const reviewing = settling.filter(
       (labeled) =>
         Object.hasOwn(labeled.agentValues, field) ||
@@ -123,28 +124,6 @@ function uncoveredFields(
       },
     ];
   });
-}
-
-/**
- * The contract's fields no check covers, in contract order, by the rule `coverage` in
- * src/validate declares: extracted_matches_source covers a field holding an extracted value,
- * and a contract check covers the fields it names. The citation checks don't count, since they
- * only ask that something is cited. Stats may import only the contract and the ledger, so the
- * rule is stated again here rather than imported.
- */
-function unchecked(contract: AnyContract): string[] {
-  return Object.entries(contract.fields)
-    .filter(
-      ([name, field]) =>
-        !holdsExtracted(field) && !contract.checks.some((check) => check.covers.includes(name)),
-    )
-    .map(([name]) => name);
-}
-
-function holdsExtracted(field: Field): boolean {
-  return field.kind === "list"
-    ? Object.values(field.parts).some((part) => part.kind === "extracted")
-    : field.kind === "extracted";
 }
 
 /**

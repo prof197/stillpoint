@@ -17,7 +17,7 @@ const SRC_LAYERS: Record<string, readonly string[]> = {
   run: ["contract", "validate", "ledger", "loop"],
   fingerprint: ["contract"],
   cases: ["contract", "validate", "ledger"],
-  stats: ["contract", "ledger"],
+  stats: ["contract", "validate", "ledger"],
   promotion: ["contract", "validate", "schema", "ledger", "cases", "stats"],
   cli: [
     "contract",
