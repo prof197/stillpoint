@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { defineContract, derived, extracted } from "../contract/index.ts";
+import { defineContract, derived, extracted, list } from "../contract/index.ts";
 import { type LabeledCase, labeledCaseSchema } from "../ledger/index.ts";
 import { judgeCase, scoreCase } from "./score.ts";
 
@@ -148,5 +148,87 @@ describe("the four cells", () => {
     const { total: _, ...partial } = right;
     const score = scoreCase(contract, caseOf({ ...partial, note }), right);
     expect(score).toMatchObject({ cell: "caught", wrongFields: ["total"], missing: ["total"] });
+  });
+});
+
+describe("scoring a list on some of its parts", () => {
+  const meeting = defineContract({
+    name: "toy_meeting",
+    version: 1,
+    source: import.meta.url,
+    description: "Action items.",
+    input: z.object({ meetingId: z.string() }),
+    fields: {
+      items: list({
+        owner: derived(z.string()),
+        task: derived(z.string()),
+        due: derived(z.iso.date().optional()),
+      }),
+    },
+    checks: [
+      {
+        id: "task_is_short",
+        severity: "flag",
+        covers: ["items"],
+        run: (v) =>
+          v.items.flatMap((item, i) =>
+            item.task.length <= 20 ? [] : [{ path: `items.${i}.task`, message: "Too long" }],
+          ),
+      },
+      {
+        id: "has_items",
+        severity: "flag",
+        covers: ["items"],
+        run: (v) => (v.items.length > 0 ? [] : [{ path: "items", message: "No items" }]),
+      },
+    ],
+  });
+  const right = {
+    items: [
+      { owner: "Alpha", due: "2026-03-06" },
+      { owner: "Bravo", task: "Any wording" },
+    ],
+  };
+  const parts = ["items.task"];
+  // Every item cites the agent's own note, so the built-ins pass and only the contract checks speak.
+  const meetingCase = (items: Record<string, string>[]): LabeledCase => ({
+    ...caseOf({}),
+    contract: { name: "toy_meeting", version: 1 },
+    input: { meetingId: "mtg-001" },
+    agentValues: { items },
+    agentCitations: { items: [{ source: "n1" }] },
+  });
+
+  it("matches items on their scored parts in any order, whatever the task says", () => {
+    const agent = [
+      { owner: "Bravo", task: "Book the venue for the offsite next spring" },
+      { owner: "Alpha", task: "Send the plan", due: "2026-03-06" },
+    ];
+    const score = scoreCase(meeting, meetingCase(agent), right, parts);
+    expect(score).toMatchObject({ cell: "good", wrongFields: [], unscored: ["items.task"] });
+  });
+
+  it("is wrong when an item's owner or due date differs, or an item is missing", () => {
+    const wrongDue = [
+      { owner: "Alpha", task: "x", due: "2026-03-07" },
+      { owner: "Bravo", task: "y" },
+    ];
+    expect(scoreCase(meeting, meetingCase(wrongDue), right, parts).wrongFields).toEqual(["items"]);
+    const short = [{ owner: "Alpha", task: "x", due: "2026-03-06" }];
+    expect(scoreCase(meeting, meetingCase(short), right, parts).cell).toBe("wrong_but_valid");
+  });
+
+  it("counts objections at the scored list but not at its unscored parts", () => {
+    const none = scoreCase(meeting, meetingCase([]), right, parts);
+    expect(none).toMatchObject({ cell: "caught", objections: [{ checkId: "has_items" }] });
+  });
+
+  it("refuses a part that isn't one of a scored list's parts", () => {
+    expect(() => scoreCase(meeting, meetingCase([]), right, ["items.topic"])).toThrow(
+      /"items.topic" isn't a part of a list field of toy_meeting/,
+    );
+    expect(() => scoreCase(meeting, meetingCase([]), {}, parts)).toThrow(
+      /which the right values don't score/,
+    );
   });
 });

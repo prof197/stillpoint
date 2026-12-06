@@ -64,3 +64,21 @@ describe("inputs drawn from cases", () => {
     expect(inputFromCase({ case: rejected }, { freeText })).toBeUndefined();
   });
 });
+
+describe("inputs drawn from cases with free-text parts", () => {
+  it("leaves a list's free-text parts unscored, and drops a part whose list isn't scored", () => {
+    const items = [{ owner: "Alpha", task: "Send the plan.", quote: "I'll send it" }];
+    const meeting = file({
+      contract: { name: "meeting_action_items", version: 1 },
+      agentValues: { items },
+      acceptedValues: { items },
+    });
+    expect(
+      inputFromCase(meeting, { freeText: ["items.task", "items.quote", "notes.text"] }),
+    ).toMatchObject({
+      right: { items },
+      unscoredParts: ["items.task", "items.quote"],
+    });
+    expect(inputFromCase(meeting, { freeText: [] })).not.toHaveProperty("unscoredParts");
+  });
+});

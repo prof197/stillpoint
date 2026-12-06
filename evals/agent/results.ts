@@ -30,6 +30,8 @@ export const runResultSchema = z.strictObject({
    * same case the same way without reading the inputs, and a changed input shows as a new run.
    */
   right: z.record(z.string(), z.json()),
+  /** Parts of a scored list's items the run wasn't scored on, as the input named them. */
+  unscoredParts: z.array(z.string()).optional(),
   outcome: z.discriminatedUnion("kind", [
     /** The run reached the automated reviewer, which labeled it; scored from that case. */
     z.strictObject({

@@ -68,9 +68,10 @@ export function isWaiting(file: CaseFile): boolean {
 /**
  * One agent-eval input: a contract's run input and the values known to be right for it.
  * `right` holds the fields scored exactly; a field it leaves out, such as a letter, is free
- * text that the case can't know word for word, so it counts as right when it's there at all
- * and the checks judge the rest. Inputs are hand-written at first, then drawn from cases a
- * person approved or filed as agent evals.
+ * text that no one can know word for word, so it's unscored: neither right nor wrong.
+ * `unscoredParts` does the same for parts of a scored list's items, as `items.task`, whose
+ * items are then compared on their other parts, in any order. Inputs are hand-written at
+ * first, then drawn from cases a person approved or filed as agent evals.
  */
 export const agentEvalInputSchema = z.strictObject({
   contract: z.string().min(1),
@@ -78,6 +79,9 @@ export const agentEvalInputSchema = z.strictObject({
   id: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, "a name that can be a file name"),
   input: z.json(),
   right: values,
+  unscoredParts: z
+    .array(z.string().regex(/^[^.]+\.[^.]+$/, "a list field and one of its parts"))
+    .optional(),
   from: z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("hand_written") }),
     z.strictObject({

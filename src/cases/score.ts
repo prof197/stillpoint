@@ -70,30 +70,39 @@ export interface CaseScore {
 /**
  * Scores a case's agent offer against the values known to be right for its input. The fields in
  * `right` are scored; every other field of the contract is unscored and doesn't touch the cell.
+ * `unscoredParts` leaves parts of a scored list's items unscored too, as `items.task`: those
+ * items are then compared on their other parts only, in any order, since a list whose items
+ * can't be matched word for word has no order to hold them to either.
  */
 export function scoreCase(
   contract: AnyContract,
   labeled: LabeledCase,
   right: Readonly<Record<string, unknown>>,
+  unscoredParts: readonly string[] = [],
 ): CaseScore {
   const validation = judgeCase(contract, labeled);
   const fields = Object.keys(contract.fields);
   const scored = new Set(fields.filter((field) => Object.hasOwn(right, field)));
-  const unscored = fields.filter((field) => !scored.has(field)).sort();
-  const topOf = (path: string) => path.split(".")[0] ?? path;
+  const partsOf = unscoredPartsOf(contract, scored, unscoredParts);
+  const unscored = [...fields.filter((field) => !scored.has(field)), ...unscoredParts].sort();
+  const isScored = (path: string) => {
+    const [field = "", , part] = path.split(".");
+    return scored.has(field) && !(part !== undefined && partsOf.get(field)?.has(part));
+  };
   const objections = validation.findings.filter(
-    (finding) =>
-      finding.severity !== "info" && finding.path.some((path) => scored.has(topOf(path))),
+    (finding) => finding.severity !== "info" && finding.path.some(isScored),
   );
   const checksPass =
     objections.length === 0 && !validation.missing.some((field) => scored.has(field));
   const values = labeled.agentValues;
   const wrongFields = [...scored]
-    .filter(
-      (field) =>
-        !Object.hasOwn(values, field) ||
-        canonicalJson(values[field]) !== canonicalJson(right[field]),
-    )
+    .filter((field) => {
+      if (!Object.hasOwn(values, field)) return true;
+      const parts = partsOf.get(field);
+      return parts === undefined
+        ? canonicalJson(values[field]) !== canonicalJson(right[field])
+        : !sameItems(values[field], right[field], parts);
+    })
     .sort();
   const valueRight = wrongFields.length === 0;
   const cell: Cell = checksPass
@@ -112,4 +121,46 @@ export function scoreCase(
     objections,
     missing: validation.missing,
   };
+}
+
+/** Each scored list field's unscored parts, refusing a part the contract's lists don't have. */
+function unscoredPartsOf(
+  contract: AnyContract,
+  scored: ReadonlySet<string>,
+  unscoredParts: readonly string[],
+): Map<string, Set<string>> {
+  const parts = new Map<string, Set<string>>();
+  for (const path of unscoredParts) {
+    const [field = "", part, ...rest] = path.split(".");
+    const declared = contract.fields[field];
+    if (
+      part === undefined ||
+      rest.length > 0 ||
+      declared?.kind !== "list" ||
+      !Object.hasOwn(declared.parts, part)
+    ) {
+      throw new Error(`"${path}" isn't a part of a list field of ${contract.name}`);
+    }
+    if (!scored.has(field)) {
+      throw new Error(`"${path}" is a part of ${field}, which the right values don't score`);
+    }
+    parts.set(field, (parts.get(field) ?? new Set()).add(part));
+  }
+  return parts;
+}
+
+/** Two lists hold the same items, each without the parts left unscored, in any order. */
+function sameItems(agent: unknown, right: unknown, unscored: ReadonlySet<string>): boolean {
+  if (!Array.isArray(agent) || !Array.isArray(right)) return false;
+  const project = (items: readonly unknown[]) =>
+    items
+      .map((item) =>
+        canonicalJson(
+          item !== null && typeof item === "object" && !Array.isArray(item)
+            ? Object.fromEntries(Object.entries(item).filter(([part]) => !unscored.has(part)))
+            : item,
+        ),
+      )
+      .sort();
+  return canonicalJson(project(agent)) === canonicalJson(project(right));
 }
