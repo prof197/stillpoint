@@ -7,7 +7,7 @@ import {
   PromotionError,
 } from "../promotion/index.ts";
 import { importFromPath } from "./check.ts";
-import { loadContracts } from "./contracts.ts";
+import { loadContractVersions } from "./contracts.ts";
 import type { HandlerOptions } from "./create.ts";
 import { CommandFailure, type Handlers } from "./handlers.ts";
 
@@ -38,7 +38,7 @@ export function rungHandlers(
           `stillpoint ${action} isn't available here: it needs ${lacking.join(" and ")}`,
         ]);
       }
-      const contracts = await loadContracts(modules, importModule);
+      const contracts = await loadContractVersions(modules, importModule);
       const ledger = await openLedger(db);
       const at = now();
       // The builder gets a view that can't record, so building a case can never move a rung.

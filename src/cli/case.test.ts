@@ -152,6 +152,31 @@ describe("promote show", () => {
     });
   });
 
+  it("names the hash promote decides on later, with every version of the contract given", async () => {
+    const ledger = await recordedLedger();
+    let now = NOW;
+    const { lines, handlers } = setup(ledger, { now: () => now });
+    await handlers.promoteShow({ ...args, json: true });
+    const printed = JSON.parse(lines.join("\n")) as { hash: string };
+
+    // A day later, with nothing recorded since: the case is built again and still matches.
+    now = "2026-03-04T09:00:00.000Z";
+    lines.length = 0;
+    await handlers.decide({
+      db: "runs.db",
+      contracts: ["order-note.ts"],
+      population: "order_note@2",
+      action: "promote",
+      by: "reviewer-one",
+      reason: "Synthetic: every clean run agreed.",
+      caseHash: printed.hash,
+    });
+    expect(lines).toEqual([
+      `Promoted order_note@2 from assist to auto, by reviewer-one, on case ${printed.hash.slice(0, 12)}.`,
+    ]);
+    expect(await ledger.rungOf("order_note@2")).toBe("auto");
+  });
+
   it("fails, saying so, when the population's contract version isn't given", async () => {
     const { handlers } = setup(await recordedLedger());
     const error = await handlers.promoteShow({ ...args, population: "order_note@3" }).then(
