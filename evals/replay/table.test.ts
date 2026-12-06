@@ -11,7 +11,7 @@ function result(
   model: string,
   costUsd: number,
   outcome: Cell | { readonly reason: string } = { reason: "spend cap reached" },
-  { inputId = "input-001", unscored = [] as string[] } = {},
+  { inputId = "input-001", unscored = [] as string[], unscoredChecks = [] as string[] } = {},
 ): RunResult {
   return {
     runId: `run-${contract}-${model}-${inputId}`,
@@ -31,6 +31,7 @@ function result(
             wrongFields: [],
             unscored,
             objections: [],
+            unscoredObjections: unscoredChecks.map((checkId) => ({ checkId, path: ["free"] })),
             missing: [],
           },
     tokens: { input: 1000, output: 200 },
@@ -70,6 +71,11 @@ describe("renderTable", () => {
         "- `expense_split`: none",
         "- `meeting_action_items`: `items.quote`, `items.task`",
         "",
+        "Blockers and flags that fired only at unscored fields, which stay out of the cells, by contract:",
+        "",
+        "- `expense_split`: none",
+        "- `meeting_action_items`: none",
+        "",
         "Unfinished runs, by provider and reason:",
         "",
         "- openai: 1 unfinished (spend cap reached ×1)",
@@ -89,6 +95,22 @@ describe("renderTable", () => {
     ]);
     expect(table).toContain(
       "- `donor_thank_you`: `greeting`, `letter`\n- `invoice_from_po`: no scored runs yet",
+    );
+  });
+
+  it("counts the blockers and flags that fired only at unscored fields, by contract and check", () => {
+    const table = renderTable([
+      result("expense_split", "openai", "model-b", 0, "good", {
+        unscoredChecks: ["derived_has_citation", "few_transfers"],
+      }),
+      result("expense_split", "anthropic", "model-a", 0, "good", {
+        unscoredChecks: ["derived_has_citation"],
+      }),
+      result("invoice_from_po", "openai", "model-b", 0),
+    ]);
+    expect(table).toContain(
+      "- `expense_split`: 3 (derived_has_citation ×2; few_transfers ×1)\n" +
+        "- `invoice_from_po`: no scored runs yet",
     );
   });
 

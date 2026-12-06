@@ -33,7 +33,7 @@ interface Unfinished {
 /**
  * README's agent-eval results: a table with one row per contract and provider, wrong but valid
  * first, since it's the cell the checks can't tell from right, then a total; each contract's
- * unscored fields; what was left unfinished, by provider and reason; and the cost of the run.
+ * unscored fields, and the blockers and flags that fired only there; what was left unfinished, by provider and reason; and the cost of the run.
  * Built from rescored results, so it always says what the committed ledgers say under the
  * current checks.
  *
@@ -50,6 +50,7 @@ export function renderTable(results: readonly RunResult[]): string {
   const stillUnfinished = new Set<string>();
   const rows = new Map<string, Row>();
   const unscored = new Map<string, Set<string>>();
+  const unscoredChecks = new Map<string, Map<string, number>>();
   const unfinished = new Map<string, Unfinished>();
   const total: Row = emptyRow("**Total**", "");
 
@@ -59,6 +60,8 @@ export function renderTable(results: readonly RunResult[]): string {
     rows.set(key, row);
     const fields = unscored.get(result.contract) ?? new Set();
     unscored.set(result.contract, fields);
+    const checks = unscoredChecks.get(result.contract) ?? new Map();
+    unscoredChecks.set(result.contract, checks);
     const input = attemptsKey(result);
     const { outcome } = result;
     // Counted once per input, however many attempts at it failed.
@@ -75,6 +78,7 @@ export function renderTable(results: readonly RunResult[]): string {
     }
     if (outcome.kind === "scored") {
       for (const field of outcome.unscored) fields.add(field);
+      for (const { checkId } of outcome.unscoredObjections) bump(checks, checkId);
       continue;
     }
     const byProvider = unfinished.get(result.provider) ?? {
@@ -130,6 +134,11 @@ export function renderTable(results: readonly RunResult[]): string {
       .sort(([a], [b]) => byCodePoint(a, b))
       .map(([contract, fields]) => `- \`${contract}\`: ${listOf(fields, contract, results)}`)
       .join("\n"),
+    "Blockers and flags that fired only at unscored fields, which stay out of the cells, by contract:",
+    [...unscoredChecks]
+      .sort(([a], [b]) => byCodePoint(a, b))
+      .map(([contract, checks]) => `- \`${contract}\`: ${checksOf(checks, contract, results)}`)
+      .join("\n"),
     unfinishedLines(unfinished),
     `The full run, ${runs}${attempts}, cost $${dollars(total.micros)} at the list prices it used.`,
   ].join("\n\n");
@@ -150,6 +159,18 @@ function listOf(fields: ReadonlySet<string>, contract: string, results: readonly
   // With nothing scored, the fields it would leave out aren't known yet.
   const scored = results.some((r) => r.contract === contract && r.outcome.kind === "scored");
   return scored ? "none" : "no scored runs yet";
+}
+
+function checksOf(
+  checks: ReadonlyMap<string, number>,
+  contract: string,
+  results: readonly RunResult[],
+): string {
+  if (!results.some((r) => r.contract === contract && r.outcome.kind === "scored")) {
+    return "no scored runs yet";
+  }
+  const count = [...checks.values()].reduce((sum, n) => sum + n, 0);
+  return count === 0 ? "none" : `${count} (${reasons(checks)})`;
 }
 
 function unfinishedLines(unfinished: ReadonlyMap<string, Unfinished>): string {

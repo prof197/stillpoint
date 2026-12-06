@@ -243,7 +243,12 @@ export async function playRuns(
       ...base,
       outcome: scoredOutcome(
         labeled.reviewSeq,
-        scoreCase(example.contract, labeled, play.right, play.unscoredParts ?? []),
+        scoreCase(
+          example.contract,
+          labeled,
+          play.right,
+          play.unscoredParts === undefined ? {} : { unscoredParts: play.unscoredParts },
+        ),
       ),
     });
   }

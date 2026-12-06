@@ -123,7 +123,10 @@ export function replay({ results, ledgersDir, contracts }: ReplayOptions): Repla
     try {
       current = scoredOutcome(
         recorded.reviewSeq,
-        scoreCase(contract, labeled, result.right, result.unscoredParts ?? []),
+        scoreCase(contract, labeled, result.right, {
+          ...(result.unscoredParts !== undefined && { unscoredParts: result.unscoredParts }),
+          ...(result.match !== undefined && { match: result.match }),
+        }),
       );
     } catch (error) {
       fail(`can't be scored again: ${messageOf(error)}`);
@@ -171,6 +174,10 @@ export function scoredOutcome(reviewSeq: number, score: CaseScore): ScoredOutcom
     wrongFields: [...score.wrongFields],
     unscored: [...score.unscored],
     objections: score.objections.map(({ checkId, path }) => ({ checkId, path: [...path] })),
+    unscoredObjections: score.unscoredObjections.map(({ checkId, path }) => ({
+      checkId,
+      path: [...path],
+    })),
     missing: [...score.missing],
   };
 }
@@ -181,6 +188,7 @@ function sameOutcome(a: ScoredOutcome, b: ScoredOutcome): boolean {
     sameItems(a.wrongFields, b.wrongFields) &&
     sameItems(a.unscored, b.unscored) &&
     sameItems(a.objections, b.objections) &&
+    sameItems(a.unscoredObjections, b.unscoredObjections) &&
     sameItems(a.missing, b.missing)
   );
 }
@@ -240,6 +248,13 @@ export function describeMoved(moved: MovedCase): string[] {
       `${recorded.cell} → ${current.cell}`,
     ...moved.fired.map((o) => `  newly fires: ${objection(o)}`),
     ...moved.stopped.map((o) => `  stopped firing: ${objection(o)}`),
+    // Out of the cell, but each check's work at unscored fields is counted in the table.
+    ...difference(current.unscoredObjections, recorded.unscoredObjections).map(
+      (o) => `  newly fires at an unscored field: ${objection(o)}`,
+    ),
+    ...difference(recorded.unscoredObjections, current.unscoredObjections).map(
+      (o) => `  stopped firing at an unscored field: ${objection(o)}`,
+    ),
     ...fields("newly missing", difference(current.missing, recorded.missing)),
     ...fields("no longer missing", difference(recorded.missing, current.missing)),
     ...fields("newly wrong", difference(current.wrongFields, recorded.wrongFields)),

@@ -11,13 +11,15 @@ import {
   type Source,
   type StoredEvent,
   validate,
+  wrongFieldsOf,
 } from "stillpoint";
 
 /**
  * The automated reviewer: it reviews each finished agent-eval run against the input's known
  * right values, the way a person would against what they know, and the ledger labels its review
  * as automated, never as a person's. It approves a run whose scored values are right, by the rule
- * `scoreCase` scores with, and otherwise corrects the wrong ones to their right values.
+ * `scoreCase` scores with (`wrongFieldsOf`), and otherwise corrects the wrong ones to their right
+ * values.
  */
 
 export const REVIEWER = { kind: "automated", name: "known-values" } as const;
@@ -27,6 +29,8 @@ export interface KnownValues {
   readonly right: AgentEvalInput["right"];
   /** Parts of a scored list's items left unscored, as `items.task`. */
   readonly unscoredParts?: readonly string[];
+  /** How each named list's items pair with the right ones. */
+  readonly match?: AgentEvalInput["match"];
 }
 
 export interface Reviewed {
@@ -36,25 +40,26 @@ export interface Reviewed {
 }
 
 /**
- * The scored fields that aren't right, by scoreCase's rule: each field `right` holds must be
- * there and equal it, and a list with unscored parts must hold the same items on its other
- * parts, in any order. Every other field is unscored, neither right nor wrong.
+ * The right values as an offer holds them: a list paired by citation names, on each right item,
+ * the places it pairs with (`at`), which aren't one of the item's parts, so an offer leaves them
+ * out.
  */
-export function wrongFields(
-  values: Readonly<Record<string, unknown>>,
-  right: Readonly<Record<string, unknown>>,
-  unscoredParts: readonly string[] = [],
-): string[] {
-  const parts = partsByField(unscoredParts);
-  return Object.keys(right)
-    .filter((field) => {
-      if (!Object.hasOwn(values, field)) return true;
-      const unscored = parts.get(field);
-      return unscored === undefined
-        ? canonicalJson(values[field]) !== canonicalJson(right[field])
-        : !sameItems(values[field], right[field], unscored);
-    })
-    .sort();
+export function offerable(
+  right: AgentEvalInput["right"],
+  match: AgentEvalInput["match"] = {},
+): AgentEvalInput["right"] {
+  return Object.fromEntries(
+    Object.entries(right).map(([field, value]) => [
+      field,
+      match[field]?.by === "cited" && Array.isArray(value)
+        ? value.map((item) => {
+            if (item === null || typeof item !== "object" || Array.isArray(item)) return item;
+            const { at: _, ...parts } = item;
+            return parts;
+          })
+        : value,
+    ]),
+  );
 }
 
 /** Whether a finding's path is one the input scores: a scored field, not an unscored part. */
@@ -109,22 +114,6 @@ function partsByField(unscoredParts: readonly string[]): Map<string, Set<string>
   return parts;
 }
 
-/** Two lists hold the same items, each without the unscored parts, in any order. */
-function sameItems(agent: unknown, right: unknown, unscored: ReadonlySet<string>): boolean {
-  if (!Array.isArray(agent) || !Array.isArray(right)) return false;
-  const project = (items: readonly unknown[]) =>
-    items
-      .map((item) =>
-        canonicalJson(
-          item !== null && typeof item === "object" && !Array.isArray(item)
-            ? Object.fromEntries(Object.entries(item).filter(([part]) => !unscored.has(part)))
-            : item,
-        ),
-      )
-      .sort();
-  return canonicalJson(project(agent)) === canonicalJson(project(right));
-}
-
 /** Reviews one run waiting for review, and returns what it did. */
 export async function reviewRun(
   api: ReviewApi,
@@ -141,7 +130,11 @@ export async function reviewRun(
   const offer = latestOffer(history);
   const findings = offer?.validation.findings ?? [];
   const missing = offer?.validation.missing ?? Object.keys(contract.fields);
-  const wrong = wrongFields(draft.values, known.right, known.unscoredParts);
+  const sources = sourcesOf(history);
+  const wrong = wrongFieldsOf(contract, draft, sources, known.right, {
+    ...(known.unscoredParts !== undefined && { unscoredParts: known.unscoredParts }),
+    ...(known.match !== undefined && { match: known.match }),
+  });
   const verdicts = verdictsOn(findings, known, wrong);
   const stands = findings.some((finding) => finding.severity === "blocker") || missing.length > 0;
 
@@ -163,11 +156,11 @@ export async function reviewRun(
       (wrong.includes(field) || (blocked.has(field) && Object.hasOwn(draft.values, field))),
   );
   const values: AgentEvalInput["right"] = {};
+  const offered = offerable(known.right, known.match);
   for (const field of fields) {
-    const value = known.right[field];
+    const value = offered[field];
     if (value !== undefined) values[field] = value;
   }
-  const sources = sourcesOf(history);
   const citations = citeValues(contract, values, sources);
 
   // Judged here first, the way the loop will judge it, so an override says what it settles over.

@@ -84,6 +84,7 @@ describe("replay under changed checks", () => {
       wrongFields: ["transfers"],
       unscored: [],
       objections: [{ checkId: "at_most_two_transfers", path: ["transfers"] }],
+      unscoredObjections: [],
       missing: [],
     });
   });
@@ -162,10 +163,13 @@ describe("a list scored on some parts of its items", () => {
     ]);
   });
 
-  it("moves no case for a flag only at an unscored part, and moves it for one at a scored part", async () => {
+  it("keeps the cell for a flag only at an unscored part, listing it apart, and moves it for one at a scored part", async () => {
     const { results, ledgersDir } = await meetingRun();
     const atTask = replay({ results, ledgersDir, contracts: [withShortTasks] });
-    expect(atTask.moved).toEqual([]);
+    expect(atTask.moved.flatMap(describeMoved)).toEqual([
+      "meeting_action_items mtg-001 anthropic/model-a run-101: good → good",
+      "  newly fires at an unscored field: task_is_short at items.2.task",
+    ]);
     expect(atTask.drift).toHaveLength(1);
 
     const atOwner = replay({ results, ledgersDir, contracts: [withFullOwnerNames] });

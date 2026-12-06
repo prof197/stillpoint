@@ -11,7 +11,16 @@ export {
   type Filing,
   filingSchema,
   isWaiting,
+  type ListMatch,
+  listMatchSchema,
   readCaseFiles,
 } from "./format.ts";
 export { inputFromCase } from "./inputs.ts";
-export { type CaseScore, type Cell, judgeCase, scoreCase } from "./score.ts";
+export {
+  type CaseScore,
+  type Cell,
+  judgeCase,
+  type ScoreOptions,
+  scoreCase,
+  wrongFieldsOf,
+} from "./score.ts";

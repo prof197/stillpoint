@@ -140,6 +140,8 @@ describe("the four cells", () => {
       right,
     );
     expect(flagged).toMatchObject({ cell: "good", objections: [] });
+    // Kept on its own, so the check still shows its work where no right value can judge it.
+    expect(flagged.unscoredObjections.map((finding) => finding.checkId)).toEqual(["note_is_short"]);
     const gap = scoreCase(contract, caseOf({ ...right }), right);
     expect(gap).toMatchObject({ cell: "good", missing: ["note"], wrongFields: [] });
   });
@@ -204,7 +206,7 @@ describe("scoring a list on some of its parts", () => {
       { owner: "Bravo", task: "Book the venue for the offsite next spring" },
       { owner: "Alpha", task: "Send the plan", due: "2026-03-06" },
     ];
-    const score = scoreCase(meeting, meetingCase(agent), right, parts);
+    const score = scoreCase(meeting, meetingCase(agent), right, { unscoredParts: parts });
     expect(score).toMatchObject({ cell: "good", wrongFields: [], unscored: ["items.task"] });
   });
 
@@ -213,22 +215,184 @@ describe("scoring a list on some of its parts", () => {
       { owner: "Alpha", task: "x", due: "2026-03-07" },
       { owner: "Bravo", task: "y" },
     ];
-    expect(scoreCase(meeting, meetingCase(wrongDue), right, parts).wrongFields).toEqual(["items"]);
+    expect(
+      scoreCase(meeting, meetingCase(wrongDue), right, { unscoredParts: parts }).wrongFields,
+    ).toEqual(["items"]);
     const short = [{ owner: "Alpha", task: "x", due: "2026-03-06" }];
-    expect(scoreCase(meeting, meetingCase(short), right, parts).cell).toBe("wrong_but_valid");
+    expect(scoreCase(meeting, meetingCase(short), right, { unscoredParts: parts }).cell).toBe(
+      "wrong_but_valid",
+    );
   });
 
   it("counts objections at the scored list but not at its unscored parts", () => {
-    const none = scoreCase(meeting, meetingCase([]), right, parts);
+    const none = scoreCase(meeting, meetingCase([]), right, { unscoredParts: parts });
     expect(none).toMatchObject({ cell: "caught", objections: [{ checkId: "has_items" }] });
   });
 
   it("refuses a part that isn't one of a scored list's parts", () => {
-    expect(() => scoreCase(meeting, meetingCase([]), right, ["items.topic"])).toThrow(
-      /"items.topic" isn't a part of a list field of toy_meeting/,
-    );
-    expect(() => scoreCase(meeting, meetingCase([]), {}, parts)).toThrow(
+    expect(() =>
+      scoreCase(meeting, meetingCase([]), right, { unscoredParts: ["items.topic"] }),
+    ).toThrow(/"items.topic" isn't a part of a list field of toy_meeting/);
+    expect(() => scoreCase(meeting, meetingCase([]), {}, { unscoredParts: parts })).toThrow(
       /which the right values don't score/,
+    );
+  });
+});
+
+describe("pairing a list's items by a part", () => {
+  const invoice = defineContract({
+    name: "toy_invoice",
+    version: 1,
+    source: import.meta.url,
+    description: "Invoice lines.",
+    input: z.object({ jobId: z.string() }),
+    fields: {
+      lines: list({ description: derived(z.string()), quantity: derived(z.number().int()) }),
+    },
+    checks: [],
+  });
+  const right = {
+    lines: [
+      { description: "Steel shelving unit", quantity: 4 },
+      { description: "Anchor bolt kit", quantity: 4 },
+    ],
+  };
+  const match = { lines: { by: "part", part: "description" } } as const;
+  const invoiceCase = (lines: unknown[]): LabeledCase => ({
+    ...caseOf({}),
+    contract: { name: "toy_invoice", version: 1 },
+    agentValues: { lines } as LabeledCase["agentValues"],
+    agentCitations: { lines: [{ source: "n1" }] },
+  });
+  const wrong = (lines: unknown[]) =>
+    scoreCase(invoice, invoiceCase(lines), right, { match }).wrongFields;
+
+  it("pairs lines by description in any order, then compares their other parts", () => {
+    expect(wrong([...right.lines].reverse())).toEqual([]);
+    const fewer = [{ description: "Steel shelving unit", quantity: 3 }, right.lines[1]];
+    expect(wrong(fewer)).toEqual(["lines"]);
+  });
+
+  it("is wrong when a line pairs with nothing, on either side", () => {
+    const shortened = [{ description: "Steel shelving", quantity: 4 }, right.lines[1]];
+    expect(wrong(shortened)).toEqual(["lines"]);
+    expect(wrong([right.lines[0]])).toEqual(["lines"]);
+    expect(wrong([...right.lines, right.lines[0]])).toEqual(["lines"]);
+  });
+
+  it("compares in order without a match rule", () => {
+    expect(scoreCase(invoice, invoiceCase([...right.lines].reverse()), right).wrongFields).toEqual([
+      "lines",
+    ]);
+  });
+
+  it("refuses to pair by a part the list doesn't have or leaves unscored", () => {
+    const by = (part: string) => ({ lines: { by: "part", part } as const });
+    expect(() => scoreCase(invoice, invoiceCase([]), right, { match: by("sku") })).toThrow(
+      /pairs by "sku", which isn't one of its parts/,
+    );
+    expect(() =>
+      scoreCase(invoice, invoiceCase([]), right, {
+        match: by("description"),
+        unscoredParts: ["lines.description"],
+      }),
+    ).toThrow(/pairs by "description", which is unscored/);
+  });
+});
+
+describe("pairing a list's items by where a part is cited", () => {
+  const meeting = defineContract({
+    name: "toy_minutes",
+    version: 1,
+    source: import.meta.url,
+    description: "Action items.",
+    input: z.object({ meetingId: z.string() }),
+    fields: {
+      items: list({ owner: derived(z.string()), quote: extracted(z.string()) }),
+    },
+    checks: [],
+  });
+  const transcript = {
+    lines: [
+      { speaker: "Alpha", text: "Bravo, please send the plan by Friday." },
+      { speaker: "Bravo", text: "Will do." },
+      { speaker: "Charlie", text: "I'll book the room." },
+    ],
+  };
+  const right = {
+    items: [
+      { owner: "Bravo", at: ["lines.0", "lines.1"] },
+      { owner: "Charlie", at: ["lines.2"] },
+    ],
+  };
+  const options = {
+    match: { items: { by: "cited", part: "quote", lookup: "get_transcript" } },
+    unscoredParts: ["items.quote"],
+  } as const;
+  /** Each item's quote cites the line named in `cites`, as `lines.N.text`. */
+  const minutesCase = (items: { owner: string; quote: string; cites: number }[]): LabeledCase => ({
+    ...caseOf({}),
+    contract: { name: "toy_minutes", version: 1 },
+    input: { meetingId: "mtg-001" },
+    lookups: [
+      {
+        lookup: "get_transcript",
+        args: { meetingId: "mtg-001" },
+        result: { ok: true, sourceId: "t1", content: transcript, contentHash: "0".repeat(64) },
+      },
+    ],
+    agentValues: { items: items.map(({ owner, quote }) => ({ owner, quote })) },
+    agentCitations: Object.fromEntries(
+      items.flatMap(({ cites }, i) => [
+        [`items.${i}.quote`, [{ source: "t1", at: `lines.${cites}.text` }]],
+        [`items.${i}.owner`, [{ source: "n1" }]],
+      ]),
+    ),
+  });
+  const wrong = (items: Parameters<typeof minutesCase>[0]) =>
+    scoreCase(meeting, minutesCase(items), right, options).wrongFields;
+
+  it("pairs an item with the right one whose lines its quote is cited in, in any order", () => {
+    expect(
+      wrong([
+        { owner: "Charlie", quote: "book the room", cites: 2 },
+        { owner: "Bravo", quote: "Will do.", cites: 1 },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("is wrong when a paired item's owner differs", () => {
+    expect(
+      wrong([
+        { owner: "Alpha", quote: "send the plan", cites: 0 },
+        { owner: "Charlie", quote: "book the room", cites: 2 },
+      ]),
+    ).toEqual(["items"]);
+  });
+
+  it("doesn't pair an item whose quote isn't in its cited line, or is cited outside the lines", () => {
+    // The owners are right, so only the pairing can make these wrong: an invented task scores
+    // as wrong even with the right person on it.
+    const invented = [
+      { owner: "Bravo", quote: "order the chairs", cites: 0 },
+      { owner: "Charlie", quote: "book the room", cites: 2 },
+    ];
+    expect(wrong(invented)).toEqual(["items"]);
+    const elsewhere = [
+      { owner: "Bravo", quote: "I'll book the room.", cites: 2 },
+      { owner: "Charlie", quote: "book the room", cites: 2 },
+    ];
+    expect(wrong(elsewhere)).toEqual(["items"]);
+  });
+
+  it("is wrong when an item is left over on either side", () => {
+    expect(wrong([{ owner: "Charlie", quote: "book the room", cites: 2 }])).toEqual(["items"]);
+  });
+
+  it("refuses right items that name no places to pair by", () => {
+    const unplaced = { items: [{ owner: "Bravo" }] };
+    expect(() => scoreCase(meeting, minutesCase([]), unplaced, options)).toThrow(
+      /Right items.0 names no places in "at" to pair by/,
     );
   });
 });

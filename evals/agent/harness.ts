@@ -97,6 +97,7 @@ export async function runHarness(options: HarnessOptions): Promise<Results> {
             inputId: input.id,
             right: input.right,
             ...(input.unscoredParts !== undefined && { unscoredParts: input.unscoredParts }),
+            ...(input.match !== undefined && { match: input.match }),
             outcome: result.outcome,
             tokens: { input: spent.inputTokens, output: spent.outputTokens },
             costUsd: spent.costUsd,
@@ -178,12 +179,13 @@ async function runOne(
       outcome: { kind: "unfinished", reason: `ended ${view.status} without review` },
     };
   }
-  const reviewed = await reviewRun(loop, contract, runId, {
-    right: input.right,
+  const options = {
     ...(input.unscoredParts !== undefined && { unscoredParts: input.unscoredParts }),
-  });
+    ...(input.match !== undefined && { match: input.match }),
+  };
+  const reviewed = await reviewRun(loop, contract, runId, { right: input.right, ...options });
   const labeled = caseOf(casesOf(await ledger.events(runId)), reviewed.reviewSeq);
-  const score = scoreCase(contract, labeled, input.right, input.unscoredParts);
+  const score = scoreCase(contract, labeled, input.right, options);
   return {
     population: view.population,
     outcome: {
@@ -193,6 +195,10 @@ async function runOne(
       wrongFields: [...score.wrongFields],
       unscored: [...score.unscored],
       objections: score.objections.map((finding) => ({
+        checkId: finding.checkId,
+        path: [...finding.path],
+      })),
+      unscoredObjections: score.unscoredObjections.map((finding) => ({
         checkId: finding.checkId,
         path: [...finding.path],
       })),

@@ -82,3 +82,53 @@ describe("inputs drawn from cases with free-text parts", () => {
     expect(inputFromCase(meeting, { freeText: [] })).not.toHaveProperty("unscoredParts");
   });
 });
+
+describe("inputs drawn from cases whose list pairs by citation", () => {
+  const match = { items: { by: "cited", part: "quote", lookup: "get_transcript" } } as const;
+  const items = [
+    { owner: "Alpha", quote: "I'll send it" },
+    { owner: "Bravo", quote: "I'll book it" },
+  ];
+  const transcript = {
+    lookup: "get_transcript",
+    args: { meetingId: "mtg-001" },
+    result: { ok: true, sourceId: "t1", content: {}, contentHash: "0".repeat(64) },
+  } as const;
+  const meeting = (accepted: unknown[], filing?: CaseFile["filing"]) =>
+    file(
+      {
+        contract: { name: "meeting_action_items", version: 1 },
+        lookups: [transcript],
+        agentValues: { items },
+        agentCitations: {
+          "items.0.quote": [{ source: "t1", at: "lines.1.text" }],
+          "items.1.quote": [
+            { source: "t1", at: "lines.4.text" },
+            { source: "n1", at: "x" },
+          ],
+        },
+        acceptedValues: { items: accepted } as CaseFile["case"]["acceptedValues"],
+        ...(filing && { action: "correct", changedFields: ["items"] }),
+      },
+      filing,
+    );
+  const filed = { as: "agent_eval", by: person, at: "2026-08-02T09:00:00Z" } as const;
+
+  it("places each settled item where the agent cited its equal item's part", () => {
+    const input = inputFromCase(meeting([items[1], items[0]], filed), { freeText: [], match });
+    expect(input?.right).toEqual({
+      items: [
+        { ...items[1], at: ["lines.4.text"] },
+        { ...items[0], at: ["lines.1.text"] },
+      ],
+    });
+    expect(input?.match).toEqual(match);
+  });
+
+  it("refuses a settled item the agent never offered, which only a person can place", () => {
+    const added = [...items, { owner: "Charlie", quote: "I'll call them" }];
+    expect(() => inputFromCase(meeting(added, filed), { freeText: [], match })).toThrow(
+      /items.2 has no quote cited in get_transcript to pair by; write its input by hand/,
+    );
+  });
+});

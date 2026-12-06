@@ -66,11 +66,27 @@ export function isWaiting(file: CaseFile): boolean {
 }
 
 /**
+ * How a scored list's items are paired with the right items, when their order isn't scored.
+ * `part`: an item pairs with a right item holding the same value for that part, as an invoice
+ * line by its description. `cited`: an item pairs with a right item when that part's citation
+ * points into one of the places the right item names in `at`, in the source a call to `lookup`
+ * returned, and the cited place holds the part's value; a meeting's action item pairs with the
+ * transcript lines a person labeled by its quote. Paired items are then compared on their
+ * scored parts, and an item left unpaired on either side makes the list wrong.
+ */
+export const listMatchSchema = z.discriminatedUnion("by", [
+  z.strictObject({ by: z.literal("part"), part: z.string().min(1) }),
+  z.strictObject({ by: z.literal("cited"), part: z.string().min(1), lookup: z.string().min(1) }),
+]);
+export type ListMatch = z.output<typeof listMatchSchema>;
+
+/**
  * One agent-eval input: a contract's run input and the values known to be right for it.
  * `right` holds the fields scored exactly; a field it leaves out, such as a letter, is free
  * text that no one can know word for word, so it's unscored: neither right nor wrong.
  * `unscoredParts` does the same for parts of a scored list's items, as `items.task`, whose
- * items are then compared on their other parts, in any order. Inputs are hand-written at
+ * items are then compared on their other parts, in any order, and `match` says how a list's
+ * items pair with the right ones when their order isn't scored. Inputs are hand-written at
  * first, then drawn from cases a person approved or filed as agent evals.
  */
 export const agentEvalInputSchema = z.strictObject({
@@ -82,6 +98,8 @@ export const agentEvalInputSchema = z.strictObject({
   unscoredParts: z
     .array(z.string().regex(/^[^.]+\.[^.]+$/, "a list field and one of its parts"))
     .optional(),
+  /** How each named list's items pair with the right ones; see `listMatchSchema`. */
+  match: z.record(z.string(), listMatchSchema).optional(),
   from: z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("hand_written") }),
     z.strictObject({

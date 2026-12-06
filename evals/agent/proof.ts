@@ -10,7 +10,7 @@ import {
   type Source,
 } from "stillpoint";
 import { z } from "zod";
-import { citeValues, sourcesOf } from "./reviewer.ts";
+import { citeValues, offerable, sourcesOf } from "./reviewer.ts";
 
 /**
  * Test helpers that need no provider: an honest offer for an input, proven against the data, and
@@ -64,7 +64,7 @@ export async function provenOffer(
   });
   for (const call of calls) await loop.lookup(started.runId, call.name, call.args);
   const sources = sourcesOf((await loop.show(started.runId)).history);
-  const values = { ...input.right, ...extra } as Values;
+  const values = { ...offerable(input.right, input.match), ...extra } as Values;
   return {
     calls,
     offer: { values, citations: citeValues(contract, values, sources) },

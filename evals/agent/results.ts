@@ -1,3 +1,4 @@
+import { listMatchSchema } from "stillpoint";
 import { z } from "zod";
 
 /**
@@ -17,6 +18,11 @@ export const cellSchema = z.enum(["good", "wrong_but_valid", "false_alarm", "cau
 
 const usd = z.number().nonnegative();
 
+const objectionSchema = z.strictObject({
+  checkId: z.string().min(1),
+  path: z.array(z.string().min(1)).min(1),
+});
+
 export const runResultSchema = z.strictObject({
   runId: z.string().min(1),
   contract: z.string().min(1),
@@ -32,6 +38,8 @@ export const runResultSchema = z.strictObject({
   right: z.record(z.string(), z.json()),
   /** Parts of a scored list's items the run wasn't scored on, as the input named them. */
   unscoredParts: z.array(z.string()).optional(),
+  /** How the input paired each named list's items with the right ones. */
+  match: z.record(z.string(), listMatchSchema).optional(),
   outcome: z.discriminatedUnion("kind", [
     /** The run reached the automated reviewer, which labeled it; scored from that case. */
     z.strictObject({
@@ -41,9 +49,12 @@ export const runResultSchema = z.strictObject({
       wrongFields: z.array(z.string()),
       /** Fields with no right value, left out of the cell: listed per contract in the table. */
       unscored: z.array(z.string()),
-      objections: z.array(
-        z.strictObject({ checkId: z.string().min(1), path: z.array(z.string().min(1)).min(1) }),
-      ),
+      objections: z.array(objectionSchema),
+      /**
+       * Blockers and flags that fired only at unscored fields: out of the cell, but counted per
+       * contract in the table so those checks still show their work.
+       */
+      unscoredObjections: z.array(objectionSchema),
       missing: z.array(z.string()),
     }),
     /**

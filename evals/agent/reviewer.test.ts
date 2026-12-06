@@ -12,7 +12,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { evalContract, readInputs } from "./contracts.ts";
 import { provenOffer } from "./proof.ts";
-import { REVIEWER, reviewRun, verdictsOn, wrongFields } from "./reviewer.ts";
+import { REVIEWER, reviewRun, verdictsOn } from "./reviewer.ts";
 
 function inputOf(contract: string, id: string): AgentEvalInput {
   const found = readInputs(evalContract(contract)).find((input) => input.id === id);
@@ -58,12 +58,16 @@ async function toReview(
   const reviewed = await reviewRun(loop, contract, "run-1", {
     right: input.right,
     ...(input.unscoredParts !== undefined && { unscoredParts: input.unscoredParts }),
+    ...(input.match !== undefined && { match: input.match }),
   });
   const events = await ledger.events("run-1");
   const review = events.find((event) => event.type === "reviewed");
   const labeled = casesOf(events).find((one) => one.reviewSeq === reviewed.reviewSeq);
   if (labeled === undefined) throw new Error("No case");
-  const score = scoreCase(contract, labeled, input.right, input.unscoredParts);
+  const score = scoreCase(contract, labeled, input.right, {
+    ...(input.unscoredParts !== undefined && { unscoredParts: input.unscoredParts }),
+    ...(input.match !== undefined && { match: input.match }),
+  });
   return { reviewed, review, score, events, view: await loop.getRun("run-1") };
 }
 
@@ -73,36 +77,6 @@ const flag = (checkId: string, ...path: string[]): RecordedFinding => ({
   severity: "flag",
   path,
   message: "flagged",
-});
-
-describe("wrongFields", () => {
-  it("holds each field the input knows to its right value, and nothing else", () => {
-    const right = { a: 1, b: [1, 2] };
-    expect(wrongFields({ a: 1, b: [1, 2], free: "anything" }, right)).toEqual([]);
-    expect(wrongFields({ a: 2, b: [2, 1] }, right)).toEqual(["a", "b"]);
-    expect(wrongFields({ a: 1 }, right)).toEqual(["b"]);
-  });
-
-  it("compares a list with unscored parts on its other parts, in any order", () => {
-    const right = {
-      items: [
-        { owner: "Alpha", due: "2026-01-02", task: "Send it", quote: "I'll send it" },
-        { owner: "Bravo", due: null, task: "Book it", quote: "Bravo books" },
-      ],
-    };
-    const parts = ["items.task", "items.quote"];
-    const reworded = {
-      items: [
-        { owner: "Bravo", due: null, task: "Make the booking", quote: "books" },
-        { owner: "Alpha", due: "2026-01-02", task: "Send the file", quote: "send it" },
-      ],
-    };
-    expect(wrongFields(reworded, right, parts)).toEqual([]);
-    expect(wrongFields(reworded, right)).toEqual(["items"]);
-    const reowned = { items: [{ ...right.items[0], owner: "Charlie" }, right.items[1]] };
-    expect(wrongFields(reowned, right, parts)).toEqual(["items"]);
-    expect(wrongFields({ items: [right.items[0]] }, right, parts)).toEqual(["items"]);
-  });
 });
 
 describe("verdictsOn", () => {
