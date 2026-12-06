@@ -37,10 +37,11 @@ interface Unfinished {
  * Built from rescored results, so it always says what the committed ledgers say under the
  * current checks.
  *
- * The harness retries a run once after a provider error and records both attempts. Results of
- * one contract, provider, model and input are attempts at the same case, so an unfinished
- * attempt counts as unfinished only while no attempt at its input was scored. Retried attempts
- * still count toward the cost, and the run's attempts are given beside its runs.
+ * The harness retries a run once after a provider error and records both attempts, and a later
+ * run may complete inputs an earlier one left unfinished. Results of one contract version,
+ * provider, model and input are attempts at the same case, so an unfinished attempt counts as
+ * unfinished only while no attempt at its input was scored. Failed attempts still count toward
+ * the cost, and the run's attempts are given beside its runs.
  */
 export function renderTable(results: readonly RunResult[]): string {
   if (results.length === 0) return NO_RUNS;
@@ -271,7 +272,7 @@ function unfinishedLines(unfinished: ReadonlyMap<string, Unfinished>): string {
       const count = [...retried.values()].reduce((sum, n) => sum + n, 0);
       return count === 0
         ? `- ${provider}: ${left}`
-        : `- ${provider}: ${left}; ${count} finished on a retry (${reasons(retried)})`;
+        : `- ${provider}: ${left}; ${count} finished on a later attempt (${reasons(retried)})`;
     });
   return ["Unfinished runs, by provider and reason:", lines.join("\n")].join("\n\n");
 }

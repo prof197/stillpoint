@@ -128,7 +128,7 @@ describe("renderTable", () => {
     ]);
     expect(table).toContain(
       "- anthropic: 1 unfinished (provider error: HTTP 500 ×1)\n" +
-        "- openai: none unfinished; 1 finished on a retry (provider error: HTTP 500 ×1)",
+        "- openai: none unfinished; 1 finished on a later attempt (provider error: HTTP 500 ×1)",
     );
     expect(table).toContain("The full run, 2 runs in 3 attempts, cost $0.45");
   });
