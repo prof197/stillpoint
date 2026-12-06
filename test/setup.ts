@@ -33,3 +33,10 @@ export function takeNetworkAttempts(): string[] {
 // same on every run, so CI can fail on drift without flaking. FC_SEED explores other seeds;
 // a failure prints the seed and path that reproduce it.
 fc.configureGlobal({ seed: Number(process.env.FC_SEED ?? 20_261_205) });
+
+// A git hook exports GIT_INDEX_FILE and friends, absolute in a worktree, and a test's own temp
+// repository would inherit them and write into the checkout running the hook. Tests that run
+// git build their repositories from scratch, so none of the caller's git state applies.
+for (const name of Object.keys(process.env)) {
+  if (name.startsWith("GIT_")) delete process.env[name];
+}
