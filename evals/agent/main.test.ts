@@ -89,6 +89,23 @@ describe("--dry-run", () => {
     expect((await cli("--dry-run", "--contracts", "nope")).code).toBe(2);
     expect((await cli("--dry-run", "--tier", "premium")).code).toBe(2);
   });
+
+  it("prices only the inputs named, refusing one the chosen contracts don't have", async () => {
+    const args = ["--dry-run", "--prices", FIXTURE_PRICES, "--tier", "cheap"];
+    const { output } = await cli(...args, "--contracts", "expense_split", "--inputs", "trip-001");
+    const rows = output.split("\n").filter((line) => line.startsWith("cheap "));
+    expect(rows).toHaveLength(3);
+    for (const row of rows) expect(row).toMatch(/expense_split +1 /);
+    const wrong = await cli(...args, "--contracts", "expense_split", "--inputs", "mtg-001");
+    expect(wrong).toEqual({ code: 2, output: 'No input "mtg-001" in expense_split.' });
+  });
+
+  it("keeps --out for live runs", async () => {
+    expect(await cli("--dry-run", "--out", "anywhere")).toEqual({
+      code: 2,
+      output: "--out is for --live only; a dry run writes nothing.",
+    });
+  });
 });
 
 describe("--live", () => {

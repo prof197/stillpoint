@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { Budget, SPEND_FILE } from "./budget.ts";
@@ -18,12 +19,16 @@ import { LEDGERS_DIR, type Provider, providerSchema, RESULTS_FILE } from "./resu
  *                                         prices both tiers without it
  *   --providers anthropic,openai,google   (all by default)
  *   --contracts expense_split,...         (all by default)
+ *   --inputs trip-001,...                 only these inputs of the chosen contracts
+ *   --out <dir>                           keeps a live run's ledgers and results in <dir>, out of
+ *                                         the committed ones and the README's table, as for a
+ *                                         smoke check; its spend still counts against the cap
  *   --prices <file>                       a price table for --dry-run only; live always uses
  *                                         the committed prices.json
  */
 
 const USAGE =
-  "usage: main.ts --dry-run|--live [--tier mid|cheap (needed for --live)] [--providers a,b] [--contracts x,y] [--prices <file> (dry run only)]";
+  "usage: main.ts --dry-run|--live [--tier mid|cheap (needed for --live)] [--providers a,b] [--contracts x,y] [--inputs a,b] [--out <dir> (live only)] [--prices <file> (dry run only)]";
 
 export async function main(
   argv: readonly string[],
@@ -39,12 +44,18 @@ export async function main(
       tier: { type: "string" },
       providers: { type: "string" },
       contracts: { type: "string" },
+      inputs: { type: "string" },
+      out: { type: "string" },
       prices: { type: "string" },
     },
     strict: true,
   });
   if (values["dry-run"] === values.live) {
     out(USAGE);
+    return 2;
+  }
+  if (values.out !== undefined && values["dry-run"]) {
+    out("--out is for --live only; a dry run writes nothing.");
     return 2;
   }
   const providers = listOf(values.providers, providerSchema.options).map((name) =>
@@ -59,6 +70,15 @@ export async function main(
     }
   }
   const contracts = EVAL_CONTRACTS.filter((entry) => chosen.includes(entry.contract.name));
+  const allInputs = contracts.flatMap((contract) => readInputs(contract));
+  const inputIds = values.inputs === undefined ? undefined : listOf(values.inputs, []);
+  for (const id of inputIds ?? []) {
+    if (!allInputs.some((input) => input.id === id)) {
+      out(`No input "${id}" in ${chosen.join(", ")}.`);
+      return 2;
+    }
+  }
+  const wanted = (id: string) => inputIds === undefined || inputIds.includes(id);
   const tier = values.tier === undefined ? undefined : tierSchema.safeParse(values.tier).data;
   if (values.tier !== undefined && tier === undefined) {
     out(`No tier "${values.tier}"; the tiers are ${tierSchema.options.join(", ")}.`);
@@ -83,7 +103,7 @@ export async function main(
               adapter: ADAPTERS[provider],
               config: models[planTier][provider],
               contract,
-              inputs: readInputs(contract),
+              inputs: readInputs(contract).filter((input) => wanted(input.id)),
             })),
           ),
         ),
@@ -123,7 +143,7 @@ export async function main(
   const started = new Date();
   const session = `run-${started.toISOString().replace(/[-:.]/g, "")}`;
   const results = await runHarness({
-    inputs: contracts.flatMap((contract) => readInputs(contract)),
+    inputs: allInputs.filter((input) => wanted(input.id)),
     agents: providers.map((provider: Provider) => ({
       provider,
       model: models[tier][provider].model,
@@ -132,8 +152,9 @@ export async function main(
     budget: liveBudget,
     now: () => new Date().toISOString(),
     session,
-    ledgersDir: fileURLToPath(LEDGERS_DIR),
-    resultsFile: fileURLToPath(RESULTS_FILE),
+    ledgersDir: values.out === undefined ? fileURLToPath(LEDGERS_DIR) : join(values.out, "ledgers"),
+    resultsFile:
+      values.out === undefined ? fileURLToPath(RESULTS_FILE) : join(values.out, "results.json"),
     log: out,
   });
   const mine = results.runs.filter((run) => run.runId.startsWith(session));
