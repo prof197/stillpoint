@@ -1,3 +1,5 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { z } from "zod";
 import { type LabeledCase, labeledCaseSchema, personSchema } from "../ledger/index.ts";
 
@@ -86,3 +88,28 @@ export const agentEvalInputSchema = z.strictObject({
   ]),
 });
 export type AgentEvalInput = z.output<typeof agentEvalInputSchema>;
+
+/**
+ * Every case file in a cases folder, in case-name order; none when the folder doesn't exist
+ * yet. A file that doesn't parse, or whose name isn't its case's, is refused with its path.
+ */
+export function readCaseFiles(dir: string): CaseFile[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((name) => name.endsWith(".json"))
+    .sort()
+    .map((name) => {
+      const path = join(dir, name);
+      let parsed: ReturnType<typeof caseFileSchema.safeParse>;
+      try {
+        parsed = caseFileSchema.safeParse(JSON.parse(readFileSync(path, "utf8")));
+      } catch {
+        throw new Error(`${path}: not JSON`);
+      }
+      if (!parsed.success) throw new Error(`${path}: not a case file: ${parsed.error.message}`);
+      if (caseFileName(parsed.data.case) !== name) {
+        throw new Error(`${path}: holds case ${caseFileName(parsed.data.case)}, not its name's`);
+      }
+      return parsed.data;
+    });
+}

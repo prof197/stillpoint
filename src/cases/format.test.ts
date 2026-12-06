@@ -1,5 +1,14 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { agentEvalInputSchema, caseFileName, filingSchema, isWaiting } from "./format.ts";
+import {
+  agentEvalInputSchema,
+  caseFileName,
+  filingSchema,
+  isWaiting,
+  readCaseFiles,
+} from "./format.ts";
 
 const person = { kind: "person", name: "reviewer-one" } as const;
 const at = "2026-08-02T09:00:00Z";
@@ -41,5 +50,50 @@ describe("the case formats", () => {
     };
     expect(agentEvalInputSchema.parse(input)).toEqual(input);
     expect(agentEvalInputSchema.safeParse({ ...input, id: "../x" }).success).toBe(false);
+  });
+});
+
+describe("reading case files", () => {
+  const labeled = {
+    runId: "run-001",
+    population: "toy@1",
+    contract: { name: "toy", version: 1 },
+    input: {},
+    startedAt: at,
+    lookups: [],
+    reviewSeq: 4,
+    reviewedAt: at,
+    agentValues: {},
+    agentCitations: {},
+    supplied: [],
+    changedFields: [],
+    action: "reject",
+    reviewer: person,
+    verdicts: [],
+    changes: [],
+    rejectReason: "Wrong trip",
+  };
+
+  it("reads a folder's case files in name order, and none from a folder not made yet", () => {
+    const dir = mkdtempSync(join(tmpdir(), "stillpoint-cases-"));
+    writeFileSync(
+      join(dir, "run-002.4.json"),
+      JSON.stringify({ case: { ...labeled, runId: "run-002" } }),
+    );
+    writeFileSync(join(dir, "run-001.4.json"), JSON.stringify({ case: labeled }));
+    writeFileSync(join(dir, "notes.txt"), "not a case");
+    expect(readCaseFiles(dir).map((file) => file.case.runId)).toEqual(["run-001", "run-002"]);
+    expect(readCaseFiles(join(dir, "missing"))).toEqual([]);
+  });
+
+  it("refuses a file that isn't a case, or isn't named for its case", () => {
+    const dir = mkdtempSync(join(tmpdir(), "stillpoint-cases-"));
+    writeFileSync(join(dir, "run-009.4.json"), JSON.stringify({ case: labeled }));
+    expect(() => readCaseFiles(dir)).toThrow(/run-009.4.json: holds case run-001.4.json/);
+    const bad = mkdtempSync(join(tmpdir(), "stillpoint-cases-"));
+    writeFileSync(join(bad, "x.json"), "{");
+    expect(() => readCaseFiles(bad)).toThrow(/x.json: not JSON/);
+    writeFileSync(join(bad, "x.json"), "{}");
+    expect(() => readCaseFiles(bad)).toThrow(/x.json: not a case file/);
   });
 });
