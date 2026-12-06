@@ -1,0 +1,5 @@
+{
+  "minWrongFirstOffers": 20,
+  "minStoppedShare": 0.5,
+  "maxFalseAlarmShare": 0.1
+}
