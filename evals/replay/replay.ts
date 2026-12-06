@@ -76,7 +76,7 @@ export interface ReplayReport {
   readonly rescored: readonly RunResult[];
 }
 
-interface CommittedRun {
+export interface CommittedRun {
   /** The contract folder the file is in. */
   readonly contract: string;
   readonly runId: string;
@@ -230,7 +230,7 @@ function sameOutcome(a: ScoredOutcome, b: ScoredOutcome): boolean {
 }
 
 /** Every committed run, contract folders in name order; a folder that can't be read is an error. */
-function readLedgers(dir: string): { runs: CommittedRun[]; errors: ReplayError[] } {
+export function readLedgers(dir: string): { runs: CommittedRun[]; errors: ReplayError[] } {
   const runs: CommittedRun[] = [];
   const errors: ReplayError[] = [];
   if (!existsSync(dir)) return { runs, errors };

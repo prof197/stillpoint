@@ -61,6 +61,9 @@ jobs:
       # Each committed run's first offer judged again under schema, citations and stillpoint,
       # with no key; fails when the committed gate comparison isn't the one the runs rebuild.
       - run: npm run gates
+      # Each population's promotion case built from the committed eval ledgers, with no key;
+      # fails when the committed report isn't the one the ledgers build.
+      - run: npm run promotion
 
   text-guard:
     runs-on: ubuntu-latest

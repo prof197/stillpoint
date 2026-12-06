@@ -1,0 +1,295 @@
+import {
+  type AgreementRow,
+  type AnyContract,
+  buildCase,
+  caseHash,
+  type LedgerEvent,
+  MemoryLedger,
+  type PromotionCase,
+  readOnly,
+} from "stillpoint";
+import { z } from "zod";
+import type { RunResult } from "../agent/results.ts";
+import { byCodePoint } from "../load.ts";
+import { type CommittedRun, readLedgers } from "../replay/replay.ts";
+
+/** The agreement level the summary names the clean runs for, from the case's own table. */
+const NAMED_LEVEL = 0.95;
+
+const rowSchema = z.strictObject({
+  clean: z.number().int().nonnegative(),
+  agreed: z.number().int().nonnegative(),
+  lowerBound: z.number().optional(),
+});
+
+const populationSchema = z.strictObject({
+  population: z.string().min(1),
+  contract: z.string().min(1),
+  version: z.number().int().positive(),
+  provider: z.string().min(1),
+  model: z.string().min(1),
+  /** Runs that reached a review, and runs a provider error left unfinished. */
+  finished: z.number().int().nonnegative(),
+  unfinished: z.number().int().nonnegative(),
+  /** The hash `promote` would be given to decide on this case. */
+  caseHash: z.string().regex(/^[0-9a-f]{64}$/),
+  people: rowSchema,
+  automated: rowSchema.optional(),
+  /** What in the case bears toward promotion, and what against it, each read from the case. */
+  for: z.array(z.string()),
+  against: z.array(z.string()),
+  /** The case's own line on what its runs rest on, live or replayed. */
+  carryover: z.string().min(1),
+});
+
+export const promotionReportSchema = z.strictObject({
+  /** The instant every case was read at: the last event in the committed ledgers. */
+  at: z.string().min(1),
+  populations: z.array(populationSchema),
+});
+
+export type PopulationSummary = z.output<typeof populationSchema>;
+export type PromotionReport = z.output<typeof promotionReportSchema>;
+
+export interface PromotionOptions {
+  readonly results: readonly RunResult[];
+  readonly ledgersDir: string;
+  readonly contracts: readonly AnyContract[];
+}
+
+export interface PromotionCases {
+  readonly report: PromotionReport;
+  /** Each population's case in full, in the report's order. */
+  readonly cases: readonly PromotionCase[];
+}
+
+/**
+ * Every population's promotion case, built from the committed agent-eval ledgers alone and read
+ * at the last instant they record, so the cases come out the same on every machine. The labels
+ * the evals withdrew after their runs, and the parts their reviewer had no right value for, come
+ * from the committed results, since those runs were reviewed before a review could name them.
+ */
+export async function promotionCases({
+  results,
+  ledgersDir,
+  contracts,
+}: PromotionOptions): Promise<PromotionCases> {
+  const { runs, errors } = readLedgers(ledgersDir);
+  if (errors.length > 0) {
+    throw new Error(
+      `The committed ledgers can't be read: ${errors.map((e) => `${e.contract}/${e.runId ?? ""} ${e.problem}`).join("; ")}`,
+    );
+  }
+  const ledger = await loaded(runs);
+  const at = lastInstant(runs);
+  const byRun = new Map(results.map((result) => [result.runId, result]));
+
+  const populations = new Map<string, RunResult>();
+  for (const result of results) {
+    if (!populations.has(result.population)) populations.set(result.population, result);
+  }
+  const ordered = [...populations.values()].sort(
+    (a, b) =>
+      byCodePoint(a.contract, b.contract) ||
+      versionIn(a.population) - versionIn(b.population) ||
+      byCodePoint(a.provider, b.provider) ||
+      byCodePoint(a.model, b.model),
+  );
+
+  const cases: PromotionCase[] = [];
+  const summaries: PopulationSummary[] = [];
+  for (const first of ordered) {
+    const shown = await buildCase(readOnly(ledger), first.population, {
+      contracts,
+      at,
+      withdrawn: (runId) => byRun.get(runId)?.withdrawn,
+      unjudged: (runId) => unjudgedOf(byRun.get(runId)),
+    });
+    cases.push(shown);
+    const mine = results.filter((result) => result.population === first.population);
+    const unfinished = mine.filter((result) => result.outcome.kind === "unfinished").length;
+    const read = readCase(shown);
+    summaries.push({
+      population: shown.population,
+      contract: shown.contract.name,
+      version: shown.contract.version,
+      provider: first.provider,
+      model: first.model,
+      finished: mine.length - unfinished,
+      unfinished,
+      caseHash: caseHash(shown),
+      ...read,
+      against:
+        unfinished === mine.length
+          ? [
+              `All ${count(unfinished, "run was", "runs were")} left unfinished by provider errors, so none was reviewed.`,
+              ...read.against,
+            ]
+          : read.against,
+    });
+  }
+  return { report: { at, populations: summaries }, cases };
+}
+
+/**
+ * What the case shows for and against promotion, each a sentence read from the case. Nothing
+ * here weighs them: no rate or threshold decides a promotion, a person does, so the summary only
+ * puts the case's own evidence where it can be read at a glance.
+ */
+export function readCase(
+  shown: PromotionCase,
+): Pick<PopulationSummary, "people" | "automated" | "for" | "against" | "carryover"> {
+  const people = shown.agreement.find((row) => row.reviewer === "person");
+  const automated = shown.agreement.find((row) => row.reviewer === "automated");
+  const pros: string[] = [];
+  const cons: string[] = [];
+  const named = shown.ruleOfThree.find((row) => row.agreement === NAMED_LEVEL);
+  if (named === undefined) throw new Error(`The case's table has no row for ${NAMED_LEVEL}`);
+  const boundSentence = (row: AgreementRow): string => {
+    const bound = row.lowerBound === undefined ? "no bound" : percent(row.lowerBound);
+    return `agreement is at least ${bound} at 95% confidence, where ${percent(NAMED_LEVEL)} takes ${named.cleanRuns} clean runs, all agreed`;
+  };
+
+  const anyClean = shown.agreement.some((row) => row.clean > 0);
+  if (people === undefined || people.clean === 0) {
+    cons.push(
+      automated === undefined || automated.clean === 0
+        ? "No person reviewed a clean run, so there's no agreement to read."
+        : "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
+    );
+  }
+  for (const row of [people, automated]) {
+    if (row === undefined || row.clean === 0) continue;
+    const who = row.reviewer === "person" ? "people" : "the automated reviewer";
+    if (row.disagreed.length === 0) {
+      pros.push(
+        `Every one of ${row.clean} clean runs was approved unchanged by ${who}; ${boundSentence(row)}.`,
+      );
+    } else {
+      cons.push(
+        `${row.disagreed.length} of ${row.clean} clean runs were corrected or rejected by ${who} (${disagreedFields(row)}), and auto would have settled them as the agent left them; ${boundSentence(row)}.`,
+      );
+    }
+  }
+  if (automated !== undefined && !anyClean) {
+    cons.push("No reviewed run was clean, so auto would have settled none of them.");
+  }
+
+  const unjudged = shown.unread.unjudged.filter((entry) => entry.fields.length > 0);
+  // With no clean run, no review was read for what it judged, so only the checks can be named.
+  if (!anyClean) {
+    if (shown.unread.unchecked.length > 0) {
+      cons.push(`Auto would settle fields no check covers: ${shown.unread.unchecked.join(", ")}.`);
+    }
+  } else if (shown.unread.unchecked.length === 0 && unjudged.length === 0) {
+    pros.push("Every field is checked by a check and judged by the reviews that count.");
+  } else {
+    const parts = [
+      ...(shown.unread.unchecked.length === 0
+        ? []
+        : [`checked by nothing: ${shown.unread.unchecked.join(", ")}`]),
+      ...unjudged.map(
+        (entry) =>
+          `not judged by ${entry.reviewer === "person" ? "people" : "the automated reviewer"}: ${entry.fields.join(", ")}`,
+      ),
+    ];
+    cons.push(`Auto would settle fields unread (${parts.join("; ")}).`);
+  }
+  if (shown.moved.length > 0) {
+    cons.push(
+      `${count(shown.moved.length, "earlier run", "earlier runs")} moved when judged again under this version: ${shown.moved.map((run) => run.runId).join(", ")}.`,
+    );
+  }
+  for (const beside of shown.beside) {
+    const row = beside.agreement.find((r) => r.reviewer === "automated") ?? beside.agreement[0];
+    const moved =
+      beside.moved === undefined
+        ? ""
+        : `, and judged again under this version, ${count(beside.moved, "of them moved", "of them moved")}`;
+    cons.push(
+      `${beside.population.split(" ")[0]} is shown beside, never pooled, because ${beside.why === "previous_version" ? "the agent's view changed since that version" : "it's the client's previous major version"}${row === undefined ? "" : `: ${row.agreed} of ${row.clean} clean runs agreed there`}${moved}.`,
+    );
+  }
+  const withdrawn = shown.corrections.filter((correction) => correction.withdrawn !== undefined);
+  if (withdrawn.length > 0) {
+    pros.push(
+      `${count(withdrawn.length, "correction was", "corrections were")} made against labels withdrawn after the run; the case shows ${withdrawn.length === 1 ? "it and doesn't count it" : "them and counts none"}.`,
+    );
+  }
+  if (shown.rejects.length > 0) {
+    cons.push(`${count(shown.rejects.length, "run was", "runs were")} rejected, each a failure.`);
+  }
+
+  return {
+    people: rowOf(people),
+    ...(automated === undefined ? {} : { automated: rowOf(automated) }),
+    for: pros,
+    against: cons,
+    carryover: shown.carryover.line,
+  };
+}
+
+function rowOf(row: AgreementRow | undefined): z.output<typeof rowSchema> {
+  if (row === undefined) return { clean: 0, agreed: 0 };
+  return {
+    clean: row.clean,
+    agreed: row.agreed,
+    ...(row.lowerBound === undefined ? {} : { lowerBound: round(row.lowerBound) }),
+  };
+}
+
+function disagreedFields(row: AgreementRow): string {
+  const counts = new Map<string, number>();
+  for (const run of row.disagreed) {
+    const fields = run.action === "reject" ? ["rejected"] : run.fields;
+    for (const field of fields) counts.set(field, (counts.get(field) ?? 0) + 1);
+  }
+  return [...counts].map(([field, count]) => `${field} ${count}`).join(", ");
+}
+
+/** The parts a run's reviewer had no right value for: unscored fields and list parts. */
+function unjudgedOf(result: RunResult | undefined): string[] | undefined {
+  if (result === undefined) return undefined;
+  const unscored = result.outcome.kind === "scored" ? result.outcome.unscored : [];
+  const withdrawn = new Set(result.withdrawn?.fields ?? []);
+  // Withdrawn fields are unjudged already, with their reason; listing them again would hide why.
+  const fields = [...unscored, ...(result.unscoredParts ?? [])].filter((f) => !withdrawn.has(f));
+  return fields.length === 0 ? undefined : [...new Set(fields)];
+}
+
+/** The committed runs in one ledger, each appended in the order it was recorded. */
+async function loaded(runs: readonly CommittedRun[]): Promise<MemoryLedger> {
+  const ledger = new MemoryLedger();
+  for (const run of runs) {
+    for (const { seq: _seq, ...event } of run.events) await ledger.append(event as LedgerEvent);
+  }
+  return ledger;
+}
+
+function lastInstant(runs: readonly CommittedRun[]): string {
+  let last: string | undefined;
+  for (const run of runs) {
+    for (const event of run.events) {
+      if (last === undefined || Date.parse(event.at) > Date.parse(last)) last = event.at;
+    }
+  }
+  if (last === undefined) throw new Error("The committed ledgers hold no runs");
+  return last;
+}
+
+function versionIn(population: string): number {
+  const head = population.split(" ")[0] ?? "";
+  return Number(head.slice(head.lastIndexOf("@") + 1));
+}
+
+function count(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function round(value: number): number {
+  return Math.round(value * 10000) / 10000;
+}
+
+function percent(value: number): string {
+  return `${(Math.round(value * 1000) / 10).toFixed(1)}%`;
+}
