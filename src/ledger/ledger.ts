@@ -1,13 +1,20 @@
 import type { LabeledCase } from "./cases.ts";
-import type { LedgerEvent, StoredEvent, StoredEventOf } from "./events.ts";
+import type {
+  Decision,
+  LedgerEvent,
+  Rung,
+  StoredDecision,
+  StoredEvent,
+  StoredEventOf,
+} from "./events.ts";
 
-/** How much review a population gets: every run at assist, only flagged ones at auto. */
-export type Rung = "assist" | "auto";
+export type { Rung } from "./events.ts";
 
 /**
- * The append-only record of every run. It has no way to change or remove an event: it only
- * appends and reads. Calls return promises, so a ledger can be backed by a network database as
- * well as by a local file; the in-memory and SQLite ledgers resolve at once.
+ * The append-only record of every run and every rung decision. It has no way to change or
+ * remove anything: it only appends and reads. Calls return promises, so a ledger can be backed
+ * by a network database as well as by a local file; the in-memory and SQLite ledgers resolve at
+ * once.
  */
 export interface Ledger {
   /**
@@ -26,11 +33,45 @@ export interface Ledger {
    * population.
    */
   cases(filter?: { readonly population?: string }): Promise<readonly LabeledCase[]>;
-  /** The rung a population is at. Every population starts at assist. */
+  /**
+   * Records a person's decision about a population's rung and resolves to it as stored, numbered
+   * within its population. Rejects with LedgerRefusal when the decision is malformed (an action
+   * its rungs don't fit, or a case whose hash isn't its content's), or when its `from` isn't the
+   * rung the population is at, which means it was made on a stale view. Nothing is written when
+   * it rejects.
+   */
+  decide(decision: Decision): Promise<StoredDecision>;
+  /** Every decision, in the order made, optionally for one population. */
+  decisions(filter?: { readonly population?: string }): Promise<readonly StoredDecision[]>;
+  /** The rung a population is at: where its latest decision left it, and assist before any. */
   rungOf(population: string): Promise<Rung>;
 }
 
-export type LedgerRefusalCode = "invalid_event" | "unknown_run" | "run_exists" | "already_settled";
+/** The reading half of a ledger: everything but appending events and recording decisions. */
+export type ReadonlyLedger = Omit<Ledger, "append" | "decide">;
+
+/**
+ * A view of a ledger that can only read. What reads the ledger to suggest a change, such as the
+ * readings, takes this rather than the ledger, so it can't record anything on its own even by a
+ * cast: the view holds no reference a caller could append through.
+ */
+export function readOnly(ledger: ReadonlyLedger): ReadonlyLedger {
+  return Object.freeze({
+    events: (runId: string) => ledger.events(runId),
+    runs: (filter?: { readonly population?: string }) => ledger.runs(filter),
+    cases: (filter?: { readonly population?: string }) => ledger.cases(filter),
+    decisions: (filter?: { readonly population?: string }) => ledger.decisions(filter),
+    rungOf: (population: string) => ledger.rungOf(population),
+  });
+}
+
+export type LedgerRefusalCode =
+  | "invalid_event"
+  | "unknown_run"
+  | "run_exists"
+  | "already_settled"
+  /** A decision whose `from` isn't the rung its population is at. */
+  | "stale_decision";
 
 /** Why a ledger refused an append. Nothing is written when it throws. */
 export class LedgerRefusal extends Error {

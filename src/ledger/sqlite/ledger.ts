@@ -1,9 +1,13 @@
 import { casesOf, type LabeledCase } from "../cases.ts";
 import {
+  type Decision,
+  decisionSchema,
   type LedgerEvent,
   ledgerEventSchema,
+  type StoredDecision,
   type StoredEvent,
   type StoredEventOf,
+  storedDecisionSchema,
   storedEventSchema,
 } from "../events.ts";
 import { deepFreeze } from "../freeze.ts";
@@ -25,6 +29,9 @@ export class SqliteLedger implements Ledger {
   readonly #runsOf: Statement;
   readonly #reviewed: Statement;
   readonly #reviewedOf: Statement;
+  readonly #decide: Statement;
+  readonly #decisions: Statement;
+  readonly #decisionsOf: Statement;
 
   private constructor(driver: Driver) {
     this.#driver = driver;
@@ -51,6 +58,15 @@ export class SqliteLedger implements Ledger {
       ORDER BY s.id, e.seq`;
     this.#reviewed = driver.prepare(reviewedRuns(""));
     this.#reviewedOf = driver.prepare(reviewedRuns("AND s.population = ?"));
+    this.#decide = driver.prepare(
+      `INSERT INTO decisions (population, seq, rung_from, rung_to, body)
+       SELECT ?, coalesce(max(seq), 0) + 1, ?, ?, ? FROM decisions WHERE population = ?
+       RETURNING seq`,
+    );
+    this.#decisions = driver.prepare("SELECT seq, body FROM decisions ORDER BY id");
+    this.#decisionsOf = driver.prepare(
+      "SELECT seq, body FROM decisions WHERE population = ? ORDER BY seq",
+    );
   }
 
   /** Opens the ledger in a file, creating and migrating it as needed; `:memory:` for none. */
@@ -106,10 +122,52 @@ export class SqliteLedger implements Ledger {
     return [...byRun.values()].flatMap((history) => casesOf(history));
   }
 
-  async rungOf(_population: string): Promise<Rung> {
-    // Rung decisions arrive with promotion; until then every population is at assist.
-    return "assist";
+  async decide(decision: Decision): Promise<StoredDecision> {
+    const parsed = decisionSchema.safeParse(decision);
+    if (!parsed.success) {
+      throw new LedgerRefusal("invalid_event", `Not a decision: ${parsed.error.message}`);
+    }
+    const next = parsed.data;
+    let row: Row | undefined;
+    try {
+      row = this.#decide.get(
+        next.population,
+        next.from,
+        next.to,
+        JSON.stringify(next),
+        next.population,
+      );
+    } catch (error) {
+      if (error instanceof ConstraintError && error.message === `${REFUSAL_PREFIX}stale_decision`) {
+        throw new LedgerRefusal(
+          "stale_decision",
+          `Population "${next.population}" is at ${await this.rungOf(next.population)}, not ${next.from}`,
+        );
+      }
+      throw error;
+    }
+    return deepFreeze({ ...next, seq: Number(row?.seq) }) as StoredDecision;
   }
+
+  async decisions(
+    filter: { readonly population?: string } = {},
+  ): Promise<readonly StoredDecision[]> {
+    const rows =
+      filter.population === undefined
+        ? this.#decisions.all()
+        : this.#decisionsOf.all(filter.population);
+    return rows.map(storedDecision);
+  }
+
+  async rungOf(population: string): Promise<Rung> {
+    return (await this.decisions({ population })).at(-1)?.to ?? "assist";
+  }
+}
+
+/** Parses a stored decision on the way out, as events are. */
+function storedDecision(row: Row): StoredDecision {
+  const decision = storedDecisionSchema.parse({ ...JSON.parse(String(row.body)), seq: row.seq });
+  return deepFreeze(decision) as StoredDecision;
 }
 
 /** Parses a stored row on the way out, so a row the schema no longer accepts fails loudly. */

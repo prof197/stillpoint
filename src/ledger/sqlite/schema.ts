@@ -76,7 +76,53 @@ END;
 `,
 };
 
-export const MIGRATIONS: readonly Migration[] = [events];
+// A population's rung is where its latest decision left it, so the database refuses a decision
+// whose starting rung isn't that one: two people deciding on the same view can't both move it.
+const decisions: Migration = {
+  version: 2,
+  name: "decisions",
+  sql: `
+CREATE TABLE decisions (
+  id INTEGER PRIMARY KEY CHECK (id > 0),
+  population TEXT NOT NULL,
+  seq INTEGER NOT NULL CHECK (seq > 0),
+  rung_from TEXT NOT NULL CHECK (rung_from IN ('assist', 'auto')),
+  rung_to TEXT NOT NULL CHECK (rung_to IN ('assist', 'auto')),
+  body TEXT NOT NULL CHECK (json_valid(body)),
+  UNIQUE (population, seq),
+  CHECK (json_extract(body, '$.population') IS population),
+  CHECK (json_extract(body, '$.from') IS rung_from),
+  CHECK (json_extract(body, '$.to') IS rung_to)
+) STRICT;
+
+CREATE TRIGGER decisions_append_only BEFORE INSERT ON decisions
+BEGIN
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}id_taken')
+    WHERE EXISTS (SELECT 1 FROM decisions WHERE id = NEW.id);
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}seq_out_of_order')
+    WHERE NEW.seq IS NOT (
+      SELECT coalesce(max(seq), 0) + 1 FROM decisions WHERE population = NEW.population
+    );
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}stale_decision')
+    WHERE NEW.rung_from IS NOT coalesce(
+      (SELECT rung_to FROM decisions WHERE population = NEW.population ORDER BY seq DESC LIMIT 1),
+      'assist'
+    );
+END;
+
+CREATE TRIGGER decisions_no_update BEFORE UPDATE ON decisions
+BEGIN
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}append_only');
+END;
+
+CREATE TRIGGER decisions_no_delete BEFORE DELETE ON decisions
+BEGIN
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}append_only');
+END;
+`,
+};
+
+export const MIGRATIONS: readonly Migration[] = [events, decisions];
 
 // The record of migrations is history too, guarded like the events.
 const MIGRATIONS_TABLE = `

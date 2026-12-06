@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { citationSchema } from "../contract/index.ts";
+import { citationSchema, hashJson } from "../contract/index.ts";
 
 /**
  * The ledger's records. A run's history is a list of events, appended in order and never
@@ -219,6 +219,68 @@ export const ledgerEventSchema = z.discriminatedUnion("type", [
 ]);
 export type LedgerEvent = z.output<typeof ledgerEventSchema>;
 export type LedgerEventOf<T extends LedgerEvent["type"]> = Extract<LedgerEvent, { type: T }>;
+
+/** How much review a population gets: every run at assist, only flagged ones at auto. */
+export const rungSchema = z.enum(["assist", "auto"]);
+export type Rung = z.output<typeof rungSchema>;
+
+/** What each action does to a rung: promote and demote move it, keep leaves it where it is. */
+const MOVES = {
+  promote: { from: "assist", to: "auto" },
+  demote: { from: "auto", to: "assist" },
+} as const;
+
+/**
+ * A person's decision about one population's rung, with their reason and the case they saw,
+ * kept whole beside its hash so the evidence behind a decision can be read back exactly as it
+ * was shown. Only a person decides: an automated reviewer can label runs, but never move a
+ * population. Decisions are the only thing that changes a rung, so a population's rung is the
+ * rung its latest decision left it at, and assist before any.
+ */
+export const decisionSchema = z
+  .strictObject({
+    type: z.literal("decided"),
+    population: z.string().min(1),
+    at,
+    by: personSchema,
+    action: z.enum(["promote", "keep", "demote"]),
+    from: rungSchema,
+    to: rungSchema,
+    reason: z.string().min(1),
+    case: z.strictObject({ hash, content: json }),
+  })
+  .superRefine((decision, ctx) => {
+    const move = decision.action === "keep" ? undefined : MOVES[decision.action];
+    const fits =
+      move === undefined
+        ? decision.from === decision.to
+        : decision.from === move.from && decision.to === move.to;
+    if (!fits) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["to"],
+        message:
+          move === undefined
+            ? "keep leaves the rung where it is"
+            : `${decision.action} moves a population from ${move.from} to ${move.to}`,
+      });
+    }
+    if (hashJson(decision.case.content) !== decision.case.hash) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["case", "hash"],
+        message: "isn't the hash of the case's content",
+      });
+    }
+  });
+export type Decision = z.output<typeof decisionSchema>;
+
+/** A decision as stored: numbered from 1 within its population, in the order it was made. */
+export const storedDecisionSchema = z.intersection(
+  decisionSchema,
+  z.object({ seq: z.number().int().positive() }),
+);
+export type StoredDecision = Decision & { readonly seq: number };
 
 /** An event as stored: numbered from 1 within its run, in the order it was appended. */
 export const storedEventSchema = z.intersection(

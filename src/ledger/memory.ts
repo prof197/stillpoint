@@ -1,7 +1,10 @@
 import { casesOf, type LabeledCase } from "./cases.ts";
 import {
+  type Decision,
+  decisionSchema,
   type LedgerEvent,
   ledgerEventSchema,
+  type StoredDecision,
   type StoredEvent,
   type StoredEventOf,
 } from "./events.ts";
@@ -16,6 +19,7 @@ import { type Ledger, LedgerRefusal, type Rung } from "./ledger.ts";
 export class MemoryLedger implements Ledger {
   readonly #byRun = new Map<string, StoredEvent[]>();
   readonly #starts: StoredEventOf<"run_started">[] = [];
+  readonly #decisions: StoredDecision[] = [];
 
   async append(event: LedgerEvent): Promise<StoredEvent> {
     const parsed = ledgerEventSchema.safeParse(event);
@@ -60,8 +64,34 @@ export class MemoryLedger implements Ledger {
     return starts.flatMap((start) => casesOf(this.#byRun.get(start.runId) ?? []));
   }
 
-  async rungOf(_population: string): Promise<Rung> {
-    // Rung decisions arrive with promotion; until then every population is at assist.
-    return "assist";
+  async decide(decision: Decision): Promise<StoredDecision> {
+    const parsed = decisionSchema.safeParse(decision);
+    if (!parsed.success) {
+      throw new LedgerRefusal("invalid_event", `Not a decision: ${parsed.error.message}`);
+    }
+    const next = parsed.data;
+    const made = await this.decisions({ population: next.population });
+    const rung = made.at(-1)?.to ?? "assist";
+    if (next.from !== rung) {
+      throw new LedgerRefusal(
+        "stale_decision",
+        `Population "${next.population}" is at ${rung}, not ${next.from}`,
+      );
+    }
+    const stored = deepFreeze({ ...next, seq: made.length + 1 }) as StoredDecision;
+    this.#decisions.push(stored);
+    return stored;
+  }
+
+  async decisions(
+    filter: { readonly population?: string } = {},
+  ): Promise<readonly StoredDecision[]> {
+    return this.#decisions.filter(
+      (decision) => filter.population === undefined || decision.population === filter.population,
+    );
+  }
+
+  async rungOf(population: string): Promise<Rung> {
+    return (await this.decisions({ population })).at(-1)?.to ?? "assist";
   }
 }

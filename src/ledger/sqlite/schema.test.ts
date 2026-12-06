@@ -197,3 +197,63 @@ describe("the events table, written with raw SQL", () => {
     expect(start({ runId: "run-002", type: "run_started", population: "toy@1" })).not.toThrow();
   });
 });
+
+describe("the decisions table, written with raw SQL", () => {
+  let raw: Driver;
+
+  beforeEach(() => {
+    track(openDatabase(path));
+    raw = track(openBetterSqlite3(path));
+  });
+
+  function decide(population: string, seq: number, from: string, to: string, verb = "INSERT") {
+    raw
+      .prepare(
+        `${verb} INTO decisions (population, seq, rung_from, rung_to, body) VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(population, seq, from, to, JSON.stringify({ population, from, to }));
+  }
+
+  function decisions(): readonly unknown[] {
+    return raw.prepare("SELECT id, population, seq, rung_from, rung_to FROM decisions").all();
+  }
+
+  it("refuses a decision from a rung the population isn't at", () => {
+    expect(() => decide("toy@1", 1, "auto", "assist")).toThrow(/stale_decision/);
+    decide("toy@1", 1, "assist", "auto");
+    expect(() => decide("toy@1", 2, "assist", "auto")).toThrow(/stale_decision/);
+    decide("toy@1", 2, "auto", "assist");
+    expect(decisions()).toHaveLength(2);
+  });
+
+  it("refuses to update, delete or replace a decision, or skip a number", () => {
+    decide("toy@1", 1, "assist", "auto");
+    const before = decisions();
+    for (const sql of ["UPDATE decisions SET rung_to = 'assist'", "DELETE FROM decisions"]) {
+      expect(() => raw.prepare(sql).run(), sql).toThrow(/append_only/);
+    }
+    expect(() => decide("toy@1", 1, "assist", "auto", "INSERT OR REPLACE")).toThrow(
+      /seq_out_of_order/,
+    );
+    expect(() => decide("toy@1", 5, "auto", "assist")).toThrow(/seq_out_of_order/);
+    expect(decisions()).toEqual(before);
+  });
+
+  it("refuses columns that disagree with the stored decision", () => {
+    const write = raw.prepare(
+      "INSERT INTO decisions (population, seq, rung_from, rung_to, body) VALUES (?, ?, ?, ?, ?)",
+    );
+    const body = { population: "toy@1", from: "assist", to: "auto" };
+    expect(() => write.run("other@1", 1, "assist", "auto", JSON.stringify(body))).toThrow(
+      ConstraintError,
+    );
+    expect(() => write.run("toy@1", 1, "assist", "assist", JSON.stringify(body))).toThrow(
+      ConstraintError,
+    );
+    expect(() => write.run("toy@1", 1, "assist", "upward", JSON.stringify(body))).toThrow(
+      ConstraintError,
+    );
+    expect(() => write.run("toy@1", 1, "assist", "auto", "not json")).toThrow(ConstraintError);
+    expect(decisions()).toEqual([]);
+  });
+});

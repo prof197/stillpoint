@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hashJson } from "../contract/index.ts";
-import type { LedgerEvent, LedgerEventOf } from "./events.ts";
+import type { Decision, LedgerEvent, LedgerEventOf } from "./events.ts";
 import { type Ledger, LedgerRefusal, type LedgerRefusalCode } from "./ledger.ts";
 
 /**
@@ -40,8 +40,71 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
       ]);
     });
 
-    it("starts every population at assist", async () => {
+    it("starts every population at assist, with no decision", async () => {
       expect(await make().rungOf("toy@1")).toBe("assist");
+    });
+
+    it("moves a population's rung only by a decision, numbering each within it", async () => {
+      const ledger = make();
+      const promoted = await ledger.decide(decision("toy@1", "promote"));
+      expect(promoted).toEqual({ ...decision("toy@1", "promote"), seq: 1 });
+      expect(await ledger.rungOf("toy@1")).toBe("auto");
+      expect(await ledger.rungOf("other@1")).toBe("assist");
+      await ledger.decide(decision("other@1", "keep"));
+      await ledger.decide(decision("toy@1", "keep", "auto"));
+      await ledger.decide(decision("toy@1", "demote"));
+      expect(await ledger.rungOf("toy@1")).toBe("assist");
+      expect((await ledger.decisions()).map((d) => [d.population, d.action, d.seq])).toEqual([
+        ["toy@1", "promote", 1],
+        ["other@1", "keep", 1],
+        ["toy@1", "keep", 2],
+        ["toy@1", "demote", 3],
+      ]);
+      expect((await ledger.decisions({ population: "other@1" })).map((d) => d.action)).toEqual([
+        "keep",
+      ]);
+    });
+
+    it("refuses a decision made on a stale view of the rung, and writes nothing", async () => {
+      const ledger = make();
+      await expectRefusal(ledger.decide(decision("toy@1", "demote")), "stale_decision");
+      await expectRefusal(ledger.decide(decision("toy@1", "keep", "auto")), "stale_decision");
+      await ledger.decide(decision("toy@1", "promote"));
+      await expectRefusal(ledger.decide(decision("toy@1", "promote")), "stale_decision");
+      expect(await ledger.decisions()).toHaveLength(1);
+      expect(await ledger.rungOf("toy@1")).toBe("auto");
+    });
+
+    it("refuses a decision whose rungs don't fit its action, by no person, or on a case that isn't its hash's", async () => {
+      const ledger = make();
+      const bad: unknown[] = [
+        { ...decision("toy@1", "promote"), to: "assist" },
+        { ...decision("toy@1", "keep"), to: "auto" },
+        { ...decision("toy@1", "demote", "auto"), to: "auto" },
+        { ...decision("toy@1", "promote"), by: { kind: "automated", name: "known-values" } },
+        { ...decision("toy@1", "promote"), reason: "" },
+        {
+          ...decision("toy@1", "promote"),
+          case: { hash: hashJson({ agreed: 20 }), content: { agreed: 21 } },
+        },
+      ];
+      for (const one of bad) {
+        await expectRefusal(ledger.decide(one as Decision), "invalid_event");
+      }
+      expect(await ledger.decisions()).toEqual([]);
+    });
+
+    it("hands out decisions no caller can change", async () => {
+      const ledger = make();
+      const stored = await ledger.decide(decision("toy@1", "promote"));
+      expect(() => {
+        (stored as { to: string }).to = "assist";
+      }).toThrow();
+      const [read] = await ledger.decisions();
+      expect(() => {
+        (read?.case.content as { agreed: number }).agreed = 0;
+      }).toThrow();
+      expect(await ledger.rungOf("toy@1")).toBe("auto");
     });
 
     it("refuses an event for a run that hasn't started", async () => {
@@ -383,6 +446,27 @@ function correctedRun(runId: string, population = "toy@1"): LedgerEvent[] {
       via: { type: "reviewed", seq: 6 },
     },
   ];
+}
+
+/** A decision by a person, on a case the test makes up, from the rung its action starts at. */
+function decision(
+  population: string,
+  action: Decision["action"],
+  from: Decision["from"] = action === "demote" ? "auto" : "assist",
+): Decision {
+  const to = action === "promote" ? "auto" : action === "demote" ? "assist" : from;
+  const content = { population, agreed: 20, clean: 20 };
+  return {
+    type: "decided",
+    population,
+    at: "2026-08-02T10:00:00Z",
+    by: { kind: "person", name: "reviewer-one" },
+    action,
+    from,
+    to,
+    reason: "Twenty clean runs approved unchanged, and nothing unchecked.",
+    case: { hash: hashJson(content), content },
+  };
 }
 
 function settle(runId: string): LedgerEventOf<"settled"> {
