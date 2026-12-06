@@ -61,7 +61,7 @@ describe("the replay command", () => {
         "- anthropic: 1 unfinished (spend cap reached ×1)",
         "- openai: none unfinished; 1 finished on a later attempt (provider error: HTTP 500 ×1)",
         "",
-        "The full run, 6 runs in 7 attempts, cost $1.90 at the list prices it used.",
+        "A full run, 6 runs in 7 attempts, cost $1.90 at the list prices it used, under the $40.00 spend cap.",
         "<!-- agent-evals:end -->",
         "",
       ].join("\n"),

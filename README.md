@@ -466,7 +466,7 @@ Unfinished runs, by provider and reason:
 
 - google: 10 unfinished (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×10); 30 finished on a later attempt (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×30)
 
-The full run, 300 runs in 330 attempts, cost $3.77 at the list prices it used.
+A full run of each contract's latest version, 240 runs in 270 attempts, cost $3.28 at the list prices it used, under the $40.00 spend cap. With the 60 runs of earlier versions, the table's 300 runs in 330 attempts cost $3.77.
 <!-- agent-evals:end -->
 
 Every false alarm in the table but one is a flag its input was written to raise: a closing

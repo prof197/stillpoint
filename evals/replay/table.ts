@@ -1,3 +1,4 @@
+import { SPEND_CAP_USD } from "../agent/budget.ts";
 import type { RunResult } from "../agent/results.ts";
 import { byCodePoint } from "../load.ts";
 
@@ -68,6 +69,11 @@ export function renderTable(results: readonly RunResult[]): string {
   const falseAlarms = new Map<string, { runs: number; checks: Map<string, number> }>();
   const unfinished = new Map<string, Unfinished>();
   const total: Row = emptyRow("**Total**", "");
+  // A full run is one pass over every contract's latest version; runs of earlier versions are
+  // the record of rules since replaced, so they're costed apart.
+  const latest: Row = emptyRow("", "");
+  const isLatest = (result: RunResult) =>
+    contractVersion(result) === Math.max(...(versions.get(result.contract) ?? [0]));
 
   for (const result of results) {
     const key = JSON.stringify([labelOf(result), result.provider]);
@@ -82,7 +88,7 @@ export function renderTable(results: readonly RunResult[]): string {
     // Counted once per input, however many attempts at it failed.
     const counts =
       outcome.kind === "scored" || (!finished.has(input) && !stillUnfinished.has(input));
-    for (const into of [row, total]) {
+    for (const into of isLatest(result) ? [row, total, latest] : [row, total]) {
       into.models.add(result.model);
       into.attempts += 1;
       into.micros += Math.round(result.costUsd * 1_000_000);
@@ -178,8 +184,14 @@ export function renderTable(results: readonly RunResult[]): string {
     ],
     3,
   );
-  const runs = plural(total.runs, "run");
-  const attempts = total.attempts > total.runs ? ` in ${plural(total.attempts, "attempt")}` : "";
+  const runsOf = (r: Row) =>
+    `${plural(r.runs, "run")}${r.attempts > r.runs ? ` in ${plural(r.attempts, "attempt")}` : ""}`;
+  const cap = `under the $${SPEND_CAP_USD.toFixed(2)} spend cap`;
+  const earlier = total.runs - latest.runs;
+  const cost =
+    earlier === 0
+      ? `A full run, ${runsOf(total)}, cost $${dollars(total.micros)} at the list prices it used, ${cap}.`
+      : `A full run of each contract's latest version, ${runsOf(latest)}, cost $${dollars(latest.micros)} at the list prices it used, ${cap}. With the ${plural(earlier, "run")} of earlier versions, the table's ${runsOf(total)} cost $${dollars(total.micros)}.`;
   return [
     table,
     "Unscored fields have no right value to compare, so they count neither as right nor as wrong:",
@@ -195,7 +207,7 @@ export function renderTable(results: readonly RunResult[]): string {
       .join("\n"),
     ...falseAlarmLines(falseAlarms),
     unfinishedLines(unfinished),
-    `The full run, ${runs}${attempts}, cost $${dollars(total.micros)} at the list prices it used.`,
+    cost,
   ].join("\n\n");
 }
 

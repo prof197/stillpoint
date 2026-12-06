@@ -84,7 +84,7 @@ describe("renderTable", () => {
         "",
         "- openai: 1 unfinished (spend cap reached ×1)",
         "",
-        "The full run, 6 runs, cost $1.90 at the list prices it used.",
+        "A full run, 6 runs, cost $1.90 at the list prices it used, under the $40.00 spend cap.",
       ].join("\n"),
     );
   });
@@ -134,7 +134,7 @@ describe("renderTable", () => {
       "- anthropic: 1 unfinished (provider error: HTTP 500 ×1)\n" +
         "- openai: none unfinished; 1 finished on a later attempt (provider error: HTTP 500 ×1)",
     );
-    expect(table).toContain("The full run, 2 runs in 3 attempts, cost $0.45");
+    expect(table).toContain("A full run, 2 runs in 3 attempts, cost $0.45");
   });
 
   it("counts an input every attempt failed once, with every attempt's reason, most frequent first", () => {
@@ -209,6 +209,9 @@ describe("renderTable", () => {
       /^\| invoice_from_po@2 \| google +\| model-c \| +0 \| +0 \| +0 \| +1 \| +0 \| +0 \|/,
     );
     expect(table).toContain("- google: 1 unfinished (provider error: 402 ×1)");
+    expect(table).toContain(
+      "A full run of each contract's latest version, 2 runs, cost $0.20 at the list prices it used, under the $40.00 spend cap. With the 1 run of earlier versions, the table's 3 runs cost $0.20.",
+    );
   });
 
   it("counts a scored run with no field left to score apart from the four cells", () => {
@@ -276,7 +279,7 @@ describe("renderTable", () => {
       ["zeta_contract", "openai", "model-b", "0.10"],
       ["**Total**", "", "", "0.41"],
     ]);
-    expect(table).toMatch(/The full run, 4 runs, cost \$0\.41/);
+    expect(table).toMatch(/A full run, 4 runs, cost \$0\.41/);
   });
 });
 
