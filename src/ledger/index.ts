@@ -21,6 +21,7 @@ export {
   type StoredEventOf,
   storedEventSchema,
 } from "./events.ts";
+export { formatRun, loadRunFiles, parseRun, readRunFiles, writeRunFiles } from "./jsonl.ts";
 export { type Ledger, LedgerRefusal, type LedgerRefusalCode, type Rung } from "./ledger.ts";
 export { MemoryLedger } from "./memory.ts";
 export { majorOf, type PopulationOf, populationKey } from "./population.ts";
