@@ -10,22 +10,32 @@
         "owner": "Bravo",
         "task": "Send the revised forecast to finance.",
         "due": "2026-05-15",
-        "quote": "I'll send the revised forecast to finance by May 15."
+        "quote": "I'll send the revised forecast to finance by May 15.",
+        "at": ["lines.1"]
       },
       {
         "owner": "Charlie",
         "task": "Reconcile the vendor invoices.",
         "due": "2026-05-29",
-        "quote": "Charlie, please reconcile the vendor invoices by May 29."
+        "quote": "Charlie, please reconcile the vendor invoices by May 29.",
+        "at": ["lines.3"]
       },
       {
         "owner": "Alpha",
         "task": "Book a review with the directors.",
-        "quote": "I'll book a review with the directors; I don't have a date yet."
+        "quote": "I'll book a review with the directors; I don't have a date yet.",
+        "at": ["lines.5"]
       }
     ]
   },
   "unscoredParts": ["items.task", "items.quote"],
+  "match": {
+    "items": {
+      "by": "cited",
+      "part": "quote",
+      "lookup": "get_transcript"
+    }
+  },
   "from": {
     "kind": "hand_written"
   }

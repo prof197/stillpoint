@@ -10,23 +10,33 @@
         "owner": "Bravo",
         "task": "Send the revised floor plan to everyone.",
         "due": "2026-03-06",
-        "quote": "I'll send the revised floor plan to everyone by Friday."
+        "quote": "I'll send the revised floor plan to everyone by Friday.",
+        "at": ["lines.1"]
       },
       {
         "owner": "Charlie",
         "task": "Chase the surveyor and file the permit.",
         "due": "2026-03-20",
-        "quote": "Charlie, can you chase the surveyor and file the permit by the twentieth?"
+        "quote": "Charlie, can you chase the surveyor and file the permit by the twentieth?",
+        "at": ["lines.3"]
       },
       {
         "owner": "Alpha",
         "task": "Compare the supplier quotes and circulate a summary.",
         "due": "2026-03-03",
-        "quote": "I'll compare the supplier quotes and circulate a summary by tomorrow."
+        "quote": "I'll compare the supplier quotes and circulate a summary by tomorrow.",
+        "at": ["lines.6"]
       }
     ]
   },
   "unscoredParts": ["items.task", "items.quote"],
+  "match": {
+    "items": {
+      "by": "cited",
+      "part": "quote",
+      "lookup": "get_transcript"
+    }
+  },
   "from": {
     "kind": "hand_written"
   }

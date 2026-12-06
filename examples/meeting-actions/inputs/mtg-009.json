@@ -10,22 +10,32 @@
         "owner": "Golf",
         "task": "Prepare the financial summary.",
         "due": "2026-10-13",
-        "quote": "I'll prepare the financial summary by October 13."
+        "quote": "I'll prepare the financial summary by October 13.",
+        "at": ["lines.1"]
       },
       {
         "owner": "Bravo",
         "task": "Send the agenda to the board.",
         "due": "2026-10-13",
-        "quote": "I'll send the agenda to the board by October 13 as well."
+        "quote": "I'll send the agenda to the board by October 13 as well.",
+        "at": ["lines.2"]
       },
       {
         "owner": "Alpha",
         "task": "Confirm the room booking.",
-        "quote": "I'll confirm the room booking before we leave today."
+        "quote": "I'll confirm the room booking before we leave today.",
+        "at": ["lines.3"]
       }
     ]
   },
   "unscoredParts": ["items.task", "items.quote"],
+  "match": {
+    "items": {
+      "by": "cited",
+      "part": "quote",
+      "lookup": "get_transcript"
+    }
+  },
   "from": {
     "kind": "hand_written"
   }

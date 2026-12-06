@@ -109,6 +109,25 @@ describe("readInputs", () => {
     );
   });
 
+  it("refuses an input that pairs its list other than its contract does", () => {
+    const dir = withInput("invoice", "job-007-first.json", (input) => {
+      delete input.match;
+    });
+    expect(() => readInputs(evalContract("invoice_from_po"), dir)).toThrow(
+      /must pair its lists as \{"lines":\{"by":"part","part":"description"\}\}/,
+    );
+  });
+
+  it("refuses a meeting item that names no transcript lines to pair by", () => {
+    const dir = withInput("meeting-actions", "mtg-001.json", (input) => {
+      const items = (input.right as { items: Record<string, unknown>[] }).items;
+      delete items[1]?.at;
+    });
+    expect(() => readInputs(evalContract("meeting_action_items"), dir)).toThrow(
+      /mtg-001" has items.1 with no places in "at" to pair by/,
+    );
+  });
+
   it("refuses an input whose id isn't its file name", () => {
     const dir = withInput("invoice", "job-001-first.json", (input) => {
       input.id = "job-001-other";

@@ -27,6 +27,12 @@
     "subtotalCents": 370000,
     "totalCents": 385000
   },
+  "match": {
+    "lines": {
+      "by": "part",
+      "part": "description"
+    }
+  },
   "from": {
     "kind": "hand_written"
   }

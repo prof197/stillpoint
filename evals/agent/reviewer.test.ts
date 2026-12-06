@@ -12,7 +12,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { evalContract, readInputs } from "./contracts.ts";
 import { provenOffer } from "./proof.ts";
-import { REVIEWER, reviewRun, verdictsOn } from "./reviewer.ts";
+import { offerable, REVIEWER, reviewRun, verdictsOn } from "./reviewer.ts";
 
 function inputOf(contract: string, id: string): AgentEvalInput {
   const found = readInputs(evalContract(contract)).find((input) => input.id === id);
@@ -124,6 +124,25 @@ describe("reviewRun", () => {
     expect(reviewed.action).toBe("approve");
     expect(score.cell).toBe("good");
     expect(score.unscored).toEqual(["items.quote", "items.task"]);
+  });
+
+  it("approves an invoice's lines in another order, since lines pair by description", async () => {
+    const input = inputOf("invoice_from_po", "job-007-first");
+    const lines = input.right.lines;
+    if (!Array.isArray(lines)) throw new Error("No lines");
+    const { reviewed, score } = await toReview(input, { lines: lines.toReversed() });
+    expect(reviewed.action).toBe("approve");
+    expect(score).toMatchObject({ cell: "good", wrongFields: [] });
+  });
+
+  it("corrects a meeting missing an item, leaving out the places items pair by", async () => {
+    const input = inputOf("meeting_action_items", "mtg-001");
+    const items = offerable(input.right, input.match).items;
+    if (!Array.isArray(items)) throw new Error("No items");
+    const { reviewed, review, score } = await toReview(input, { items: items.slice(1) });
+    expect(reviewed.action).toBe("correct");
+    expect(score).toMatchObject({ wrongFields: ["items"] });
+    expect(review).toMatchObject({ changes: [{ field: "items", after: items }] });
   });
 
   it("corrects a wrong value to the right one, citing where it came from", async () => {

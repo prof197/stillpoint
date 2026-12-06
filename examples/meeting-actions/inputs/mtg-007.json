@@ -10,17 +10,26 @@
         "owner": "Alpha",
         "task": "Call the customer.",
         "due": "2026-08-04",
-        "quote": "Then I'll call them myself tomorrow, August 4."
+        "quote": "Then I'll call them myself tomorrow, August 4.",
+        "at": ["lines.2"]
       },
       {
         "owner": "Bravo",
         "task": "Write up the root cause.",
         "due": "2026-08-06",
-        "quote": "I'll write up the root cause by August 6."
+        "quote": "I'll write up the root cause by August 6.",
+        "at": ["lines.3"]
       }
     ]
   },
   "unscoredParts": ["items.task", "items.quote"],
+  "match": {
+    "items": {
+      "by": "cited",
+      "part": "quote",
+      "lookup": "get_transcript"
+    }
+  },
   "from": {
     "kind": "hand_written"
   }

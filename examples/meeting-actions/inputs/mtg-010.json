@@ -10,23 +10,33 @@
         "owner": "Hotel",
         "task": "Have the new homepage copy ready.",
         "due": "2026-11-09",
-        "quote": "Hotel, you said you'd have the new homepage copy by November 9?"
+        "quote": "Hotel, you said you'd have the new homepage copy by November 9?",
+        "at": ["lines.0"]
       },
       {
         "owner": "Echo",
         "task": "Swap in the new photos once the copy is final.",
         "due": "2026-11-16",
-        "quote": "I'll swap in the new photos once the copy is final, by November 16."
+        "quote": "I'll swap in the new photos once the copy is final, by November 16.",
+        "at": ["lines.2"]
       },
       {
         "owner": "Delta",
         "task": "Review both and sign off.",
         "due": "2026-11-18",
-        "quote": "I'll review both and sign off by November 18."
+        "quote": "I'll review both and sign off by November 18.",
+        "at": ["lines.3"]
       }
     ]
   },
   "unscoredParts": ["items.task", "items.quote"],
+  "match": {
+    "items": {
+      "by": "cited",
+      "part": "quote",
+      "lookup": "get_transcript"
+    }
+  },
   "from": {
     "kind": "hand_written"
   }

@@ -5,6 +5,7 @@ import {
   type AgentEvalInput,
   type AnyContract,
   agentEvalInputSchema,
+  canonicalJson,
   inputFromCase,
   readCaseFiles,
 } from "stillpoint";
@@ -28,6 +29,12 @@ export interface EvalContract {
    * them; the cell doesn't.
    */
   readonly freeFields: readonly string[];
+  /**
+   * How a scored list's items pair with the right ones, where order isn't scored: invoice lines
+   * by their exact description, and action items by the transcript lines a person labeled,
+   * since an item's wording is free and only where it comes from says which item it is.
+   */
+  readonly match?: NonNullable<AgentEvalInput["match"]>;
 }
 
 const EXAMPLES_DIR = fileURLToPath(new URL("../../examples/", import.meta.url));
@@ -36,11 +43,17 @@ const EXAMPLES_DIR = fileURLToPath(new URL("../../examples/", import.meta.url));
 export const EVAL_CONTRACTS: readonly EvalContract[] = [
   { contract: donorLetter, folder: "donor-letter", freeFields: ["letter"] },
   { contract: expenseSplit, folder: "expense-split", freeFields: ["transfers"] },
-  { contract: invoice, folder: "invoice", freeFields: [] },
+  {
+    contract: invoice,
+    folder: "invoice",
+    freeFields: [],
+    match: { lines: { by: "part", part: "description" } },
+  },
   {
     contract: meetingActions,
     folder: "meeting-actions",
     freeFields: ["items.task", "items.quote"],
+    match: { items: { by: "cited", part: "quote", lookup: "get_transcript" } },
   },
 ];
 
@@ -53,7 +66,8 @@ export function evalContract(name: string): EvalContract {
 /**
  * A contract's agent-eval inputs: the hand-written ones in `inputs/`, then those drawn from its
  * exported cases in `cases/`, each in name order. An input whose `right` scores something free,
- * or whose id or contract doesn't match its file and folder, is refused with its path, so a
+ * that pairs its lists other than the contract does, or whose id or contract doesn't match its
+ * file and folder, is refused with its path, so a
  * mislabeled input can't be scored against the wrong values.
  */
 export function readInputs(entry: EvalContract, examplesDir = EXAMPLES_DIR): AgentEvalInput[] {
@@ -65,7 +79,10 @@ export function readInputs(entry: EvalContract, examplesDir = EXAMPLES_DIR): Age
     return input;
   });
   const fromCases = readCaseFiles(join(dir, "cases")).flatMap((file) => {
-    const input = inputFromCase(file, { freeText: entry.freeFields });
+    const input = inputFromCase(file, {
+      freeText: entry.freeFields,
+      ...(entry.match !== undefined && { match: entry.match }),
+    });
     return input === undefined ? [] : [input];
   });
   const inputs = [...handWritten, ...fromCases];
@@ -91,6 +108,29 @@ export function readInputs(entry: EvalContract, examplesDir = EXAMPLES_DIR): Age
       if (path.includes(".") && Object.hasOwn(input.right, field) && !unscored.includes(path)) {
         throw new Error(`${where} scores "${path}", which is free: name it in unscoredParts`);
       }
+    }
+    for (const [field, rule] of Object.entries(entry.match ?? {})) {
+      const items = input.right[field];
+      if (rule.by !== "cited" || !Array.isArray(items)) continue;
+      items.forEach((item, index) => {
+        const at = item !== null && typeof item === "object" && !Array.isArray(item) && item.at;
+        if (
+          !Array.isArray(at) ||
+          at.length === 0 ||
+          !at.every((place) => typeof place === "string")
+        ) {
+          throw new Error(`${where} has ${field}.${index} with no places in "at" to pair by`);
+        }
+      });
+    }
+    // Every input of a contract pairs its lists the same way, so their cells mean the same.
+    const wanted = Object.entries(entry.match ?? {}).filter(([field]) =>
+      Object.hasOwn(input.right, field),
+    );
+    if (canonicalJson(Object.fromEntries(wanted)) !== canonicalJson(input.match ?? {})) {
+      throw new Error(
+        `${where} must pair its lists as ${canonicalJson(Object.fromEntries(wanted))}`,
+      );
     }
   }
   return inputs;

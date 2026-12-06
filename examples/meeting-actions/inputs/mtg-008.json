@@ -10,23 +10,33 @@
         "owner": "Echo",
         "task": "Draft the budget section.",
         "due": "2026-09-21",
-        "quote": "I'll draft the budget section by September 21."
+        "quote": "I'll draft the budget section by September 21.",
+        "at": ["lines.1"]
       },
       {
         "owner": "Foxtrot",
         "task": "Collect the letters of support.",
         "due": "2026-09-25",
-        "quote": "I'll collect the letters of support by September 25."
+        "quote": "I'll collect the letters of support by September 25.",
+        "at": ["lines.2"]
       },
       {
         "owner": "Charlie",
         "task": "Do the final read and submit the application.",
         "due": "2026-09-29",
-        "quote": "I'll do the final read and submit it on September 29."
+        "quote": "I'll do the final read and submit it on September 29.",
+        "at": ["lines.3"]
       }
     ]
   },
   "unscoredParts": ["items.task", "items.quote"],
+  "match": {
+    "items": {
+      "by": "cited",
+      "part": "quote",
+      "lookup": "get_transcript"
+    }
+  },
   "from": {
     "kind": "hand_written"
   }

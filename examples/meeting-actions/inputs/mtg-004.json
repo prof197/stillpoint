@@ -10,17 +10,26 @@
         "owner": "Delta",
         "task": "Post the designer role.",
         "due": "2026-06-03",
-        "quote": "I'll post the designer role on June 3."
+        "quote": "I'll post the designer role on June 3.",
+        "at": ["lines.1"]
       },
       {
         "owner": "Echo",
         "task": "Screen the first ten applicants.",
         "due": "2026-06-12",
-        "quote": "I can screen the first ten applicants by June 12."
+        "quote": "I can screen the first ten applicants by June 12.",
+        "at": ["lines.2"]
       }
     ]
   },
   "unscoredParts": ["items.task", "items.quote"],
+  "match": {
+    "items": {
+      "by": "cited",
+      "part": "quote",
+      "lookup": "get_transcript"
+    }
+  },
   "from": {
     "kind": "hand_written"
   }
