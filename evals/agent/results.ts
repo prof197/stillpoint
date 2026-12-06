@@ -25,6 +25,11 @@ export const runResultSchema = z.strictObject({
   model: z.string().min(1),
   /** The agent-eval input the run filled: its id in its contract's inputs. */
   inputId: z.string().min(1),
+  /**
+   * The values the run was scored against, as the input held them then, so replay scores the
+   * same case the same way without reading the inputs, and a changed input shows as a new run.
+   */
+  right: z.record(z.string(), z.json()),
   outcome: z.discriminatedUnion("kind", [
     /** The run reached the automated reviewer, which labeled it; scored from that case. */
     z.strictObject({

@@ -404,6 +404,12 @@ What's measured so far, with no model; agent evals, which call models, come next
   offer, is played through both the tools and the run wrapper, and leaves the same ledger and
   the same errors on both.
 
+### Agent evals
+
+<!-- agent-evals:start -->
+_No agent-eval runs recorded yet._
+<!-- agent-evals:end -->
+
 ## Development
 
 ```sh
