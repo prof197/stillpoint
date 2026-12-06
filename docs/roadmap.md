@@ -91,8 +91,8 @@ notice.
 - [ ] A scripted MCP client, with no model, reaches every outcome on all four examples in CI
 - [ ] The CLI has `review list`, `review show`, `approve` and `correct`. A correction is stored
       as a person's offer, and every review as a labeled case
-- [ ] Tried by hand in Claude Code or Claude Desktop, and in Gemini CLI or Codex, each filling
-      the expense split end to end, with the transcripts in the repo
+- [ ] Tried by hand in Claude Code or Claude Desktop, filling the expense split end to end, with
+      the transcript in the repo
 - [ ] First release: DESIGN.md, an OUTCOMES section, a license and version 0.1.0, tagged
 - [ ] Build only: the in-memory and SQLite ledgers pass the same conformance suite; `get_run`
       returns status, reasons and settled values; one server hosts all four examples; reject
@@ -144,6 +144,8 @@ notice.
       corrections in spot checks at auto
 - [ ] On the committed eval ledgers, the expense split's case supports promotion and the
       invoice's doesn't yet, because freight is still corrected, and each case shows why
+- [ ] Tried by hand in a second vendor's client (Gemini CLI or Codex), filling the expense split
+      end to end, with the transcript in the repo
 - [ ] A release, with promotion in DESIGN.md and OUTCOMES
 
 ## M5: Judgment
