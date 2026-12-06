@@ -1,0 +1,47 @@
+{
+  "mid": {
+    "anthropic": {
+      "model": "claude-sonnet-5-5",
+      "maxTokens": 8000,
+      "maxTurns": 6,
+      "maxRequestBytes": 60000,
+      "effort": "medium"
+    },
+    "openai": {
+      "model": "gpt-6.2-sol",
+      "maxTokens": 8000,
+      "maxTurns": 6,
+      "maxRequestBytes": 60000,
+      "reasoningEffort": "medium"
+    },
+    "google": {
+      "model": "gemini-4-neon",
+      "maxTokens": 8000,
+      "maxTurns": 6,
+      "maxRequestBytes": 60000,
+      "thinkingLevel": "MEDIUM"
+    }
+  },
+  "cheap": {
+    "anthropic": {
+      "model": "claude-haiku-5-5",
+      "maxTokens": 8000,
+      "maxTurns": 6,
+      "maxRequestBytes": 60000,
+      "effort": "medium"
+    },
+    "openai": {
+      "model": "gpt-6-luna",
+      "maxTokens": 8000,
+      "maxTurns": 6,
+      "maxRequestBytes": 60000
+    },
+    "google": {
+      "model": "gemini-4-hydrogen",
+      "maxTokens": 8000,
+      "maxTurns": 6,
+      "maxRequestBytes": 60000,
+      "thinkingLevel": "MEDIUM"
+    }
+  }
+}
