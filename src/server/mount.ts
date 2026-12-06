@@ -69,6 +69,24 @@ export function mountContractTools(
   for (const contract of contracts) {
     const tools = contractTools(contract);
 
+    /**
+     * The run id, once it names a run of this tool's contract. Run ids are global, so without
+     * this one contract's tools would serve another's runs: harmless, since the loop judges a
+     * run by its own contract, but a tool named for one contract acting on another's run
+     * misleads the agent reading its result.
+     */
+    const ownRun = async (args: Record<string, unknown>): Promise<string> => {
+      const runId = runIdOf(args);
+      const { contract: of } = await api.getRun(runId);
+      if (of.name !== contract.name) {
+        throw new RunError(
+          "invalid_call",
+          `Run "${runId}" fills ${of.name}, not ${contract.name}; use the ${of.name} tools`,
+        );
+      }
+      return runId;
+    };
+
     register(tools.startRun, (args) => {
       only(args, ["input"]);
       // The client's name and major version split runs into populations, because a client we
@@ -83,24 +101,26 @@ export function mountContractTools(
     tools.lookups.forEach((spec, i) => {
       const lookup = contract.lookups[i];
       if (lookup === undefined) throw new Error(`No lookup behind the tool ${spec.name}`);
-      register(spec, (args) => {
+      register(spec, async (args) => {
         only(args, ["runId", "args"]);
-        return api.lookup(runIdOf(args), lookup.name, args.args);
+        return api.lookup(await ownRun(args), lookup.name, args.args);
       });
     });
 
     // Everything but the run id is the offer, unknown keys included, so the loop refuses and
     // records an offer the wrapper's fulfiller could have returned just the same.
-    register(tools.offer, ({ runId, ...offer }) => api.offer(runIdOf({ runId }), offer as never));
+    register(tools.offer, async ({ runId, ...offer }) =>
+      api.offer(await ownRun({ runId }), offer as never),
+    );
 
-    register(tools.submit, (args) => {
+    register(tools.submit, async (args) => {
       only(args, ["runId", "mode"]);
-      return api.submit(runIdOf(args), (args.mode ?? "complete") as never);
+      return api.submit(await ownRun(args), (args.mode ?? "complete") as never);
     });
 
-    register(tools.getRun, (args) => {
+    register(tools.getRun, async (args) => {
       only(args, ["runId"]);
-      return api.getRun(runIdOf(args));
+      return api.getRun(await ownRun(args));
     });
   }
 }

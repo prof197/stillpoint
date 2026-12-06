@@ -95,7 +95,10 @@ const viewed: RunView = {
 
 type Call = readonly [method: keyof RunApi, ...args: unknown[]];
 
-/** A RunApi that records each call and answers with canned results, or with `fail`'s error. */
+/**
+ * A RunApi that records each call and answers with canned results, or with `fail`'s error.
+ * Every run fills order_summary, unless its id starts with `note-`.
+ */
 function fakeApi(fail?: Partial<Record<keyof RunApi, unknown>>) {
   const calls: Call[] = [];
   const answer = async <T>(method: keyof RunApi, args: unknown[], result: T): Promise<T> => {
@@ -108,9 +111,21 @@ function fakeApi(fail?: Partial<Record<keyof RunApi, unknown>>) {
     lookup: (...args) => answer("lookup", args, looked),
     offer: (...args) => answer("offer", args, offered),
     submit: (...args) => answer("submit", args, submitted),
-    getRun: (...args) => answer("getRun", args, viewed),
+    getRun: (...args) =>
+      answer("getRun", args, {
+        ...viewed,
+        contract: {
+          ...viewed.contract,
+          name: args[0].startsWith("note-") ? "note_title" : "order_summary",
+        },
+      }),
   };
   return { api, calls };
+}
+
+/** The calls that did the work, without the reads that check a run's contract. */
+function work(calls: readonly Call[]): Call[] {
+  return calls.filter(([method]) => method !== "getRun");
 }
 
 const open: Array<{ close(): Promise<void> }> = [];
@@ -206,10 +221,15 @@ describe("mountContractTools", () => {
         { orderId: "order-001" },
         { client: { name: "scripted-client", version: "1.2.3" } },
       ],
+      // Each call on a run first reads the run, to check it fills this tool's contract.
+      ["getRun", "run-001"],
       ["lookup", "run-001", "find_order", { orderId: "order-001" }],
+      ["getRun", "run-001"],
       // As sent: the loop fills the defaults when it parses the offer.
       ["offer", "run-001", { values: { total: 1200 } }],
+      ["getRun", "run-001"],
       ["submit", "run-001", "as_is"],
+      ["getRun", "run-001"],
       ["getRun", "run-001"],
     ]);
   });
@@ -220,13 +240,13 @@ describe("mountContractTools", () => {
     await client.callTool({ name: "note_title__start_run", arguments: { input: { note: "n" } } });
     await client.callTool({
       name: "order_summary__find_customer",
-      arguments: { runId: "r", args: { customerId: "c-001" } },
+      arguments: { runId: "order-r", args: { customerId: "c-001" } },
     });
-    await client.callTool({ name: "note_title__submit", arguments: { runId: "r" } });
-    expect(calls.map(([method, a, b]) => [method, a, b])).toEqual([
+    await client.callTool({ name: "note_title__submit", arguments: { runId: "note-r" } });
+    expect(work(calls).map(([method, a, b]) => [method, a, b])).toEqual([
       ["startRun", "note_title", { note: "n" }],
-      ["lookup", "r", "find_customer"],
-      ["submit", "r", "complete"],
+      ["lookup", "order-r", "find_customer"],
+      ["submit", "note-r", "complete"],
     ]);
   });
 
@@ -261,13 +281,32 @@ describe("mountContractTools", () => {
       ["order_summary__submit", { runId: "run-001", mode: "later" }],
     ] as const;
     for (const [name, args] of sent) await client.callTool({ name, arguments: args });
-    expect(calls.map(([method, ...args]) => [method, ...args.slice(0, 3)])).toEqual([
+    expect(work(calls).map(([method, ...args]) => [method, ...args.slice(0, 3)])).toEqual([
       ["startRun", "order_summary", {}, { client: { name: "scripted-client", version: "1.2.3" } }],
       ["lookup", "run-001", "find_order", { orderId: 7 }],
       ["lookup", "run-001", "find_order", undefined],
       ["offer", "run-001", { values: { totl: "x" }, extra: 1 }],
       ["submit", "run-001", "later"],
     ]);
+  });
+
+  it("refuses a run of another contract as invalid_call, before the call reaches it", async () => {
+    const { api, calls } = fakeApi();
+    const client = await connect(api);
+    const across = [
+      ["note_title__offer", { runId: "order-r", values: {} }],
+      ["order_summary__find_order", { runId: "note-r", args: { orderId: "order-001" } }],
+      ["note_title__submit", { runId: "order-r" }],
+      ["order_summary__get_run", { runId: "note-r" }],
+    ] as const;
+    for (const [name, args] of across) {
+      const response = await client.callTool({ name, arguments: args });
+      expect(response.isError).toBe(true);
+      expect(textOf(response)).toMatch(
+        /^invalid_call: Run "(order|note)-r" fills \w+, not \w+; use/,
+      );
+    }
+    expect(work(calls)).toEqual([]);
   });
 
   it("returns a RunError to the agent as a tool error carrying its code", async () => {
