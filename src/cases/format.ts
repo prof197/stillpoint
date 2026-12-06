@@ -86,8 +86,9 @@ export type ListMatch = z.output<typeof listMatchSchema>;
  * text that no one can know word for word, so it's unscored: neither right nor wrong.
  * `unscoredParts` does the same for parts of a scored list's items, as `items.task`, whose
  * items are then compared on their other parts, in any order, and `match` says how a list's
- * items pair with the right ones when their order isn't scored. Inputs are hand-written at
- * first, then drawn from cases a person approved or filed as agent evals.
+ * items pair with the right ones when their order isn't scored. Inputs are hand-written or
+ * computed from an example's data at first, then drawn from cases a person approved or filed as
+ * agent evals.
  */
 export const agentEvalInputSchema = z.strictObject({
   contract: z.string().min(1),
@@ -102,6 +103,12 @@ export const agentEvalInputSchema = z.strictObject({
   match: z.record(z.string(), listMatchSchema).optional(),
   from: z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("hand_written") }),
+    /**
+     * Right values computed from the example's data by a module that exports
+     * `rightValues(input)`, named by its path from the repository root, so a test can hold the
+     * file to what the module returns and no value is copied by hand.
+     */
+    z.strictObject({ kind: z.literal("computed"), by: z.string().min(1) }),
     z.strictObject({
       kind: z.literal("case"),
       runId: z.string().min(1),

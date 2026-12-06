@@ -50,6 +50,11 @@ describe("the case formats", () => {
     };
     expect(agentEvalInputSchema.parse(input)).toEqual(input);
     expect(agentEvalInputSchema.safeParse({ ...input, id: "../x" }).success).toBe(false);
+    const computed = { ...input, from: { kind: "computed", by: "examples/x/right.ts" } };
+    expect(agentEvalInputSchema.parse(computed)).toEqual(computed);
+    expect(agentEvalInputSchema.safeParse({ ...input, from: { kind: "computed" } }).success).toBe(
+      false,
+    );
   });
 });
 

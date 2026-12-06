@@ -7,7 +7,7 @@ import { EVAL_CONTRACTS, evalContract, readInputs } from "./contracts.ts";
 import { provenOffer, tempDir } from "./proof.ts";
 import { isScoredPath } from "./reviewer.ts";
 
-// The hand-written inputs are only worth scoring against if their right values are right: each
+// The inputs are only worth scoring against if their right values are right: each
 // must pass its contract's checks when cited to what the lookups return, the way the reviewer
 // cites them. The values are read from the input files, never repeated here.
 
@@ -18,8 +18,17 @@ describe("the agent-eval inputs", () => {
     it(`${entry.contract.name} has ten inputs, each with its own record`, () => {
       expect(inputs.length).toBeGreaterThanOrEqual(10);
       expect(new Set(inputs.map((input) => input.id)).size).toBe(inputs.length);
-      for (const input of inputs) expect(input.from).toEqual({ kind: "hand_written" });
+      for (const input of inputs) expect(["hand_written", "computed"]).toContain(input.from.kind);
     });
+
+    for (const input of inputs) {
+      const { from } = input;
+      if (from.kind !== "computed") continue;
+      it(`${entry.contract.name} ${input.id}: holds the right values its module computes`, async () => {
+        const module = await import(new URL(`../../${from.by}`, import.meta.url).href);
+        expect(input.right).toEqual(module.rightValues(input.input));
+      });
+    }
 
     for (const input of inputs) {
       it(`${entry.contract.name} ${input.id}: the right values pass every blocker`, async () => {
