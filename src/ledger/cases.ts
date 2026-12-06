@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { canonicalJson } from "../contract/index.ts";
 import {
+  citationsSchema,
   lookupCalledSchema,
   reviewedSchema,
   reviewerSchema,
@@ -22,6 +23,8 @@ export const labeledCaseSchema = z.strictObject({
   population: z.string().min(1),
   contract: runStartedSchema.shape.contract,
   input: json,
+  /** When the run started: the time its checks read, so the case's offer can be judged again. */
+  startedAt: runStartedSchema.shape.at,
   /** Every lookup call the run made before the review, with its result or its error. */
   lookups: z.array(
     z.strictObject({
@@ -37,6 +40,10 @@ export const labeledCaseSchema = z.strictObject({
   agentOfferSeq: z.number().int().positive().optional(),
   /** That offer's draft values; empty when the agent never offered. */
   agentValues: values,
+  /** That offer's draft citations, so the case's offer can be judged again offline. */
+  agentCitations: citationsSchema,
+  /** Text the agent supplied with its offers before the review, each a source it could cite. */
+  supplied: z.array(z.strictObject({ sourceId: z.string().min(1), content: z.string() })),
   /** The values the review settled; absent for a reject, or a correction that didn't settle. */
   acceptedValues: values.optional(),
   /** Fields whose accepted value differs from the agent's, in name order. */
@@ -74,11 +81,16 @@ export function casesOf(events: readonly StoredEvent[]): LabeledCase[] {
         event.type === "settled" && event.via.type === "reviewed" && event.via.seq === review.seq,
     );
     const agentValues = agentOffer?.draft.values ?? {};
+    const agentOffers = before.filter(
+      (event): event is StoredEventOf<"offer_made"> =>
+        event.type === "offer_made" && event.by.kind === "agent",
+    );
     return labeledCaseSchema.parse({
       runId: start.runId,
       population: start.population,
       contract: start.contract,
       input: start.input,
+      startedAt: start.at,
       lookups: before
         .filter((event) => event.type === "lookup_called")
         .map(({ lookup, args, result }) => ({ lookup, args, result })),
@@ -86,6 +98,10 @@ export function casesOf(events: readonly StoredEvent[]): LabeledCase[] {
       reviewedAt: review.at,
       ...(agentOffer && { agentOfferSeq: agentOffer.seq }),
       agentValues,
+      agentCitations: agentOffer?.draft.citations ?? {},
+      supplied: agentOffers.flatMap((offer) =>
+        offer.supplied.map(({ sourceId, content }) => ({ sourceId, content })),
+      ),
       ...(settlement && { acceptedValues: settlement.values }),
       changedFields: settlement ? changedFields(agentValues, settlement.values) : [],
       action: review.action,

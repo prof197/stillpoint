@@ -109,6 +109,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
           population: "toy@1",
           contract: { name: "toy", version: 1 },
           input: { tripId: "trip-001" },
+          startedAt: "2026-08-01T09:00:00Z",
           lookups: [
             {
               lookup: "get_expenses",
@@ -120,6 +121,8 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
           reviewedAt: "2026-08-01T09:04:00Z",
           agentOfferSeq: 3,
           agentValues: { total: 3000 },
+          agentCitations: { total: [{ source: "expenses" }] },
+          supplied: [],
           acceptedValues: { total: 3000 },
           changedFields: [],
           action: "approve",
@@ -140,11 +143,14 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
         population: "toy@1",
         contract: { name: "toy", version: 1 },
         input: { tripId: "trip-001" },
+        startedAt: "2026-08-01T09:00:00Z",
         lookups: [{ lookup: "get_expenses", args: { tripId: "trip-001" }, result: lookupResult }],
         reviewSeq: 6,
         reviewedAt: "2026-08-01T09:04:00Z",
         agentOfferSeq: 3,
         agentValues: { total: 3000, payer: "alpha" },
+        agentCitations: { payer: [{ source: "note-1" }] },
+        supplied: [{ sourceId: "note-1", content: "Alpha paid." }],
         acceptedValues: { total: 2500, payer: "alpha" },
         changedFields: ["total"],
         action: "correct",
@@ -332,7 +338,16 @@ function correctedRun(runId: string, population = "toy@1"): LedgerEvent[] {
   return [
     start(runId, population),
     lookup(runId),
-    agentOffer(runId, { total: 3000, payer: "alpha" }),
+    {
+      ...agentOffer(runId, { total: 3000, payer: "alpha" }),
+      supplied: [
+        { sourceId: "note-1", content: "Alpha paid.", contentHash: hashJson("Alpha paid.") },
+      ],
+      draft: {
+        values: { total: 3000, payer: "alpha" },
+        citations: { payer: [{ source: "note-1" }] },
+      },
+    },
     {
       type: "submitted",
       runId,
