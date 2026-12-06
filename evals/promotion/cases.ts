@@ -28,7 +28,10 @@ const populationSchema = z.strictObject({
   version: z.number().int().positive(),
   provider: z.string().min(1),
   model: z.string().min(1),
-  /** Runs that reached a review, and runs a provider error left unfinished. */
+  /**
+   * Runs that reached a review, and runs a provider error left unfinished whose input no later
+   * attempt finished, counted as the results table counts them.
+   */
   finished: z.number().int().nonnegative(),
   unfinished: z.number().int().nonnegative(),
   /** The hash `promote` would be given to decide on this case. */
@@ -107,7 +110,13 @@ export async function promotionCases({
     });
     cases.push(shown);
     const mine = results.filter((result) => result.population === first.population);
-    const unfinished = mine.filter((result) => result.outcome.kind === "unfinished").length;
+    const finishedInputs = new Set(
+      mine.filter((result) => result.outcome.kind === "scored").map((result) => result.inputId),
+    );
+    const finished = mine.filter((result) => result.outcome.kind === "scored").length;
+    const unfinished = mine.filter(
+      (result) => result.outcome.kind === "unfinished" && !finishedInputs.has(result.inputId),
+    ).length;
     const read = readCase(shown);
     summaries.push({
       population: shown.population,
@@ -115,12 +124,12 @@ export async function promotionCases({
       version: shown.contract.version,
       provider: first.provider,
       model: first.model,
-      finished: mine.length - unfinished,
+      finished,
       unfinished,
       caseHash: caseHash(shown),
       ...read,
       against:
-        unfinished === mine.length
+        finished === 0
           ? [
               `All ${count(unfinished, "run was", "runs were")} left unfinished by provider errors, so none was reviewed.`,
               ...read.against,
@@ -205,7 +214,7 @@ export function readCase(
     const moved =
       beside.moved === undefined
         ? ""
-        : `, and judged again under this version, ${count(beside.moved, "of them moved", "of them moved")}`;
+        : `; judged again under this version, ${count(beside.moved, "of its reviewed runs moves", "of its reviewed runs move")}`;
     cons.push(
       `${beside.population.split(" ")[0]} is shown beside, never pooled, because ${beside.why === "previous_version" ? "the agent's view changed since that version" : "it's the client's previous major version"}${row === undefined ? "" : `: ${row.agreed} of ${row.clean} clean runs agreed there`}${moved}.`,
     );

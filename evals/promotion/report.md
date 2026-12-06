@@ -9,7 +9,7 @@ Each population's promotion case, built from the committed agent-eval ledgers al
 | anthropic | claude-haiku-5-5  | 10            | 0          | 0, 0                  | 10, 10                   | 74.1%       |
 | anthropic | claude-sonnet-5-5 | 10            | 0          | 0, 0                  | 10, 10                   | 74.1%       |
 | google    | gemini-4-hydrogen | 10            | 0          | 0, 0                  | 10, 10                   | 74.1%       |
-| google    | gemini-4-neon     | 10            | 10         | 0, 0                  | 10, 10                   | 74.1%       |
+| google    | gemini-4-neon     | 10            | 0          | 0, 0                  | 10, 10                   | 74.1%       |
 | openai    | gpt-6-luna        | 10            | 0          | 0, 0                  | 10, 10                   | 74.1%       |
 | openai    | gpt-6.2-sol       | 10            | 0          | 0, 0                  | 10, 10                   | 74.1%       |
 
@@ -98,7 +98,7 @@ Against:
 | anthropic | claude-haiku-5-5  | 10            | 0          | 0, 0                  | 10, 10                   | 74.1%       |
 | anthropic | claude-sonnet-5-5 | 10            | 0          | 0, 0                  | 10, 10                   | 74.1%       |
 | google    | gemini-4-hydrogen | 10            | 0          | 0, 0                  | 10, 10                   | 74.1%       |
-| google    | gemini-4-neon     | 10            | 10         | 0, 0                  | 10, 10                   | 74.1%       |
+| google    | gemini-4-neon     | 10            | 0          | 0, 0                  | 10, 10                   | 74.1%       |
 | openai    | gpt-6-luna        | 10            | 0          | 0, 0                  | 7, 7                     | 65.2%       |
 | openai    | gpt-6.2-sol       | 10            | 0          | 0, 0                  | 10, 10                   | 74.1%       |
 
@@ -294,7 +294,7 @@ For:
 Against:
 
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
-- invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 8 of 8 clean runs agreed there, and judged again under this version, 8 of them moved.
+- invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 8 of 8 clean runs agreed there; judged again under this version, 8 of its reviewed runs move.
 
 ### anthropic claude-sonnet-5-5
 
@@ -308,7 +308,7 @@ For:
 Against:
 
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
-- invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 7 of 7 clean runs agreed there, and judged again under this version, 7 of them moved.
+- invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 7 of 7 clean runs agreed there; judged again under this version, 7 of its reviewed runs move.
 
 ### google gemini-4-hydrogen
 
@@ -322,7 +322,7 @@ For:
 Against:
 
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
-- invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 8 of 8 clean runs agreed there, and judged again under this version, 8 of them moved.
+- invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 8 of 8 clean runs agreed there; judged again under this version, 8 of its reviewed runs move.
 
 ### google gemini-4-neon
 
@@ -336,7 +336,7 @@ For:
 Against:
 
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
-- invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 0 of 0 clean runs agreed there, and judged again under this version, 0 of them moved.
+- invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 0 of 0 clean runs agreed there; judged again under this version, 0 of its reviewed runs move.
 
 ### openai gpt-6-luna
 
@@ -350,7 +350,7 @@ For:
 Against:
 
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
-- invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 6 of 6 clean runs agreed there, and judged again under this version, 7 of them moved.
+- invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 6 of 6 clean runs agreed there; judged again under this version, 7 of its reviewed runs move.
 
 ### openai gpt-6.2-sol
 
@@ -364,7 +364,7 @@ For:
 Against:
 
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
-- invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 8 of 8 clean runs agreed there, and judged again under this version, 8 of them moved.
+- invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 8 of 8 clean runs agreed there; judged again under this version, 8 of its reviewed runs move.
 
 ## meeting_action_items@2
 
@@ -373,7 +373,7 @@ Against:
 | anthropic | claude-haiku-5-5  | 10            | 0          | 0, 0                  | 6, 6                     | 60.7%       |
 | anthropic | claude-sonnet-5-5 | 10            | 0          | 0, 0                  | 7, 7                     | 65.2%       |
 | google    | gemini-4-hydrogen | 10            | 0          | 0, 0                  | 7, 7                     | 65.2%       |
-| google    | gemini-4-neon     | 10            | 10         | 0, 0                  | 7, 7                     | 65.2%       |
+| google    | gemini-4-neon     | 10            | 0          | 0, 0                  | 7, 7                     | 65.2%       |
 | openai    | gpt-6-luna        | 10            | 0          | 0, 0                  | 7, 7                     | 65.2%       |
 | openai    | gpt-6.2-sol       | 10            | 0          | 0, 0                  | 7, 7                     | 65.2%       |
 

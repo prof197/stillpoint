@@ -89,7 +89,7 @@
       "provider": "google",
       "model": "gemini-4-neon",
       "finished": 10,
-      "unfinished": 10,
+      "unfinished": 0,
       "caseHash": "af420e166e3c77dec4685fd92653bbf6541a6a7e9c69a69fae1b6fb8adf8e84b",
       "people": {
         "clean": 0,
@@ -251,7 +251,7 @@
       "provider": "google",
       "model": "gemini-4-neon",
       "finished": 10,
-      "unfinished": 10,
+      "unfinished": 0,
       "caseHash": "2e6d2b68d502931a7106a2d20784f8cab5006aea5d1c35ffde1319334e71f4b5",
       "people": {
         "clean": 0,
@@ -506,7 +506,7 @@
       ],
       "against": [
         "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
-        "invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 8 of 8 clean runs agreed there, and judged again under this version, 8 of them moved."
+        "invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 8 of 8 clean runs agreed there; judged again under this version, 8 of its reviewed runs move."
       ],
       "carryover": "8 clean runs, all live. Version 1's runs don't count: the agent saw a different contract (its fields, descriptions or lookups changed), so they're shown beside, never pooled; replay moved 8 of its 10 reviewed runs."
     },
@@ -534,7 +534,7 @@
       ],
       "against": [
         "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
-        "invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 7 of 7 clean runs agreed there, and judged again under this version, 7 of them moved."
+        "invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 7 of 7 clean runs agreed there; judged again under this version, 7 of its reviewed runs move."
       ],
       "carryover": "8 clean runs, all live. Version 1's runs don't count: the agent saw a different contract (its fields, descriptions or lookups changed), so they're shown beside, never pooled; replay moved 7 of its 10 reviewed runs."
     },
@@ -562,7 +562,7 @@
       ],
       "against": [
         "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
-        "invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 8 of 8 clean runs agreed there, and judged again under this version, 8 of them moved."
+        "invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 8 of 8 clean runs agreed there; judged again under this version, 8 of its reviewed runs move."
       ],
       "carryover": "8 clean runs, all live. Version 1's runs don't count: the agent saw a different contract (its fields, descriptions or lookups changed), so they're shown beside, never pooled; replay moved 8 of its 10 reviewed runs."
     },
@@ -590,7 +590,7 @@
       ],
       "against": [
         "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
-        "invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 0 of 0 clean runs agreed there, and judged again under this version, 0 of them moved."
+        "invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 0 of 0 clean runs agreed there; judged again under this version, 0 of its reviewed runs move."
       ],
       "carryover": "8 clean runs, all live. Version 1's runs don't count: the agent saw a different contract (its fields, descriptions or lookups changed), so they're shown beside, never pooled; replay moved 0 of its 0 reviewed runs."
     },
@@ -618,7 +618,7 @@
       ],
       "against": [
         "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
-        "invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 6 of 6 clean runs agreed there, and judged again under this version, 7 of them moved."
+        "invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 6 of 6 clean runs agreed there; judged again under this version, 7 of its reviewed runs move."
       ],
       "carryover": "8 clean runs, all live. Version 1's runs don't count: the agent saw a different contract (its fields, descriptions or lookups changed), so they're shown beside, never pooled; replay moved 7 of its 10 reviewed runs."
     },
@@ -646,7 +646,7 @@
       ],
       "against": [
         "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
-        "invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 8 of 8 clean runs agreed there, and judged again under this version, 8 of them moved."
+        "invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 8 of 8 clean runs agreed there; judged again under this version, 8 of its reviewed runs move."
       ],
       "carryover": "8 clean runs, all live. Version 1's runs don't count: the agent saw a different contract (its fields, descriptions or lookups changed), so they're shown beside, never pooled; replay moved 8 of its 10 reviewed runs."
     },
@@ -738,7 +738,7 @@
       "provider": "google",
       "model": "gemini-4-neon",
       "finished": 10,
-      "unfinished": 10,
+      "unfinished": 0,
       "caseHash": "bc771d64867b56c876b9d864a962edbed1fe949a908b73e8b5d665645fad5315",
       "people": {
         "clean": 0,

@@ -146,7 +146,7 @@ describe("readCase", () => {
       }),
     );
     expect(read.against).toContain(
-      "toy_order@0 is shown beside, never pooled, because the agent's view changed since that version: 4 of 4 clean runs agreed there, and judged again under this version, 3 of them moved.",
+      "toy_order@0 is shown beside, never pooled, because the agent's view changed since that version: 4 of 4 clean runs agreed there; judged again under this version, 3 of its reviewed runs move.",
     );
     expect(read.for).toContain(
       "1 correction was made against labels withdrawn after the run; the case shows it and doesn't count it.",
