@@ -211,7 +211,11 @@ time.
 
 The check fails when a fingerprint changed but the version didn't, or a version went down.
 `--write` records new entries and raised versions, and never records a changed fingerprint at an
-unchanged version. The lockfile records the parser and fingerprint scheme; after a parser upgrade,
+unchanged version. A raise keeps the version it replaced in the entry, frozen. A module may go
+on exporting an earlier version beside the latest, so the runs it judged can be judged again by
+the code that judged them; the check holds that version to the fingerprint it was replaced with,
+and refuses an earlier version the lockfile never recorded, since any code could otherwise stand
+for runs judged before it existed. The lockfile records the parser and fingerprint scheme; after a parser upgrade,
 `--rehash` recomputes every fingerprint, but only when no source byte changed since the lockfile
 was written, so an upgrade lands as its own commit with no version bumps. That proof uses a hash
 of every file the entry reaches, past the fingerprint's boundaries, so it holds when a new scheme

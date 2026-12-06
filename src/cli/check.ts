@@ -14,7 +14,9 @@ import {
 import {
   formatLockfile,
   type LockEntry,
+  type LockedVersion,
   type Lockfile,
+  lockedVersion,
   parseLockfile,
   readLockfile,
 } from "./lockfile.ts";
@@ -40,7 +42,7 @@ export interface Declared {
 
 /** A declared entry with its fingerprint, or why it couldn't be taken. */
 export type Measured = Declared &
-  ({ readonly measured: LockEntry; readonly error?: never } | { readonly error: string });
+  ({ readonly measured: LockedVersion; readonly error?: never } | { readonly error: string });
 
 export type ImportModule = (path: string) => Promise<Record<string, unknown>>;
 
@@ -54,8 +56,9 @@ const fulfillerSchema = z.object({
 
 /**
  * Every contract and fulfiller the modules export. The same object exported twice, or
- * re-exported by another module, counts once; two objects with one name are a problem, because
- * the lockfile, and every run's population, tells them apart only by name.
+ * re-exported by another module, counts once; two objects with one name and version are a
+ * problem, because the lockfile, and every run's population, tells them apart only by name and
+ * version. One name at two versions is an earlier version kept beside the current one.
  */
 export async function collect(
   modules: readonly string[],
@@ -93,7 +96,7 @@ export async function collect(
       } else {
         continue;
       }
-      const key = `${declared.kind} ${declared.name}`;
+      const key = `${declared.kind} ${declared.name} ${declared.version}`;
       const first = byName.get(key);
       if (first === undefined) {
         byName.set(key, { object: value, declared });
@@ -104,8 +107,10 @@ export async function collect(
   }
 
   for (const [key, wheres] of clashes) {
-    const [kind, name] = key.split(" ");
-    problems.push(`${wheres.length} ${kind}s are named "${name}": ${wheres.join(", ")}`);
+    const [kind, name, version] = key.split(" ");
+    problems.push(
+      `${wheres.length} ${kind}s are named "${name}" at version ${version}: ${wheres.join(", ")}`,
+    );
     byName.delete(key);
   }
   return { declared: [...byName.values()].map((entry) => entry.declared), problems };
@@ -192,8 +197,9 @@ export function reconcile(options: {
     fulfillers: { ...lock?.fulfillers },
   };
   const seen = new Set<string>();
+  const { current, earlier } = byVersion(entries);
 
-  for (const entry of byKindAndName(entries)) {
+  for (const entry of current) {
     const label = `${entry.kind} "${entry.name}"`;
     const section = next[SECTION[entry.kind]];
     seen.add(`${entry.kind} ${entry.name}`);
@@ -230,7 +236,7 @@ export function reconcile(options: {
             ? "formatting, comments or a contract it imports"
             : "formatting or comments";
         if (write) {
-          section[entry.name] = now;
+          section[entry.name] = withEarlier(now, locked.earlier);
           notes.push(`recorded ${label}'s source, changed in ${what} only`);
         } else {
           notes.push(
@@ -239,7 +245,11 @@ export function reconcile(options: {
         }
       }
     } else if (write) {
-      section[entry.name] = now;
+      // The version it replaces is kept, so a module that still exports it is held to it.
+      section[entry.name] = withEarlier(now, [
+        ...(locked.earlier ?? []),
+        { version: locked.version, fingerprint: locked.fingerprint, sourceHash: locked.sourceHash },
+      ]);
       notes.push(
         now.fingerprint === locked.fingerprint
           ? `recorded ${label} at version ${now.version}, raised from ${locked.version} with no change to its code`
@@ -251,6 +261,44 @@ export function reconcile(options: {
       problems.push(
         `${label}: its version rose from ${locked.version} to ${now.version}; run stillpoint check --write to record it`,
       );
+    }
+  }
+
+  for (const entry of earlier) {
+    const label = `${entry.kind} "${entry.name}" at version ${entry.version}`;
+    seen.add(`${entry.kind} ${entry.name}`);
+    if (entry.error !== undefined) {
+      problems.push(`${label} (${entry.where}): ${entry.error}`);
+      continue;
+    }
+    const locked = lockedVersion(lock?.[SECTION[entry.kind]][entry.name], entry.version);
+    if (locked === undefined) {
+      // Recording it now would let any code stand for runs judged before it existed.
+      problems.push(
+        `${label} isn't in ${lockPath}, and a version is recorded only while it's the latest; an earlier version must be the code that was recorded`,
+      );
+    } else if (entry.measured.fingerprint !== locked.fingerprint) {
+      problems.push(
+        `${label}: its code changed, but a version a later one replaced is frozen; restore the code it was recorded with`,
+      );
+    } else if (entry.measured.sourceHash !== locked.sourceHash) {
+      if (write) {
+        const section = next[SECTION[entry.kind]];
+        const held = section[entry.name];
+        if (held !== undefined) {
+          section[entry.name] = withEarlier(
+            held,
+            (held.earlier ?? []).map((version) =>
+              version.version === entry.version ? entry.measured : version,
+            ),
+          );
+        }
+        notes.push(`recorded ${label}'s source, changed in formatting or comments only`);
+      } else {
+        notes.push(
+          `${label}: its source changed in formatting or comments only, which keeps it frozen; stillpoint check --write records it`,
+        );
+      }
     }
   }
 
@@ -296,7 +344,8 @@ export function rehash(options: {
   };
   const seen = new Set<string>();
 
-  for (const entry of byKindAndName(entries)) {
+  const { current, earlier } = byVersion(entries);
+  for (const entry of current) {
     const label = `${entry.kind} "${entry.name}"`;
     seen.add(`${entry.kind} ${entry.name}`);
     const locked = lock[SECTION[entry.kind]][entry.name];
@@ -313,7 +362,28 @@ export function rehash(options: {
         `${label}: its version is ${entry.measured.version}, but ${lockPath} has ${locked.version}`,
       );
     } else {
-      next[SECTION[entry.kind]][entry.name] = entry.measured;
+      next[SECTION[entry.kind]][entry.name] = withEarlier(entry.measured, locked.earlier);
+    }
+  }
+  for (const entry of earlier) {
+    const label = `${entry.kind} "${entry.name}" at version ${entry.version}`;
+    seen.add(`${entry.kind} ${entry.name}`);
+    const section = next[SECTION[entry.kind]];
+    const held = section[entry.name];
+    const locked = lockedVersion(lock[SECTION[entry.kind]][entry.name], entry.version);
+    if (entry.error !== undefined) {
+      problems.push(`${label} (${entry.where}): ${entry.error}`);
+    } else if (held === undefined || locked === undefined || locked.version === held.version) {
+      problems.push(`${label} isn't an earlier version in ${lockPath}`);
+    } else if (entry.measured.sourceHash !== locked.sourceHash) {
+      changed.push(label);
+    } else {
+      section[entry.name] = withEarlier(
+        held,
+        (held.earlier ?? []).map((version) =>
+          version.version === entry.version ? entry.measured : version,
+        ),
+      );
     }
   }
   if (changed.length > 0) {
@@ -340,10 +410,42 @@ export function rehash(options: {
   return { problems, notes, next };
 }
 
-function byKindAndName(entries: readonly Measured[]): Measured[] {
-  return [...entries].sort((a, b) =>
-    a.kind !== b.kind ? (a.kind < b.kind ? -1 : 1) : a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+/**
+ * Each kind and name's highest version, which the lockfile's entry holds and which may rise,
+ * apart from the lower versions exported beside it, which the entry keeps frozen; each in kind,
+ * name and version order.
+ */
+function byVersion(entries: readonly Measured[]): { current: Measured[]; earlier: Measured[] } {
+  const sorted = [...entries].sort(
+    (a, b) =>
+      (a.kind !== b.kind ? (a.kind < b.kind ? -1 : 1) : 0) ||
+      (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) ||
+      a.version - b.version,
   );
+  const highest = new Map<string, number>();
+  for (const entry of sorted) highest.set(`${entry.kind} ${entry.name}`, entry.version);
+  const current: Measured[] = [];
+  const earlier: Measured[] = [];
+  for (const entry of sorted) {
+    const top = highest.get(`${entry.kind} ${entry.name}`) === entry.version;
+    (top ? current : earlier).push(entry);
+  }
+  return { current, earlier };
+}
+
+/** An entry with the versions it replaced, oldest first, left out when there are none. */
+function withEarlier(
+  entry: LockedVersion,
+  earlier: readonly LockedVersion[] | undefined,
+): LockEntry {
+  const { version, fingerprint, sourceHash } = entry;
+  if (earlier === undefined || earlier.length === 0) return { version, fingerprint, sourceHash };
+  return {
+    version,
+    fingerprint,
+    sourceHash,
+    earlier: [...earlier].sort((a, b) => a.version - b.version),
+  };
 }
 
 /** The check command: collect, fingerprint, reconcile or rehash, and write the lockfile if asked. */
@@ -424,12 +526,8 @@ export function guardUpgrade(options: {
     .filter((entry) => {
       // One that couldn't be fingerprinted is already a problem of its own.
       if (entry.error !== undefined) return false;
-      const was = before[SECTION[entry.kind]][entry.name];
-      return (
-        was === undefined ||
-        was.version !== entry.version ||
-        was.sourceHash !== entry.measured.sourceHash
-      );
+      const was = lockedVersion(before[SECTION[entry.kind]][entry.name], entry.version);
+      return was === undefined || was.sourceHash !== entry.measured.sourceHash;
     })
     .map((entry) => `${entry.kind} "${entry.name}"`);
   if (moved.length === 0) return { problems: [], notes: [] };

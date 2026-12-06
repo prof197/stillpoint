@@ -229,9 +229,76 @@ describe("stillpoint check", () => {
       ws.lock,
     );
     expect(clash.problems).toEqual([
-      '3 contracts are named "order_total": a.ts#order, b.ts#other, b.ts#again',
+      '3 contracts are named "order_total" at version 1: a.ts#order, b.ts#other, b.ts#again',
       `fulfiller "order_total" isn't in ${ws.lock}; run stillpoint check --write to record it`,
     ]);
+  });
+
+  it("keeps a replaced version frozen, so a module may export it beside the latest, unchanged", async () => {
+    const ws = workspace();
+    const v1 = ws.source("v1.ts", RULES);
+    await check({ "v1.ts": { order: contract("order_total", 1, v1) } }, ws.lock, true);
+    const recorded = JSON.parse(readFileSync(ws.lock, "utf8")).contracts.order_total;
+
+    const v2 = ws.source("v2.ts", RULES.replace("100", "200"));
+    const both = {
+      "v1.ts": { order: contract("order_total", 1, v1) },
+      "v2.ts": { order: contract("order_total", 2, v2) },
+    };
+    expect((await check(both, ws.lock)).problems).toEqual([
+      'contract "order_total": its version rose from 1 to 2; run stillpoint check --write to record it',
+    ]);
+    const raised = await check(both, ws.lock, true);
+    expect(raised.problems).toEqual([]);
+    expect(raised.lines.at(-1)).toBe(`2 contracts and 0 fulfillers match ${ws.lock}.`);
+    const entry = JSON.parse(readFileSync(ws.lock, "utf8")).contracts.order_total;
+    expect(entry.version).toBe(2);
+    expect(entry.earlier).toEqual([recorded]);
+    expect((await check(both, ws.lock)).problems).toEqual([]);
+
+    ws.source("v1.ts", `// Kept for the runs it judged.\n${RULES}`);
+    const commented = await check(both, ws.lock);
+    expect(commented.problems).toEqual([]);
+    expect(commented.lines).toContain(
+      'contract "order_total" at version 1: its source changed in formatting or comments only, which keeps it frozen; stillpoint check --write records it',
+    );
+    expect((await check(both, ws.lock, true)).lines[0]).toBe(
+      'recorded contract "order_total" at version 1\'s source, changed in formatting or comments only',
+    );
+    expect((await check(both, ws.lock)).problems).toEqual([]);
+
+    ws.source("v1.ts", RULES.replace("100", "150"));
+    for (const write of [false, true]) {
+      expect((await check(both, ws.lock, write)).problems).toEqual([
+        'contract "order_total" at version 1: its code changed, but a version a later one replaced is frozen; restore the code it was recorded with',
+      ]);
+    }
+
+    const v3 = ws.source("v3.ts", RULES.replace("100", "300"));
+    ws.source("v1.ts", RULES);
+    const three = { ...both, "v3.ts": { order: contract("order_total", 3, v3) } };
+    expect((await check(three, ws.lock, true)).problems).toEqual([]);
+    expect(
+      JSON.parse(readFileSync(ws.lock, "utf8")).contracts.order_total.earlier.map(
+        (version: { version: number }) => version.version,
+      ),
+    ).toEqual([1, 2]);
+    expect((await check({ "v3.ts": three["v3.ts"] }, ws.lock)).problems).toEqual([]);
+  });
+
+  it("refuses an earlier version the lockfile never recorded, with or without --write", async () => {
+    const ws = workspace();
+    const v1 = ws.source("v1.ts", RULES);
+    await check({ "v1.ts": { order: contract("order_total", 1, v1) } }, ws.lock, true);
+    const modules = {
+      "v2.ts": { order: contract("order_total", 2, ws.source("v2.ts", RULES.replace("1", "2"))) },
+      "v3.ts": { order: contract("order_total", 3, ws.source("v3.ts", RULES.replace("1", "3"))) },
+    };
+    for (const write of [false, true]) {
+      expect((await check(modules, ws.lock, write)).problems).toContain(
+        `contract "order_total" at version 2 isn't in ${ws.lock}, and a version is recorded only while it's the latest; an earlier version must be the code that was recorded`,
+      );
+    }
   });
 
   it("refuses a lockfile from another parser version or scheme, and writes nothing", async () => {
@@ -459,6 +526,33 @@ describe("stillpoint check --rehash", () => {
     const none = await check({ "rules.ts": { order } }, join(ws.root, "none.json"), false, true);
     expect(none.problems).toEqual([
       `${join(ws.root, "none.json")} doesn't exist, so there's nothing to rehash`,
+    ]);
+  });
+
+  it("rewrites an earlier version's fingerprint too, and refuses when its source moved", async () => {
+    const ws = workspace();
+    const v1 = ws.source("v1.ts", RULES);
+    await check({ "v1.ts": { order: contract("order_total", 1, v1) } }, ws.lock, true);
+    const both = {
+      "v1.ts": { order: contract("order_total", 1, v1) },
+      "v2.ts": { order: contract("order_total", 2, ws.source("v2.ts", RULES.replace("1", "2"))) },
+    };
+    await check(both, ws.lock, true);
+    const fresh = readFileSync(ws.lock, "utf8");
+    const lock = JSON.parse(fresh);
+    lock.contracts.order_total.fingerprint = "a".repeat(64);
+    lock.contracts.order_total.earlier[0].fingerprint = "b".repeat(64);
+    lock.parser.version = "8.0.0";
+    const aged = `${JSON.stringify(lock, null, 2)}\n`;
+    writeFileSync(ws.lock, aged);
+
+    expect((await check(both, ws.lock, false, true)).problems).toEqual([]);
+    expect(readFileSync(ws.lock, "utf8")).toBe(fresh);
+
+    writeFileSync(ws.lock, aged);
+    ws.source("v1.ts", `// A note.\n${RULES}`);
+    expect((await check(both, ws.lock, false, true)).problems).toEqual([
+      `refusing to rehash: the source of contract "order_total" at version 1 changed since ${ws.lock} was written; with the old parser installed, commit that change with stillpoint check --write first, then upgrade in a commit of its own, with no rule changes`,
     ]);
   });
 

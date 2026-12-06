@@ -4,12 +4,35 @@ import { CommandFailure } from "./handlers.ts";
 
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/, "a SHA-256 hash in hex");
 
-export const lockEntrySchema = z.strictObject({
+const versionSchema = z.strictObject({
   version: z.number().int().positive(),
   fingerprint: sha256,
   sourceHash: sha256,
 });
+/** One version of a contract or fulfiller and the fingerprint of its code. */
+export type LockedVersion = z.output<typeof versionSchema>;
+
+export const lockEntrySchema = versionSchema.extend({
+  /**
+   * The versions this one replaced, oldest first. A version stays frozen once replaced: a module
+   * may still export it, so the runs it judged can be judged again by the same code, but only
+   * with the fingerprint it had when it was replaced.
+   */
+  earlier: z.array(versionSchema).optional(),
+});
 export type LockEntry = z.output<typeof lockEntrySchema>;
+
+/** The recorded fingerprint of one version, current or earlier, if the entry holds it. */
+export function lockedVersion(
+  entry: LockEntry | undefined,
+  version: number,
+): LockedVersion | undefined {
+  if (entry === undefined) return undefined;
+  if (entry.version === version) {
+    return { version, fingerprint: entry.fingerprint, sourceHash: entry.sourceHash };
+  }
+  return entry.earlier?.find((earlier) => earlier.version === version);
+}
 
 /**
  * What `stillpoint check` holds each contract and fulfiller to: its declared version with the

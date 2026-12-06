@@ -135,7 +135,8 @@ const contract = defineContract({
 - **`source`** is the defining module's URL, `import.meta.url`. Nothing reads it while runs are
   filled: a run records the contract's name and `version`. `stillpoint check <modules...>` holds
   each version to a fingerprint in `stillpoint.lock.json`, and fails when the code changed but
-  `version` didn't. The fingerprint covers the contract's module and every module it reaches by
+  `version` didn't. An earlier version may stay exported beside the latest, frozen at the
+  fingerprint it was replaced with, so its runs can be judged again by the same code. The fingerprint covers the contract's module and every module it reaches by
   relative import, as syntax trees, so formatting and comments don't move it. An import of a
   package, a workspace package or a Node builtin stops at the name: only the specifier is
   hashed, never the package's code or version, which your package lockfile pins. Data read at
