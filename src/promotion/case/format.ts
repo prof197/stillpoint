@@ -1,0 +1,167 @@
+import { CONFIDENCE } from "./bound.ts";
+import type { AgreementRow, PromotionCase } from "./types.ts";
+
+const KIND = { person: "people", automated: "automated" } as const;
+
+/**
+ * The case as lines for the terminal, in the order it's read: the lead, the line saying what it
+ * rests on, the runs replay moved, the fields auto would settle unread, then the detail.
+ */
+export function formatCase(shown: PromotionCase): string[] {
+  const lines: string[] = [
+    `Promotion case for ${shown.population}`,
+    `${shown.contract.name} version ${shown.contract.version}, at ${shown.rung}, read at ${shown.readAt}`,
+    "",
+    ...shown.agreement.map((row) => lead(row)),
+    shown.carryover.line,
+    "",
+  ];
+
+  if (shown.moved.length === 0) lines.push("Moved by replay: none");
+  else {
+    lines.push("Moved by replay:");
+    for (const run of shown.moved) {
+      const why = [
+        ...run.findings.map(
+          (finding) => `${finding.severity} ${finding.checkId} at ${finding.path.join(", ")}`,
+        ),
+        ...run.missing.map((field) => `missing ${field}`),
+      ];
+      lines.push(
+        `  ${run.runId} (version ${run.version}): was ${run.was}, now ${run.now}${why.length === 0 ? "" : `: ${why.join("; ")}`}`,
+      );
+    }
+  }
+  lines.push("");
+
+  const unjudged = shown.unread.unjudged.filter((entry) => entry.fields.length > 0);
+  if (shown.unread.unchecked.length === 0 && unjudged.length === 0) {
+    lines.push("Settled unread at auto: nothing; every field is checked and judged");
+  } else {
+    lines.push("Settled unread at auto:");
+    if (shown.unread.unchecked.length > 0) {
+      lines.push(`  checked by nothing: ${shown.unread.unchecked.join(", ")}`);
+    }
+    for (const entry of unjudged) {
+      lines.push(`  not judged by ${KIND[entry.reviewer]} reviews: ${entry.fields.join(", ")}`);
+    }
+  }
+
+  lines.push("", "Agreement in detail");
+  for (const row of shown.agreement) lines.push(...detail(row, "  "));
+
+  lines.push("", "Coverage");
+  for (const { field, checks } of shown.coverage.checked) {
+    lines.push(
+      `  ${field}: ${checks.map((check) => `${check.id} (${check.severity})`).join(", ")}`,
+    );
+  }
+  lines.push(
+    `  checked by nothing: ${shown.coverage.unchecked.length === 0 ? "none" : shown.coverage.unchecked.join(", ")}`,
+  );
+
+  lines.push(
+    "",
+    `Clean runs it takes, every one agreed, at ${Math.round(CONFIDENCE * 100)}% confidence`,
+  );
+  for (const row of shown.ruleOfThree) {
+    lines.push(`  ${percent(row.agreement)} agreement: ${row.cleanRuns} clean runs`);
+  }
+
+  const { recency } = shown;
+  lines.push("", "Recency");
+  lines.push(
+    recency.firstRun === undefined
+      ? "  no runs yet"
+      : `  runs from ${recency.firstRun} to ${recency.lastRun}; last review ${recency.lastReview ?? "none"}`,
+  );
+  if (recency.clientVersions.length > 0) {
+    lines.push(
+      `  client versions: ${recency.clientVersions.map((v) => `${v.version} (${v.runs} ${plural(v.runs, "run")} from ${v.firstRun})`).join(", ")}`,
+    );
+    if (recency.clientVersions.length > 1) {
+      lines.push(
+        `  minor-version change: ${recency.clientVersions.map((v) => v.version).join(" -> ")} are pooled here`,
+      );
+    }
+  }
+  if (recency.callout !== undefined) lines.push(`  ${recency.callout}`);
+
+  if (shown.beside.length > 0) {
+    lines.push("", "Beside, never pooled");
+    for (const other of shown.beside) {
+      const why =
+        other.why === "previous_major"
+          ? "the client's previous major version"
+          : `the previous contract version, whose agent view differs; replay moved ${other.moved ?? 0} of its runs`;
+      lines.push(`  ${other.population}: ${why}`);
+      for (const row of other.agreement) lines.push(`    ${lead(row)}`);
+    }
+  }
+
+  lines.push("", "Corrections");
+  if (shown.corrections.length === 0) lines.push("  none");
+  for (const correction of shown.corrections) {
+    const before = correction.before === undefined ? "nothing" : JSON.stringify(correction.before);
+    lines.push(
+      `  ${correction.runId} (${correction.evidence}) ${correction.field}: ${before} -> ${JSON.stringify(correction.after)}, by ${correction.reviewer.name} (${correction.reviewer.kind}) at ${correction.reviewedAt}${correction.note === undefined ? "" : `; ${correction.note}`}${correction.withdrawn === undefined ? "" : `; withdrawn: ${correction.withdrawn}`}`,
+    );
+  }
+
+  lines.push("", "Rejects");
+  if (shown.rejects.length === 0) lines.push("  none");
+  for (const reject of shown.rejects) {
+    lines.push(
+      `  ${reject.runId} (${reject.evidence}) by ${reject.reviewer.name} (${reject.reviewer.kind}) at ${reject.reviewedAt}: ${reject.reason}`,
+    );
+  }
+
+  lines.push("", "Correction rate by field, in windows of reviews in run order");
+  if (shown.rates.length === 0) lines.push("  no reviews yet");
+  for (const rate of shown.rates) {
+    lines.push(
+      `  ${rate.field} (${KIND[rate.reviewer]}): ${rate.windows.map((w) => `${w.corrected}/${w.reviewed}`).join(", ")}`,
+    );
+  }
+
+  lines.push("", "Decisions");
+  if (shown.decisions.length === 0) lines.push("  none");
+  for (const decision of shown.decisions) {
+    lines.push(
+      `  ${decision.at} ${decision.by}: ${decision.action}, ${decision.from} -> ${decision.to}, on case ${decision.caseHash.slice(0, 12)}: ${decision.reason}`,
+    );
+  }
+  return lines;
+}
+
+/** One row of the lead: clean runs agreed, and the bound they support. */
+function lead(row: AgreementRow): string {
+  const names = row.approvers.map((approver) => approver.name).join(", ");
+  const who = `Agreement, ${KIND[row.reviewer]}${names === "" ? "" : ` (${names})`}`;
+  if (row.lowerBound === undefined) return `${who}: no clean runs reviewed`;
+  return `${who}: ${row.agreed} of ${row.clean} clean ${plural(row.clean, "run")} approved unchanged; at least ${percent(row.lowerBound)} at ${Math.round(CONFIDENCE * 100)}% confidence`;
+}
+
+function detail(row: AgreementRow, indent: string): string[] {
+  const lines = [
+    `${indent}${KIND[row.reviewer]}: ${row.clean} clean (${row.live} live, ${row.replayed} replayed), ${row.agreed} approved unchanged`,
+    `${indent}  approved by: ${row.approvers.length === 0 ? "nobody" : row.approvers.map((a) => `${a.name} ${a.runs}`).join(", ")}`,
+  ];
+  for (const run of row.disagreed) {
+    lines.push(
+      `${indent}  ${run.runId} (${run.evidence}): ${run.action === "reject" ? "rejected" : `corrected ${run.fields.join(", ")}`}`,
+    );
+  }
+  lines.push(
+    `${indent}  not judged: ${row.unjudged.length === 0 ? "none" : row.unjudged.join(", ")}`,
+  );
+  return lines;
+}
+
+function percent(rate: number): string {
+  return `${(rate * 100).toFixed(1)}%`;
+}
+
+function plural(count: number, noun: string): string {
+  return count === 1 ? noun : `${noun}s`;
+}

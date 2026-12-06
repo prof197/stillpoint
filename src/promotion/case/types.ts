@@ -85,7 +85,10 @@ export interface AgreementRow {
   readonly approvers: readonly { readonly name: string; readonly runs: number }[];
   /** Clean runs the reviewers corrected or rejected. */
   readonly disagreed: readonly Disagreement[];
-  /** Fields these reviews didn't judge; always none for people. */
+  /**
+   * Fields some of these clean runs' reviews didn't judge: those the reviewer named, and those
+   * whose label was withdrawn. None for people unless a label of theirs was withdrawn.
+   */
   readonly unjudged: readonly string[];
 }
 
@@ -124,6 +127,8 @@ export interface MovedRun extends CaseRun {
     readonly severity: "blocker" | "flag";
     readonly path: readonly string[];
   }[];
+  /** The fields this version finds missing, which hold a submit back as findings do. */
+  readonly missing: readonly string[];
 }
 
 /** The fields auto would settle unread: by no check, or by no reviewer whose agreement counts. */

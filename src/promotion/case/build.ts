@@ -1,10 +1,712 @@
-import type { BuildCase, PromotionCase } from "./types.ts";
+import { judgeCase } from "../../cases/index.ts";
+import {
+  type AnyContract,
+  BUILTIN_CHECKS,
+  canonicalJson,
+  type Validation,
+} from "../../contract/index.ts";
+import {
+  casesOf,
+  type LabeledCase,
+  majorOf,
+  populationKey,
+  type ReadonlyLedger,
+  type Reviewer,
+  type StoredEventOf,
+} from "../../ledger/index.ts";
+import { agentViewHash } from "../../schema/index.ts";
+import { CLIENT_CALLOUT, CURVE_WINDOW, type PopulationSource } from "../../stats/index.ts";
+import { coverage } from "../../validate/index.ts";
+import { cleanRunsFor, lowerBound } from "./bound.ts";
+import type {
+  AgreementRow,
+  Beside,
+  BuildCase,
+  Carryover,
+  CaseCoverage,
+  CaseOptions,
+  Correction,
+  Disagreement,
+  Evidence,
+  FieldRate,
+  MovedRun,
+  PastDecision,
+  Recency,
+  Reject,
+  RuleOfThreeRow,
+} from "./types.ts";
+
+export { formatCase } from "./format.ts";
+
+type Start = StoredEventOf<"run_started">;
+type Submitted = StoredEventOf<"submitted">;
+type Kind = Reviewer["kind"];
+
+/** Where the walk back through earlier versions stopped, and why. */
+interface Stop {
+  readonly version: number;
+  readonly view: "changed" | "unknown";
+  /** Of that version's reviewed runs, those this version judges differently. */
+  readonly moved: number;
+  readonly runs: number;
+}
+
+/** The agreement levels the rule-of-three table shows. */
+const LEVELS = [0.9, 0.95, 0.98, 0.99] as const;
+
+/** One run as the case reads it, at the instant the case is read. */
+interface RunRecord {
+  readonly start: Start;
+  readonly evidence: Evidence;
+  /** Every review of the run, in order. */
+  readonly reviews: readonly LabeledCase[];
+  /**
+   * The review the run counts by: its last. A correction a blocker kept from settling leaves the
+   * run in review, so a later review is the one that decided it; each run counts once.
+   */
+  readonly review: LabeledCase | undefined;
+  /** The submit that review followed. */
+  readonly submit: Submitted | undefined;
+  /** Fields that review didn't judge: named by the reviewer or the caller, or withdrawn. */
+  readonly unjudged: ReadonlySet<string>;
+  /** Fields whose label was found wrong after the review, with why. */
+  readonly withdrawn: { readonly fields: ReadonlySet<string>; readonly reason: string } | undefined;
+  /** Clean under the version the run ran under, from its recorded submit. */
+  readonly cleanThen: boolean;
+  /** Clean under the case's version: the same as `cleanThen` for a run of that version. */
+  readonly cleanNow: boolean;
+  /** The case's version's validation of the reviewed offer, for a run judged again. */
+  readonly judged: Validation | undefined;
+}
+
+/**
+ * What makes a run clean: it was reviewed, and the submit its review followed went to review or
+ * settled for no reason but the rung (`assist`) or a spot check (`spot_check`): no blocker, no
+ * flag, no missing field, not sent as is and not exhausted. Those are the runs auto would have
+ * settled unread, the only runs a promotion changes, so agreement counts only them.
+ */
+function cleanByRecord(submit: Submitted | undefined): boolean {
+  return (
+    submit !== undefined &&
+    submit.result !== "blocked" &&
+    submit.reasons.every((reason) => reason.kind === "assist" || reason.kind === "spot_check")
+  );
+}
+
+/**
+ * A run of an earlier version judged again under this one is clean when its reviewed offer,
+ * judged now against the context it recorded, would have settled on its own: no blocker, no
+ * flag and no missing field, and it was submitted complete rather than as is. That's the route
+ * a clean submit takes, so the two definitions agree. A run that can't be judged under this
+ * version counts as drawing findings: nothing shows auto would have settled it.
+ */
+function cleanByJudging(validation: Validation | undefined, submit: Submitted | undefined) {
+  return (
+    validation !== undefined &&
+    submit?.mode === "complete" &&
+    validation.missing.length === 0 &&
+    !validation.findings.some((finding) => finding.severity !== "info")
+  );
+}
+
+function judged(contract: AnyContract, review: LabeledCase): Validation | undefined {
+  try {
+    return judgeCase(contract, review);
+  } catch {
+    // An input the version's schema no longer parses: the run can't be judged under it.
+    return undefined;
+  }
+}
 
 /** Builds a population's promotion case from the ledger at one instant. */
-export const buildCase: BuildCase = () =>
-  Promise.reject(new Error("The promotion case isn't built yet"));
+export const buildCase: BuildCase = async (ledger, population, options) => {
+  const atMs = Date.parse(options.at);
+  if (Number.isNaN(atMs)) throw new Error(`"${options.at}" isn't an ISO 8601 instant`);
+  const { name, version, rest } = parseKey(population);
+  const contract = options.contracts.find(
+    (candidate) => candidate.name === name && candidate.version === version,
+  );
+  if (contract === undefined) {
+    throw new Error(
+      `The case for ${population} needs ${name} version ${version} among the contracts given`,
+    );
+  }
+  const read = (key: string) => readRuns(ledger, key, atMs, options);
+  const live = await read(population);
+  const fieldOrder = Object.keys(contract.fields);
+  const thisView = agentViewHash(contract);
+  const judgeAgain = (run: RunRecord) => {
+    const validation = run.review === undefined ? undefined : judged(contract, run.review);
+    return { judged: validation, cleanNow: cleanByJudging(validation, run.submit) };
+  };
 
-/** The case as lines for the terminal, in the order it's read. */
-export function formatCase(_shown: PromotionCase): string[] {
-  throw new Error("The promotion case isn't built yet");
+  // Walk back through earlier versions while the agent saw the same contract: their reviewed
+  // runs are judged again under this version. The first version whose view changed goes beside;
+  // one whose view can't be worked out stops the walk and is explained.
+  const replayed: RunRecord[] = [];
+  const from: { version: number; population: string }[] = [];
+  const beside: Beside[] = [];
+  let stop: Stop | undefined;
+  for (let earlier = version - 1; earlier >= 1 && stop === undefined; earlier--) {
+    const key = [`${name}@${earlier}`, ...(rest === "" ? [] : [rest])].join(" ");
+    const runs = await read(key);
+    // A version with no runs here holds no evidence, so it neither carries over nor stops.
+    if (runs.length === 0) continue;
+    const view = viewOf(runs, options.contracts, name, earlier, thisView);
+    const reviewed = runs.filter((run) => run.review !== undefined);
+    if (view === "same") {
+      from.unshift({ version: earlier, population: key });
+      for (const run of reviewed) {
+        replayed.push({ ...run, evidence: "replayed", ...judgeAgain(run) });
+      }
+      continue;
+    }
+    const moved =
+      view === "changed"
+        ? reviewed.filter((run) => run.cleanThen !== judgeAgain(run).cleanNow).length
+        : 0;
+    stop = { version: earlier, view, moved, runs: reviewed.length };
+    if (view === "changed") {
+      beside.push({
+        population: key,
+        why: "previous_version",
+        agreement: agreementRows(runs, fieldOrder),
+        moved,
+      });
+    }
+  }
+
+  const counts = from.length > 0;
+  const evidence = [...live, ...(counts ? replayed : [])].sort(
+    (a, b) => Date.parse(a.start.at) - Date.parse(b.start.at),
+  );
+  const agreement = agreementRows(evidence, fieldOrder);
+  const source = sourceOf(live, population);
+
+  if (source.kind === "client") {
+    const previous = await previousMajor(ledger, population, source, atMs, options);
+    if (previous !== undefined) beside.unshift(previous);
+  }
+
+  const covered = coverage(contract);
+  const carryover: Carryover = {
+    from,
+    agentView: counts ? "same" : (stop?.view ?? "no_earlier_version"),
+    counts,
+    replayed: replayed.length,
+    line: carryoverLine(agreement, from, version, stop),
+  };
+  const decisions = (await ledger.decisions({ population })).filter(
+    (decision) => Date.parse(decision.at) <= atMs,
+  );
+
+  return {
+    population,
+    contract: { name, version },
+    source,
+    rung: decisions.at(-1)?.to ?? "assist",
+    readAt: options.at,
+    agreement,
+    carryover,
+    moved: movedRuns(replayed),
+    unread: {
+      unchecked: [...covered.unchecked],
+      unjudged: agreement.map((row) => ({ reviewer: row.reviewer, fields: row.unjudged })),
+    },
+    coverage: caseCoverage(contract, covered),
+    ruleOfThree: LEVELS.map(
+      (level): RuleOfThreeRow => ({ agreement: level, cleanRuns: cleanRunsFor(level) }),
+    ),
+    recency: recencyOf(evidence, source),
+    beside,
+    corrections: correctionsOf(evidence),
+    rejects: rejectsOf(evidence),
+    rates: ratesOf(evidence, fieldOrder),
+    decisions: decisions.map(
+      (decision): PastDecision => ({
+        at: decision.at,
+        by: decision.by.name,
+        action: decision.action,
+        from: decision.from,
+        to: decision.to,
+        reason: decision.reason,
+        caseHash: decision.case.hash,
+      }),
+    ),
+  };
+};
+
+/** A population key's leading `name@version`, and what follows it. */
+function parseKey(population: string): { name: string; version: number; rest: string } {
+  const space = population.indexOf(" ");
+  const head = space === -1 ? population : population.slice(0, space);
+  const match = /^(.+)@(\d+)$/.exec(head);
+  const version = Number(match?.[2]);
+  if (match?.[1] === undefined || !Number.isSafeInteger(version) || version < 1) {
+    throw new Error(`"${population}" isn't a population key: it starts with name@version`);
+  }
+  return { name: match[1], version, rest: space === -1 ? "" : population.slice(space + 1) };
+}
+
+/** A population's runs, each with only the events recorded at or before the instant. */
+async function readRuns(
+  ledger: ReadonlyLedger,
+  population: string,
+  atMs: number,
+  options: CaseOptions,
+): Promise<RunRecord[]> {
+  const starts = (await ledger.runs({ population })).filter(
+    (start) => Date.parse(start.at) <= atMs,
+  );
+  return Promise.all(
+    starts.map(async (start): Promise<RunRecord> => {
+      const events = (await ledger.events(start.runId)).filter(
+        (event) => Date.parse(event.at) <= atMs,
+      );
+      const reviews = casesOf(events);
+      const review = reviews.at(-1);
+      const reviewed =
+        review &&
+        events.find((event) => event.type === "reviewed" && event.seq === review.reviewSeq);
+      const withdrawn = options.withdrawn?.(start.runId);
+      const unjudged = new Set([
+        ...(reviewed?.type === "reviewed" ? (reviewed.unjudged ?? []) : []),
+        ...(review === undefined ? [] : (options.unjudged?.(start.runId) ?? [])),
+        ...(review === undefined ? [] : (withdrawn?.fields ?? [])),
+      ]);
+      const submit =
+        review &&
+        events.findLast(
+          (event): event is Submitted => event.type === "submitted" && event.seq < review.reviewSeq,
+        );
+      const cleanThen = review !== undefined && cleanByRecord(submit);
+      return {
+        start,
+        evidence: "live",
+        reviews,
+        review,
+        unjudged,
+        withdrawn:
+          withdrawn === undefined
+            ? undefined
+            : { fields: new Set(withdrawn.fields), reason: withdrawn.reason },
+        cleanThen,
+        cleanNow: cleanThen,
+        judged: undefined,
+        submit,
+      };
+    }),
+  );
+}
+
+/**
+ * Whether an earlier version showed the agent what this one does: its runs' recorded views, or,
+ * when none recorded one, the view of that version's contract if it was given.
+ */
+function viewOf(
+  runs: readonly RunRecord[],
+  contracts: readonly AnyContract[],
+  name: string,
+  version: number,
+  thisView: string,
+): "same" | "changed" | "unknown" {
+  const recorded = [...new Set(runs.flatMap((run) => run.start.agentView ?? []))];
+  const given = contracts.find(
+    (candidate) => candidate.name === name && candidate.version === version,
+  );
+  const known = recorded.length > 0 ? recorded : given === undefined ? [] : [agentViewHash(given)];
+  if (known.length === 0) return "unknown";
+  return known.every((view) => view === thisView) ? "same" : "changed";
+}
+
+type Outcome =
+  | { readonly kind: "agreed" }
+  | { readonly kind: "disagreed"; readonly action: "correct" | "reject"; readonly fields: string[] }
+  /** Every field the review changed had its label withdrawn: neither agreed nor disagreed. */
+  | { readonly kind: "dropped" };
+
+/** What a run's deciding review says about the agent's offer. */
+function outcomeOf(run: RunRecord): Outcome {
+  const review = run.review;
+  if (review === undefined) return { kind: "dropped" };
+  if (review.action === "reject") return { kind: "disagreed", action: "reject", fields: [] };
+  const changed = changedOf(review);
+  // A correction that changed no value left the agent's offer as it was: agreement.
+  if (changed.length === 0) return { kind: "agreed" };
+  const counted = changed.filter((field) => !run.withdrawn?.fields.has(field));
+  if (counted.length === 0) return { kind: "dropped" };
+  // An approval that changed values approved a correction already made, so it's a correction.
+  return { kind: "disagreed", action: "correct", fields: counted };
+}
+
+/**
+ * The fields a review changed from the agent's offer: against the values it settled, or, for a
+ * correction a blocker kept from settling, the fields it gave a different value.
+ */
+function changedOf(review: LabeledCase): string[] {
+  if (review.acceptedValues !== undefined) return [...review.changedFields];
+  return [
+    ...new Set(review.changes.filter(changesValue).map((change) => topLevel(change.field))),
+  ].sort(compare);
+}
+
+function changesValue(change: LabeledCase["changes"][number]): boolean {
+  return !("before" in change) || canonicalJson(change.before) !== canonicalJson(change.after);
+}
+
+/** People's row first and always; an automated row when any run here had an automated review. */
+function agreementRows(runs: readonly RunRecord[], fieldOrder: readonly string[]): AgreementRow[] {
+  const kinds: Kind[] = ["person"];
+  if (runs.some((run) => run.reviews.some((review) => review.reviewer.kind === "automated"))) {
+    kinds.push("automated");
+  }
+  return kinds.map((kind) => {
+    const counted = runs
+      .filter((run) => run.cleanNow && run.review?.reviewer.kind === kind)
+      .map((run) => ({ run, outcome: outcomeOf(run) }))
+      .filter(({ outcome }) => outcome.kind !== "dropped");
+    const agreed = counted.filter(({ outcome }) => outcome.kind === "agreed");
+    const approvers = new Map<string, number>();
+    for (const { run } of agreed) {
+      const approver = run.review?.reviewer.name ?? "";
+      approvers.set(approver, (approvers.get(approver) ?? 0) + 1);
+    }
+    const disagreed = counted.flatMap(({ run, outcome }): Disagreement[] =>
+      outcome.kind === "disagreed"
+        ? [
+            {
+              runId: run.start.runId,
+              startedAt: run.start.at,
+              action: outcome.action,
+              fields: outcome.fields,
+              evidence: run.evidence,
+            },
+          ]
+        : [],
+    );
+    return {
+      reviewer: kind,
+      clean: counted.length,
+      agreed: agreed.length,
+      lowerBound: lowerBound(agreed.length, counted.length),
+      live: counted.filter(({ run }) => run.evidence === "live").length,
+      replayed: counted.filter(({ run }) => run.evidence === "replayed").length,
+      approvers: [...approvers]
+        .sort(([a, m], [b, n]) => n - m || compare(a, b))
+        .map(([approver, count]) => ({ name: approver, runs: count })),
+      disagreed,
+      unjudged: inFieldOrder(
+        counted.flatMap(({ run }) => [...run.unjudged]),
+        fieldOrder,
+      ),
+    };
+  });
+}
+
+/** Replayed runs this version judges differently from the one they ran under, in start order. */
+function movedRuns(replayed: readonly RunRecord[]): MovedRun[] {
+  return replayed
+    .filter((run) => run.cleanThen !== run.cleanNow)
+    .map((run) => ({
+      runId: run.start.runId,
+      startedAt: run.start.at,
+      version: run.start.contract.version,
+      was: run.cleanThen ? "clean" : "findings",
+      now: run.cleanNow ? "clean" : "findings",
+      findings: (run.judged?.findings ?? []).flatMap((finding) =>
+        finding.severity === "info"
+          ? []
+          : [{ checkId: finding.checkId, severity: finding.severity, path: [...finding.path] }],
+      ),
+      missing: [...(run.judged?.missing ?? [])],
+    }));
+}
+
+/** Each field's covering checks with their severities, and the fields nothing checks. */
+function caseCoverage(contract: AnyContract, covered: ReturnType<typeof coverage>): CaseCoverage {
+  const severityOf = (id: string) =>
+    id === BUILTIN_CHECKS.extractedMatchesSource.id
+      ? BUILTIN_CHECKS.extractedMatchesSource.severity
+      : (contract.checks.find((check) => check.id === id)?.severity ?? "blocker");
+  return {
+    checked: Object.entries(covered.fields)
+      .filter(([, ids]) => ids.length > 0)
+      .map(([field, ids]) => ({
+        field,
+        checks: ids.map((id) => ({ id, severity: severityOf(id) })),
+      })),
+    unchecked: [...covered.unchecked],
+  };
+}
+
+/**
+ * Who filled the population, from its runs' recorded fields as stats reads them: a client wins
+ * over a fulfiller, since the call-out must show whenever a model outside ours could have filled
+ * it. A population with no runs yet has only its key to go on.
+ */
+function sourceOf(runs: readonly RunRecord[], population: string): PopulationSource {
+  const first = runs[0]?.start;
+  if (first === undefined) return sourceFromKey(population);
+  const label = first.label === undefined ? {} : { label: first.label };
+  if (first.client !== undefined) {
+    const versions = [
+      ...new Set(runs.flatMap((run) => (run.start.client ? [run.start.client.version] : []))),
+    ];
+    return {
+      kind: "client",
+      name: first.client.name,
+      major: majorOf(first.client.version),
+      ...label,
+      versions,
+    };
+  }
+  if (first.fulfiller !== undefined) return { kind: "fulfiller", ...first.fulfiller, ...label };
+  return { kind: "direct", ...label };
+}
+
+function sourceFromKey(population: string): PopulationSource {
+  const labelMatch = / label=(.+)$/.exec(population);
+  const label = labelMatch?.[1] === undefined ? {} : { label: labelMatch[1] };
+  const client = / client=(\S+)@(\S+)/.exec(population);
+  if (client?.[1] !== undefined && client[2] !== undefined) {
+    return { kind: "client", name: client[1], major: client[2], ...label, versions: [] };
+  }
+  const fulfiller = / fulfiller=(\S+)@(\d+)#(\S+)/.exec(population);
+  if (fulfiller?.[1] !== undefined && fulfiller[3] !== undefined) {
+    return {
+      kind: "fulfiller",
+      name: fulfiller[1],
+      version: Number(fulfiller[2]),
+      configHash: fulfiller[3],
+      ...label,
+    };
+  }
+  return { kind: "direct", ...label };
+}
+
+/**
+ * The evidence of the client's previous major version, filling the same contract version under
+ * the same label: the closest lower major whose runs, keyed under this major, would be this
+ * population. A client's new major can behave differently, so it's shown beside, never pooled.
+ */
+async function previousMajor(
+  ledger: ReadonlyLedger,
+  population: string,
+  source: Extract<PopulationSource, { kind: "client" }>,
+  atMs: number,
+  options: CaseOptions,
+): Promise<Beside | undefined> {
+  const mine = majorOrder(source.major);
+  if (mine === undefined) return undefined;
+  let best: { population: string; order: readonly [number, number] } | undefined;
+  for (const start of await ledger.runs()) {
+    if (start.client?.name !== source.name || Date.parse(start.at) > atMs) continue;
+    const order = majorOrder(majorOf(start.client.version));
+    if (order === undefined || compareOrder(order, mine) >= 0) continue;
+    const asThisMajor = populationKey({
+      contract: start.contract,
+      client: { name: source.name, version: source.major },
+      label: start.label,
+      fulfiller: start.fulfiller,
+    });
+    if (asThisMajor !== population) continue;
+    if (best === undefined || compareOrder(order, best.order) > 0) {
+      best = { population: start.population, order };
+    }
+  }
+  if (best === undefined) return undefined;
+  const runs = await readRuns(ledger, best.population, atMs, options);
+  const fields = Object.keys(
+    options.contracts.find(
+      (contract) =>
+        contract.name === runs[0]?.start.contract.name &&
+        contract.version === runs[0]?.start.contract.version,
+    )?.fields ?? {},
+  );
+  return {
+    population: best.population,
+    why: "previous_major",
+    agreement: agreementRows(runs, fields),
+    moved: undefined,
+  };
+}
+
+/** A major version as numbers, `0.<minor>` included; undefined when it isn't semver. */
+function majorOrder(major: string): readonly [number, number] | undefined {
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(major);
+  if (match === null) return undefined;
+  return [Number(match[1]), Number(match[2] ?? 0)];
+}
+
+function compareOrder(a: readonly [number, number], b: readonly [number, number]): number {
+  return a[0] - b[0] || a[1] - b[1];
+}
+
+/** The line under the lead: how many clean runs are live and replayed, and why. */
+function carryoverLine(
+  agreement: readonly AgreementRow[],
+  from: readonly { version: number }[],
+  version: number,
+  stop: Stop | undefined,
+): string {
+  const live = agreement.reduce((sum, row) => sum + row.live, 0);
+  const replayed = agreement.reduce((sum, row) => sum + row.replayed, 0);
+  const parts: string[] = [];
+  if (from.length > 0) {
+    const versions = from.map((earlier) => earlier.version).join(", ");
+    parts.push(
+      `${live} live and ${replayed} replayed ${plural(live + replayed, "clean run")}. Replayed runs ran under version ${versions} and were judged again under version ${version}; they count because the agent saw the same contract: only checks or code changed.`,
+    );
+  } else if (stop === undefined) {
+    parts.push(
+      `${live} ${plural(live, "clean run")}, all live: no earlier version of the contract has runs in this population.`,
+    );
+  } else {
+    parts.push(`${live} ${plural(live, "clean run")}, all live.`);
+  }
+  if (stop?.view === "changed") {
+    parts.push(
+      `Version ${stop.version}'s runs don't count: the agent saw a different contract (its fields, descriptions or lookups changed), so they're shown beside, never pooled; replay moved ${stop.moved} of its ${stop.runs} reviewed ${plural(stop.runs, "run")}.`,
+    );
+  } else if (stop?.view === "unknown") {
+    parts.push(
+      `Version ${stop.version}'s runs don't count: they recorded no agent view and version ${stop.version}'s contract wasn't given, so whether the agent saw the same contract can't be told; give that version's contract to judge them again.`,
+    );
+  }
+  return parts.join(" ");
+}
+
+/** When the evidence was gathered, and for a client, which of its versions gathered it. */
+function recencyOf(evidence: readonly RunRecord[], source: PopulationSource): Recency {
+  const byTime = (a: string, b: string) => Date.parse(a) - Date.parse(b);
+  const starts = evidence.map((run) => run.start.at).sort(byTime);
+  const reviews = evidence.flatMap((run) => run.reviews.map((review) => review.reviewedAt));
+  const versions = new Map<string, { runs: number; firstRun: string }>();
+  for (const run of evidence) {
+    const client = run.start.client;
+    if (client === undefined) continue;
+    const seen = versions.get(client.version);
+    if (seen === undefined) versions.set(client.version, { runs: 1, firstRun: run.start.at });
+    else seen.runs += 1;
+  }
+  return {
+    firstRun: starts[0],
+    lastRun: starts.at(-1),
+    lastReview: reviews.sort(byTime).at(-1),
+    callout: source.kind === "client" ? CLIENT_CALLOUT : undefined,
+    clientVersions: [...versions]
+      .map(([version, seen]) => ({ version, ...seen }))
+      .sort((a, b) => byTime(a.firstRun, b.firstRun)),
+  };
+}
+
+/** Every value a review changed, each linked to its run, in the order they were reviewed. */
+function correctionsOf(evidence: readonly RunRecord[]): Correction[] {
+  return evidence
+    .flatMap((run) =>
+      run.reviews.flatMap((review) =>
+        review.changes.filter(changesValue).map((change): Correction => {
+          const withdrawn = run.withdrawn?.fields.has(topLevel(change.field))
+            ? run.withdrawn.reason
+            : undefined;
+          return {
+            runId: run.start.runId,
+            startedAt: run.start.at,
+            reviewer: { ...review.reviewer },
+            reviewedAt: review.reviewedAt,
+            field: change.field,
+            ...(change.before === undefined ? {} : { before: change.before }),
+            after: change.after,
+            ...(change.note === undefined ? {} : { note: change.note }),
+            evidence: run.evidence,
+            ...(withdrawn === undefined ? {} : { withdrawn }),
+          };
+        }),
+      ),
+    )
+    .sort((a, b) => Date.parse(a.reviewedAt) - Date.parse(b.reviewedAt));
+}
+
+function rejectsOf(evidence: readonly RunRecord[]): Reject[] {
+  return evidence
+    .flatMap((run) =>
+      run.reviews
+        .filter((review) => review.action === "reject")
+        .map(
+          (review): Reject => ({
+            runId: run.start.runId,
+            startedAt: run.start.at,
+            reviewer: { ...review.reviewer },
+            reviewedAt: review.reviewedAt,
+            reason: review.rejectReason ?? "no reason recorded",
+            evidence: run.evidence,
+          }),
+        ),
+    )
+    .sort((a, b) => Date.parse(a.reviewedAt) - Date.parse(b.reviewedAt));
+}
+
+/**
+ * Each field's correction rate in windows of `CURVE_WINDOW` reviews, in run start order, per
+ * reviewer kind. A review counts for a field when it settled the run from an agent offer that
+ * held the field, or settled a value for it, and judged it: a field it didn't judge, or whose
+ * label was withdrawn, counts neither as reviewed nor as corrected on that run.
+ */
+function ratesOf(evidence: readonly RunRecord[], fieldOrder: readonly string[]): FieldRate[] {
+  const rates: FieldRate[] = [];
+  for (const kind of ["person", "automated"] as const) {
+    const settling = evidence.flatMap((run) =>
+      run.reviews
+        .filter(
+          (review) =>
+            review.reviewer.kind === kind &&
+            review.action !== "reject" &&
+            review.acceptedValues !== undefined &&
+            review.agentOfferSeq !== undefined,
+        )
+        .map((review) => ({ run, review })),
+    );
+    for (const field of fieldOrder) {
+      const reviewing = settling.filter(
+        ({ run, review }) =>
+          !run.unjudged.has(field) &&
+          (Object.hasOwn(review.agentValues, field) ||
+            Object.hasOwn(review.acceptedValues ?? {}, field)),
+      );
+      if (reviewing.length === 0) continue;
+      const windows: { corrected: number; reviewed: number }[] = [];
+      for (let i = 0; i < reviewing.length; i += CURVE_WINDOW) {
+        const window = reviewing.slice(i, i + CURVE_WINDOW);
+        windows.push({
+          corrected: window.filter(({ review }) => review.changedFields.includes(field)).length,
+          reviewed: window.length,
+        });
+      }
+      rates.push({ field, reviewer: kind, windows });
+    }
+  }
+  return rates;
+}
+
+/** Distinct fields in the contract's order, then any it doesn't declare, by name. */
+function inFieldOrder(fields: readonly string[], fieldOrder: readonly string[]): string[] {
+  const seen = new Set(fields);
+  return [
+    ...fieldOrder.filter((field) => seen.has(field)),
+    ...[...seen].filter((field) => !fieldOrder.includes(field)).sort(compare),
+  ];
+}
+
+function topLevel(path: string): string {
+  const dot = path.indexOf(".");
+  return dot === -1 ? path : path.slice(0, dot);
+}
+
+function plural(count: number, noun: string): string {
+  return count === 1 ? noun : `${noun}s`;
+}
+
+/** Code-unit order, so the case doesn't depend on the machine's locale. */
+function compare(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
