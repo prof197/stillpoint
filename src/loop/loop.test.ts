@@ -10,6 +10,7 @@ import {
   STILLPOINT_VERSION,
 } from "../contract/index.ts";
 import { MemoryLedger, type Rung, type StoredEvent } from "../ledger/index.ts";
+import { agentViewHash } from "../schema/index.ts";
 import { type OfferInput, RunError, type RunErrorCode } from "./api.ts";
 import { createLoop } from "./loop.ts";
 
@@ -169,6 +170,8 @@ describe("startRun", () => {
         population: "toy_order@2",
         blockedSubmitLimit: 3,
         idleLimitHours: 24,
+        agentView: agentViewHash(contract),
+        spotCheckEvery: 20,
       },
     ]);
   });
@@ -182,6 +185,7 @@ describe("startRun", () => {
       newRunId: () => "run-001",
       blockedSubmitLimit: { toy_order: 5 },
       idleLimitHours: { toy_order: 0.5 },
+      spotCheckEvery: { toy_order: 10 },
     });
     const started = await loop.startRun(
       "toy_order",
@@ -203,6 +207,7 @@ describe("startRun", () => {
       fulfiller: { name: "sample-fulfiller", version: 3, configHash: "abc" },
       blockedSubmitLimit: 5,
       idleLimitHours: 0.5,
+      spotCheckEvery: 10,
     });
   });
 
@@ -224,6 +229,12 @@ describe("startRun", () => {
     ).toThrow(/names no contract/);
     expect(() =>
       createLoop({ ...base, contracts: [contract], blockedSubmitLimit: { toy_order: 0 } }),
+    ).toThrow(/positive integer/);
+    expect(() =>
+      createLoop({ ...base, contracts: [contract], spotCheckEvery: { other: 20 } }),
+    ).toThrow(/names no contract/);
+    expect(() =>
+      createLoop({ ...base, contracts: [contract], spotCheckEvery: { toy_order: 1.5 } }),
     ).toThrow(/positive integer/);
     expect(() =>
       createLoop({ ...base, contracts: [contract], idleLimitHours: { other: 24 } }),
@@ -750,6 +761,24 @@ describe("approve", () => {
     expect(of(events, "settled")).toMatchObject([{ by: automated }]);
     const [labeled] = await ledger.cases();
     expect(labeled?.reviewer).toEqual(automated);
+  });
+
+  it("records the fields a reviewer didn't judge, on an approval and on a correction", async () => {
+    const automated = { kind: "automated", name: "known-values" } as const;
+    const approved = await inReview();
+    await approved.loop.approve("run-001", { by: automated, offerSeq: 3, unjudged: ["tags"] });
+    expect(of(await approved.ledger.events("run-001"), "reviewed")).toMatchObject([
+      { action: "approve", unjudged: ["tags"] },
+    ]);
+    const corrected = await inReview();
+    await corrected.loop.correct("run-001", {
+      by: automated,
+      values: { tags: [] },
+      unjudged: ["total"],
+    });
+    expect(of(await corrected.ledger.events("run-001"), "reviewed")).toMatchObject([
+      { action: "correct", unjudged: ["total"] },
+    ]);
   });
 
   it("refuses a review by the agent, which can't label its own work", async () => {

@@ -12,7 +12,7 @@ const SRC_LAYERS: Record<string, readonly string[]> = {
   validate: ["contract"],
   schema: ["contract"],
   ledger: ["contract"],
-  loop: ["contract", "validate", "ledger"],
+  loop: ["contract", "validate", "schema", "ledger"],
   server: ["contract", "validate", "schema", "ledger", "loop"],
   run: ["contract", "validate", "ledger", "loop"],
   fingerprint: ["contract"],

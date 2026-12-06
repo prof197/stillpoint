@@ -128,6 +128,8 @@ export function summarizeReason(reason: Reason): string {
       return `${reason.kind} ${reason.finding.checkId} at ${reason.finding.path.join(", ")}`;
     case "exhausted":
       return `exhausted after ${reason.blockedSubmits} of ${reason.limit} blocked submits`;
+    case "spot_check":
+      return `spot check, 1 in ${reason.every}`;
   }
 }
 
@@ -145,6 +147,8 @@ export function describeReason(reason: Reason): string {
       return `${summarizeReason(reason)}: ${reason.finding.message}`;
     case "exhausted":
       return `exhausted: suspended after ${reason.blockedSubmits} blocked submits, the limit is ${reason.limit}`;
+    case "spot_check":
+      return `spot check: one in every ${reason.every} clean runs at auto still waits for a person`;
   }
 }
 

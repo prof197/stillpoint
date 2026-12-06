@@ -1,3 +1,4 @@
+export { agentViewHash, agentViewOf } from "./agent-view.ts";
 export {
   type OfferSchema,
   type OfferValuesShape,

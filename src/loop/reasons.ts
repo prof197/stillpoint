@@ -20,6 +20,8 @@ function sentenceFor(reason: Reason): string {
       return "A person reviews every run in this population for now, however clean: runs of this contract version from the same client or fulfiller. Nothing in the offer caused it, and there's nothing to fix.";
     case "exhausted":
       return `The run reached its limit of ${reason.limit} blocked submits, so it went to a person as it stands and takes no more offers.`;
+    case "spot_check":
+      return `A person checks one in every ${reason.every} clean runs in this population, to see the checks still catch what they should. This is one; nothing in the offer caused it, and there's nothing to fix.`;
   }
 }
 

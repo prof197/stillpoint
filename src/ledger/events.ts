@@ -63,6 +63,8 @@ export const reasonSchema = z.discriminatedUnion("kind", [
     blockedSubmits: z.number().int().positive(),
     limit: z.number().int().positive(),
   }),
+  /** A clean run at auto that a person still checks: one in every `every` of its population's. */
+  z.strictObject({ kind: z.literal("spot_check"), every: z.number().int().positive() }),
 ]);
 export type Reason = z.output<typeof reasonSchema>;
 
@@ -101,6 +103,19 @@ export const runStartedSchema = z.strictObject({
    * the run, as the blocked-submit limit is, so stats work it out from the ledger alone.
    */
   idleLimitHours: z.number().positive(),
+  /**
+   * A hash of what the agent is shown of the contract, less its version and its checks
+   * (`agentViewHash`). Across a version bump that leaves it unchanged, a run's evidence can carry
+   * over through replay; one that changes it starts the evidence over. Runs recorded before it
+   * existed lack it.
+   */
+  agentView: hash.optional(),
+  /**
+   * At auto, one clean run in this many still goes to a person as a spot check. Recorded with
+   * the run, as its limits are, so which runs were spot checks can be worked out from the
+   * ledger alone. Runs recorded before it existed lack it.
+   */
+  spotCheckEvery: z.number().int().positive().optional(),
 });
 
 /**
@@ -195,6 +210,12 @@ export const reviewedSchema = z.strictObject({
   override: z.strictObject({ reason: z.string().min(1) }).optional(),
   /** Why a run was rejected. */
   reason: z.string().min(1).optional(),
+  /**
+   * Fields the reviewer didn't judge, though it approved or corrected the run: an automated
+   * reviewer names those it has no right value for. The promotion case shows them beside that
+   * reviewer's agreement, since auto would settle them unread.
+   */
+  unjudged: z.array(z.string().min(1)).optional(),
 });
 
 export const settledSchema = z.strictObject({

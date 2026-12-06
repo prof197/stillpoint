@@ -16,12 +16,14 @@ import {
   type Reviewer,
   type StoredEventOf,
 } from "../ledger/index.ts";
+import { agentViewHash } from "../schema/index.ts";
 import { coverage, validate } from "../validate/index.ts";
 import {
   approveInputSchema,
   correctInputSchema,
   DEFAULT_BLOCKED_SUBMIT_LIMIT,
   DEFAULT_IDLE_LIMIT_HOURS,
+  DEFAULT_SPOT_CHECK_EVERY,
   type LookupCallResult,
   type LoopOptions,
   type OfferResult,
@@ -58,6 +60,10 @@ const AGENT: Actor = { kind: "agent" };
 export function createLoop(options: LoopOptions): RunApi & ReviewApi {
   const { ledger, now, newRunId } = options;
   const contracts = contractsByName(options);
+  // What each contract shows an agent doesn't change while the loop runs, so it's hashed once.
+  const agentViews = new Map(
+    [...contracts].map(([name, contract]) => [name, agentViewHash(contract)]),
+  );
   const exclusive = perRunQueue();
 
   async function load(runId: string): Promise<RunState> {
@@ -187,6 +193,8 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
         population: populationKey({ contract: contractRef, ...identity }),
         blockedSubmitLimit: limit,
         idleLimitHours: options.idleLimitHours?.[name] ?? DEFAULT_IDLE_LIMIT_HOURS,
+        agentView: agentViews.get(name) ?? agentViewHash(contract),
+        spotCheckEvery: options.spotCheckEvery?.[name] ?? DEFAULT_SPOT_CHECK_EVERY,
       });
       return startedRun(contract, runId, limit);
     },
@@ -353,7 +361,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
 
     approve(runId, input): Promise<ReviewResult> {
       return exclusive(runId, async () => {
-        const { by, offerSeq, verdicts } = parseReview(approveInputSchema, input);
+        const { by, offerSeq, verdicts, unjudged } = parseReview(approveInputSchema, input);
         const state = await loadInReview(runId);
         const offer = latestOffer(state);
         // An approval covers the draft the person saw; once a newer offer exists, it says
@@ -383,6 +391,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
           offerSeq,
           verdicts,
           changes: [],
+          ...(unjudged === undefined ? {} : { unjudged }),
         });
         await settleByReview(state, person, offer, reviewed.seq);
         return { status: "settled", values: offer.draft.values, blockers: [], missing: [] };
@@ -436,6 +445,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
           // Only an override that settled something is recorded, so a case marked overridden
           // always had a blocker or a gap a person chose to settle over.
           ...(override === undefined ? {} : { override }),
+          ...(correction.unjudged === undefined ? {} : { unjudged: correction.unjudged }),
         });
         if (stands && override === undefined) return { status: "review", blockers, missing };
         await settleByReview(state, person, offer, reviewed.seq);
@@ -547,6 +557,12 @@ function contractsByName(options: LoopOptions): ReadonlyMap<string, AnyContract>
     if (!byName.has(name)) throw new Error(`An idle limit names no contract: "${name}"`);
     if (!(Number.isFinite(hours) && hours > 0)) {
       throw new Error(`The idle limit for "${name}" must be a positive number of hours`);
+    }
+  }
+  for (const [name, every] of Object.entries(options.spotCheckEvery ?? {})) {
+    if (!byName.has(name)) throw new Error(`A spot-check share names no contract: "${name}"`);
+    if (!Number.isInteger(every) || every < 1) {
+      throw new Error(`The spot-check share for "${name}" must be a positive integer`);
     }
   }
   return byName;

@@ -82,8 +82,15 @@ export type OfferResult = z.output<typeof offerResultSchema>;
 
 export const submitModeSchema = z.enum(["complete", "as_is"]);
 
-const [blockerReason, missingReason, flagReason, asIsReason, assistReason, exhaustedReason] =
-  reasonSchema.options;
+const [
+  blockerReason,
+  missingReason,
+  flagReason,
+  asIsReason,
+  assistReason,
+  exhaustedReason,
+  spotCheckReason,
+] = reasonSchema.options;
 const said = { message: z.string().min(1) };
 
 /**
@@ -98,6 +105,7 @@ export const explainedReasonSchema = z.discriminatedUnion("kind", [
   asIsReason.extend(said),
   assistReason.extend(said),
   exhaustedReason.extend(said),
+  spotCheckReason.extend(said),
 ]);
 export type ExplainedReason = z.output<typeof explainedReasonSchema>;
 
@@ -173,6 +181,8 @@ export const approveInputSchema = z.strictObject({
   /** The offer the person saw; an approval covers that version of the draft only. */
   offerSeq: z.number().int().positive(),
   verdicts: z.array(verdictSchema).default([]),
+  /** Fields the reviewer didn't judge: an automated reviewer names those it has no value for. */
+  unjudged: z.array(z.string().min(1)).optional(),
 });
 
 export const correctInputSchema = z.strictObject({
@@ -184,6 +194,8 @@ export const correctInputSchema = z.strictObject({
   verdicts: z.array(verdictSchema).default([]),
   /** Settles despite a blocker, with the reason recorded in the case. */
   override: z.strictObject({ reason: z.string().min(1) }).optional(),
+  /** Fields the reviewer didn't judge: an automated reviewer names those it has no value for. */
+  unjudged: z.array(z.string().min(1)).optional(),
 });
 
 export const rejectInputSchema = z.strictObject({
@@ -234,6 +246,11 @@ export interface LoopOptions {
    * read, so a run that resumes late is simply open again.
    */
   readonly idleLimitHours?: Readonly<Record<string, number>>;
+  /**
+   * At auto, one clean run in this many still goes to a person as a spot check; per contract,
+   * 20 by default.
+   */
+  readonly spotCheckEvery?: Readonly<Record<string, number>>;
 }
 
 export type RunErrorCode =
@@ -279,3 +296,5 @@ export class RunError extends Error {
 export const DEFAULT_BLOCKED_SUBMIT_LIMIT = 3;
 
 export const DEFAULT_IDLE_LIMIT_HOURS = 24;
+
+export const DEFAULT_SPOT_CHECK_EVERY = 20;
