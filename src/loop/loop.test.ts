@@ -168,11 +168,12 @@ describe("startRun", () => {
         input: { orderId: "order-001" },
         population: "toy_order@2",
         blockedSubmitLimit: 3,
+        idleLimitHours: 24,
       },
     ]);
   });
 
-  it("keys the population by client, fulfiller and label, and takes the contract's limit", async () => {
+  it("keys the population by client, fulfiller and label, and takes the contract's limits", async () => {
     const ledger = new MemoryLedger();
     const loop = createLoop({
       ledger,
@@ -180,6 +181,7 @@ describe("startRun", () => {
       now: () => "2026-03-01T09:00:00Z",
       newRunId: () => "run-001",
       blockedSubmitLimit: { toy_order: 5 },
+      idleLimitHours: { toy_order: 0.5 },
     });
     const started = await loop.startRun(
       "toy_order",
@@ -200,6 +202,7 @@ describe("startRun", () => {
       label: "nightly",
       fulfiller: { name: "sample-fulfiller", version: 3, configHash: "abc" },
       blockedSubmitLimit: 5,
+      idleLimitHours: 0.5,
     });
   });
 
@@ -222,6 +225,14 @@ describe("startRun", () => {
     expect(() =>
       createLoop({ ...base, contracts: [contract], blockedSubmitLimit: { toy_order: 0 } }),
     ).toThrow(/positive integer/);
+    expect(() =>
+      createLoop({ ...base, contracts: [contract], idleLimitHours: { other: 24 } }),
+    ).toThrow(/idle limit names no contract/);
+    for (const hours of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() =>
+        createLoop({ ...base, contracts: [contract], idleLimitHours: { toy_order: hours } }),
+      ).toThrow(/positive number of hours/);
+    }
   });
 });
 

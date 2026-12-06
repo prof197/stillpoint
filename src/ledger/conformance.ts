@@ -246,6 +246,7 @@ function start(runId: string, population = "toy@1"): LedgerEventOf<"run_started"
     label: "trial",
     population,
     blockedSubmitLimit: 3,
+    idleLimitHours: 24,
   };
 }
 

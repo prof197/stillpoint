@@ -83,6 +83,11 @@ export const runStartedSchema = z.strictObject({
     .optional(),
   population: z.string().min(1),
   blockedSubmitLimit: z.number().int().positive(),
+  /**
+   * Hours the run may sit open between events before stats count it as abandoned. Recorded with
+   * the run, as the blocked-submit limit is, so stats work it out from the ledger alone.
+   */
+  idleLimitHours: z.number().positive(),
 });
 
 /**

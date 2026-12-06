@@ -215,6 +215,12 @@ export interface LoopOptions {
   readonly newRunId: () => string;
   /** Blocked submits before a run is suspended for exhaustion; per contract, 3 by default. */
   readonly blockedSubmitLimit?: Readonly<Record<string, number>>;
+  /**
+   * Hours a run may sit open with nothing appended before stats count it as abandoned; per
+   * contract, 24 by default. Nothing closes the run: abandonment is worked out when stats are
+   * read, so a run that resumes late is simply open again.
+   */
+  readonly idleLimitHours?: Readonly<Record<string, number>>;
 }
 
 export type RunErrorCode =
@@ -258,3 +264,5 @@ export class RunError extends Error {
 }
 
 export const DEFAULT_BLOCKED_SUBMIT_LIMIT = 3;
+
+export const DEFAULT_IDLE_LIMIT_HOURS = 24;

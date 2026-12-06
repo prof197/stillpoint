@@ -21,6 +21,7 @@ import {
   approveInputSchema,
   correctInputSchema,
   DEFAULT_BLOCKED_SUBMIT_LIMIT,
+  DEFAULT_IDLE_LIMIT_HOURS,
   type LookupCallResult,
   type LoopOptions,
   type OfferResult,
@@ -184,6 +185,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
         ...identity,
         population: populationKey({ contract: contractRef, ...identity }),
         blockedSubmitLimit: limit,
+        idleLimitHours: options.idleLimitHours?.[name] ?? DEFAULT_IDLE_LIMIT_HOURS,
       });
       return startedRun(contract, runId, limit);
     },
@@ -538,6 +540,12 @@ function contractsByName(options: LoopOptions): ReadonlyMap<string, AnyContract>
     if (!byName.has(name)) throw new Error(`A blocked-submit limit names no contract: "${name}"`);
     if (!Number.isInteger(limit) || limit < 1) {
       throw new Error(`The blocked-submit limit for "${name}" must be a positive integer`);
+    }
+  }
+  for (const [name, hours] of Object.entries(options.idleLimitHours ?? {})) {
+    if (!byName.has(name)) throw new Error(`An idle limit names no contract: "${name}"`);
+    if (!(Number.isFinite(hours) && hours > 0)) {
+      throw new Error(`The idle limit for "${name}" must be a positive number of hours`);
     }
   }
   return byName;

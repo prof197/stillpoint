@@ -65,6 +65,7 @@ export function sampleRun(runId = "run-001"): RunDetail {
       label: "trial",
       population: POPULATION,
       blockedSubmitLimit: 3,
+      idleLimitHours: 24,
     },
     {
       seq: 2,

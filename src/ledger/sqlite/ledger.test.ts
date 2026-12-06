@@ -47,6 +47,7 @@ function start(runId: string): LedgerEvent {
     input: { tripId: "trip-001" },
     population: "toy@1",
     blockedSubmitLimit: 3,
+    idleLimitHours: 24,
   };
 }
 
