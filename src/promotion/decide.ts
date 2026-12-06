@@ -6,7 +6,7 @@ import {
   type Rung,
   type StoredDecision,
 } from "../ledger/index.ts";
-import { caseHash } from "./case/hash.ts";
+import { caseHash, hashedPart } from "./case/hash.ts";
 import type { PromotionCase } from "./case/types.ts";
 import { type DecisionAction, type DecisionInput, PromotionError } from "./types.ts";
 
@@ -86,8 +86,9 @@ export async function decide(
     reason,
     // The case is typed data that can hold undefined members, such as a lower bound with no
     // clean runs; the ledger keeps JSON. hashJson drops undefined members too, so the hash the
-    // person named is still the hash of what's stored.
-    case: { hash, content: JSON.parse(JSON.stringify(shown)) },
+    // person named is still the hash of what's stored. The instant the case was read at is left
+    // out with the hash: the decision's own time says when.
+    case: { hash, content: JSON.parse(JSON.stringify(hashedPart(shown))) },
   };
   try {
     return await ledger.decide(decision);

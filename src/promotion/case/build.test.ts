@@ -21,6 +21,7 @@ import { CLIENT_CALLOUT } from "../../stats/index.ts";
 import { validate } from "../../validate/index.ts";
 import { lowerBound } from "./bound.ts";
 import { buildCase, formatCase } from "./build.ts";
+import { caseHash } from "./hash.ts";
 import type { CaseOptions } from "./types.ts";
 
 const ORDER = { customer: "Customer 1", total: 3000 };
@@ -826,6 +827,31 @@ describe("buildCase: coverage, the table and the instant", () => {
       lastRun: at(30),
       lastReview: at(30, 4),
     });
+  });
+
+  it("hashes the same at two instants with no new events between them, and differently after one", async () => {
+    const ledger = new MemoryLedger();
+    const one = person("reviewer-one");
+    await record(ledger, {
+      runId: "run-001",
+      contract: v1,
+      minute: 1,
+      review: { action: "approve", by: one },
+    });
+    // promote show prints the hash; promote builds the case again a minute or a day later.
+    const shown = await buildCase(ledger, P1, options([v1], { at: at(10) }));
+    const rebuilt = await buildCase(ledger, P1, options([v1], { at: at(20) }));
+    expect(rebuilt.readAt).not.toBe(shown.readAt);
+    expect(caseHash(rebuilt)).toBe(caseHash(shown));
+
+    await record(ledger, {
+      runId: "run-002",
+      contract: v1,
+      minute: 25,
+      review: { action: "approve", by: one },
+    });
+    const afterReview = await buildCase(ledger, P1, options([v1], { at: at(30) }));
+    expect(caseHash(afterReview)).not.toBe(caseHash(shown));
   });
 
   it("formats the case in the order it's read", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Decision, MemoryLedger, type Rung, type StoredDecision } from "../ledger/index.ts";
-import { caseHash } from "./case/hash.ts";
+import { caseHash, hashedPart } from "./case/hash.ts";
 import type { PromotionCase } from "./case/types.ts";
 import { decide } from "./decide.ts";
 import { type DecisionInput, PromotionError, type PromotionErrorCode } from "./types.ts";
@@ -103,9 +103,12 @@ describe("decide", () => {
       reason: "Sixty clean runs agreed, none corrected.",
       case: { hash: caseHash(shown), content: expect.any(Object) },
     });
-    // The case reads back as shown, less its undefined members, and still hashes to its hash.
+    // The case reads back as shown, less its undefined members and the instant it was read at,
+    // which the decision's own time replaces, and still hashes to its hash.
     const content = recorded[0]?.case.content as unknown as PromotionCase;
-    expect(content).toEqual(shown);
+    const { readAt: _readAt, ...evidence } = shown;
+    expect(content).toEqual(evidence);
+    expect(content).not.toHaveProperty("readAt");
     expect(content.agreement[0]).not.toHaveProperty("lowerBound");
     expect(caseHash(content)).toBe(caseHash(shown));
     expect(await ledger.rungOf(POPULATION)).toBe("auto");
@@ -149,6 +152,14 @@ describe("decide", () => {
       const now = { ...read, recency: { ...read.recency, lastReview: AT } };
       expect(await refusal(decide(ledger, now, input(read), AT))).toBe("stale_case");
       await expectNothingWritten(ledger, [], "assist");
+    });
+
+    it("but accepts the case built again later, when only the instant it's read at differs", async () => {
+      const ledger = new MemoryLedger();
+      const read = sampleCase();
+      const rebuilt = { ...read, readAt: AT };
+      const stored = await decide(ledger, rebuilt, input(read), AT);
+      expect(stored.case.hash).toBe(caseHash(read));
     });
 
     it("when the case is for another population", async () => {
@@ -220,7 +231,10 @@ describe("decide", () => {
               from: "assist",
               to: "auto",
               reason: "Decided first.",
-              case: { hash: caseHash(rival), content: JSON.parse(JSON.stringify(rival)) },
+              case: {
+                hash: caseHash(rival),
+                content: JSON.parse(JSON.stringify(hashedPart(rival))),
+              },
             };
             await super.decide(decision);
           }
