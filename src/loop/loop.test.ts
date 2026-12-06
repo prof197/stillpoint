@@ -1251,3 +1251,78 @@ describe("spot checks at auto", () => {
     expect(results.map((r) => r.result)).toEqual(["settled", "review"]);
   });
 });
+
+describe("settlement at auto", () => {
+  it("is final: a run that settled on its own takes no review", async () => {
+    const ledger = await autoLedger();
+    const { loop } = setup(ledger);
+    const { runId, result, values } = await submitted(loop);
+    expect(result).toBe("settled");
+    const before = await ledger.events(runId);
+    expect(await rejection(loop.approve(runId, { by: "reviewer-one", offerSeq: 3 }))).toBe(
+      "not_in_review",
+    );
+    expect(
+      await rejection(loop.correct(runId, { by: "reviewer-one", values: { total: 3100 } })),
+    ).toBe("not_in_review");
+    expect(await rejection(loop.reject(runId, { by: "reviewer-one", reason: "Late" }))).toBe(
+      "not_in_review",
+    );
+    expect(await ledger.events(runId)).toEqual(before);
+    expect(await loop.getRun(runId)).toMatchObject({ status: "settled", values });
+  });
+
+  it("comes once to a spot-checked run, through the person's approval", async () => {
+    const ledger = await autoLedger();
+    const { loop } = setup(ledger, undefined, 1);
+    const { runId, result } = await submitted(loop);
+    expect(result).toBe("review");
+    expect(await loop.approve(runId, { by: "reviewer-one", offerSeq: 3 })).toMatchObject({
+      status: "settled",
+    });
+    expect(await rejection(loop.approve(runId, { by: "reviewer-one", offerSeq: 3 }))).toBe(
+      "not_in_review",
+    );
+    expect(await rejection(loop.reject(runId, { by: "reviewer-one", reason: "Late" }))).toBe(
+      "not_in_review",
+    );
+    const settled = of(await ledger.events(runId), "settled");
+    expect(settled).toMatchObject([{ by: { kind: "person", name: "reviewer-one" } }]);
+    expect(settled[0]?.via.type).toBe("reviewed");
+  });
+
+  it("comes once to a spot-checked run, through the person's correction", async () => {
+    const ledger = await autoLedger();
+    const { loop } = setup(ledger, undefined, 1);
+    const { runId, result } = await submitted(loop);
+    expect(result).toBe("review");
+    const corrected = await loop.correct(runId, {
+      by: "reviewer-one",
+      values: { tags: [{ label: "synthetic" }] },
+    });
+    expect(corrected.status).toBe("settled");
+    expect(
+      await rejection(loop.correct(runId, { by: "reviewer-one", values: { total: 3100 } })),
+    ).toBe("not_in_review");
+    expect(of(await ledger.events(runId), "settled")).toHaveLength(1);
+  });
+});
+
+describe("a spot-checked run", () => {
+  it("shows as waiting for review with its reason, and an auto-settled run doesn't", async () => {
+    const { loop } = setup(await autoLedger(), undefined, 2);
+    await cleanRuns(loop, 3);
+    const view = await loop.getRun("run-002");
+    expect(view).toEqual({
+      runId: "run-002",
+      contract: { name: "toy_order", version: 2 },
+      population: POPULATION,
+      status: "review",
+      reasons: [spotCheck(2)],
+    });
+    expect(await loop.waiting()).toEqual([view]);
+    expect(await loop.waiting({ population: POPULATION })).toEqual([view]);
+    expect((await loop.getRun("run-001")).status).toBe("settled");
+    expect((await loop.getRun("run-003")).status).toBe("settled");
+  });
+});
