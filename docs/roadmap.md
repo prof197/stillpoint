@@ -301,10 +301,14 @@ notice.
       field corrected often with no check covering it, corrections citing facts the lookups
       lack, a flag reviewers mostly mark wrong, a blocker people often override, and rising
       corrections in spot checks at auto
-- [ ] On the committed eval ledgers, the expense split's case supports promotion and the
-      invoice's doesn't yet, because freight is still corrected, and each case shows why
-- [ ] Tried by hand in a second vendor's client (Gemini CLI or Codex), filling the expense split
-      end to end, with the transcript in the repo
+- [ ] On the committed eval ledgers, each example's case shows why it does or doesn't support
+      promotion, with no outcome assumed in advance
+- [ ] Each run records a hash of what the agent sees. Across a version bump that leaves it
+      unchanged, evidence carries over through replay, labeled as replayed, and the case lists
+      the runs that moved; when it changed, nothing carries over, and the case shows the previous
+      version's evidence beside its own, never pooled, with replay's count of moved runs
+- [ ] The promotion case names every unscored or unchecked field, so whoever promotes knows what
+      auto will settle unread
 - [ ] A release, with promotion in DESIGN.md and OUTCOMES
 
 ## M5: Judgment
