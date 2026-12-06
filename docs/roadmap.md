@@ -65,41 +65,112 @@ notice.
       run 47561851438 the `text-guard` job passes over the full history.
 ## M2: Wrapper, server, ledger, review and first release
 
-- [ ] An MCP server hosting one or more contracts exposes, for each, `start_run`, one tool per
+- [x] An MCP server hosting one or more contracts exposes, for each, `start_run`, one tool per
       lookup, `offer`, `submit` and `get_run`
-- [ ] A run wrapper fills a contract from the developer's fulfiller (name, configuration,
+
+      Evidence: `npx vitest run test/e2e`: `stdio.test.ts` "hosts every example's tools on one
+      server" passes, listing each example's `start_run`, lookup tools, `offer`, `submit` and
+      `get_run` over stdio; `npm test`: `src/server/mount.test.ts` "lists every tool of two
+      contracts hosted on one server" passes.
+- [x] A run wrapper fills a contract from the developer's fulfiller (name, configuration,
       function), retries with findings fed back, and stores the fulfiller's configuration hash
       with every run
-- [ ] The contract tools mount onto any MCP server, and the README shows hosting them in an
+
+      Evidence: `npm test`: `src/run/run.test.ts` passes 21 tests, among them "feeds a blocked
+      submit's findings back, then settles"; `test/e2e/fulfillers.test.ts` "records the
+      fulfiller's identity and configuration hash on run_started" passes on all four examples.
+- [x] The contract tools mount onto any MCP server, and the README shows hosting them in an
       off-the-shelf one
-- [ ] Approve, correct (with override), reject, flag verdicts and change notes are a documented
+
+      Evidence: `npm test`: `test/e2e/http.test.ts` "fills a run to settled at review over
+      HTTP" passes, with the tools mounted onto the MCP SDK's own server; `test/readme.test.ts`
+      "quotes test/e2e/http-host.ts exactly as the tested file has it" passes, so the README's
+      hosting example is the code that test runs.
+- [x] Approve, correct (with override), reject, flag verdicts and change notes are a documented
       library API as well as CLI commands
-- [ ] Every lookup result is recorded as a source, and a citation to an unknown source is
+
+      Evidence: `npm test`: `src/loop/loop.test.ts` passes its approve, correct and reject
+      tests, among them "records a verdict on each flag the person cleared" and "settles over a
+      standing blocker with an override, and records it"; `src/cli/decide.test.ts` passes 20
+      tests of `approve`, `correct` (notes, verdicts, `--override`, `--cite`) and `reject`.
+      README's Reviewing section documents both, and names the library's review API
+      (`waiting`, `show`, `approve`, `correct`, `reject`) that the CLI is a thin layer over.
+- [x] Every lookup result is recorded as a source, and a citation to an unknown source is
       rejected
-- [ ] `submit` returns blocked, review or settled by the submit rules, with every reason
+
+      Evidence: `npm test`: `src/loop/loop.test.ts` "records each result whole as a numbered
+      source and returns it" and "blocks a citation to a source the run never recorded" pass;
+      `test/e2e/stdio.test.ts` routes the expense split's `blocked-unrecorded-source` golden
+      offer as blocked.
+- [x] `submit` returns blocked, review or settled by the submit rules, with every reason
       recorded
-- [ ] Every population starts at assist, so every run, even one with no findings, waits for a
+
+      Evidence: `npm test`: `src/loop/loop.test.ts` passes its 7 submit tests, among them
+      "gives every flag its own reason, beside as is and assist";
+      `src/loop/reasons.test.ts` passes; `test/e2e/stdio.test.ts` routes all 82 golden offers
+      over stdio as each expects.
+- [x] Every population starts at assist, so every run, even one with no findings, waits for a
       person
-- [ ] The third blocked submit on a run (set per contract) suspends it for exhaustion and sends
+
+      Evidence: `npm test`: the conformance test "starts every population at assist" passes for
+      the in-memory and SQLite ledgers; `src/loop/loop.test.ts` "sends a clean run to a person
+      at assist, and the run takes no more work" passes.
+- [x] The third blocked submit on a run (set per contract) suspends it for exhaustion and sends
       it to review
-- [ ] The ledger refuses updates and deletes, and a run can settle only once (database
+
+      Evidence: `npm test`: `src/loop/loop.test.ts` passes "sends the run to a person on the
+      blocked submit that reaches the limit" and "takes each contract's own limit";
+      `test/e2e/stdio.test.ts` "suspends a run for exhaustion at its blocked-submit limit"
+      passes on all four examples.
+- [x] The ledger refuses updates and deletes, and a run can settle only once (database
       constraint)
-- [ ] A fast-check model-based test drives random offers, submits, reviews and corrections. It
+
+      Evidence: `npm test`: `src/ledger/sqlite/schema.test.ts` passes "refuses to update or
+      delete an event" and "refuses a second settlement, whatever the conflict clause", both
+      written with raw SQL; `src/ledger/sqlite/ledger.test.ts` "can't be rewritten with raw SQL
+      beneath the class" passes.
+- [x] A fast-check model-based test drives random offers, submits, reviews and corrections. It
       never settles a run twice, never settles over a blocker, never settles a newer offer on an
       older approval, never settles a run at assist without a person, and never lets a run pass
       its blocked-submit limit
-- [ ] A scripted MCP client, with no model, reaches every outcome on all four examples in CI
-- [ ] The CLI has `review list`, `review show`, `approve` and `correct`. A correction is stored
+
+      Evidence: `npm test`: `src/loop/model.test.ts` "never breaks the five rules" passes with
+      the fixed seed, checking each rule against the ledger's history and failing if any outcome
+      it guards was never reached.
+- [x] A scripted MCP client, with no model, reaches every outcome on all four examples in CI
+
+      Evidence: CI run 47671732735 on `1246c98`, a push: the `check` jobs on Node 22.23.5,
+      24.22.3 and 26.13.1 each pass `test/e2e/stdio.test.ts`, 89 tests: every golden offer
+      routed blocked, review or settled on approval, and an exhausted run on each example; 758
+      tests in all (https://github.com/prof197/stillpoint/actions/runs/47671732735).
+- [x] The CLI has `review list`, `review show`, `approve` and `correct`. A correction is stored
       as a person's offer, and every review as a labeled case
-- [ ] Tried by hand in Claude Code or Claude Desktop, filling the expense split end to end, with
+
+      Evidence: `npm test`: `test/e2e/review-cli.test.ts` passes 8 tests on the ledger the
+      server wrote, among them "settles an exhausted run by a correction that overrides its
+      blocker" and "keeps every review as a labeled case"; `src/loop/loop.test.ts` "stores the
+      person's values as their offer, records each change, and settles" passes.
+- [x] Tried by hand in Claude Code or Claude Desktop, filling the expense split end to end, with
       the transcript in the repo
+
+      Evidence: [docs/trials/claude-code-expense-split.md](trials/claude-code-expense-split.md):
+      Claude Code 2.1.337 fills trip-001 over MCP, a person approves it with `stillpoint
+      approve`, and `get_run` reads it back settled; the same transcript shows a malformed
+      lookup, an exhausted run and a schema finding on trip-002.
 - [ ] First release: DESIGN.md, an OUTCOMES section, a license and version 0.1.0, tagged
-- [ ] Build only: the in-memory and SQLite ledgers pass the same conformance suite; `get_run`
+- [x] Build only: the in-memory and SQLite ledgers pass the same conformance suite; `get_run`
       returns status, reasons and settled values; one server hosts all four examples; reject
       and override are recorded; the run wrapper reaches every outcome with a scripted
       fulfiller; the contract tools run inside an off-the-shelf MCP server over HTTP; flag
       verdicts and before-and-after values are stored
 
+      Evidence: `npm test`: the 14 conformance tests pass for `MemoryLedger`, `SqliteLedger` in
+      a file and `SqliteLedger` in memory, among them "writes a settled correction with its
+      changes, notes, verdicts and override"; `src/loop/loop.test.ts` "shows a run's view,
+      latest draft and whole history" and "closes a run in review without settling it" pass;
+      `test/e2e/stdio.test.ts` "hosts every example's tools on one server" and
+      `test/e2e/fulfillers.test.ts` (20 tests, every outcome on all four examples) pass;
+      `test/e2e/http.test.ts` passes over HTTP.
 ## M3: Generated evals and stats
 
 - [ ] `stats` reports every measure in the stats table, per population
