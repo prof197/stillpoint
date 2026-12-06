@@ -214,7 +214,7 @@ describe("replay errors", () => {
     ]);
   });
 
-  it("reports a result it can't score: no review there, a duplicate, an unknown contract", async () => {
+  it("reports a result it can't score: no review there, a duplicate", async () => {
     const runs = await evalRuns();
     const [first, second] = runs.results;
     if (first?.outcome.kind !== "scored" || second === undefined) throw new Error("no runs");
@@ -228,11 +228,38 @@ describe("replay errors", () => {
       "expense_split run-001: has no review at event 2 to score",
       "expense_split run-002: has more than one result",
     ]);
-    expect(problems(replayOver(runs, []))).toEqual(
-      ["run-001", "run-002", "run-003", "run-004", "run-006"].map(
-        (runId) => `expense_split ${runId}: fills expense_split, which no example defines`,
-      ),
+  });
+
+  it("never judges a run under another version than it ran under, and keeps its outcome", async () => {
+    const runs = await evalRuns();
+    const contract = runs.example.contract;
+    const scored = ["run-001", "run-002", "run-003", "run-004", "run-006"];
+    for (const contracts of [[], [{ ...contract, version: contract.version + 1 }]]) {
+      const report = replayOver(runs, contracts);
+      expect(report).toMatchObject({ errors: [], moved: [], drift: [] });
+      expect(report.notReplayable).toEqual(
+        scored.map((runId) => ({ contract: "expense_split", version: 1, runId })),
+      );
+      expect(report.rescored).toEqual(runs.results);
+    }
+    const both = replayOver(runs, [{ ...contract, version: 2 }, contract]);
+    expect(both).toMatchObject({ errors: [], moved: [], notReplayable: [] });
+  });
+
+  it("lists the results not replayed by version, and passes the check", async () => {
+    const runs = await evalRuns();
+    const files = {
+      resultsFile: runs.resultsFile,
+      ledgersDir: runs.ledgersDir,
+      readmeFile: runs.readmeFile,
+      contracts: [],
+    };
+    expect((await replayCommand(files, ["--write"])).exitCode).toBe(0);
+    const { output, exitCode } = await replayCommand(files, []);
+    expect(output).toContain(
+      "5 results ran under a contract version no example keeps, so they keep their recorded outcome, never judged under another version:\n  expense_split@1: 5 results",
     );
+    expect(exitCode).toBe(0);
   });
 
   it("reports a result whose population isn't its run's", async () => {

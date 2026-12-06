@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { AnyContract } from "stillpoint";
 import { LEDGERS_DIR, RESULTS_FILE, resultsSchema } from "../agent/results.ts";
-import { loadExamples, readJson } from "../load.ts";
+import { loadContracts, readJson } from "../load.ts";
 import {
   barSchema,
   compareGates,
@@ -25,14 +25,13 @@ export interface GateFiles {
 }
 
 export async function committedGateFiles(): Promise<GateFiles> {
-  const examples = await loadExamples(new URL("../../examples/", import.meta.url));
   return {
     resultsFile: fileURLToPath(RESULTS_FILE),
     ledgersDir: fileURLToPath(LEDGERS_DIR),
     barFile: fileURLToPath(new URL("./bar.json", import.meta.url)),
     reportFile: fileURLToPath(new URL("./results.json", import.meta.url)),
     markdownFile: fileURLToPath(new URL("./report.md", import.meta.url)),
-    contracts: examples.map((example) => example.contract),
+    contracts: await loadContracts(new URL("../../examples/", import.meta.url)),
   };
 }
 

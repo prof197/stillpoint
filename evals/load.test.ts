@@ -1,9 +1,9 @@
-import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { loadExample, loadExamples } from "./load.ts";
+import { loadContracts, loadExample, loadExamples } from "./load.ts";
 
 const toyRoot = fileURLToPath(new URL("./toy/examples/", import.meta.url));
 const toyContract = new URL("./toy/examples/order/contract.ts", import.meta.url).href;
@@ -82,5 +82,43 @@ describe("loadExample errors", () => {
   it("refuses a folder with no contract", async () => {
     await rm(join(dir, "contract.ts"));
     await expect(loadExample(dir)).rejects.toThrow(/contract\.ts: can't be imported/);
+  });
+});
+
+describe("loadContracts", () => {
+  let root: string;
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), "evals-"));
+    await cp(join(toyRoot, "order"), join(root, "order"), { recursive: true });
+    await writeFile(
+      join(root, "order", "contract.ts"),
+      `export { contract } from "${toyContract}";\n`,
+    );
+  });
+  afterEach(() => rm(root, { recursive: true, force: true }));
+
+  it("loads each example's current contract, and nothing more when none is frozen", async () => {
+    const contracts = await loadContracts(root);
+    expect(contracts.map(({ name, version }) => `${name}@${version}`)).toEqual(["toy_order@1"]);
+  });
+
+  it("refuses a frozen folder that holds another version, or one not earlier than the current", async () => {
+    await mkdir(join(root, "order", "v3"));
+    await writeFile(
+      join(root, "order", "v3", "contract.ts"),
+      `export { contract } from "${toyContract}";\n`,
+    );
+    await expect(loadContracts(root)).rejects.toThrow(
+      /v3[\\/]contract\.ts: holds toy_order version 1, not toy_order v3\./,
+    );
+    await rm(join(root, "order", "v3"), { recursive: true });
+    await mkdir(join(root, "order", "v1"));
+    await writeFile(
+      join(root, "order", "v1", "contract.ts"),
+      `export { contract } from "${toyContract}";\n`,
+    );
+    await expect(loadContracts(root)).rejects.toThrow(
+      /v1[\\/]contract\.ts: version 1 isn't earlier than the current 1\./,
+    );
   });
 });

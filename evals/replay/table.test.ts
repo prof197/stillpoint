@@ -186,6 +186,27 @@ describe("renderTable", () => {
     );
   });
 
+  it("gives a contract run at two versions a row per version, and keeps their attempts apart", () => {
+    const at = (version: number, r: RunResult): RunResult => ({
+      ...r,
+      population: `${r.contract}@${version} fulfiller=bot@1`,
+    });
+    const table = renderTable([
+      at(1, result("invoice_from_po", "google", "model-c", 0, { reason: "provider error: 402" })),
+      at(2, result("invoice_from_po", "google", "model-c", 0.1, "good")),
+      result("expense_split", "google", "model-c", 0.1, "good"),
+    ]);
+    const rows = table.split("\n").slice(2, 5);
+    expect(rows[0]).toMatch(/^\| expense_split +\| google/);
+    expect(rows[1]).toMatch(
+      /^\| invoice_from_po@1 \| google +\| model-c \| +0 \| +0 \| +0 \| +0 \| +1 \|/,
+    );
+    expect(rows[2]).toMatch(
+      /^\| invoice_from_po@2 \| google +\| model-c \| +0 \| +0 \| +0 \| +1 \| +0 \|/,
+    );
+    expect(table).toContain("- google: 1 unfinished (provider error: 402 ×1)");
+  });
+
   it("collapses the stray spaces a provider's message may carry", () => {
     const table = renderTable([
       result("expense_split", "google", "model-c", 0, {

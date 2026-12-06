@@ -42,6 +42,17 @@ export interface ReplayError {
   readonly problem: string;
 }
 
+/**
+ * A scored result whose run started under a contract version no example keeps. It's never
+ * judged under another version, whose rules it didn't run under, so it keeps its recorded
+ * outcome.
+ */
+export interface NotReplayable {
+  readonly contract: string;
+  readonly version: number;
+  readonly runId: string;
+}
+
 export interface ReplayOptions {
   readonly results: readonly RunResult[];
   /** Holds `<contract>/<run id>.jsonl`, one committed ledger per run; may not exist yet. */
@@ -53,11 +64,14 @@ export interface ReplayReport {
   readonly runFiles: number;
   readonly moved: readonly MovedCase[];
   readonly errors: readonly ReplayError[];
+  /** Informational: listed, but it fails nothing on its own. */
+  readonly notReplayable: readonly NotReplayable[];
   /** Informational: it fails nothing on its own. */
   readonly drift: readonly DriftedOffer[];
   /**
    * Every result with its outcome as the current checks score it, in the results' order. A
-   * result that can't be replayed keeps its recorded outcome, and is among the errors.
+   * result that can't be replayed keeps its recorded outcome, and is among the errors or the
+   * results not replayable.
    */
   readonly rescored: readonly RunResult[];
 }
@@ -70,17 +84,18 @@ interface CommittedRun {
 }
 
 /**
- * Scores every recorded case again under the current contracts, from its committed ledger
- * alone: no model and no lookup is called, since the case holds every lookup result the run
- * recorded. With unchanged checks every outcome comes back as recorded, because the harness
- * scored it with the same `scoreCase`.
+ * Scores every recorded case again under the current code of the contract version it ran under,
+ * from its committed ledger alone: no model and no lookup is called, since the case holds every
+ * lookup result the run recorded. With unchanged checks every outcome comes back as recorded,
+ * because the harness scored it with the same `scoreCase`.
  */
 export function replay({ results, ledgersDir, contracts }: ReplayOptions): ReplayReport {
-  const hosted = new Map(contracts.map((contract) => [contract.name, contract]));
+  const hosted = hostedVersions(contracts);
   const { runs, errors } = readLedgers(ledgersDir);
   const runsByKey = new Map(runs.map((run) => [keyOf(run.contract, run.runId), run]));
   const claimed = new Set<string>();
   const moved: MovedCase[] = [];
+  const notReplayable: NotReplayable[] = [];
   const rescored: RunResult[] = [];
 
   for (const result of results) {
@@ -109,9 +124,11 @@ export function replay({ results, ledgersDir, contracts }: ReplayOptions): Repla
       rescored.push(result);
       continue;
     }
-    const contract = hosted.get(result.contract);
+    const version = versionOf(run.events);
+    const contract = hosted.get(versionKey(result.contract, version));
     if (contract === undefined) {
-      fail(`fills ${result.contract}, which no example defines`);
+      notReplayable.push({ contract: result.contract, version, runId: result.runId });
+      rescored.push(result);
       continue;
     }
     const labeled = casesOf(run.events).find((c) => c.reviewSeq === recorded.reviewSeq);
@@ -159,10 +176,29 @@ export function replay({ results, ledgersDir, contracts }: ReplayOptions): Repla
   }
 
   const drift = runs.flatMap((run) => {
-    const contract = hosted.get(run.contract);
+    const contract = hosted.get(versionKey(run.contract, versionOf(run.events)));
     return contract === undefined ? [] : offerDrift(contract, run.events);
   });
-  return { runFiles: runs.length, moved, errors, drift, rescored };
+  return { runFiles: runs.length, moved, errors, notReplayable, drift, rescored };
+}
+
+/** The contracts by name and version, so a run finds only the version it ran under. */
+export function hostedVersions(
+  contracts: readonly AnyContract[],
+): ReadonlyMap<string, AnyContract> {
+  return new Map(
+    contracts.map((contract) => [versionKey(contract.name, contract.version), contract]),
+  );
+}
+
+export function versionKey(name: string, version: number): string {
+  return `${name}@${version}`;
+}
+
+/** The contract version a run started under; 0, which no contract has, without a start. */
+export function versionOf(events: readonly StoredEvent[]): number {
+  const [start] = events;
+  return start?.type === "run_started" ? start.contract.version : 0;
 }
 
 /** The outcome as results.json records it: objections by check and path only. */
@@ -285,6 +321,19 @@ export function formatReport(report: ReplayReport): string {
   if (report.errors.length > 0) {
     lines.push(`${count(report.errors.length, "error", "errors")}:`);
     lines.push(...report.errors.map((error) => `  ${describeError(error)}`));
+  }
+  if (report.notReplayable.length > 0) {
+    const byVersion = new Map<string, number>();
+    for (const { contract, version } of report.notReplayable) {
+      const key = versionKey(contract, version);
+      byVersion.set(key, (byVersion.get(key) ?? 0) + 1);
+    }
+    lines.push(
+      `${count(report.notReplayable.length, "result", "results")} ran under a contract version no example keeps, so ${report.notReplayable.length === 1 ? "it keeps its" : "they keep their"} recorded outcome, never judged under another version:`,
+      ...[...byVersion]
+        .sort(([a], [b]) => byCodePoint(a, b))
+        .map(([key, n]) => `  ${key}: ${count(n, "result", "results")}`),
+    );
   }
   if (report.drift.length > 0) {
     lines.push(

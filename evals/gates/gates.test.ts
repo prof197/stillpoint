@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  type AnyContract,
   type Citation,
   casesOf,
   createLoop,
@@ -94,6 +95,41 @@ describe("the gate comparison", () => {
   });
 });
 
+describe("the gate comparison across contract versions", () => {
+  it("leaves out a run whose version no example keeps, never judging it under another", async () => {
+    const runs = await freshRuns();
+    const contract = runs.example.contract;
+    const report = compareGates({
+      ...runs,
+      contracts: [{ ...contract, version: contract.version + 1 }],
+      bar: BAR,
+    });
+    expect(report).toMatchObject({ rows: [], notReplayable: 5, total: { firstOffers: 0 } });
+    expect(renderGates(report)).toContain(
+      "5 scored runs ran under a contract version no example keeps and are left out, never judged under another version.",
+    );
+  });
+
+  it("splits a contract's rows by version where the runs hold more than one", async () => {
+    const runs = await freshRuns();
+    const v1 = runs.example.contract;
+    const v2 = { ...v1, version: 2 };
+    const later = await fixedRun(runs.example, runs.ledgersDir, v2);
+    const report = compareGates({
+      ...runs,
+      results: [...runs.results, later],
+      contracts: [v1, v2],
+      bar: BAR,
+    });
+    expect(report.rows.map((row) => [row.contract, row.provider, row.firstOffers])).toEqual([
+      ["expense_split@1", "anthropic", 2],
+      ["expense_split@1", "openai", 3],
+      ["expense_split@2", "google", 1],
+    ]);
+    expect(report.notReplayable).toBe(0);
+  });
+});
+
 describe("the gates command", () => {
   it("fails on a stale report and --write rewrites it", async () => {
     const runs = await freshRuns();
@@ -120,17 +156,21 @@ describe("the gates command", () => {
  * A run whose agent first offers balances a cent off, is blocked by the contract's check, and
  * then offers the right split, which the known-values reviewer approves.
  */
-async function fixedRun(example: Example, ledgersDir: string): Promise<RunResult> {
+async function fixedRun(
+  example: Example,
+  ledgersDir: string,
+  contract: AnyContract = example.contract,
+): Promise<RunResult> {
   const ledger = new MemoryLedger();
   const api = createLoop({
     ledger,
-    contracts: [example.contract],
+    contracts: [contract],
     now: () => "2026-06-01T09:00:00Z",
     newRunId: () => "run-201",
   });
   const fixture = example.fixtures.get("trip-001");
   if (fixture === undefined) throw new Error("No fixture trip-001");
-  const { runId } = await api.startRun(example.contract.name, fixture.input, {
+  const { runId } = await api.startRun(contract.name, fixture.input, {
     label: "google/model-c",
   });
   const sourceIds = new Map<string, string>();
@@ -169,7 +209,7 @@ async function fixedRun(example: Example, ledgersDir: string): Promise<RunResult
     model: "model-c",
     inputId: "trip-001",
     right: values,
-    outcome: scoredOutcome(labeled.reviewSeq, scoreCase(example.contract, labeled, values)),
+    outcome: scoredOutcome(labeled.reviewSeq, scoreCase(contract, labeled, values)),
     tokens: { input: 0, output: 0 },
     costUsd: 0,
   };

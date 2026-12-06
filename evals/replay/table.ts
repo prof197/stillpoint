@@ -48,6 +48,18 @@ export function renderTable(results: readonly RunResult[]): string {
     results.filter((result) => result.outcome.kind === "scored").map(attemptsKey),
   );
   const stillUnfinished = new Set<string>();
+  const versions = new Map<string, Set<number>>();
+  for (const result of results) {
+    versions.set(
+      result.contract,
+      (versions.get(result.contract) ?? new Set()).add(contractVersion(result)),
+    );
+  }
+  // A contract run at more than one version gets a row per version, as `name@version`.
+  const labelOf = (result: RunResult) =>
+    (versions.get(result.contract)?.size ?? 0) > 1
+      ? `${result.contract}@${contractVersion(result)}`
+      : result.contract;
   const rows = new Map<string, Row>();
   const unscored = new Map<string, Set<string>>();
   const withdrawn = new Map<string, Withdrawn>();
@@ -56,8 +68,8 @@ export function renderTable(results: readonly RunResult[]): string {
   const total: Row = emptyRow("**Total**", "");
 
   for (const result of results) {
-    const key = JSON.stringify([result.contract, result.provider]);
-    const row = rows.get(key) ?? emptyRow(result.contract, result.provider);
+    const key = JSON.stringify([labelOf(result), result.provider]);
+    const row = rows.get(key) ?? emptyRow(labelOf(result), result.provider);
     rows.set(key, row);
     const fields = unscored.get(result.contract) ?? new Set();
     unscored.set(result.contract, fields);
@@ -189,9 +201,21 @@ function withdrawnLines(withdrawn: ReadonlyMap<string, Withdrawn>): string[] {
   ];
 }
 
-/** Attempts at one case share this key. */
+/** Attempts at one case share this key: runs of an input under another version are another case. */
 function attemptsKey(result: RunResult): string {
-  return JSON.stringify([result.contract, result.provider, result.model, result.inputId]);
+  return JSON.stringify([
+    result.contract,
+    contractVersion(result),
+    result.provider,
+    result.model,
+    result.inputId,
+  ]);
+}
+
+/** The contract version a result's population names first, as `name@version`; 0 if none. */
+export function contractVersion(result: RunResult): number {
+  const match = /^[^\s@]+@(\d+)(?:\s|$)/.exec(result.population);
+  return match === null ? 0 : Number(match[1]);
 }
 
 function listOf(fields: ReadonlySet<string>, contract: string, results: readonly RunResult[]) {

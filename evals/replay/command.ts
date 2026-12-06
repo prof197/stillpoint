@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { AnyContract } from "stillpoint";
 import { LEDGERS_DIR, RESULTS_FILE, type Results, resultsSchema } from "../agent/results.ts";
-import { loadExamples, readJson } from "../load.ts";
+import { loadContracts, readJson } from "../load.ts";
 import { formatReport, type ReplayReport, replay } from "./replay.ts";
 import { renderTable, tableIn, withTable } from "./table.ts";
 
@@ -17,12 +17,11 @@ export interface ReplayFiles {
 
 /** The committed agent-eval results and ledgers, the README and the example contracts. */
 export async function committedFiles(): Promise<ReplayFiles> {
-  const examples = await loadExamples(new URL("../../examples/", import.meta.url));
   return {
     resultsFile: fileURLToPath(RESULTS_FILE),
     ledgersDir: fileURLToPath(LEDGERS_DIR),
     readmeFile: fileURLToPath(new URL("../../README.md", import.meta.url)),
-    contracts: examples.map((example) => example.contract),
+    contracts: await loadContracts(new URL("../../examples/", import.meta.url)),
   };
 }
 

@@ -15,7 +15,7 @@ npm run build          # emit dist/ (npm ci and git installs run it through prep
 npm run lint           # Biome lint and format check, warnings included (npm run format fixes)
 npm test               # the unit tests, once
 npm run evals          # the check evals: golden offers, break-one-field, coverage reports
-npm run replay         # the committed agent-eval runs scored again under the current checks, no key
+npm run replay         # the committed agent-eval runs scored again, each under its version's current checks, no key
 npm run replay -- --write   # after a deliberate check change: rewrite results.json and README's table
 npm run gates          # each committed run's first offer re-judged under schema, citations and stillpoint, no key
 npm run gates -- --write    # after the runs or a check change: rewrite the gate comparison

@@ -12,6 +12,7 @@ import {
 import { z } from "zod";
 import type { RunResult } from "../agent/results.ts";
 import { byCodePoint } from "../load.ts";
+import { hostedVersions, versionKey, versionOf } from "../replay/replay.ts";
 
 /**
  * The gate comparison: each committed agent-eval run's first offer judged again under three
@@ -33,6 +34,8 @@ export type Gate = (typeof GATES)[number];
 /** One run's first offer, judged under the gates. */
 export interface FirstOffer {
   readonly contract: string;
+  /** The contract version the run ran under, and was judged again under. */
+  readonly version: number;
   readonly provider: string;
   readonly model: string;
   readonly runId: string;
@@ -100,6 +103,11 @@ export const gateReportSchema = z.strictObject({
   verdict: verdictSchema,
   /** Scored results whose run has no agent offer to judge, as when the agent never offered. */
   withoutOffer: count,
+  /**
+   * Scored results whose run started under a contract version no example keeps, so they're left
+   * out rather than judged under another version.
+   */
+  notReplayable: count,
 });
 export type GateReport = z.output<typeof gateReportSchema>;
 
@@ -111,9 +119,13 @@ export interface GateOptions {
   readonly bar: Bar;
 }
 
-/** The comparison over every scored result, grouped by contract, provider and model. */
+/**
+ * The comparison over every scored result, grouped by contract, provider and model; by contract
+ * version too, as `name@version`, where the results hold more than one version of a contract.
+ * Each run is judged under the version it ran under.
+ */
 export function compareGates({ results, ledgersDir, contracts, bar }: GateOptions): GateReport {
-  const hosted = new Map(contracts.map((contract) => [contract.name, contract]));
+  const hosted = hostedVersions(contracts);
   const runs = new Map<string, readonly StoredEvent[]>();
   for (const name of new Set(results.map((result) => result.contract))) {
     const dir = join(ledgersDir, name);
@@ -123,23 +135,37 @@ export function compareGates({ results, ledgersDir, contracts, bar }: GateOption
 
   const offers: FirstOffer[] = [];
   let withoutOffer = 0;
+  let notReplayable = 0;
   for (const result of results) {
     if (result.outcome.kind !== "scored") continue;
-    const contract = hosted.get(result.contract);
     const events = runs.get(`${result.contract}/${result.runId}`);
-    if (contract === undefined || events === undefined) {
-      throw new Error(`${result.contract} ${result.runId}: no contract or run file to judge`);
+    if (events === undefined) {
+      throw new Error(`${result.contract} ${result.runId}: no run file to judge`);
+    }
+    const contract = hosted.get(versionKey(result.contract, versionOf(events)));
+    if (contract === undefined) {
+      notReplayable += 1;
+      continue;
     }
     const offer = firstOffer(contract, result, events);
     if (offer === undefined) withoutOffer += 1;
     else offers.push(offer);
   }
 
+  const versions = new Map<string, Set<number>>();
+  for (const offer of offers) {
+    versions.set(offer.contract, (versions.get(offer.contract) ?? new Set()).add(offer.version));
+  }
+  const labelOf = (offer: FirstOffer) =>
+    (versions.get(offer.contract)?.size ?? 0) > 1
+      ? versionKey(offer.contract, offer.version)
+      : offer.contract;
   const rows = new Map<string, GateRow>();
   const total = emptyRow("Total", "", "");
   for (const offer of offers) {
-    const key = JSON.stringify([offer.contract, offer.provider, offer.model]);
-    const row = rows.get(key) ?? emptyRow(offer.contract, offer.provider, offer.model);
+    const label = labelOf(offer);
+    const key = JSON.stringify([label, offer.provider, offer.model]);
+    const row = rows.get(key) ?? emptyRow(label, offer.provider, offer.model);
     rows.set(key, row);
     for (const into of [row, total]) tally(into, offer);
   }
@@ -149,7 +175,14 @@ export function compareGates({ results, ledgersDir, contracts, bar }: GateOption
       byCodePoint(a.provider, b.provider) ||
       byCodePoint(a.model, b.model),
   );
-  return { bar, rows: sorted, total, verdict: verdictOf(total, bar), withoutOffer };
+  return {
+    bar,
+    rows: sorted,
+    total,
+    verdict: verdictOf(total, bar),
+    withoutOffer,
+    notReplayable,
+  };
 }
 
 /**
@@ -201,6 +234,7 @@ export function firstOffer(
           : undefined;
   return {
     contract: result.contract,
+    version: contract.version,
     provider: result.provider,
     model: result.model,
     runId: result.runId,
@@ -321,6 +355,11 @@ export function renderGates(report: GateReport): string {
     ...(report.withoutOffer > 0
       ? [
           `${report.withoutOffer === 1 ? "1 scored run" : `${report.withoutOffer} scored runs`} had no offer from the agent to judge and ${report.withoutOffer === 1 ? "is" : "are"} left out.`,
+        ]
+      : []),
+    ...(report.notReplayable > 0
+      ? [
+          `${report.notReplayable === 1 ? "1 scored run" : `${report.notReplayable} scored runs`} ran under a contract version no example keeps and ${report.notReplayable === 1 ? "is" : "are"} left out, never judged under another version.`,
         ]
       : []),
     verdictLines.join("\n"),

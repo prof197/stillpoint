@@ -60,6 +60,42 @@ export async function loadExample(dir: string): Promise<Example> {
   return { name, contract, fixtures, golden };
 }
 
+/**
+ * Every contract the examples define: each example's current contract, then the earlier
+ * versions it keeps frozen in `v<N>/contract.ts`, so a run is judged again by the version it ran
+ * under. A frozen folder that holds another contract, or a version its name doesn't say, is an
+ * error.
+ */
+export async function loadContracts(root: string | URL): Promise<AnyContract[]> {
+  const dir = typeof root === "string" ? root : fileURLToPath(root);
+  const examples = await loadExamples(dir);
+  const contracts: AnyContract[] = [];
+  for (const example of examples) {
+    contracts.push(example.contract);
+    const folder = join(dir, example.name);
+    const frozen = (await readdir(folder, { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory() && /^v\d+$/.test(entry.name))
+      .map((entry) => entry.name)
+      .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+    for (const name of frozen) {
+      const file = join(folder, name, "contract.ts");
+      const contract = await importContract(file);
+      if (contract.name !== example.contract.name || `v${contract.version}` !== name) {
+        throw new Error(
+          `${display(file)}: holds ${contract.name} version ${contract.version}, not ${example.contract.name} ${name}.`,
+        );
+      }
+      if (contract.version >= example.contract.version) {
+        throw new Error(
+          `${display(file)}: version ${contract.version} isn't earlier than the current ${example.contract.version}.`,
+        );
+      }
+      contracts.push(contract);
+    }
+  }
+  return contracts;
+}
+
 async function importContract(file: string): Promise<AnyContract> {
   let module: { contract?: unknown };
   try {
