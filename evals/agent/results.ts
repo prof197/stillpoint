@@ -1,0 +1,60 @@
+import { z } from "zod";
+
+/**
+ * What a live agent-eval run leaves in the repo, and what replay reads back with no key: each
+ * run's ledger as `ledgers/<contract>/<run id>.jsonl`, in the committed-ledger format, and
+ * `results.json`, one entry per run. Replay judges each run's case again under the current
+ * checks and must arrive at the same cells; the README's results table is built from this file.
+ */
+
+export const LEDGERS_DIR = new URL("./ledgers/", import.meta.url);
+export const RESULTS_FILE = new URL("./results.json", import.meta.url);
+
+export const providerSchema = z.enum(["anthropic", "openai", "google"]);
+export type Provider = z.output<typeof providerSchema>;
+
+export const cellSchema = z.enum(["good", "wrong_but_valid", "false_alarm", "caught"]);
+
+const usd = z.number().nonnegative();
+
+export const runResultSchema = z.strictObject({
+  runId: z.string().min(1),
+  contract: z.string().min(1),
+  population: z.string().min(1),
+  provider: providerSchema,
+  model: z.string().min(1),
+  /** The agent-eval input the run filled: its id in its contract's inputs. */
+  inputId: z.string().min(1),
+  outcome: z.discriminatedUnion("kind", [
+    /** The run reached the automated reviewer, which labeled it; scored from that case. */
+    z.strictObject({
+      kind: z.literal("scored"),
+      reviewSeq: z.number().int().positive(),
+      cell: cellSchema,
+      wrongFields: z.array(z.string()),
+      objections: z.array(
+        z.strictObject({ checkId: z.string().min(1), path: z.array(z.string().min(1)).min(1) }),
+      ),
+      missing: z.array(z.string()),
+    }),
+    /**
+     * The run stopped for a reason that isn't the agent's work, such as a provider error or the
+     * spend cap, so it isn't scored; the table counts it on its own.
+     */
+    z.strictObject({ kind: z.literal("unfinished"), reason: z.string().min(1) }),
+  ]),
+  /** Tokens the run's model calls used, as the provider reported them. */
+  tokens: z.strictObject({
+    input: z.number().int().nonnegative(),
+    output: z.number().int().nonnegative(),
+  }),
+  /** What those tokens cost at the list prices the run used. */
+  costUsd: usd,
+});
+export type RunResult = z.output<typeof runResultSchema>;
+
+export const resultsSchema = z.strictObject({
+  /** In contract, provider, input and run id order, so a rerun's diff is readable. */
+  runs: z.array(runResultSchema),
+});
+export type Results = z.output<typeof resultsSchema>;
