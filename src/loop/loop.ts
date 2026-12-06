@@ -38,6 +38,7 @@ import {
   submitModeSchema,
 } from "./api.ts";
 import { EMPTY_DRAFT, mergeOffer } from "./merge.ts";
+import { explainReason } from "./reasons.ts";
 import { decideSubmit } from "./rules.ts";
 import { foldRun, latestOffer, type RunState } from "./state.ts";
 
@@ -305,7 +306,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
         });
         const outcome = {
           result,
-          reasons: [...reasons],
+          reasons: reasons.map(explainReason),
           blockedSubmits,
           blockedSubmitLimit: limit,
         };
@@ -520,7 +521,7 @@ function runView(state: RunState): RunView {
     contract: { ...contract },
     population,
     status: state.status,
-    reasons: [...(state.lastSubmit?.reasons ?? [])],
+    reasons: (state.lastSubmit?.reasons ?? []).map(explainReason),
     ...(state.settled === undefined ? {} : { values: state.settled.values }),
   };
 }

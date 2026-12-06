@@ -117,6 +117,10 @@ Every applicable reason is recorded separately. Only blocked submits count towar
 the third, by default, suspends the run for exhaustion and sends it to review with its blockers.
 Flags never loop back to the agent; a flagged submit ends the agent's turn.
 
+`submit` and `get_run` return each reason with a sentence saying what it means; the ledger
+records the reason alone. An agent told only that its run waits at assist tends to guess that
+its own offer caused the review.
+
 Every population starts at **assist**, where a person reviews every run, even one with no
 findings. Moving a population to auto, where clean runs settle on their own, is the next
 milestone's work, and only a person will be able to do it.

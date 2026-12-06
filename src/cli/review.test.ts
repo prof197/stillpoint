@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { explainReason } from "../loop/index.ts";
 import { createHandlers } from "./create.ts";
 import { FakeReview, sampleRun } from "./fake-review.ts";
 
@@ -48,9 +49,9 @@ describe("review list", () => {
       {
         ...sampleRun().view,
         reasons: [
-          { kind: "as_is" },
-          { kind: "missing", fields: ["totalCents", "lines"] },
-          { kind: "exhausted", blockedSubmits: 3, limit: 3 },
+          explainReason({ kind: "as_is" }),
+          explainReason({ kind: "missing", fields: ["totalCents", "lines"] }),
+          explainReason({ kind: "exhausted", blockedSubmits: 3, limit: 3 }),
         ],
       },
     ];

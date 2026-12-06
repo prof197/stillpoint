@@ -2,6 +2,8 @@ export {
   approveInputSchema,
   correctInputSchema,
   DEFAULT_BLOCKED_SUBMIT_LIMIT,
+  type ExplainedReason,
+  explainedReasonSchema,
   type LookupCallResult,
   type LoopOptions,
   lookupCallResultSchema,
@@ -30,4 +32,5 @@ export {
 } from "./api.ts";
 export { createLoop } from "./loop.ts";
 export { EMPTY_DRAFT, mergeOffer } from "./merge.ts";
+export { explainReason } from "./reasons.ts";
 export { routeOf, type SubmitMode } from "./route.ts";

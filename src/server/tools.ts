@@ -85,7 +85,7 @@ export function contractTools(contract: AnyContract): ContractTools {
     submit: {
       name: name("submit"),
       description:
-        "Finish the run. `complete` says every field is filled; `as_is` sends it to a person with its gaps. Returns blocked, review or settled with every reason.",
+        "Finish the run. `complete` says every field is filled; `as_is` sends it to a person with its gaps. Returns blocked, review or settled with every reason, each with a sentence saying what it means.",
       input: z.strictObject({ runId, mode: submitModeSchema.default("complete") }),
       output: submitResultSchema,
     },

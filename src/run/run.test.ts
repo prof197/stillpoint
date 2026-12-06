@@ -11,6 +11,7 @@ import {
 import type { Draft, Reason } from "../ledger/index.ts";
 import {
   EMPTY_DRAFT,
+  explainReason,
   mergeOffer,
   type OfferInput,
   type OfferResult,
@@ -111,7 +112,7 @@ function fakeApi(
     contract: { name: contract.name, version: contract.version },
     population: "fake",
     status: r.status,
-    reasons: r.reasons,
+    reasons: r.reasons.map(explainReason),
     ...(r.values === undefined ? {} : { values: r.values }),
   });
 
@@ -224,7 +225,7 @@ function fakeApi(
       if (result === "settled") r.values = r.draft.values;
       return {
         result,
-        reasons,
+        reasons: reasons.map(explainReason),
         blockedSubmits: r.blockedSubmits,
         blockedSubmitLimit: limit,
         ...(r.values === undefined ? {} : { values: r.values }),
@@ -294,7 +295,7 @@ describe("run", () => {
     const { api } = fakeApi(itemNote, { rung: "assist" });
     const outcome = await run(itemNote, input, scriptedFulfiller({ steps: [goodOffer] }), { api });
     expect(outcome.submit.result).toBe("review");
-    expect(outcome.submit.reasons).toEqual([{ kind: "assist" }]);
+    expect(outcome.submit.reasons).toEqual([explainReason({ kind: "assist" })]);
     expect(outcome.attempts).toHaveLength(1);
   });
 
@@ -345,7 +346,7 @@ describe("run", () => {
     expect(second?.attempt).toBe(2);
     expect(second?.previous?.number).toBe(1);
     expect(second?.previous?.submit.reasons).toEqual([
-      {
+      explainReason({
         kind: "blocker",
         finding: {
           checkId: "note_names_label",
@@ -354,7 +355,7 @@ describe("run", () => {
           path: ["note"],
           message: "Name the item.",
         },
-      },
+      }),
     ]);
   });
 
@@ -364,11 +365,9 @@ describe("run", () => {
     const outcome = await run(itemNote, input, fulfiller, { api });
 
     expect(outcome.submit.result).toBe("review");
-    expect(outcome.submit.reasons).toContainEqual({
-      kind: "exhausted",
-      blockedSubmits: 3,
-      limit: 3,
-    });
+    expect(outcome.submit.reasons).toContainEqual(
+      explainReason({ kind: "exhausted", blockedSubmits: 3, limit: 3 }),
+    );
     expect(outcome.attempts.map((a) => a.submit.result)).toEqual(["blocked", "blocked", "review"]);
     expect(calls.filter((c) => c === "submit complete")).toHaveLength(3);
     expect((await api.getRun(outcome.runId)).status).toBe("review");
@@ -377,11 +376,9 @@ describe("run", () => {
   it("follows the contract's own limit", async () => {
     const { api } = fakeApi(itemNote, { limit: 1 });
     const outcome = await run(itemNote, input, scriptedFulfiller({ steps: [badNote] }), { api });
-    expect(outcome.submit.reasons).toContainEqual({
-      kind: "exhausted",
-      blockedSubmits: 1,
-      limit: 1,
-    });
+    expect(outcome.submit.reasons).toContainEqual(
+      explainReason({ kind: "exhausted", blockedSubmits: 1, limit: 1 }),
+    );
   });
 
   it("gives the fulfiller the parsed input, its config, the started run and the attempt", async () => {

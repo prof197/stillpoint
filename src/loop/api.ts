@@ -75,13 +75,32 @@ export type OfferResult = z.output<typeof offerResultSchema>;
 
 export const submitModeSchema = z.enum(["complete", "as_is"]);
 
+const [blockerReason, missingReason, flagReason, asIsReason, assistReason, exhaustedReason] =
+  reasonSchema.options;
+const said = { message: z.string().min(1) };
+
+/**
+ * A reason as the agent gets it: the recorded reason with a sentence saying what it means. The
+ * ledger keeps only the reason; the sentence is for an agent that would otherwise guess, and an
+ * agent told only "assist" guesses that its own offer caused the review.
+ */
+export const explainedReasonSchema = z.discriminatedUnion("kind", [
+  blockerReason.extend(said),
+  missingReason.extend(said),
+  flagReason.extend(said),
+  asIsReason.extend(said),
+  assistReason.extend(said),
+  exhaustedReason.extend(said),
+]);
+export type ExplainedReason = z.output<typeof explainedReasonSchema>;
+
 /**
  * Where a submit went and every reason why. A blocked run stays open for another offer, until
  * its limit of blocked submits suspends it for exhaustion and sends it to review.
  */
 export const submitResultSchema = z.strictObject({
   result: z.enum(["blocked", "review", "settled"]),
-  reasons: z.array(reasonSchema),
+  reasons: z.array(explainedReasonSchema),
   blockedSubmits: z.number().int().nonnegative(),
   blockedSubmitLimit: z.number().int().positive(),
   /** The settled values, when the submit settled the run. */
@@ -102,7 +121,7 @@ export const runViewSchema = z.strictObject({
   contract: z.strictObject({ name: z.string(), version: z.number().int().positive() }),
   population: z.string(),
   status: runStatusSchema,
-  reasons: z.array(reasonSchema),
+  reasons: z.array(explainedReasonSchema),
   values: z.record(z.string(), json).optional(),
 });
 export type RunView = z.output<typeof runViewSchema>;

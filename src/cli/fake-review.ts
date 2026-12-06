@@ -1,5 +1,11 @@
 import type { StoredEvent } from "../ledger/index.ts";
-import type { ReviewApi, ReviewResult, RunDetail, RunView } from "../loop/index.ts";
+import {
+  explainReason,
+  type ReviewApi,
+  type ReviewResult,
+  type RunDetail,
+  type RunView,
+} from "../loop/index.ts";
 
 /**
  * A review API with canned answers that records every call, for the CLI's tests. The CLI is
@@ -134,8 +140,8 @@ function flag(checkId: string, path: string[]) {
 
 function reasons(): RunView["reasons"] {
   return [
-    { kind: "assist" },
-    { kind: "flag", finding: flag("total_is_round", ["totalCents"]) },
-    { kind: "flag", finding: flag("qty_sane", ["lines", "0", "qty"]) },
+    explainReason({ kind: "assist" }),
+    explainReason({ kind: "flag", finding: flag("total_is_round", ["totalCents"]) }),
+    explainReason({ kind: "flag", finding: flag("qty_sane", ["lines", "0", "qty"]) }),
   ];
 }

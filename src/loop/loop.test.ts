@@ -439,13 +439,22 @@ describe("offer", () => {
 const finding = (checkId: string, severity: string) =>
   expect.objectContaining({ checkId, severity });
 
+/** A reason as the agent gets it; reasons.test.ts holds each sentence to its wording. */
+const said = <T extends object>(reason: T) => ({ ...reason, message: expect.any(String) });
+
 describe("submit", () => {
   it("sends a clean run to a person at assist, and the run takes no more work", async () => {
-    const loop = await started();
+    const ledger = new MemoryLedger();
+    const loop = await started(ledger);
     await loop.offer("run-001", cleanOffer());
+    const assist = {
+      kind: "assist",
+      message:
+        "A person reviews every run in this population (this contract, client and label) for now, however clean. Nothing in the offer caused it, and there's nothing to fix.",
+    };
     expect(await loop.submit("run-001", "complete")).toEqual({
       result: "review",
-      reasons: [{ kind: "assist" }],
+      reasons: [assist],
       blockedSubmits: 0,
       blockedSubmitLimit: 3,
     });
@@ -454,8 +463,15 @@ describe("submit", () => {
       contract: { name: "toy_order", version: 2 },
       population: "toy_order@2",
       status: "review",
-      reasons: [{ kind: "assist" }],
+      reasons: [assist],
     });
+    // The sentence is for the agent; the ledger keeps the reason alone.
+    expect(of(await ledger.events("run-001"), "submitted")).toMatchObject([
+      { reasons: [{ kind: "assist" }] },
+    ]);
+    expect(of(await ledger.events("run-001"), "submitted")[0]?.reasons[0]).not.toHaveProperty(
+      "message",
+    );
     expect(await rejection(loop.offer("run-001", cleanOffer()))).toBe("run_closed");
     expect(await rejection(loop.lookup("run-001", "get_order", { orderId: "order-001" }))).toBe(
       "run_closed",
@@ -493,9 +509,9 @@ describe("submit", () => {
     const blocked = await loop.submit("run-001", "complete");
     expect(blocked).toMatchObject({ result: "blocked", blockedSubmits: 1 });
     expect(blocked.reasons).toEqual([
-      { kind: "blocker", finding: finding("cites_recorded_source", "blocker") },
-      { kind: "blocker", finding: finding("cites_recorded_source", "blocker") },
-      { kind: "missing", fields: ["tags"] },
+      said({ kind: "blocker", finding: finding("cites_recorded_source", "blocker") }),
+      said({ kind: "blocker", finding: finding("cites_recorded_source", "blocker") }),
+      said({ kind: "missing", fields: ["tags"] }),
     ]);
     expect(await loop.getRun("run-001")).toMatchObject({
       status: "open",
@@ -539,10 +555,10 @@ describe("submit", () => {
       citations: { customer: [{ source: "get_order-1", at: "customer" }] },
     });
     expect((await loop.submit("run-001", "as_is")).reasons).toEqual([
-      { kind: "flag", finding: finding("derived_has_citation", "flag") },
-      { kind: "flag", finding: finding("total_is_round", "flag") },
-      { kind: "as_is" },
-      { kind: "assist" },
+      said({ kind: "flag", finding: finding("derived_has_citation", "flag") }),
+      said({ kind: "flag", finding: finding("total_is_round", "flag") }),
+      said({ kind: "as_is" }),
+      said({ kind: "assist" }),
     ]);
   });
 
@@ -576,7 +592,7 @@ describe("submit", () => {
 });
 
 describe("exhaustion", () => {
-  const blocker = { kind: "blocker", finding: finding("total_matches_order", "blocker") };
+  const blocker = said({ kind: "blocker", finding: finding("total_matches_order", "blocker") });
   const wrongTotal = { ...cleanOffer(), values: { ...cleanOffer().values, total: 1 } };
 
   it("sends the run to a person on the blocked submit that reaches the limit", async () => {
@@ -595,13 +611,13 @@ describe("exhaustion", () => {
     }
     expect(await loop.submit("run-001", "as_is")).toEqual({
       result: "review",
-      reasons: [blocker, { kind: "exhausted", blockedSubmits: 3, limit: 3 }],
+      reasons: [blocker, said({ kind: "exhausted", blockedSubmits: 3, limit: 3 })],
       blockedSubmits: 3,
       blockedSubmitLimit: 3,
     });
     expect(await loop.getRun("run-001")).toMatchObject({
       status: "review",
-      reasons: [blocker, { kind: "exhausted", blockedSubmits: 3, limit: 3 }],
+      reasons: [blocker, said({ kind: "exhausted", blockedSubmits: 3, limit: 3 })],
     });
     expect(await rejection(loop.submit("run-001", "complete"))).toBe("run_closed");
     expect(await rejection(loop.offer("run-001", cleanOffer()))).toBe("run_closed");
@@ -624,8 +640,8 @@ describe("exhaustion", () => {
     const loop = await started(undefined, 2);
     expect(await loop.submit("run-001", "complete")).toMatchObject({ result: "blocked" });
     expect((await loop.submit("run-001", "complete")).reasons).toEqual([
-      { kind: "missing", fields: ["customer", "total", "tags"] },
-      { kind: "exhausted", blockedSubmits: 2, limit: 2 },
+      said({ kind: "missing", fields: ["customer", "total", "tags"] }),
+      said({ kind: "exhausted", blockedSubmits: 2, limit: 2 }),
     ]);
   });
 });
