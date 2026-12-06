@@ -8,7 +8,8 @@ import { defineContract, derived, extracted, lookup } from "../contract/index.ts
 import { type LabeledCase, labeledCaseSchema } from "../ledger/index.ts";
 import { readBacklog } from "./backlog.ts";
 import { exportCases } from "./export.ts";
-import { casesDirOf } from "./folder.ts";
+import { FilingRefusal, type FilingRequest, fileCase } from "./file.ts";
+import { casesDirOf, formatCaseFile } from "./folder.ts";
 import { type CaseFile, readCaseFiles } from "./format.ts";
 
 const getJob = lookup({
@@ -217,5 +218,126 @@ describe("the eval backlog", () => {
       kind: "unjudged",
       reason: "its input doesn't parse under toy_quote v1",
     });
+  });
+});
+
+const request: FilingRequest = {
+  caseId: "run-001.5",
+  as: "agent_eval",
+  by: "reviewer-one",
+  fields: [],
+  at: "2026-03-02T09:00:00Z",
+};
+
+function refusal(run: () => unknown): readonly string[] {
+  try {
+    run();
+  } catch (error) {
+    if (error instanceof FilingRefusal) return error.problems;
+    throw error;
+  }
+  throw new Error("Expected a FilingRefusal");
+}
+
+describe("filing a case", () => {
+  function setup(cases: LabeledCase[] = [labeled()]) {
+    const dir = tempDir();
+    const both = contracts(dir);
+    exportCases(cases, [both.before]);
+    const read = () => readCaseFiles(join(dir, "cases"));
+    return { ...both, dir, read };
+  }
+
+  it("files an agent eval by the person and time given, taking it off the backlog", () => {
+    const { before, read, dir } = setup();
+    const filed = fileCase([before], { ...request, note: "Misread the job" });
+    expect(filed.path).toBe(join(dir, "cases", "run-001.5.json"));
+    const filing = {
+      as: "agent_eval",
+      by: person,
+      at: "2026-03-02T09:00:00Z",
+      note: "Misread the job",
+    } as const;
+    expect(read()).toEqual([{ case: labeled(), filing }]);
+    expect(readFileSync(filed.path, "utf8")).toBe(formatCaseFile({ case: labeled(), filing }));
+    expect(readBacklog([before])).toEqual([]);
+  });
+
+  it("files a check eval only once a check of the current contract catches the case", () => {
+    const { before, after, read } = setup();
+    const asCheck = { ...request, as: "check_eval" as const, check: "total_matches_job" };
+    expect(refusal(() => fileCase([before], asCheck))).toEqual([
+      "total_matches_job isn't a check of toy_quote v1. Add the check that catches this case, and raise the contract's version, before filing it as a check eval.",
+    ]);
+    expect(refusal(() => fileCase([after], { ...asCheck, check: "note_is_short" }))).toEqual([
+      "note_is_short doesn't fire on this case's offer under toy_quote v2. Change it to catch the case, and raise the contract's version, before filing it as a check eval.",
+    ]);
+    // A built-in check is the same for every contract, so it can't be the check someone added.
+    const builtin = refusal(() =>
+      fileCase([after], { ...asCheck, check: "cites_recorded_source" }),
+    );
+    expect(builtin[0]).toMatch(/^cites_recorded_source isn't a check of toy_quote v2\./);
+    expect(refusal(() => fileCase([after], { ...request, as: "check_eval" }))).toEqual([
+      "A check eval needs --check: the check that catches it",
+    ]);
+    expect(read()[0]?.filing).toBeUndefined();
+
+    const filed = fileCase([after], asCheck);
+    expect(filed.caughtBy).toMatchObject({ checkId: "total_matches_job", severity: "blocker" });
+    expect(read()[0]?.filing).toEqual({
+      as: "check_eval",
+      check: "total_matches_job",
+      by: person,
+      at: request.at,
+    });
+  });
+
+  it("files can't be checked only for fields of the contract the correction changed", () => {
+    const { before, read } = setup();
+    const asUnchecked = { ...request, as: "cant_check" as const };
+    expect(refusal(() => fileCase([before], asUnchecked))).toEqual([
+      "Can't be checked needs --fields: the corrected fields no check can judge",
+    ]);
+    expect(
+      refusal(() => fileCase([before], { ...asUnchecked, fields: ["note", "colour", "total"] })),
+    ).toEqual([
+      "note wasn't changed by this correction, which changed total",
+      "colour isn't a field of toy_quote v1",
+    ]);
+    fileCase([before], { ...asUnchecked, fields: ["total", "total"] });
+    expect(read()[0]?.filing).toMatchObject({ as: "cant_check", fields: ["total"] });
+  });
+
+  it("refuses a case that isn't waiting, saying why", () => {
+    const approved = labeled({ runId: "run-002", action: "approve", changedFields: [] });
+    const unchanged = labeled({ runId: "run-003", changedFields: [] });
+    const { before } = setup([labeled(), approved, unchanged]);
+    fileCase([before], request);
+    expect(refusal(() => fileCase([before], request))).toEqual([
+      "run-001.5 was filed already, as agent_eval by reviewer-one at 2026-03-02T09:00:00Z",
+    ]);
+    expect(refusal(() => fileCase([before], { ...request, caseId: "run-002.5" }))).toEqual([
+      "run-002.5 isn't waiting: it's an approval, not a correction",
+    ]);
+    expect(refusal(() => fileCase([before], { ...request, caseId: "run-003.5" }))).toEqual([
+      "run-003.5 isn't waiting: its correction changed no field the agent offered",
+    ]);
+  });
+
+  it("refuses a case it can't find, an id that isn't one, and options for another place", () => {
+    const { before, dir } = setup();
+    expect(refusal(() => fileCase([before], { ...request, caseId: "run-404.5" }))).toEqual([
+      `No case run-404.5 in ${join(dir, "cases")}; export it first with stillpoint evals export`,
+    ]);
+    expect(refusal(() => fileCase([before], { ...request, caseId: "../run-001.5" }))).toEqual([
+      "../run-001.5 isn't a case id: a run id and a review seq, as <run>.<seq>",
+    ]);
+    expect(refusal(() => fileCase([before], { ...request, check: "note_is_short" }))).toEqual([
+      "--check is for a check eval, not agent_eval",
+    ]);
+    expect(refusal(() => fileCase([before], { ...request, fields: ["total"] }))).toEqual([
+      "--fields is for can't be checked, not agent_eval",
+    ]);
+    expect(refusal(() => fileCase([before], { ...request, by: "" }))[0]).toMatch(/^by\.name/);
   });
 });
