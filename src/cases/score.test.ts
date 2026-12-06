@@ -109,10 +109,11 @@ describe("judging a case again", () => {
 describe("the four cells", () => {
   const note = "For Customer 1";
 
-  it("is good when the checks pass right values, free text counting when it's there", () => {
+  it("is good when the checks pass right values, leaving free text unscored", () => {
     const score = scoreCase(contract, caseOf({ ...right, note }), right);
     expect(score).toMatchObject({ cell: "good", checksPass: true, valueRight: true });
     expect(score.wrongFields).toEqual([]);
+    expect(score.unscored).toEqual(["note"]);
   });
 
   it("is wrong but valid when the checks pass a wrong value", () => {
@@ -120,15 +121,32 @@ describe("the four cells", () => {
     expect(score).toMatchObject({ cell: "wrong_but_valid", wrongFields: ["total"] });
   });
 
-  it("is a false alarm when a flag objects to right values", () => {
-    const score = scoreCase(contract, caseOf({ ...right, note: `${note}, see you soon!` }), right);
+  it("is a false alarm when a check objects to a right scored value", () => {
+    // A total that isn't a round hundred is right for this input, and the rounding check blocks it.
+    const odd = { ...right, total: 1050 };
+    const score = scoreCase(contract, caseOf({ ...odd, note }), odd);
     expect(score.cell).toBe("false_alarm");
-    expect(score.objections.map((finding) => finding.checkId)).toEqual(["note_is_short"]);
+    expect(score.objections.map((finding) => finding.checkId)).toEqual(["total_is_round"]);
   });
 
-  it("is caught when the checks object to a wrong value, a missing field included", () => {
+  it("is caught when the checks object to a wrong value", () => {
     expect(scoreCase(contract, caseOf({ ...right, total: 310, note }), right).cell).toBe("caught");
-    const missing = scoreCase(contract, caseOf({ ...right }), right);
-    expect(missing).toMatchObject({ cell: "caught", missing: ["note"], wrongFields: ["note"] });
+  });
+
+  it("leaves a finding or a gap only at an unscored field out of the cell", () => {
+    const flagged = scoreCase(
+      contract,
+      caseOf({ ...right, note: `${note}, see you soon!` }),
+      right,
+    );
+    expect(flagged).toMatchObject({ cell: "good", objections: [] });
+    const gap = scoreCase(contract, caseOf({ ...right }), right);
+    expect(gap).toMatchObject({ cell: "good", missing: ["note"], wrongFields: [] });
+  });
+
+  it("counts a scored field left out as wrong and as an objection", () => {
+    const { total: _, ...partial } = right;
+    const score = scoreCase(contract, caseOf({ ...partial, note }), right);
+    expect(score).toMatchObject({ cell: "caught", wrongFields: ["total"], missing: ["total"] });
   });
 });

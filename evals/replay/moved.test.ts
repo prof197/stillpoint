@@ -68,6 +68,7 @@ describe("replay under changed checks", () => {
       reviewSeq: expect.any(Number),
       cell: "caught",
       wrongFields: ["transfers"],
+      unscored: [],
       objections: [{ checkId: "at_most_two_transfers", path: ["transfers"] }],
       missing: [],
     });

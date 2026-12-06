@@ -166,6 +166,7 @@ export function scoredOutcome(reviewSeq: number, score: CaseScore): ScoredOutcom
     reviewSeq,
     cell: score.cell,
     wrongFields: [...score.wrongFields],
+    unscored: [...score.unscored],
     objections: score.objections.map(({ checkId, path }) => ({ checkId, path: [...path] })),
     missing: [...score.missing],
   };
@@ -175,6 +176,7 @@ function sameOutcome(a: ScoredOutcome, b: ScoredOutcome): boolean {
   return (
     a.cell === b.cell &&
     sameItems(a.wrongFields, b.wrongFields) &&
+    sameItems(a.unscored, b.unscored) &&
     sameItems(a.objections, b.objections) &&
     sameItems(a.missing, b.missing)
   );

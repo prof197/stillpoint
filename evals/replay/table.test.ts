@@ -22,7 +22,15 @@ function result(
     outcome:
       cell === undefined
         ? { kind: "unfinished", reason: "The spend cap was reached." }
-        : { kind: "scored", reviewSeq: 5, cell, wrongFields: [], objections: [], missing: [] },
+        : {
+            kind: "scored",
+            reviewSeq: 5,
+            cell,
+            wrongFields: [],
+            unscored: [],
+            objections: [],
+            missing: [],
+          },
     tokens: { input: 1000, output: 200 },
     costUsd,
   };

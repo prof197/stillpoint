@@ -37,6 +37,8 @@ export const runResultSchema = z.strictObject({
       reviewSeq: z.number().int().positive(),
       cell: cellSchema,
       wrongFields: z.array(z.string()),
+      /** Fields with no right value, left out of the cell: listed per contract in the table. */
+      unscored: z.array(z.string()),
       objections: z.array(
         z.strictObject({ checkId: z.string().min(1), path: z.array(z.string().min(1)).min(1) }),
       ),
