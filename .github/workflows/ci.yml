@@ -44,6 +44,21 @@ jobs:
       # CI=true, set by GitHub, stops Vitest writing snapshots: a drifted coverage report fails.
       - run: npm run evals
 
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # No key and no model: scores every committed agent-eval case again under the current
+      # checks, fails listing any case that moved, and holds README's results table to them.
+      - run: npm run replay
+
   text-guard:
     runs-on: ubuntu-latest
     steps:

@@ -15,6 +15,8 @@ npm run build          # emit dist/ (npm ci and git installs run it through prep
 npm run lint           # Biome lint and format check, warnings included (npm run format fixes)
 npm test               # the unit tests, once
 npm run evals          # the check evals: golden offers, break-one-field, coverage reports
+npm run replay         # the committed agent-eval runs scored again under the current checks, no key
+npm run replay -- --write   # after a deliberate check change: rewrite results.json and README's table
 npm run fingerprints   # each example contract's and fulfiller's code against stillpoint.lock.json
 npm run fingerprints -- --write   # record a new entry or a raised version
 npm run stillpoint -- <command>   # the CLI from source: serve, review, approve, correct, reject
@@ -31,22 +33,24 @@ The guard reads its terms from `TEXT_GUARD_TERMS` in CI. Locally it reads the fi
 
 ## Layout
 
-| Path               | Holds                                                                                                                                                            |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/contract/`    | `defineContract`, field kinds, `lookup`, sources and citations, check and finding types, the `Validate` type, fixture and golden-offer formats                   |
-| `src/validate/`    | The validation stages, built-in checks, the gate, coverage                                                                                                       |
-| `src/schema/`      | The `offer` tool's JSON Schema, from the contract's Zod fields                                                                                                   |
-| `src/ledger/`      | The append-only `Ledger`: event schemas, the interface, the in-memory ledger, the conformance suite every ledger passes, population keys; SQLite under `sqlite/` |
-| `src/loop/`        | The run and review API: its types, the submit route and rules, offer merging                                                                                     |
-| `src/server/`      | The MCP contract tools: their schemas and names, and the tools that mount onto any MCP server                                                                    |
-| `src/run/`         | The run wrapper and fulfiller identity                                                                                                                           |
-| `src/cli/`         | The `stillpoint` command, one file per command under `commands/`; not exported from the library                                                                  |
-| `examples/<name>/` | One example contract: `contract.ts`, its synthetic data and lookups, `fixtures/*.json`, `golden/*.json`, and a README naming the rules it implements             |
-| `evals/`           | The golden runner, break-one-field and the coverage report (`evals/coverage/`)                                                                                   |
-| `scripts/`         | The text guard                                                                                                                                                   |
-| `test/e2e/`        | The scripted MCP client and scripted fulfillers                                                                                                                  |
-| `test/`            | The Vitest setup (no network, fixed seed) and repo-wide tests: layering, docs                                                                                    |
-| `docs/`            | The roadmap                                                                                                                                                      |
+| Path               | Holds                                                                                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/contract/`    | `defineContract`, field kinds, `lookup`, sources and citations, check and finding types, the `Validate` type, fixture and golden-offer formats                          |
+| `src/validate/`    | The validation stages, built-in checks, the gate, coverage                                                                                                              |
+| `src/schema/`      | The `offer` tool's JSON Schema, from the contract's Zod fields                                                                                                          |
+| `src/ledger/`      | The append-only `Ledger`: event schemas, the interface, the in-memory ledger, the conformance suite every ledger passes, population keys; SQLite under `sqlite/`        |
+| `src/loop/`        | The run and review API: its types, the submit route and rules, offer merging                                                                                            |
+| `src/server/`      | The MCP contract tools: their schemas and names, and the tools that mount onto any MCP server                                                                           |
+| `src/run/`         | The run wrapper and fulfiller identity                                                                                                                                  |
+| `src/cli/`         | The `stillpoint` command, one file per command under `commands/`; not exported from the library                                                                         |
+| `src/cases/`       | Exported case files, the eval backlog and filing, agent-eval inputs from cases, judging and scoring a case again                                                        |
+| `src/stats/`       | The stats report, read from the ledger at an instant                                                                                                                    |
+| `examples/<name>/` | One example contract: `contract.ts`, its synthetic data and lookups, `fixtures/*.json`, `golden/*.json`, and a README naming the rules it implements                    |
+| `evals/`           | The golden runner, break-one-field and the coverage report (`evals/coverage/`); the agent-eval harness (`agent/`), replay (`replay/`), the check-eval runner (`cases/`) |
+| `scripts/`         | The text guard                                                                                                                                                          |
+| `test/e2e/`        | The scripted MCP client and scripted fulfillers                                                                                                                         |
+| `test/`            | The Vitest setup (no network, fixed seed) and repo-wide tests: layering, docs                                                                                           |
+| `docs/`            | The roadmap                                                                                                                                                             |
 
 Only main edits `package.json`, the lockfile, `tsconfig.json`, CI and `src/contract/`. A
 milestone opens with one step on main that fixes the interfaces in `src/contract/`; lanes then
