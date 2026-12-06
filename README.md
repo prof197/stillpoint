@@ -439,7 +439,7 @@ Blockers and flags that fired only at unscored fields, which stay out of the cel
 
 Unfinished runs, by provider and reason:
 
-- google: 40 unfinished (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay.  ×40)
+- google: 40 unfinished (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×40)
 
 The full run, 240 runs, cost $1.71 at the list prices it used.
 <!-- agent-evals:end -->
