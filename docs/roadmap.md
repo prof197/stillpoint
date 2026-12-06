@@ -157,7 +157,12 @@ notice.
       Claude Code 2.1.337 fills trip-001 over MCP, a person approves it with `stillpoint
       approve`, and `get_run` reads it back settled; the same transcript shows a malformed
       lookup, an exhausted run and a schema finding on trip-002.
-- [ ] First release: DESIGN.md, an OUTCOMES section, a license and version 0.1.0, tagged
+- [x] First release: DESIGN.md, an OUTCOMES section, a license and version 0.1.0, tagged
+
+      Evidence: [DESIGN.md](../DESIGN.md), the README's Outcomes section and the MIT
+      [LICENSE](../LICENSE); `package.json` and `STILLPOINT_VERSION` are 0.1.0, which
+      `test/version.test.ts` holds equal; `git tag v0.1.0` marks this commit, pushed with it
+      (`git ls-remote --tags origin v0.1.0`).
 - [x] Build only: the in-memory and SQLite ledgers pass the same conformance suite; `get_run`
       returns status, reasons and settled values; one server hosts all four examples; reject
       and override are recorded; the run wrapper reaches every outcome with a scripted
