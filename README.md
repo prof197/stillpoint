@@ -12,11 +12,12 @@ stop.
 
 ## Status
 
-stillpoint is being built in six milestones ([roadmap](docs/roadmap.md)). The first three are
+stillpoint is being built in six milestones ([roadmap](docs/roadmap.md)). The first four are
 here: contracts and validation, four example contracts with the check evals that prove their
 checks, the MCP tools and a server, the run wrapper, the ledger, review from the CLI or a
-library API, stats, and evals generated from reviewed cases and from live agent runs. Every run
-waits for a person for now; promotion comes next. [DESIGN.md](DESIGN.md) explains the design. Nothing is published to npm yet: install from
+library API, stats and their readings, evals generated from reviewed cases and from live agent
+runs, and promotion, where a person moves a population to auto on a case built from the ledger.
+[DESIGN.md](DESIGN.md) explains the design. Nothing is published to npm yet: install from
 the repository, which builds the package as it installs. `better-sqlite3` is an optional peer
 dependency, needed only for the SQLite ledger (`stillpoint/sqlite`) and the CLI commands that
 record or review runs.
@@ -202,8 +203,8 @@ Each contract gets five kinds of tool, named `<contract>__<tool>` so one server 
 `start_run`, one per lookup, `offer`, `submit` and `get_run`. Offers add up into one draft, and
 `submit` decides: **blocked** on any blocker, or a missing field submitted `complete`; **review**
 on a flag, an `as_is` submit, or a population still at assist; **settled** otherwise. The third
-blocked submit suspends the run and sends it to review. Every population starts at assist, so
-for now every run waits for a person. A run records the client's name and version from the MCP
+blocked submit suspends the run and sends it to review. Every population starts at assist, where
+every run waits for a person, until a person [promotes](#promotion) it. A run records the client's name and version from the MCP
 handshake and the server's label, and groups with runs from the same client major version and
 label.
 
@@ -359,6 +360,32 @@ run when nothing blocks it, or with `--override <reason>` despite a blocker, and
 recorded. A reject closes the run unsettled. The CLI is a thin layer over the same review API in
 the library (`waiting`, `show`, `approve`, `correct`, `reject`), so an app can show its own queue.
 
+## Promotion
+
+A population moves from assist to auto, where clean runs settle without review, only when a
+person decides it on a case built from the ledger:
+
+```sh
+npm run stillpoint -- promote show "<population>" --contracts <module> --db runs.db
+npm run stillpoint -- promote "<population>" --by <name> --reason "<why>" --case <hash> --contracts <module> --db runs.db
+npm run stillpoint -- keep "<population>" --by <name> --reason "<why>" --case <hash> --contracts <module> --db runs.db
+npm run stillpoint -- demote "<population>" --by <name> --reason "<why>" --case <hash> --contracts <module> --db runs.db
+```
+
+The case leads with one number: of the clean runs, those auto would have settled, how many were
+approved unchanged, with a lower bound at 95% confidence. People's reviews and an automated
+reviewer's are separate rows, never pooled. Under it come how many runs are live and how many
+replayed from an earlier version, the runs replay moved, and the fields auto would settle unread,
+then the detail: coverage, the rule-of-three table, recency, corrections and rejects, rates and
+past decisions. `--contracts` takes every kept version of a contract, so earlier versions' runs
+can be judged again.
+
+A decision names the hash `promote show` printed and is refused if the case has changed since.
+At auto, anything flagged, blocked or submitted `as_is` still waits, one clean run in 20 by
+default still goes to a person as a spot check, and a settled run is final. `stats` gives the
+readings that suggest where a contract might change, each linked to its runs; none changes a
+contract by itself.
+
 ## Examples
 
 Four contracts, from fully checkable to mostly judgment. Each README names the rules its contract
@@ -403,7 +430,10 @@ What's measured, each number with the command that reproduces it.
   fulfillers, and fills a run through the tools hosted over HTTP. One agent's behavior,
   malformed lookup arguments, a value its field's schema refuses and something that isn't an
   offer, is played through both the tools and the run wrapper, and leaves the same ledger and
-  the same errors on both.
+  the same errors on both. And it promotes a population on its case's hash, then fills runs at
+  auto: a clean run settles, flagged and `as_is` runs wait, the twentieth clean run waits as a
+  spot check, a run settled with no person refuses review, and after a demotion a clean run
+  waits again.
 
 ### Agent evals
 
@@ -534,6 +564,31 @@ The offers came from agents asked to cite and shown the full tools, so an agent 
 schema-valid output might behave differently; the comparison measures what each gate catches in
 the same offers, not what each setup would have produced. And the inputs and the checks were
 both written for these examples.
+
+### Promotion cases on the eval ledgers
+
+`npm run promotion` builds each population's promotion case from the committed agent-eval
+ledgers, with no key, and CI fails if the committed [report](evals/promotion/report.md) is
+stale. The report gives each case in full with its hash, and what it shows for and against
+promotion; it weighs nothing, since a person decides.
+
+Across the 30 populations, all 243 clean runs were approved unchanged, so no case is held back
+by a correction. Each case shows why that isn't yet enough:
+
+- **No person reviewed any of them.** The agreement is the automated reviewer's, against right
+  values labeled before the runs, and sits in its own row.
+- **The counts are small.** Each population with a reviewed run has 6 to 10 clean runs, so the lower bound on
+  agreement is 60.7% to 74.1%; the case's table puts 95% at 59 clean runs, all agreed.
+- **Fields auto would settle unread.** The automated reviewer didn't judge the donor letter's
+  `letter`, the expense split's `transfers` or the meeting actions' `items.task` and
+  `items.quote`, and on invoice version 1 the labels withdrawn after the run leave `lines`,
+  `freightCents`, `subtotalCents` and `totalCents` unjudged. Invoice version 2 is the only
+  contract version with every field checked and judged.
+- **Invoice version 1's evidence stays beside version 2's.** The agent's view changed between
+  them, so version 1's runs don't carry over; judged again under version 2, 38 of its 50 reviewed
+  runs move, since they never called the delivery lookup version 2 added. Its five corrections made
+  against withdrawn labels are shown and not counted. Gemini 4 Neon's version 1 population has
+  no case to read: all 10 of its runs were left unfinished.
 
 ## Development
 

@@ -112,8 +112,8 @@ value drops every citation at or under its path. Checks and submit judge the com
 
 1. **Blocked** if the draft has any blocker, or a field is missing and the agent submitted
    `complete`. The run stays open, and the agent can revise and submit again.
-2. **Review** if any flag stands, the agent submitted `as_is`, or the run's population is at
-   assist. The run waits for a person.
+2. **Review** if any flag stands, the agent submitted `as_is`, the run's population is at
+   assist, or the run is a spot check at auto. The run waits for a person.
 3. **Settled** otherwise. A run settles once, and its values are final.
 
 Every applicable reason is recorded separately. Only blocked submits count toward the limit:
@@ -125,8 +125,8 @@ records the reason alone. An agent told only that its run waits at assist tends 
 its own offer caused the review.
 
 Every population starts at **assist**, where a person reviews every run, even one with no
-findings. Moving a population to auto, where clean runs settle on their own, is the next
-milestone's work, and only a person will be able to do it.
+findings. Only a person can move it to **auto**, where clean runs settle on their own
+([Promotion](#promotion)).
 
 ## Review
 
@@ -151,7 +151,7 @@ the values the person accepted, the fields they changed, and the verdicts, notes
 
 The ledger is the append-only history of every run, as events: `run_started`, `lookup_called`,
 `offer_made`, `offer_refused`, `submitted`, `reviewed` and `settled`, each with its time and who acted, the agent
-or a named person. The loop holds no state of its own: every call reads the run's events, works
+or a named person. Rung decisions are kept beside the runs, numbered per population. The loop holds no state of its own: every call reads the run's events, works
 out where the run stands, decides, and appends.
 
 Two ledgers implement one interface and pass one conformance suite: an in-memory ledger, and a
@@ -171,6 +171,76 @@ minor while the major is 0) and the server's label. A run through the run wrappe
 fulfiller's name, declared version and configuration hash. Neither proves which model produced a
 run, which limits comparing configurations, not judging an output: the checks treat every offer
 the same.
+
+## Promotion
+
+Promotion spends labeled cases on less review. A population sits at one of two rungs: **assist**,
+where every run waits for a person, and **auto**, where a clean run settles on its own. A clean
+run is one submitted `complete` with no blocker, no flag and no gap. Anything flagged, blocked,
+submitted `as_is` or exhausted still waits at auto, so auto only ever skips the review of work
+the checks found nothing wrong with.
+
+### Decisions
+
+`promote`, `keep` and `demote` each record a named person, their reason and the case they read,
+stored whole beside its hash. A population's rung is the last decision's, and nothing else moves
+it: no rate or threshold promotes or demotes anything. The person names the hash `promote show`
+printed, and the decision is refused when the case built at that moment hashes differently,
+because a run was reviewed or another decision landed since. The hash covers the evidence, not
+the instant the case was read, so reading it again later with nothing new recorded still matches.
+Two decisions racing on one population can't both land: the ledger refuses a decision whose
+starting rung is no longer the population's, and in SQLite a trigger enforces it.
+
+### At auto
+
+A run's settlement at auto is final: approve, correct and reject refuse a settled run, so there
+are no late corrections. To keep labels coming, a share of clean runs still goes to a person as a
+spot check, with its own reason the agent is told: every twentieth by default, set per contract.
+The count runs over the population's clean submits at auto, across demotions and promotions, and
+each run records the share it ran under, so which runs were spot checks can be read from the
+ledger alone. Submits to one population take turns from reading that count to recording the
+result, so two at once can't both claim or both skip the same spot check.
+
+### The case
+
+`promote show` builds the case from the ledger at one instant, in the order it's read:
+
+1. **The lead:** clean runs approved unchanged, with a one-sided 95% lower bound on that rate
+   (Clopper-Pearson, exact, since a normal approximation claims far too much from small
+   counts). People's reviews and an automated reviewer's are separate rows, never pooled, and the
+   row names who approved, so a rubber stamp shows. Only clean runs count, since auto changes
+   nothing else; a reject counts as a failure.
+2. **What it rests on:** how many runs are live and how many replayed, and why replayed runs
+   count or don't.
+3. **The runs replay moved**, from clean to findings or back.
+4. **The fields auto would settle unread:** those no check covers, and those a counted review
+   didn't judge, such as free text the automated reviewer had no right value for.
+5. **The detail:** coverage, the rule-of-three table of clean runs needed per agreement level,
+   recency, evidence shown beside, every correction, every reject, each field's correction rate
+   over time, and past decisions.
+
+A client we don't control carries a call-out that its regressions can't be predicted, marks each
+minor-version change, and shows its previous major version's evidence beside its own.
+
+### Version bumps
+
+Each run records a hash of what the agent sees: the contract's name, description and input, each
+field's kind, the offer's JSON Schema with every field's description, and each lookup's schemas.
+It leaves out the version and the checks. When a bump leaves that hash unchanged, as a check-only
+change does, the earlier version's reviewed runs are judged again under the new one, those still
+clean count as evidence labeled replayed, and the runs that moved are listed. When it changed,
+nothing carries over: the earlier version's agreement is shown beside, never pooled, with how
+many of its runs replay moved. A run recorded before the hash existed has its view worked out
+from its version's contract, when that version is kept; otherwise the case says so and carries
+nothing over.
+
+### Readings
+
+`stats` gives each population's readings, each linked to the runs behind it: a field people
+often correct that no check covers, corrections citing facts no lookup returned, a flag people
+mostly mark wrong, a blocker people often override, and rising corrections in spot checks at
+auto. They read people's reviews only, and they read through a view of the ledger that can't
+record anything, so a reading can suggest a change to a contract but never make one.
 
 ## Two ways in
 
@@ -237,16 +307,16 @@ through a scripted MCP client and scripted fulfillers, with no model.
 
 ## Deferred, and why
 
-- **Stats, case export and agent evals** (next milestone). They read the ledger and the labeled
-  cases this milestone writes. Agent evals are the first work that calls a model, so they wait
-  for an agreed spending cap.
-- **Promotion to auto, with spot checks.** Promotion spends labeled cases on less review, so it
-  needs the stats and cases first. Until then every population stays at assist.
+- **Check descriptions for agents.** `start_run` names each check and the fields it covers, and
+  an agent learns what a check means from its findings. A one-line description of each, shown
+  before the first offer, would change what the agent sees and so start every population's
+  evidence over; it waits for the next live runs, which start over anyway.
+- **Spot checks across processes.** Two loops writing one SQLite ledger can each read the same
+  count of clean runs and both skip a spot check. Closing that needs a conditional append in the
+  ledger interface; within one process, submits already take turns.
 - **Judgment.** A model's answers to a contract's questions, run last, able to flag but never to
   block. Its shape is settled before it is built; the check context is kept easy to extend so
   recorded answers can join it.
-- **What a version bump does to evidence.** Until promotion decides it, a new version starts
-  fresh.
 - **Whether an agent gets a try at fixing flags** before a person sees them. Today a flag ends
   the agent's turn, which keeps a model from arguing a person's review away; it stays that way
   until there's evidence the retries would pay for themselves.
