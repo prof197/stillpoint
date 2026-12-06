@@ -6,7 +6,7 @@ import type { RunResult } from "../agent/results.ts";
 import { replayCommand } from "./command.ts";
 import { describeError, describeMoved, replay } from "./replay.ts";
 import { type EvalRuns, tempEvalRuns } from "./test-runs.ts";
-import { withAtMostTwoTransfers, withoutMinimalTransfers } from "./variants.ts";
+import { withAtMostTwoTransfers, withMemo, withoutMinimalTransfers } from "./variants.ts";
 
 const evalRuns = tempEvalRuns();
 
@@ -19,7 +19,7 @@ function replayOver(
 }
 
 describe("replay under unchanged checks", () => {
-  it("scores a case in each cell, and one run that didn't finish", async () => {
+  it("scores a case in each cell, a retried run and one left unfinished", async () => {
     const { results } = await evalRuns();
     expect(
       results.map(({ runId, outcome }) => [
@@ -32,13 +32,18 @@ describe("replay under unchanged checks", () => {
       ["run-003", "false_alarm"],
       ["run-004", "caught"],
       ["run-005", "unfinished"],
+      ["run-006", "good"],
+      ["run-007", "unfinished"],
     ]);
+    expect(results.find((result) => result.runId === "run-006")?.outcome).toMatchObject({
+      unscored: ["transfers"],
+    });
   });
 
   it("reproduces every recorded outcome, with no error and no drift", async () => {
     const runs = await evalRuns();
     const report = replayOver(runs);
-    expect(report).toMatchObject({ runFiles: 5, moved: [], errors: [], drift: [] });
+    expect(report).toMatchObject({ runFiles: 7, moved: [], errors: [], drift: [] });
     expect(report.rescored).toEqual(runs.results);
   });
 });
@@ -72,6 +77,16 @@ describe("replay under changed checks", () => {
       objections: [{ checkId: "at_most_two_transfers", path: ["transfers"] }],
       missing: [],
     });
+  });
+
+  it("says which fields a contract change left unscored", async () => {
+    const report = replayOver(await evalRuns(), [withMemo]);
+    const run006 = report.moved.find((moved) => moved.runId === "run-006");
+    expect(run006 === undefined ? [] : describeMoved(run006)).toEqual([
+      "expense_split trip-003 openai/model-b run-006: good → good",
+      "  newly missing: memo",
+      "  newly unscored: memo",
+    ]);
   });
 
   it("fails the check, naming the moved case", async () => {
@@ -135,7 +150,7 @@ describe("replay errors", () => {
       "expense_split run-002: has more than one result",
     ]);
     expect(problems(replayOver(runs, []))).toEqual(
-      ["run-001", "run-002", "run-003", "run-004"].map(
+      ["run-001", "run-002", "run-003", "run-004", "run-006"].map(
         (runId) => `expense_split ${runId}: fills expense_split, which no example defines`,
       ),
     );

@@ -33,9 +33,33 @@ describe("the replay command", () => {
     expect((await replayCommand(at, ["--write"])).exitCode).toBe(0);
     expect(resultsIn(at.resultsFile)).toEqual(before);
     expect(tableIn(read(at.readmeFile))).toBe(renderTable(before));
-    expect(read(at.readmeFile)).toMatch(/^# Results\n\n<!-- agent-evals:start -->\n\| Contract /);
+    expect(read(at.readmeFile)).toBe(
+      [
+        "# Results",
+        "",
+        "<!-- agent-evals:start -->",
+        "| Contract      | Provider  | Model   | Wrong but valid | Caught | False alarm | Good | Unfinished | Runs | Cost (USD) |",
+        "| ------------- | --------- | ------- | --------------: | -----: | ----------: | ---: | ---------: | ---: | ---------: |",
+        "| expense_split | anthropic | model-a |               1 |      0 |           0 |    1 |          1 |    3 |       0.55 |",
+        "| expense_split | openai    | model-b |               0 |      1 |           1 |    1 |          0 |    3 |       1.35 |",
+        "| **Total**     |           |         |               1 |      1 |           1 |    2 |          1 |    6 |       1.90 |",
+        "",
+        "Unscored fields have no right value to compare, so they count neither as right nor as wrong:",
+        "",
+        "- `expense_split`: `transfers`",
+        "",
+        "Unfinished runs, by provider and reason:",
+        "",
+        "- anthropic: 1 unfinished (spend cap reached ×1)",
+        "- openai: none unfinished; 1 finished on a retry (provider error: HTTP 500 ×1)",
+        "",
+        "The full run, 6 runs in 7 attempts, cost $1.90 at the list prices it used.",
+        "<!-- agent-evals:end -->",
+        "",
+      ].join("\n"),
+    );
     expect(await replayCommand(at, [])).toEqual({
-      output: "Replayed 5 results over 5 run files.\nNo case moved.",
+      output: "Replayed 7 results over 7 run files.\nNo case moved.",
       exitCode: 0,
     });
   });
@@ -52,7 +76,7 @@ describe("the replay command", () => {
     const run003 = resultsIn(at.resultsFile).find((result) => result.runId === "run-003");
     expect(run003?.outcome).toMatchObject({ kind: "scored", cell: "good", objections: [] });
     expect(tableIn(read(at.readmeFile))).toMatch(
-      /\| expense_split \| openai {4}\| model-b \|\s+0 \|\s+1 \|\s+0 \|\s+1 \|/,
+      /\| expense_split \| openai {4}\| model-b \|\s+0 \|\s+1 \|\s+0 \|\s+2 \|/,
     );
     expect((await replayCommand(changed, [])).exitCode).toBe(0);
 

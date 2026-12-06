@@ -27,7 +27,7 @@ import { NO_RUNS, TABLE_END, TABLE_START } from "./table.ts";
  */
 
 export const KNOWN_VALUES: Automated = { kind: "automated", name: "known-values" };
-type Values = RunResult["right"];
+export type Values = RunResult["right"];
 const AT = "2026-06-01T09:00:00Z";
 const EXPENSE_SPLIT = fileURLToPath(new URL("../../examples/expense-split/", import.meta.url));
 
@@ -40,17 +40,24 @@ export interface EvalRuns {
 }
 
 /** One scripted agent: the golden offer it makes, who it passes for, and the values it's held to. */
-interface Play {
+export interface Play {
   readonly runId: string;
   readonly provider: Provider;
   readonly model: string;
   readonly costUsd: number;
   /** The golden offer the agent makes; absent for a run that stops before it offers. */
   readonly golden?: string;
+  /** Why a run without an offer stopped. */
+  readonly reason?: string;
   /** Text supplied with the offer, cited on transfers, so replay must rebuild supplied sources. */
   readonly note?: string;
   readonly fixture: string;
   readonly right: Values;
+  /**
+   * Whether the known-values reviewer approves the agent's offer or corrects it to the right
+   * values; by default it approves only when every scored field matches whole.
+   */
+  readonly approve?: boolean;
 }
 
 // Another way to settle trip-002 in three transfers. An agent offering the golden transfers
@@ -62,14 +69,15 @@ const OTHER_TRANSFERS = [
 ];
 
 /**
- * Five runs, one in each cell and one unfinished, written under `root` as `ledgers/`,
- * `results.json` and a README whose table still says no runs are recorded.
+ * Seven runs written under `root` as `ledgers/`, `results.json` and a README whose table still
+ * says no runs are recorded: one in each cell, a provider error the harness retried and the
+ * retry that finished with a field unscored, and one stopped at the spend cap.
  */
 export async function writeEvalRuns(root: string): Promise<EvalRuns> {
   const example = await loadExample(EXPENSE_SPLIT);
-  // Read from JSON files, so every value is JSON.
-  const valuesOf = (id: string) => goldenOf(example, id).offer.values as Values;
-  const uneven = valuesOf("settled-uneven-split");
+  const values = (id: string) => valuesOf(example, id);
+  const uneven = values("settled-uneven-split");
+  const nothingOwed = values("settled-nothing-owed");
   const plays: Play[] = [
     {
       runId: "run-001",
@@ -97,7 +105,7 @@ export async function writeEvalRuns(root: string): Promise<EvalRuns> {
       costUsd: 0.5,
       golden: "review-too-many-transfers",
       fixture: "trip-001",
-      right: valuesOf("review-too-many-transfers"),
+      right: values("review-too-many-transfers"),
     },
     {
       runId: "run-004",
@@ -106,18 +114,57 @@ export async function writeEvalRuns(root: string): Promise<EvalRuns> {
       costUsd: 0.5,
       golden: "blocked-balances-off-by-a-cent",
       fixture: "trip-001",
-      right: valuesOf("settled-even-split"),
+      right: values("settled-even-split"),
     },
     {
       runId: "run-005",
       provider: "openai",
       model: "model-b",
       costUsd: 0.1,
+      reason: "provider error: HTTP 500",
       fixture: "trip-003",
-      right: valuesOf("settled-nothing-owed"),
+      right: { balances: nothingOwed.balances ?? {} },
+    },
+    // The harness's retry of run-005, which finishes. Its known values hold only the balances,
+    // so transfers go unscored.
+    {
+      runId: "run-006",
+      provider: "openai",
+      model: "model-b",
+      costUsd: 0.25,
+      golden: "settled-nothing-owed",
+      fixture: "trip-003",
+      right: { balances: nothingOwed.balances ?? {} },
+    },
+    {
+      runId: "run-007",
+      provider: "anthropic",
+      model: "model-a",
+      costUsd: 0.05,
+      reason: "spend cap reached",
+      fixture: "trip-003",
+      right: nothingOwed,
     },
   ];
 
+  const { ledger, results } = await playRuns(example, plays);
+  const ledgersDir = join(root, "ledgers");
+  await writeRunFiles(ledger, join(ledgersDir, example.contract.name));
+  const resultsFile = join(root, "results.json");
+  writeFileSync(resultsFile, `${JSON.stringify({ runs: results }, null, 2)}\n`);
+  const readmeFile = join(root, "README.md");
+  writeFileSync(readmeFile, `# Results\n\n${TABLE_START}\n${NO_RUNS}\n${TABLE_END}\n`);
+  return { example, ledgersDir, resultsFile, readmeFile, results };
+}
+
+/**
+ * Fills each play's run through the loop over one example, in order, and scores every reviewed
+ * case as the harness does.
+ */
+export async function playRuns(
+  example: Example,
+  plays: readonly Play[],
+): Promise<{ ledger: MemoryLedger; results: RunResult[] }> {
   const ledger = new MemoryLedger();
   const runIds = plays.map((play) => play.runId);
   const api = createLoop({
@@ -154,7 +201,7 @@ export async function writeEvalRuns(root: string): Promise<EvalRuns> {
     if (play.golden === undefined) {
       results.push({
         ...base,
-        outcome: { kind: "unfinished", reason: "The provider returned an error." },
+        outcome: { kind: "unfinished", reason: play.reason ?? "provider error: HTTP 500" },
       });
       continue;
     }
@@ -171,13 +218,18 @@ export async function writeEvalRuns(root: string): Promise<EvalRuns> {
     );
     if (play.note !== undefined) citations.transfers?.push({ source: "note-1" });
     const offered = await api.offer(runId, {
-      values: valuesOf(play.golden),
+      values: valuesOf(example, play.golden),
       citations,
       supplied: play.note === undefined ? [] : [{ id: "note-1", text: play.note }],
     });
     // Submits until a person is needed: at once at assist, or once blocked submits run out.
     while ((await api.submit(runId, "complete")).result === "blocked");
-    if (canonicalJson(valuesOf(play.golden)) === canonicalJson(play.right)) {
+    // The known values cover only the fields they hold; the rest go unscored and unreviewed.
+    const agentValues = valuesOf(example, play.golden);
+    const matches = Object.entries(play.right).every(
+      ([field, value]) => canonicalJson(agentValues[field]) === canonicalJson(value),
+    );
+    if (play.approve ?? matches) {
       await api.approve(runId, { by: KNOWN_VALUES, offerSeq: offered.offerSeq });
     } else {
       await api.correct(runId, { by: KNOWN_VALUES, values: play.right });
@@ -190,13 +242,12 @@ export async function writeEvalRuns(root: string): Promise<EvalRuns> {
     });
   }
 
-  const ledgersDir = join(root, "ledgers");
-  await writeRunFiles(ledger, join(ledgersDir, example.contract.name));
-  const resultsFile = join(root, "results.json");
-  writeFileSync(resultsFile, `${JSON.stringify({ runs: results }, null, 2)}\n`);
-  const readmeFile = join(root, "README.md");
-  writeFileSync(readmeFile, `# Results\n\n${TABLE_START}\n${NO_RUNS}\n${TABLE_END}\n`);
-  return { example, ledgersDir, resultsFile, readmeFile, results };
+  return { ledger, results };
+}
+
+/** A golden offer's values, read from JSON, so every value is JSON. */
+export function valuesOf(example: Example, id: string): Values {
+  return goldenOf(example, id).offer.values as Values;
 }
 
 function goldenOf(example: Example, id: string) {
@@ -205,11 +256,8 @@ function goldenOf(example: Example, id: string) {
   return found.golden;
 }
 
-/**
- * For a test file: a builder that writes fresh runs to a temp dir on each call, so a test may
- * change or delete its files, and removes every dir after its test.
- */
-export function tempEvalRuns(): () => Promise<EvalRuns> {
+/** For a test file: makes a fresh temp dir on each call, and removes every one after its test. */
+export function tempDirs(): () => string {
   const dirs: string[] = [];
   afterEach(() => {
     for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -217,6 +265,15 @@ export function tempEvalRuns(): () => Promise<EvalRuns> {
   return () => {
     const dir = mkdtempSync(join(tmpdir(), "stillpoint-replay-"));
     dirs.push(dir);
-    return writeEvalRuns(dir);
+    return dir;
   };
+}
+
+/**
+ * For a test file: a builder that writes fresh runs to a temp dir on each call, so a test may
+ * change or delete its files.
+ */
+export function tempEvalRuns(): () => Promise<EvalRuns> {
+  const tempDir = tempDirs();
+  return () => writeEvalRuns(tempDir());
 }

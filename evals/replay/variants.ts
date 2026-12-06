@@ -1,9 +1,11 @@
-import { defineContract } from "stillpoint";
+import { defineContract, derived } from "stillpoint";
+import { z } from "zod";
 import { contract } from "../../examples/expense-split/contract.ts";
 
 /**
- * The expense split as a check change would leave it, for replay's tests: the same contract with
- * one check removed or one added. Each keeps the name and version, as an unreleased edit would.
+ * Example contracts as a change would leave them, for replay's tests: the same contract with one
+ * check removed or added, or a field added. Each keeps the name and version, as an unreleased
+ * edit would.
  */
 
 /** Without the flag on more transfers than people minus one. */
@@ -46,4 +48,10 @@ export const withTransferCountNote = defineContract({
           : [{ path: "transfers", message: `${v.transfers.length} transfers.` }],
     },
   ],
+});
+
+/** With a new free-text field no agent offered and no known value covers. */
+export const withMemo = defineContract({
+  ...contract,
+  fields: { ...contract.fields, memo: derived(z.string().describe("A note for the group.")) },
 });

@@ -241,6 +241,9 @@ export function describeMoved(moved: MovedCase): string[] {
     ...fields("no longer missing", difference(recorded.missing, current.missing)),
     ...fields("newly wrong", difference(current.wrongFields, recorded.wrongFields)),
     ...fields("no longer wrong", difference(recorded.wrongFields, current.wrongFields)),
+    // A field the contract gained or lost, or one the right values no longer cover.
+    ...fields("newly unscored", difference(current.unscored, recorded.unscored)),
+    ...fields("no longer unscored", difference(recorded.unscored, current.unscored)),
   ];
 }
 

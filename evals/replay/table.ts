@@ -12,35 +12,85 @@ interface Row {
   readonly provider: string;
   readonly models: Set<string>;
   readonly cells: Record<(typeof CELLS)[number] | "unfinished", number>;
+  /** Scored results and inputs still unfinished: what the cells add up to. */
   runs: number;
+  /** Every attempt, retries included, since each one was paid for. */
+  attempts: number;
   /** In millionths of a dollar, so summing many small costs doesn't gather float error. */
   micros: number;
 }
 
+/** One provider's unfinished attempts, by reason. */
+interface Unfinished {
+  /** Inputs no attempt finished. */
+  inputs: number;
+  /** The reasons of every attempt at those inputs. */
+  readonly still: Map<string, number>;
+  /** The reasons of failed attempts whose input another attempt finished. */
+  readonly retried: Map<string, number>;
+}
+
 /**
- * README's agent-eval results table: one row per contract and provider, wrong but valid first,
- * since it's the cell the checks can't tell from right, then a total and the cost of the run.
- * Built from rescored results, so the table always says what the committed ledgers say under
- * the current checks.
+ * README's agent-eval results: a table with one row per contract and provider, wrong but valid
+ * first, since it's the cell the checks can't tell from right, then a total; each contract's
+ * unscored fields; what was left unfinished, by provider and reason; and the cost of the run.
+ * Built from rescored results, so it always says what the committed ledgers say under the
+ * current checks.
+ *
+ * The harness retries a run once after a provider error and records both attempts. Results of
+ * one contract, provider, model and input are attempts at the same case, so an unfinished
+ * attempt counts as unfinished only while no attempt at its input was scored. Retried attempts
+ * still count toward the cost, and the run's attempts are given beside its runs.
  */
 export function renderTable(results: readonly RunResult[]): string {
   if (results.length === 0) return NO_RUNS;
+  const finished = new Set(
+    results.filter((result) => result.outcome.kind === "scored").map(attemptsKey),
+  );
+  const stillUnfinished = new Set<string>();
   const rows = new Map<string, Row>();
+  const unscored = new Map<string, Set<string>>();
+  const unfinished = new Map<string, Unfinished>();
   const total: Row = emptyRow("**Total**", "");
+
   for (const result of results) {
     const key = JSON.stringify([result.contract, result.provider]);
-    let row = rows.get(key);
-    if (row === undefined) {
-      row = emptyRow(result.contract, result.provider);
-      rows.set(key, row);
-    }
+    const row = rows.get(key) ?? emptyRow(result.contract, result.provider);
+    rows.set(key, row);
+    const fields = unscored.get(result.contract) ?? new Set();
+    unscored.set(result.contract, fields);
+    const input = attemptsKey(result);
+    const { outcome } = result;
+    // Counted once per input, however many attempts at it failed.
+    const counts =
+      outcome.kind === "scored" || (!finished.has(input) && !stillUnfinished.has(input));
     for (const into of [row, total]) {
       into.models.add(result.model);
-      into.cells[result.outcome.kind === "scored" ? result.outcome.cell : "unfinished"] += 1;
-      into.runs += 1;
+      into.attempts += 1;
       into.micros += Math.round(result.costUsd * 1_000_000);
+      if (counts) {
+        into.cells[outcome.kind === "scored" ? outcome.cell : "unfinished"] += 1;
+        into.runs += 1;
+      }
+    }
+    if (outcome.kind === "scored") {
+      for (const field of outcome.unscored) fields.add(field);
+      continue;
+    }
+    const byProvider = unfinished.get(result.provider) ?? {
+      inputs: 0,
+      still: new Map(),
+      retried: new Map(),
+    };
+    unfinished.set(result.provider, byProvider);
+    if (finished.has(input)) bump(byProvider.retried, outcome.reason);
+    else {
+      bump(byProvider.still, outcome.reason);
+      if (!stillUnfinished.has(input)) byProvider.inputs += 1;
+      stillUnfinished.add(input);
     }
   }
+
   const sorted = [...rows.values()].sort(
     (a, b) => byCodePoint(a.contract, b.contract) || byCodePoint(a.provider, b.provider),
   );
@@ -71,8 +121,68 @@ export function renderTable(results: readonly RunResult[]): string {
     ],
     3,
   );
-  const runs = total.runs === 1 ? "1 run" : `${total.runs} runs`;
-  return `${table}\n\nThe full run, ${runs}, cost $${dollars(total.micros)} at the list prices it used.`;
+  const runs = plural(total.runs, "run");
+  const attempts = total.attempts > total.runs ? ` in ${plural(total.attempts, "attempt")}` : "";
+  return [
+    table,
+    "Unscored fields have no right value to compare, so they count neither as right nor as wrong:",
+    [...unscored]
+      .sort(([a], [b]) => byCodePoint(a, b))
+      .map(([contract, fields]) => `- \`${contract}\`: ${listOf(fields, contract, results)}`)
+      .join("\n"),
+    unfinishedLines(unfinished),
+    `The full run, ${runs}${attempts}, cost $${dollars(total.micros)} at the list prices it used.`,
+  ].join("\n\n");
+}
+
+/** Attempts at one case share this key. */
+function attemptsKey(result: RunResult): string {
+  return JSON.stringify([result.contract, result.provider, result.model, result.inputId]);
+}
+
+function listOf(fields: ReadonlySet<string>, contract: string, results: readonly RunResult[]) {
+  if (fields.size > 0) {
+    return [...fields]
+      .sort(byCodePoint)
+      .map((field) => `\`${field}\``)
+      .join(", ");
+  }
+  // With nothing scored, the fields it would leave out aren't known yet.
+  const scored = results.some((r) => r.contract === contract && r.outcome.kind === "scored");
+  return scored ? "none" : "no scored runs yet";
+}
+
+function unfinishedLines(unfinished: ReadonlyMap<string, Unfinished>): string {
+  if (unfinished.size === 0) return "No run was left unfinished.";
+  const lines = [...unfinished]
+    .sort(([a], [b]) => byCodePoint(a, b))
+    .map(([provider, { inputs, still, retried }]) => {
+      const failed = [...still.values()].reduce((sum, n) => sum + n, 0);
+      const after = failed > inputs ? `, after ${plural(failed, "attempt")}` : "";
+      const left =
+        inputs === 0 ? "none unfinished" : `${inputs} unfinished${after} (${reasons(still)})`;
+      const count = [...retried.values()].reduce((sum, n) => sum + n, 0);
+      return count === 0
+        ? `- ${provider}: ${left}`
+        : `- ${provider}: ${left}; ${count} finished on a retry (${reasons(retried)})`;
+    });
+  return ["Unfinished runs, by provider and reason:", lines.join("\n")].join("\n\n");
+}
+
+/** Most frequent first, then by name: `provider error: HTTP 500 ×2; spend cap ×1`. */
+function reasons(counts: ReadonlyMap<string, number>): string {
+  return [...counts]
+    .sort(([a, x], [b, y]) => y - x || byCodePoint(a, b))
+    .map(([reason, n]) => `${reason} ×${n}`)
+    .join("; ");
+}
+
+function bump(counts: Map<string, number>, key: string): void {
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+}
+
+function plural(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }
 
 function emptyRow(contract: string, provider: string): Row {
@@ -82,6 +192,7 @@ function emptyRow(contract: string, provider: string): Row {
     models: new Set(),
     cells: { wrong_but_valid: 0, caught: 0, false_alarm: 0, good: 0, unfinished: 0 },
     runs: 0,
+    attempts: 0,
     micros: 0,
   };
 }
