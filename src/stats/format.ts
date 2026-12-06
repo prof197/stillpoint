@@ -54,7 +54,9 @@ function formatPopulation(stats: PopulationStats): string[] {
     `  Reviewed automatically    ${formatRate(stats.reviewRate.automated)}`,
     `  Labeled cases             ${stats.cases.person} by a person, ${stats.cases.automated} automated`,
     `  Spot-check corrections    ${
-      stats.spotChecks === undefined ? "none: never at auto" : formatRate(stats.spotChecks)
+      stats.spotChecks === "not_applicable"
+        ? "not yet applicable: no population reaches auto yet"
+        : formatRate(stats.spotChecks)
     }`,
     "",
     "  Findings by check and field",

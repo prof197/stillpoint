@@ -656,7 +656,7 @@ describe("reviews by a person and by an automated reviewer", () => {
   it("reports the rung and leaves spot checks undefined until promotion", async () => {
     const stats = only(await report([new RunBuilder("run-001")]));
     expect(stats.rung).toBe("assist");
-    expect(stats.spotChecks).toBeUndefined();
+    expect(stats.spotChecks).toBe("not_applicable");
   });
 });
 
@@ -886,7 +886,7 @@ describe("formatStats", () => {
       "  Reviewed by a person      2 of 3 (67%)",
       "  Reviewed automatically    0 of 3 (0%)",
       "  Labeled cases             2 by a person, 0 automated",
-      "  Spot-check corrections    none: never at auto",
+      "  Spot-check corrections    not yet applicable: no population reaches auto yet",
       "",
       "  Findings by check and field",
       "    none",

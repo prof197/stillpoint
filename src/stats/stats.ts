@@ -130,7 +130,7 @@ function populationStats(
     // Spot checks happen only at auto, and no population reaches auto until promotion lands;
     // nor does the ledger yet mark which reviews were spot checks. Until both arrive there is
     // nothing to count, which is not the same as zero corrections.
-    spotChecks: undefined,
+    spotChecks: "not_applicable",
     callout: source.kind === "client" ? CLIENT_CALLOUT : undefined,
     warnings: warningsOf(runs, source),
   };
