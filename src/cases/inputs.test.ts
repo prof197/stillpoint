@@ -125,10 +125,21 @@ describe("inputs drawn from cases whose list pairs by citation", () => {
     expect(input?.match).toEqual(match);
   });
 
-  it("refuses a settled item the agent never offered, which only a person can place", () => {
+  it("places an item a correction added where the correction cites it", () => {
+    const added = [...items, { owner: "Charlie", quote: "I'll call them" }];
+    const cited = meeting(added, filed);
+    cited.case.acceptedCitations = {
+      "items.2.quote": [{ source: "t1", at: "lines.6.text" }],
+    };
+    expect(inputFromCase(cited, { freeText: [], match })?.right).toMatchObject({
+      items: [{ at: ["lines.1.text"] }, { at: ["lines.4.text"] }, { at: ["lines.6.text"] }],
+    });
+  });
+
+  it("refuses an item a correction added without citing it, which only a person can place", () => {
     const added = [...items, { owner: "Charlie", quote: "I'll call them" }];
     expect(() => inputFromCase(meeting(added, filed), { freeText: [], match })).toThrow(
-      /items.2 has no quote cited in get_transcript to pair by; write its input by hand/,
+      /items.2 has no quote cited in get_transcript to pair by; cite it in the correction or write its input by hand/,
     );
   });
 });

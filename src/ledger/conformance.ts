@@ -124,6 +124,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
           agentCitations: { total: [{ source: "expenses" }] },
           supplied: [],
           acceptedValues: { total: 3000 },
+          acceptedCitations: { total: [{ source: "expenses" }] },
           changedFields: [],
           action: "approve",
           reviewer: { kind: "person", name: "reviewer-one" },
@@ -152,6 +153,8 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
         agentCitations: { payer: [{ source: "note-1" }] },
         supplied: [{ sourceId: "note-1", content: "Alpha paid." }],
         acceptedValues: { total: 2500, payer: "alpha" },
+        // The citations of the person's offer that settled, as the run recorded its draft.
+        acceptedCitations: {},
         changedFields: ["total"],
         action: "correct",
         reviewer: { kind: "person", name: "reviewer-one" },
@@ -228,6 +231,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
       ]);
       for (const labeled of cases) {
         expect(labeled).not.toHaveProperty("acceptedValues");
+        expect(labeled).not.toHaveProperty("acceptedCitations");
         expect(labeled.changedFields).toEqual([]);
         expect(labeled.agentValues).toEqual({ total: 3000 });
       }

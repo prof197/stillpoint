@@ -46,6 +46,11 @@ export const labeledCaseSchema = z.strictObject({
   supplied: z.array(z.strictObject({ sourceId: z.string().min(1), content: z.string() })),
   /** The values the review settled; absent for a reject, or a correction that didn't settle. */
   acceptedValues: values.optional(),
+  /**
+   * The settled offer's citations, beside its values: the agent's for an approval, the
+   * person's for a correction, where a corrected value keeps only the citations it was given.
+   */
+  acceptedCitations: citationsSchema.optional(),
   /** Fields whose accepted value differs from the agent's, in name order. */
   changedFields: z.array(z.string()),
   action: reviewedSchema.shape.action,
@@ -80,6 +85,12 @@ export function casesOf(events: readonly StoredEvent[]): LabeledCase[] {
       (event): event is StoredEventOf<"settled"> =>
         event.type === "settled" && event.via.type === "reviewed" && event.via.seq === review.seq,
     );
+    const settledOffer =
+      settlement &&
+      events.find(
+        (event): event is StoredEventOf<"offer_made"> =>
+          event.type === "offer_made" && event.seq === settlement.offerSeq,
+      );
     const agentValues = agentOffer?.draft.values ?? {};
     const agentOffers = before.filter(
       (event): event is StoredEventOf<"offer_made"> =>
@@ -103,6 +114,7 @@ export function casesOf(events: readonly StoredEvent[]): LabeledCase[] {
         offer.supplied.map(({ sourceId, content }) => ({ sourceId, content })),
       ),
       ...(settlement && { acceptedValues: settlement.values }),
+      ...(settledOffer && { acceptedCitations: settledOffer.draft.citations }),
       changedFields: settlement ? changedFields(agentValues, settlement.values) : [],
       action: review.action,
       reviewer: { ...review.by },

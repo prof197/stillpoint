@@ -1,4 +1,4 @@
-import { canonicalJson } from "../contract/index.ts";
+import { type Citations, canonicalJson } from "../contract/index.ts";
 import type { AgentEvalInput, CaseFile, ListMatch } from "./format.ts";
 
 /**
@@ -9,10 +9,11 @@ import type { AgentEvalInput, CaseFile, ListMatch } from "./format.ts";
  * input leaves unscored: whole fields, such as a letter, and parts of a list's items, such as
  * `items.task`. `match` says how a scored list's items pair with the right ones.
  *
- * A list paired by where a part is cited needs each right item's places, which a case holds
- * only as the agent's citations: each settled item takes the places its part was cited at in
- * the agent's equal item. A settled item the agent didn't offer, as a correction may add, has
- * none, and the case is refused, since only a person can say which lines it comes from.
+ * A list paired by where a part is cited needs each right item's places, which a case holds as
+ * citations: each settled item takes the places its part is cited at in the settled offer, as
+ * a person's correction cites them, or else in the agent's equal item. A settled item cited
+ * nowhere, as a correction may add without a citation, is refused, since only a person can say
+ * which lines it comes from.
  */
 export function inputFromCase(
   file: CaseFile,
@@ -43,18 +44,20 @@ export function inputFromCase(
         result.ok && lookup === rule.lookup ? [result.sourceId] : [],
       ),
     );
+    const placesIn = (citations: Citations | undefined, index: number) =>
+      (citations?.[`${field}.${index}.${rule.part}`] ?? []).flatMap((citation) =>
+        citation.at !== undefined && sourceIds.has(citation.source) ? [citation.at] : [],
+      );
     right[field] = (Array.isArray(settled) ? settled : []).map((item, index) => {
       const agentIndex = equalItem(offered, item, index);
+      const settledAt = placesIn(labeled.acceptedCitations, index);
       const at =
-        agentIndex === undefined
-          ? []
-          : (labeled.agentCitations[`${field}.${agentIndex}.${rule.part}`] ?? []).flatMap(
-              (citation) =>
-                citation.at !== undefined && sourceIds.has(citation.source) ? [citation.at] : [],
-            );
+        settledAt.length > 0 || agentIndex === undefined
+          ? settledAt
+          : placesIn(labeled.agentCitations, agentIndex);
       if (at.length === 0 || item === null || typeof item !== "object" || Array.isArray(item)) {
         throw new Error(
-          `Case ${labeled.runId}.${labeled.reviewSeq}: ${field}.${index} has no ${rule.part} cited in ${rule.lookup} to pair by; write its input by hand`,
+          `Case ${labeled.runId}.${labeled.reviewSeq}: ${field}.${index} has no ${rule.part} cited in ${rule.lookup} to pair by; cite it in the correction or write its input by hand`,
         );
       }
       return { ...item, at };
