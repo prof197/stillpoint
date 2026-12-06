@@ -1,0 +1,12 @@
+{"at":"2026-12-06T18:07:28.262Z","provider":"anthropic","model":"claude-haiku-5-5","runId":"run-20261206T180727160Z-001-anthropic-trip-001","inputTokens":1693,"outputTokens":54,"costUsd":0.0001963}
+{"at":"2026-12-06T18:07:31.813Z","provider":"anthropic","model":"claude-haiku-5-5","runId":"run-20261206T180727160Z-001-anthropic-trip-001","inputTokens":1963,"outputTokens":720,"costUsd":0.0005562999999999999}
+{"at":"2026-12-06T18:07:33.924Z","provider":"openai","model":"gpt-6-luna","runId":"run-20261206T180727160Z-002-openai-trip-001","inputTokens":822,"outputTokens":22,"costUsd":0.0000932}
+{"at":"2026-12-06T18:07:35.984Z","provider":"openai","model":"gpt-6-luna","runId":"run-20261206T180727160Z-002-openai-trip-001","inputTokens":988,"outputTokens":308,"costUsd":0.0002528}
+{"at":"2026-12-06T18:07:37.258Z","provider":"google","model":"gemini-4-hydrogen","runId":"run-20261206T180727160Z-003-google-trip-001","inputTokens":1058,"outputTokens":46,"costUsd":0.001932}
+{"at":"2026-12-06T18:07:40.856Z","provider":"google","model":"gemini-4-hydrogen","runId":"run-20261206T180727160Z-003-google-trip-001","inputTokens":1300,"outputTokens":766,"costUsd":0.007695}
+{"at":"2026-12-06T18:07:49.231Z","provider":"anthropic","model":"claude-sonnet-5-5","runId":"run-20261206T180747772Z-001-anthropic-trip-001","inputTokens":1693,"outputTokens":54,"costUsd":0.003926}
+{"at":"2026-12-06T18:07:51.242Z","provider":"anthropic","model":"claude-sonnet-5-5","runId":"run-20261206T180747772Z-001-anthropic-trip-001","inputTokens":1963,"outputTokens":305,"costUsd":0.006976}
+{"at":"2026-12-06T18:07:52.148Z","provider":"openai","model":"gpt-6.2-sol","runId":"run-20261206T180747772Z-002-openai-trip-001","inputTokens":822,"outputTokens":22,"costUsd":0.001864}
+{"at":"2026-12-06T18:07:54.131Z","provider":"openai","model":"gpt-6.2-sol","runId":"run-20261206T180747772Z-002-openai-trip-001","inputTokens":988,"outputTokens":122,"costUsd":0.003196}
+{"at":"2026-12-06T18:07:56.693Z","provider":"google","model":"gemini-4-neon","runId":"run-20261206T180747772Z-003-google-trip-001","inputTokens":1058,"outputTokens":77,"costUsd":0.004329}
+{"at":"2026-12-06T18:08:07.455Z","provider":"google","model":"gemini-4-neon","runId":"run-20261206T180747772Z-003-google-trip-001","inputTokens":1331,"outputTokens":1346,"costUsd":0.024183}
