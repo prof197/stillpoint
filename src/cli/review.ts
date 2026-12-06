@@ -83,7 +83,7 @@ export function formatRun(detail: RunDetail): string[] {
     if (findings.length === 0) lines.push("  none");
     for (const finding of findings) {
       lines.push(
-        `  ${finding.severity}  ${finding.checkId}  ${finding.path.join(".")}  ${finding.message}`,
+        `  ${finding.severity}  ${finding.checkId}  ${finding.path.join(", ")}  ${finding.message}`,
       );
     }
     if (missing.length > 0) lines.push(`  missing  ${missing.join(", ")}`);
@@ -125,7 +125,7 @@ export function summarizeReason(reason: Reason): string {
       return `missing ${reason.fields.join(", ")}`;
     case "flag":
     case "blocker":
-      return `${reason.kind} ${reason.finding.checkId} at ${reason.finding.path.join(".")}`;
+      return `${reason.kind} ${reason.finding.checkId} at ${reason.finding.path.join(", ")}`;
     case "exhausted":
       return `exhausted after ${reason.blockedSubmits} of ${reason.limit} blocked submits`;
   }

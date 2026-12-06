@@ -23,6 +23,7 @@ function sentenceFor(reason: Reason): string {
   }
 }
 
+/** A finding can sit at several dotted paths, as one check covering two fields does. */
 function path(reason: Extract<Reason, { kind: "blocker" | "flag" }>): string {
-  return reason.finding.path.join(".");
+  return reason.finding.path.join(", ");
 }

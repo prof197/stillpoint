@@ -110,7 +110,7 @@ export function findingKey(finding: {
   readonly severity: string;
   readonly path: readonly string[];
 }): string {
-  return `${finding.checkId} ${finding.severity} ${finding.path.join(".")}`;
+  return `${finding.checkId} ${finding.severity} ${finding.path.join(", ")}`;
 }
 
 /** A reason without its message, so the reasons can be compared as a sorted list. */

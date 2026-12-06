@@ -12,11 +12,12 @@ export const VERDICT_SYNTAX = "<check[@path]=right|wrong...>";
 export const VERDICT_HELP =
   "A verdict on a flag you clear: right if the check was right to flag it, wrong if not. " +
   "Name the check (total_is_round=wrong), and add the path when it flagged more than one " +
-  "(qty_sane@lines.0.qty=right).";
+  "(qty_sane@lines.0.qty=right); a flag at several paths takes any one of them.";
 
 /**
- * One `--verdict` as written. Check ids are lower snake case and paths are field names and list
- * indexes joined by dots, so neither can hold the `@` or `=` that separate them.
+ * One `--verdict` as written. Check ids are lower snake case and a path is field names and list
+ * indexes joined by dots, so neither can hold the `@` or `=` that separate them. A flag at
+ * several paths is named by any one of them.
  */
 export const verdictArgSchema = z
   .string()
@@ -29,7 +30,7 @@ export const verdictArgSchema = z
     const [checkId = "", path] = target.split("@");
     return {
       checkId,
-      path: path === undefined ? undefined : path.split("."),
+      path,
       verdict: verdict === "right" ? ("right" as const) : ("wrong" as const),
     };
   });
@@ -44,8 +45,8 @@ export function resolveVerdicts(
   findings: readonly RecordedFinding[],
 ): Verdict[] {
   const flags = findings.filter((finding) => finding.severity === "flag");
-  const listed = flags.map((flag) => `${flag.checkId}@${flag.path.join(".")}`);
-  const onOffer = listed.length === 0 ? "it has none" : `its flags are ${listed.join(", ")}`;
+  const listed = flags.map((flag) => `${flag.checkId}@${flag.path.join(", ")}`);
+  const onOffer = listed.length === 0 ? "it has none" : `its flags are ${listed.join("; ")}`;
   const problems: string[] = [];
   const verdicts: Verdict[] = [];
   const seen = new Set<string>();
@@ -58,8 +59,7 @@ export function resolveVerdicts(
     }
     const { checkId, path, verdict } = parsed.data;
     const matches = flags.filter(
-      (flag) =>
-        flag.checkId === checkId && (path === undefined || flag.path.join(".") === path.join(".")),
+      (flag) => flag.checkId === checkId && (path === undefined || flag.path.includes(path)),
     );
     const [match] = matches;
     if (match === undefined) {
@@ -67,11 +67,11 @@ export function resolveVerdicts(
       continue;
     }
     if (matches.length > 1) {
-      const paths = matches.map((flag) => flag.path.join(".")).join(", ");
+      const paths = matches.map((flag) => flag.path.join(", ")).join("; ");
       problems.push(`--verdict ${arg}: ${checkId} flagged ${paths}; add @path to name one`);
       continue;
     }
-    const key = `${checkId}@${match.path.join(".")}`;
+    const key = `${checkId}@${match.path.join(", ")}`;
     if (seen.has(key)) {
       problems.push(`--verdict ${arg}: ${key} already has a verdict`);
       continue;

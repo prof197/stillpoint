@@ -146,7 +146,7 @@ function reportReview(
 
   const problems = [`${runId} isn't settled: it is ${result.status}.`];
   for (const blocker of result.blockers) {
-    problems.push(`  blocker ${blocker.checkId} at ${blocker.path.join(".")}: ${blocker.message}`);
+    problems.push(`  blocker ${blocker.checkId} at ${blocker.path.join(", ")}: ${blocker.message}`);
   }
   for (const field of result.missing) problems.push(`  missing ${field}`);
   if (result.blockers.length > 0 || result.missing.length > 0) {

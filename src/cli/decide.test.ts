@@ -87,7 +87,7 @@ describe("approve", () => {
         offerSeq: 3,
         verdicts: [
           { checkId: "total_is_round", path: ["totalCents"], verdict: "wrong" },
-          { checkId: "qty_sane", path: ["lines", "0", "qty"], verdict: "right" },
+          { checkId: "qty_sane", path: ["lines.0.qty"], verdict: "right" },
         ],
       },
     ]);
@@ -301,7 +301,7 @@ describe("--verdict", () => {
     });
     expect(verdictArgSchema.parse("qty_sane@lines.0.qty=wrong")).toEqual({
       checkId: "qty_sane",
-      path: ["lines", "0", "qty"],
+      path: "lines.0.qty",
       verdict: "wrong",
     });
   });
@@ -323,14 +323,27 @@ describe("--verdict", () => {
       }
     })();
     expect(problems).toEqual([
-      "--verdict nope=right: the offer has no such flag; its flags are total_is_round@totalCents, qty_sane@lines.0.qty, total_is_round@freightCents",
+      "--verdict nope=right: the offer has no such flag; its flags are total_is_round@totalCents; qty_sane@lines.0.qty; total_is_round@freightCents",
       "--verdict bad: expected check=right, check=wrong, or check@path=right|wrong",
-      "--verdict total_is_round=right: total_is_round flagged totalCents, freightCents; add @path to name one",
+      "--verdict total_is_round=right: total_is_round flagged totalCents; freightCents; add @path to name one",
     ]);
     expect(() =>
       resolveVerdicts(["qty_sane=right", "qty_sane@lines.0.qty=wrong"], findings),
     ).toThrow(/already has a verdict/);
     expect(() => resolveVerdicts(["qty_sane=right"], [])).toThrow(/it has none/);
+  });
+
+  it("names a flag at several paths by any one of them", () => {
+    const both = { ...findings[0], checkId: "covers_both", path: ["letter", "goodsCents"] };
+    const flagged = [both as (typeof findings)[0]];
+    for (const path of ["letter", "goodsCents"]) {
+      expect(resolveVerdicts([`covers_both@${path}=right`], flagged)).toEqual([
+        { checkId: "covers_both", path: ["letter", "goodsCents"], verdict: "right" },
+      ]);
+    }
+    expect(() => resolveVerdicts(["covers_both@letter.goodsCents=right"], flagged)).toThrow(
+      /its flags are covers_both@letter, goodsCents/,
+    );
   });
 
   it("only takes verdicts on flags, not on blockers or info", () => {

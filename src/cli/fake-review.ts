@@ -87,7 +87,7 @@ export function sampleRun(runId = "run-001"): RunDetail {
       draft: draft(),
       validation: {
         outcome: "valid",
-        findings: [flag("total_is_round", ["totalCents"]), flag("qty_sane", ["lines", "0", "qty"])],
+        findings: [flag("total_is_round", ["totalCents"]), flag("qty_sane", ["lines.0.qty"])],
         missing: [],
       },
     },
@@ -142,6 +142,6 @@ function reasons(): RunView["reasons"] {
   return [
     explainReason({ kind: "assist" }),
     explainReason({ kind: "flag", finding: flag("total_is_round", ["totalCents"]) }),
-    explainReason({ kind: "flag", finding: flag("qty_sane", ["lines", "0", "qty"]) }),
+    explainReason({ kind: "flag", finding: flag("qty_sane", ["lines.0.qty"]) }),
   ];
 }

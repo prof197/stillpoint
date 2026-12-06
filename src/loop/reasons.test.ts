@@ -18,8 +18,12 @@ describe("explainReason", () => {
       "total_matches_order blocks the submit at total: The order's total is 3000.",
     ],
     [
-      { kind: "flag", finding: finding("flag", ["lines", "0", "qty"]) },
+      { kind: "flag", finding: finding("flag", ["lines.0.qty"]) },
       "total_matches_order flagged lines.0.qty for a person to look at: The order's total is 3000.",
+    ],
+    [
+      { kind: "blocker", finding: finding("blocker", ["total", "lines.0.qty"]) },
+      "total_matches_order blocks the submit at total, lines.0.qty: The order's total is 3000.",
     ],
     [{ kind: "missing", fields: ["total", "tags"] }, "No value yet for total, tags."],
     [{ kind: "as_is" }, "Submitted as_is, so a person reviews the run whatever the checks found."],
