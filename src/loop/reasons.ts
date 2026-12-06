@@ -17,7 +17,7 @@ function sentenceFor(reason: Reason): string {
     case "as_is":
       return "Submitted as_is, so a person reviews the run whatever the checks found.";
     case "assist":
-      return "A person reviews every run in this population (this contract, client and label) for now, however clean. Nothing in the offer caused it, and there's nothing to fix.";
+      return "A person reviews every run in this population for now, however clean: runs of this contract version from the same client or fulfiller. Nothing in the offer caused it, and there's nothing to fix.";
     case "exhausted":
       return `The run reached its limit of ${reason.limit} blocked submits, so it went to a person as it stands and takes no more offers.`;
   }

@@ -29,7 +29,7 @@ describe("explainReason", () => {
     [{ kind: "as_is" }, "Submitted as_is, so a person reviews the run whatever the checks found."],
     [
       { kind: "assist" },
-      "A person reviews every run in this population (this contract, client and label) for now, however clean. Nothing in the offer caused it, and there's nothing to fix.",
+      "A person reviews every run in this population for now, however clean: runs of this contract version from the same client or fulfiller. Nothing in the offer caused it, and there's nothing to fix.",
     ],
     [
       { kind: "exhausted", blockedSubmits: 3, limit: 3 },

@@ -450,7 +450,7 @@ describe("submit", () => {
     const assist = {
       kind: "assist",
       message:
-        "A person reviews every run in this population (this contract, client and label) for now, however clean. Nothing in the offer caused it, and there's nothing to fix.",
+        "A person reviews every run in this population for now, however clean: runs of this contract version from the same client or fulfiller. Nothing in the offer caused it, and there's nothing to fix.",
     };
     expect(await loop.submit("run-001", "complete")).toEqual({
       result: "review",
