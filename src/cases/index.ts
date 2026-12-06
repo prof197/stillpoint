@@ -8,4 +8,5 @@ export {
   filingSchema,
   isWaiting,
 } from "./format.ts";
+export { inputFromCase } from "./inputs.ts";
 export { type CaseScore, type Cell, judgeCase, scoreCase } from "./score.ts";
