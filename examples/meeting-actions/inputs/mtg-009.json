@@ -23,6 +23,7 @@
       {
         "owner": "Alpha",
         "task": "Confirm the room booking.",
+        "due": "2026-10-05",
         "quote": "I'll confirm the room booking before we leave today.",
         "at": ["lines.3"]
       }

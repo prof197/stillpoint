@@ -11,7 +11,7 @@
         "task": "Have the new homepage copy ready.",
         "due": "2026-11-09",
         "quote": "Hotel, you said you'd have the new homepage copy by November 9?",
-        "at": ["lines.0"]
+        "at": ["lines.0", "lines.1"]
       },
       {
         "owner": "Echo",
