@@ -1,7 +1,35 @@
+import { formatStats, statsOf } from "../stats/index.ts";
+import { importFromPath } from "./check.ts";
+import { loadContracts } from "./contracts.ts";
 import type { HandlerOptions } from "./create.ts";
-import { type Handlers, UNBUILT } from "./handlers.ts";
+import { CommandFailure, type Handlers } from "./handlers.ts";
 
-/** The stats command's handler. */
-export function statsHandlers(_options: HandlerOptions): Pick<Handlers, "stats"> {
-  return { stats: UNBUILT.stats };
+/**
+ * The stats command's handler. It opens the ledger and reads the clock through the options, so
+ * a test fixes the instant abandonment is worked out against.
+ */
+export function statsHandlers(options: HandlerOptions): Pick<Handlers, "stats"> {
+  const { openLedger, now, output, importModule = importFromPath } = options;
+  return {
+    async stats({ db, contracts, population, json }) {
+      if (openLedger === undefined || now === undefined) {
+        const lacking = [
+          ...(openLedger === undefined ? ["a ledger to open"] : []),
+          ...(now === undefined ? ["a clock to read"] : []),
+        ];
+        throw new CommandFailure([
+          `stillpoint stats isn't available here: it needs ${lacking.join(" and ")}`,
+        ]);
+      }
+      // Contracts are optional: without them stats still report, listing only checks that fired.
+      const loaded = contracts.length === 0 ? [] : await loadContracts(contracts, importModule);
+      const report = await statsOf(await openLedger(db), {
+        at: now(),
+        ...(loaded.length === 0 ? {} : { contracts: loaded }),
+        ...(population === undefined ? {} : { population }),
+      });
+      const lines = json ? JSON.stringify(report, null, 2).split("\n") : formatStats(report);
+      for (const line of lines) output.out(line);
+    },
+  };
 }
