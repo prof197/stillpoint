@@ -1,0 +1,88 @@
+import { z } from "zod";
+import { type LabeledCase, labeledCaseSchema, personSchema } from "../ledger/index.ts";
+
+/**
+ * The files `evals export` writes next to each contract, and the agent-eval inputs drawn from
+ * them. Every format here is JSON parsed with Zod on the way in, like every other file format.
+ */
+
+const at = z.iso.datetime({ offset: true });
+const note = z.string().min(1).optional();
+const values = z.record(z.string(), z.json());
+
+/**
+ * Where a person filed a correction from the eval backlog. A check eval names the check that
+ * should have caught it, which the case then stays with as its regression test; an agent eval
+ * says the checks were fine and the agent was wrong; "can't be checked" names the fields that
+ * stay listed as unchecked.
+ */
+export const filingSchema = z.discriminatedUnion("as", [
+  z.strictObject({
+    as: z.literal("check_eval"),
+    check: z.string().min(1),
+    by: personSchema,
+    at,
+    note,
+  }),
+  z.strictObject({ as: z.literal("agent_eval"), by: personSchema, at, note }),
+  z.strictObject({
+    as: z.literal("cant_check"),
+    fields: z.array(z.string().min(1)).min(1),
+    by: personSchema,
+    at,
+    note,
+  }),
+]);
+export type Filing = z.output<typeof filingSchema>;
+
+/**
+ * One exported case: the labeled case as the ledger derives it, and, once a person has filed a
+ * correction, where it went. Export rewrites `case` from the ledger and keeps `filing`, so
+ * exporting again never loses a person's decision.
+ */
+export const caseFileSchema = z.strictObject({
+  case: labeledCaseSchema,
+  filing: filingSchema.optional(),
+});
+export type CaseFile = z.output<typeof caseFileSchema>;
+
+/** A case's file name in its contract's cases folder: the run id, then the review's seq. */
+export function caseFileName(labeled: Pick<LabeledCase, "runId" | "reviewSeq">): string {
+  return `${labeled.runId}.${labeled.reviewSeq}.json`;
+}
+
+/**
+ * A corrected case waits in the eval backlog until a person files it: a correction that
+ * changed at least one field and has no filing yet.
+ */
+export function isWaiting(file: CaseFile): boolean {
+  return (
+    file.filing === undefined &&
+    file.case.action === "correct" &&
+    file.case.changedFields.length > 0
+  );
+}
+
+/**
+ * One agent-eval input: a contract's run input and the values known to be right for it.
+ * `right` holds the fields scored exactly; a field it leaves out, such as a letter, is free
+ * text that the case can't know word for word, so it counts as right when it's there at all
+ * and the checks judge the rest. Inputs are hand-written at first, then drawn from cases a
+ * person approved or filed as agent evals.
+ */
+export const agentEvalInputSchema = z.strictObject({
+  contract: z.string().min(1),
+  /** Names the input in its contract's inputs folder and in the results table. */
+  id: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, "a name that can be a file name"),
+  input: z.json(),
+  right: values,
+  from: z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("hand_written") }),
+    z.strictObject({
+      kind: z.literal("case"),
+      runId: z.string().min(1),
+      reviewSeq: z.number().int().positive(),
+    }),
+  ]),
+});
+export type AgentEvalInput = z.output<typeof agentEvalInputSchema>;
