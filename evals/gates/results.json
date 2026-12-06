@@ -193,10 +193,10 @@
       "model": "gpt-6-luna",
       "firstOffers": 10,
       "schemaRefused": 0,
-      "wrongAccepted": 2,
+      "wrongAccepted": 1,
       "stoppedByCitations": 0,
       "stoppedByContract": 1,
-      "rightAccepted": 8,
+      "rightAccepted": 9,
       "falseAlarmsByCitations": 4,
       "falseAlarmsByContract": 1,
       "fixedAfterFinding": 0
@@ -292,17 +292,17 @@
     "model": "",
     "firstOffers": 199,
     "schemaRefused": 1,
-    "wrongAccepted": 15,
+    "wrongAccepted": 14,
     "stoppedByCitations": 3,
     "stoppedByContract": 11,
-    "rightAccepted": 183,
+    "rightAccepted": 184,
     "falseAlarmsByCitations": 20,
     "falseAlarmsByContract": 22,
     "fixedAfterFinding": 12
   },
   "verdict": {
     "kind": "too_few",
-    "wrongAccepted": 15
+    "wrongAccepted": 14
   },
   "withoutOffer": 1
 }

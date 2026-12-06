@@ -50,6 +50,7 @@ export function renderTable(results: readonly RunResult[]): string {
   const stillUnfinished = new Set<string>();
   const rows = new Map<string, Row>();
   const unscored = new Map<string, Set<string>>();
+  const withdrawn = new Map<string, Withdrawn>();
   const unscoredChecks = new Map<string, Map<string, number>>();
   const unfinished = new Map<string, Unfinished>();
   const total: Row = emptyRow("**Total**", "");
@@ -76,8 +77,28 @@ export function renderTable(results: readonly RunResult[]): string {
         into.runs += 1;
       }
     }
+    if (result.withdrawn !== undefined) {
+      const key = JSON.stringify([
+        result.contract,
+        result.withdrawn.fields,
+        result.withdrawn.reason,
+      ]);
+      const entry = withdrawn.get(key) ?? {
+        ...result.withdrawn,
+        contract: result.contract,
+        inputs: new Set(),
+        runs: 0,
+      };
+      withdrawn.set(key, entry);
+      entry.inputs.add(result.inputId);
+      entry.runs += 1;
+    }
     if (outcome.kind === "scored") {
-      for (const field of outcome.unscored) fields.add(field);
+      // A withdrawn label is listed on its own, with its reason, rather than as a field no input
+      // of the contract can score.
+      for (const field of outcome.unscored) {
+        if (!result.withdrawn?.fields.includes(field)) fields.add(field);
+      }
       for (const { checkId } of outcome.unscoredObjections) bump(checks, checkId);
       continue;
     }
@@ -134,6 +155,7 @@ export function renderTable(results: readonly RunResult[]): string {
       .sort(([a], [b]) => byCodePoint(a, b))
       .map(([contract, fields]) => `- \`${contract}\`: ${listOf(fields, contract, results)}`)
       .join("\n"),
+    ...withdrawnLines(withdrawn),
     "Blockers and flags that fired only at unscored fields, which stay out of the cells, by contract:",
     [...unscoredChecks]
       .sort(([a], [b]) => byCodePoint(a, b))
@@ -142,6 +164,29 @@ export function renderTable(results: readonly RunResult[]): string {
     unfinishedLines(unfinished),
     `The full run, ${runs}${attempts}, cost $${dollars(total.micros)} at the list prices it used.`,
   ].join("\n\n");
+}
+
+/** Labels withdrawn after a run, as one entry per contract, fields and reason. */
+interface Withdrawn {
+  readonly contract: string;
+  readonly fields: readonly string[];
+  readonly reason: string;
+  readonly inputs: Set<string>;
+  runs: number;
+}
+
+function withdrawnLines(withdrawn: ReadonlyMap<string, Withdrawn>): string[] {
+  if (withdrawn.size === 0) return [];
+  const lines = [...withdrawn.values()]
+    .sort((a, b) => byCodePoint(a.contract, b.contract))
+    .map(
+      (entry) =>
+        `- \`${entry.contract}\`: ${entry.fields.map((field) => `\`${field}\``).join(", ")} on ${plural(entry.runs, "run")} of ${[...entry.inputs].sort(byCodePoint).join(", ")}. ${entry.reason}`,
+    );
+  return [
+    "Labels withdrawn after the run, so those fields are unscored on those runs:",
+    lines.join("\n"),
+  ];
 }
 
 /** Attempts at one case share this key. */

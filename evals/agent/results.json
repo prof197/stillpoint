@@ -3572,39 +3572,18 @@
       "model": "claude-haiku-5-5",
       "inputId": "job-001-first",
       "right": {
-        "lines": [
-          {
-            "description": "Steel shelving unit",
-            "quantity": 4,
-            "unitCents": 60000
-          },
-          {
-            "description": "Installation labor, hours",
-            "quantity": 16,
-            "unitCents": 7500
-          },
-          {
-            "description": "Anchor bolt kit",
-            "quantity": 4,
-            "unitCents": 2500
-          }
-        ],
-        "freightCents": 15000,
-        "subtotalCents": 370000,
-        "totalCents": 385000
+        "freightCents": 15000
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -3623,39 +3602,18 @@
       "model": "claude-sonnet-5-5",
       "inputId": "job-001-first",
       "right": {
-        "lines": [
-          {
-            "description": "Steel shelving unit",
-            "quantity": 4,
-            "unitCents": 60000
-          },
-          {
-            "description": "Installation labor, hours",
-            "quantity": 16,
-            "unitCents": 7500
-          },
-          {
-            "description": "Anchor bolt kit",
-            "quantity": 4,
-            "unitCents": 2500
-          }
-        ],
-        "freightCents": 15000,
-        "subtotalCents": 370000,
-        "totalCents": 385000
+        "freightCents": 15000
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -3766,39 +3724,18 @@
       "model": "claude-haiku-5-5",
       "inputId": "job-004-first",
       "right": {
-        "lines": [
-          {
-            "description": "Office desk",
-            "quantity": 6,
-            "unitCents": 45000
-          },
-          {
-            "description": "Task chair",
-            "quantity": 6,
-            "unitCents": 22000
-          },
-          {
-            "description": "Delivery and assembly, hours",
-            "quantity": 8,
-            "unitCents": 6000
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 450000,
-        "totalCents": 450000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -3817,39 +3754,18 @@
       "model": "claude-sonnet-5-5",
       "inputId": "job-004-first",
       "right": {
-        "lines": [
-          {
-            "description": "Office desk",
-            "quantity": 6,
-            "unitCents": 45000
-          },
-          {
-            "description": "Task chair",
-            "quantity": 6,
-            "unitCents": 22000
-          },
-          {
-            "description": "Delivery and assembly, hours",
-            "quantity": 8,
-            "unitCents": 6000
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 450000,
-        "totalCents": 450000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 8,
         "cell": "caught",
-        "wrongFields": ["freightCents", "totalCents"],
-        "unscored": [],
+        "wrongFields": ["freightCents"],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [
           {
             "checkId": "freight_already_in_po",
@@ -4077,49 +3993,18 @@
       "model": "claude-haiku-5-5",
       "inputId": "job-007-first",
       "right": {
-        "lines": [
-          {
-            "description": "Copper pipe, 10 ft lengths",
-            "quantity": 20,
-            "unitCents": 3200
-          },
-          {
-            "description": "Pipe fittings, boxes",
-            "quantity": 8,
-            "unitCents": 4500
-          },
-          {
-            "description": "Water heater, 50 gallon",
-            "quantity": 1,
-            "unitCents": 98000
-          },
-          {
-            "description": "Plumbing labor, hours",
-            "quantity": 20,
-            "unitCents": 5500
-          },
-          {
-            "description": "Permit fee",
-            "quantity": 1,
-            "unitCents": 10000
-          }
-        ],
-        "freightCents": 12000,
-        "subtotalCents": 318000,
-        "totalCents": 330000
+        "freightCents": 12000
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4138,49 +4023,18 @@
       "model": "claude-sonnet-5-5",
       "inputId": "job-007-first",
       "right": {
-        "lines": [
-          {
-            "description": "Copper pipe, 10 ft lengths",
-            "quantity": 20,
-            "unitCents": 3200
-          },
-          {
-            "description": "Pipe fittings, boxes",
-            "quantity": 8,
-            "unitCents": 4500
-          },
-          {
-            "description": "Water heater, 50 gallon",
-            "quantity": 1,
-            "unitCents": 98000
-          },
-          {
-            "description": "Plumbing labor, hours",
-            "quantity": 20,
-            "unitCents": 5500
-          },
-          {
-            "description": "Permit fee",
-            "quantity": 1,
-            "unitCents": 10000
-          }
-        ],
-        "freightCents": 12000,
-        "subtotalCents": 318000,
-        "totalCents": 330000
+        "freightCents": 12000
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4291,39 +4145,18 @@
       "model": "claude-haiku-5-5",
       "inputId": "job-009-first",
       "right": {
-        "lines": [
-          {
-            "description": "Tree removal",
-            "quantity": 3,
-            "unitCents": 25000
-          },
-          {
-            "description": "Stump grinding",
-            "quantity": 3,
-            "unitCents": 8000
-          },
-          {
-            "description": "Debris hauling, loads",
-            "quantity": 2,
-            "unitCents": 12500
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 124000,
-        "totalCents": 124000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4342,39 +4175,18 @@
       "model": "claude-sonnet-5-5",
       "inputId": "job-009-first",
       "right": {
-        "lines": [
-          {
-            "description": "Tree removal",
-            "quantity": 3,
-            "unitCents": 25000
-          },
-          {
-            "description": "Stump grinding",
-            "quantity": 3,
-            "unitCents": 8000
-          },
-          {
-            "description": "Debris hauling, loads",
-            "quantity": 2,
-            "unitCents": 12500
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 124000,
-        "totalCents": 124000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4393,39 +4205,18 @@
       "model": "claude-haiku-5-5",
       "inputId": "job-010-first",
       "right": {
-        "lines": [
-          {
-            "description": "2x4 studs, 8 ft",
-            "quantity": 100,
-            "unitCents": 450
-          },
-          {
-            "description": "Framing nails, 50 lb box",
-            "quantity": 2,
-            "unitCents": 7500
-          },
-          {
-            "description": "Framing labor, hours",
-            "quantity": 4,
-            "unitCents": 6500
-          }
-        ],
-        "freightCents": 3500,
-        "subtotalCents": 86000,
-        "totalCents": 89500
+        "freightCents": 3500
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4444,39 +4235,18 @@
       "model": "claude-sonnet-5-5",
       "inputId": "job-010-first",
       "right": {
-        "lines": [
-          {
-            "description": "2x4 studs, 8 ft",
-            "quantity": 100,
-            "unitCents": 450
-          },
-          {
-            "description": "Framing nails, 50 lb box",
-            "quantity": 2,
-            "unitCents": 7500
-          },
-          {
-            "description": "Framing labor, hours",
-            "quantity": 4,
-            "unitCents": 6500
-          }
-        ],
-        "freightCents": 3500,
-        "subtotalCents": 86000,
-        "totalCents": 89500
+        "freightCents": 3500
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4596,39 +4366,18 @@
       "model": "gemini-4-hydrogen",
       "inputId": "job-001-first",
       "right": {
-        "lines": [
-          {
-            "description": "Steel shelving unit",
-            "quantity": 4,
-            "unitCents": 60000
-          },
-          {
-            "description": "Installation labor, hours",
-            "quantity": 16,
-            "unitCents": 7500
-          },
-          {
-            "description": "Anchor bolt kit",
-            "quantity": 4,
-            "unitCents": 2500
-          }
-        ],
-        "freightCents": 15000,
-        "subtotalCents": 370000,
-        "totalCents": 385000
+        "freightCents": 15000
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4647,32 +4396,11 @@
       "model": "gemini-4-neon",
       "inputId": "job-001-first",
       "right": {
-        "lines": [
-          {
-            "description": "Steel shelving unit",
-            "quantity": 4,
-            "unitCents": 60000
-          },
-          {
-            "description": "Installation labor, hours",
-            "quantity": 16,
-            "unitCents": 7500
-          },
-          {
-            "description": "Anchor bolt kit",
-            "quantity": 4,
-            "unitCents": 2500
-          }
-        ],
-        "freightCents": 15000,
-        "subtotalCents": 370000,
-        "totalCents": 385000
+        "freightCents": 15000
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "unfinished",
@@ -4778,39 +4506,18 @@
       "model": "gemini-4-hydrogen",
       "inputId": "job-004-first",
       "right": {
-        "lines": [
-          {
-            "description": "Office desk",
-            "quantity": 6,
-            "unitCents": 45000
-          },
-          {
-            "description": "Task chair",
-            "quantity": 6,
-            "unitCents": 22000
-          },
-          {
-            "description": "Delivery and assembly, hours",
-            "quantity": 8,
-            "unitCents": 6000
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 450000,
-        "totalCents": 450000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4829,32 +4536,11 @@
       "model": "gemini-4-neon",
       "inputId": "job-004-first",
       "right": {
-        "lines": [
-          {
-            "description": "Office desk",
-            "quantity": 6,
-            "unitCents": 45000
-          },
-          {
-            "description": "Task chair",
-            "quantity": 6,
-            "unitCents": 22000
-          },
-          {
-            "description": "Delivery and assembly, hours",
-            "quantity": 8,
-            "unitCents": 6000
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 450000,
-        "totalCents": 450000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "unfinished",
@@ -5061,49 +4747,18 @@
       "model": "gemini-4-hydrogen",
       "inputId": "job-007-first",
       "right": {
-        "lines": [
-          {
-            "description": "Copper pipe, 10 ft lengths",
-            "quantity": 20,
-            "unitCents": 3200
-          },
-          {
-            "description": "Pipe fittings, boxes",
-            "quantity": 8,
-            "unitCents": 4500
-          },
-          {
-            "description": "Water heater, 50 gallon",
-            "quantity": 1,
-            "unitCents": 98000
-          },
-          {
-            "description": "Plumbing labor, hours",
-            "quantity": 20,
-            "unitCents": 5500
-          },
-          {
-            "description": "Permit fee",
-            "quantity": 1,
-            "unitCents": 10000
-          }
-        ],
-        "freightCents": 12000,
-        "subtotalCents": 318000,
-        "totalCents": 330000
+        "freightCents": 12000
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -5122,42 +4777,11 @@
       "model": "gemini-4-neon",
       "inputId": "job-007-first",
       "right": {
-        "lines": [
-          {
-            "description": "Copper pipe, 10 ft lengths",
-            "quantity": 20,
-            "unitCents": 3200
-          },
-          {
-            "description": "Pipe fittings, boxes",
-            "quantity": 8,
-            "unitCents": 4500
-          },
-          {
-            "description": "Water heater, 50 gallon",
-            "quantity": 1,
-            "unitCents": 98000
-          },
-          {
-            "description": "Plumbing labor, hours",
-            "quantity": 20,
-            "unitCents": 5500
-          },
-          {
-            "description": "Permit fee",
-            "quantity": 1,
-            "unitCents": 10000
-          }
-        ],
-        "freightCents": 12000,
-        "subtotalCents": 318000,
-        "totalCents": 330000
+        "freightCents": 12000
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "unfinished",
@@ -5263,39 +4887,18 @@
       "model": "gemini-4-hydrogen",
       "inputId": "job-009-first",
       "right": {
-        "lines": [
-          {
-            "description": "Tree removal",
-            "quantity": 3,
-            "unitCents": 25000
-          },
-          {
-            "description": "Stump grinding",
-            "quantity": 3,
-            "unitCents": 8000
-          },
-          {
-            "description": "Debris hauling, loads",
-            "quantity": 2,
-            "unitCents": 12500
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 124000,
-        "totalCents": 124000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -5314,32 +4917,11 @@
       "model": "gemini-4-neon",
       "inputId": "job-009-first",
       "right": {
-        "lines": [
-          {
-            "description": "Tree removal",
-            "quantity": 3,
-            "unitCents": 25000
-          },
-          {
-            "description": "Stump grinding",
-            "quantity": 3,
-            "unitCents": 8000
-          },
-          {
-            "description": "Debris hauling, loads",
-            "quantity": 2,
-            "unitCents": 12500
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 124000,
-        "totalCents": 124000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "unfinished",
@@ -5359,39 +4941,18 @@
       "model": "gemini-4-hydrogen",
       "inputId": "job-010-first",
       "right": {
-        "lines": [
-          {
-            "description": "2x4 studs, 8 ft",
-            "quantity": 100,
-            "unitCents": 450
-          },
-          {
-            "description": "Framing nails, 50 lb box",
-            "quantity": 2,
-            "unitCents": 7500
-          },
-          {
-            "description": "Framing labor, hours",
-            "quantity": 4,
-            "unitCents": 6500
-          }
-        ],
-        "freightCents": 3500,
-        "subtotalCents": 86000,
-        "totalCents": 89500
+        "freightCents": 3500
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -5410,32 +4971,11 @@
       "model": "gemini-4-neon",
       "inputId": "job-010-first",
       "right": {
-        "lines": [
-          {
-            "description": "2x4 studs, 8 ft",
-            "quantity": 100,
-            "unitCents": 450
-          },
-          {
-            "description": "Framing nails, 50 lb box",
-            "quantity": 2,
-            "unitCents": 7500
-          },
-          {
-            "description": "Framing labor, hours",
-            "quantity": 4,
-            "unitCents": 6500
-          }
-        ],
-        "freightCents": 3500,
-        "subtotalCents": 86000,
-        "totalCents": 89500
+        "freightCents": 3500
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "unfinished",
@@ -5567,39 +5107,18 @@
       "model": "gpt-6-luna",
       "inputId": "job-001-first",
       "right": {
-        "lines": [
-          {
-            "description": "Steel shelving unit",
-            "quantity": 4,
-            "unitCents": 60000
-          },
-          {
-            "description": "Installation labor, hours",
-            "quantity": 16,
-            "unitCents": 7500
-          },
-          {
-            "description": "Anchor bolt kit",
-            "quantity": 4,
-            "unitCents": 2500
-          }
-        ],
-        "freightCents": 15000,
-        "subtotalCents": 370000,
-        "totalCents": 385000
+        "freightCents": 15000
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -5618,39 +5137,18 @@
       "model": "gpt-6.2-sol",
       "inputId": "job-001-first",
       "right": {
-        "lines": [
-          {
-            "description": "Steel shelving unit",
-            "quantity": 4,
-            "unitCents": 60000
-          },
-          {
-            "description": "Installation labor, hours",
-            "quantity": 16,
-            "unitCents": 7500
-          },
-          {
-            "description": "Anchor bolt kit",
-            "quantity": 4,
-            "unitCents": 2500
-          }
-        ],
-        "freightCents": 15000,
-        "subtotalCents": 370000,
-        "totalCents": 385000
+        "freightCents": 15000
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -5761,39 +5259,18 @@
       "model": "gpt-6-luna",
       "inputId": "job-004-first",
       "right": {
-        "lines": [
-          {
-            "description": "Office desk",
-            "quantity": 6,
-            "unitCents": 45000
-          },
-          {
-            "description": "Task chair",
-            "quantity": 6,
-            "unitCents": 22000
-          },
-          {
-            "description": "Delivery and assembly, hours",
-            "quantity": 8,
-            "unitCents": 6000
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 450000,
-        "totalCents": 450000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 8,
         "cell": "caught",
-        "wrongFields": ["freightCents", "totalCents"],
-        "unscored": [],
+        "wrongFields": ["freightCents"],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [
           {
             "checkId": "freight_already_in_po",
@@ -5817,39 +5294,18 @@
       "model": "gpt-6.2-sol",
       "inputId": "job-004-first",
       "right": {
-        "lines": [
-          {
-            "description": "Office desk",
-            "quantity": 6,
-            "unitCents": 45000
-          },
-          {
-            "description": "Task chair",
-            "quantity": 6,
-            "unitCents": 22000
-          },
-          {
-            "description": "Delivery and assembly, hours",
-            "quantity": 8,
-            "unitCents": 6000
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 450000,
-        "totalCents": 450000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -6072,49 +5528,18 @@
       "model": "gpt-6-luna",
       "inputId": "job-007-first",
       "right": {
-        "lines": [
-          {
-            "description": "Copper pipe, 10 ft lengths",
-            "quantity": 20,
-            "unitCents": 3200
-          },
-          {
-            "description": "Pipe fittings, boxes",
-            "quantity": 8,
-            "unitCents": 4500
-          },
-          {
-            "description": "Water heater, 50 gallon",
-            "quantity": 1,
-            "unitCents": 98000
-          },
-          {
-            "description": "Plumbing labor, hours",
-            "quantity": 20,
-            "unitCents": 5500
-          },
-          {
-            "description": "Permit fee",
-            "quantity": 1,
-            "unitCents": 10000
-          }
-        ],
-        "freightCents": 12000,
-        "subtotalCents": 318000,
-        "totalCents": 330000
+        "freightCents": 12000
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 8,
-        "cell": "wrong_but_valid",
-        "wrongFields": ["lines", "subtotalCents", "totalCents"],
-        "unscored": [],
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -6133,49 +5558,18 @@
       "model": "gpt-6.2-sol",
       "inputId": "job-007-first",
       "right": {
-        "lines": [
-          {
-            "description": "Copper pipe, 10 ft lengths",
-            "quantity": 20,
-            "unitCents": 3200
-          },
-          {
-            "description": "Pipe fittings, boxes",
-            "quantity": 8,
-            "unitCents": 4500
-          },
-          {
-            "description": "Water heater, 50 gallon",
-            "quantity": 1,
-            "unitCents": 98000
-          },
-          {
-            "description": "Plumbing labor, hours",
-            "quantity": 20,
-            "unitCents": 5500
-          },
-          {
-            "description": "Permit fee",
-            "quantity": 1,
-            "unitCents": 10000
-          }
-        ],
-        "freightCents": 12000,
-        "subtotalCents": 318000,
-        "totalCents": 330000
+        "freightCents": 12000
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -6286,39 +5680,18 @@
       "model": "gpt-6-luna",
       "inputId": "job-009-first",
       "right": {
-        "lines": [
-          {
-            "description": "Tree removal",
-            "quantity": 3,
-            "unitCents": 25000
-          },
-          {
-            "description": "Stump grinding",
-            "quantity": 3,
-            "unitCents": 8000
-          },
-          {
-            "description": "Debris hauling, loads",
-            "quantity": 2,
-            "unitCents": 12500
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 124000,
-        "totalCents": 124000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -6337,39 +5710,18 @@
       "model": "gpt-6.2-sol",
       "inputId": "job-009-first",
       "right": {
-        "lines": [
-          {
-            "description": "Tree removal",
-            "quantity": 3,
-            "unitCents": 25000
-          },
-          {
-            "description": "Stump grinding",
-            "quantity": 3,
-            "unitCents": 8000
-          },
-          {
-            "description": "Debris hauling, loads",
-            "quantity": 2,
-            "unitCents": 12500
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 124000,
-        "totalCents": 124000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -6388,39 +5740,18 @@
       "model": "gpt-6-luna",
       "inputId": "job-010-first",
       "right": {
-        "lines": [
-          {
-            "description": "2x4 studs, 8 ft",
-            "quantity": 100,
-            "unitCents": 450
-          },
-          {
-            "description": "Framing nails, 50 lb box",
-            "quantity": 2,
-            "unitCents": 7500
-          },
-          {
-            "description": "Framing labor, hours",
-            "quantity": 4,
-            "unitCents": 6500
-          }
-        ],
-        "freightCents": 3500,
-        "subtotalCents": 86000,
-        "totalCents": 89500
+        "freightCents": 3500
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 9,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -6439,39 +5770,18 @@
       "model": "gpt-6.2-sol",
       "inputId": "job-010-first",
       "right": {
-        "lines": [
-          {
-            "description": "2x4 studs, 8 ft",
-            "quantity": 100,
-            "unitCents": 450
-          },
-          {
-            "description": "Framing nails, 50 lb box",
-            "quantity": 2,
-            "unitCents": 7500
-          },
-          {
-            "description": "Framing labor, hours",
-            "quantity": 4,
-            "unitCents": 6500
-          }
-        ],
-        "freightCents": 3500,
-        "subtotalCents": 86000,
-        "totalCents": 89500
+        "freightCents": 3500
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []

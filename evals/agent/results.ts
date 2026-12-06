@@ -38,6 +38,13 @@ export const runResultSchema = z.strictObject({
   right: z.record(z.string(), z.json()),
   /** Parts of a scored list's items the run wasn't scored on, as the input named them. */
   unscoredParts: z.array(z.string()).optional(),
+  /**
+   * Right values withdrawn after the run because its input doesn't determine them: they're
+   * gone from `right`, so the fields are unscored for this run, and the table gives the reason.
+   */
+  withdrawn: z
+    .strictObject({ fields: z.array(z.string().min(1)).min(1), reason: z.string().min(1) })
+    .optional(),
   /** How the input paired each named list's items with the right ones. */
   match: z.record(z.string(), listMatchSchema).optional(),
   outcome: z.discriminatedUnion("kind", [

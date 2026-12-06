@@ -154,6 +154,38 @@ describe("renderTable", () => {
     );
   });
 
+  it("lists withdrawn labels on their own, with the reason, not as unscored fields", () => {
+    const reason = "The input doesn't say which lines are ready to bill.";
+    const withdraw = (r: RunResult): RunResult => ({
+      ...r,
+      withdrawn: { fields: ["lines"], reason },
+    });
+    const table = renderTable([
+      withdraw(
+        result("invoice_from_po", "openai", "model-b", 0, "good", {
+          inputId: "job-007-first",
+          unscored: ["lines"],
+        }),
+      ),
+      withdraw(
+        result(
+          "invoice_from_po",
+          "anthropic",
+          "model-a",
+          0,
+          { reason: "spend cap reached" },
+          { inputId: "job-001-first" },
+        ),
+      ),
+      result("invoice_from_po", "openai", "model-b", 0, "good", { inputId: "job-005-closing" }),
+    ]);
+    expect(table).toContain("- `invoice_from_po`: none\n");
+    expect(table).toContain(
+      "Labels withdrawn after the run, so those fields are unscored on those runs:\n\n" +
+        `- \`invoice_from_po\`: \`lines\` on 2 runs of job-001-first, job-007-first. ${reason}`,
+    );
+  });
+
   it("collapses the stray spaces a provider's message may carry", () => {
     const table = renderTable([
       result("expense_split", "google", "model-c", 0, {
