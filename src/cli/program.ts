@@ -3,6 +3,7 @@ import { registerApprove } from "./commands/approve.ts";
 import { registerCheck } from "./commands/check.ts";
 import { registerCorrect } from "./commands/correct.ts";
 import { registerEvals } from "./commands/evals.ts";
+import { registerPromote } from "./commands/promote.ts";
 import { registerReject } from "./commands/reject.ts";
 import { registerReview } from "./commands/review.ts";
 import { registerServe } from "./commands/serve.ts";
@@ -22,5 +23,6 @@ export function buildProgram(handlers: Handlers): Command {
   registerCheck(program, handlers);
   registerStats(program, handlers);
   registerEvals(program, handlers);
+  registerPromote(program, handlers);
   return program;
 }

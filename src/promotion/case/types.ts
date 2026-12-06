@@ -1,0 +1,249 @@
+import type { z } from "zod";
+import type { AnyContract } from "../../contract/index.ts";
+import type { ReadonlyLedger, Reviewer, Rung } from "../../ledger/index.ts";
+import type { PopulationSource } from "../../stats/index.ts";
+
+type Json = z.core.util.JSONType;
+
+/**
+ * The promotion case: the evidence a person reads before moving a population between rungs,
+ * built from the ledger alone at one instant. Its fields are in the order it's read: the one
+ * number agreement comes to, the line saying what that number rests on, the runs replay moved,
+ * the fields auto would settle unread, and the detail under them. A decision stores the case
+ * whole beside its hash, so the evidence behind every rung change can be read back as shown.
+ */
+export interface PromotionCase {
+  readonly population: string;
+  readonly contract: { readonly name: string; readonly version: number };
+  readonly source: PopulationSource;
+  readonly rung: Rung;
+  /** The instant the case was read at, ISO 8601. */
+  readonly readAt: string;
+  /**
+   * The lead: clean runs agreed, with the lower bound, one row per kind of reviewer. People's
+   * row comes first; an automated reviewer's row is its own, never pooled with people's.
+   */
+  readonly agreement: readonly AgreementRow[];
+  /** How many of those runs are live and how many replayed, and why replayed runs count. */
+  readonly carryover: Carryover;
+  /** Runs replay judged differently under this version than under the one they ran under. */
+  readonly moved: readonly MovedRun[];
+  /** What auto would settle without anyone reading it. */
+  readonly unread: Unread;
+  readonly coverage: CaseCoverage;
+  /** How many clean runs, all agreed, it takes to show each level of agreement. */
+  readonly ruleOfThree: readonly RuleOfThreeRow[];
+  readonly recency: Recency;
+  /**
+   * Evidence shown beside this population's and never pooled with it: the previous major
+   * version of a client we don't control, or the previous contract version when the agent's
+   * view changed.
+   */
+  readonly beside: readonly Beside[];
+  /** Every correction, each linked to its run. */
+  readonly corrections: readonly Correction[];
+  /** Every reject, which counts as a failure. */
+  readonly rejects: readonly Reject[];
+  /** Each field's correction rate over time, by reviewer kind. */
+  readonly rates: readonly FieldRate[];
+  /** The decisions already made on this population, oldest first. */
+  readonly decisions: readonly PastDecision[];
+}
+
+/** A run the case points at. */
+export interface CaseRun {
+  readonly runId: string;
+  readonly startedAt: string;
+}
+
+/**
+ * Where a run's evidence comes from: a run of this version, or a run of an earlier version that
+ * replay judged again under this one, which counts only when the agent's view didn't change.
+ */
+export type Evidence = "live" | "replayed";
+
+/**
+ * Agreement among one kind of reviewer. A clean run is a reviewed run whose submit had no
+ * blocker, no flag and no gap, and wasn't sent as is: a run auto would have settled. Only those
+ * count, because auto changes nothing else. A replayed run is clean when it's clean under this
+ * version.
+ */
+export interface AgreementRow {
+  readonly reviewer: Reviewer["kind"];
+  readonly clean: number;
+  /** Clean runs approved with nothing changed. */
+  readonly agreed: number;
+  /**
+   * The one-sided 95% lower bound on the agreement rate, from the Beta distribution
+   * (Clopper-Pearson); undefined when no run is clean.
+   */
+  readonly lowerBound: number | undefined;
+  /** Of the clean runs, those run under this version and those carried through replay. */
+  readonly live: number;
+  readonly replayed: number;
+  /** Who approved the agreed runs, and how many each, so a rubber stamp shows. */
+  readonly approvers: readonly { readonly name: string; readonly runs: number }[];
+  /** Clean runs the reviewers corrected or rejected. */
+  readonly disagreed: readonly Disagreement[];
+  /** Fields these reviews didn't judge; always none for people. */
+  readonly unjudged: readonly string[];
+}
+
+export interface Disagreement extends CaseRun {
+  readonly action: "correct" | "reject";
+  /** The fields corrected; none for a reject. */
+  readonly fields: readonly string[];
+  readonly evidence: Evidence;
+}
+
+/** Whether earlier versions' runs count here, and the line that says so. */
+export interface Carryover {
+  /** The earlier versions of this population whose runs replay judged again, oldest first. */
+  readonly from: readonly { readonly version: number; readonly population: string }[];
+  /**
+   * Whether the agent saw the same contract in those versions as in this one; unknown when a
+   * run recorded no view and the version it ran under isn't kept to work it out.
+   */
+  readonly agentView: "same" | "changed" | "unknown" | "no_earlier_version";
+  /** Replayed runs count as evidence only when the agent's view is the same. */
+  readonly counts: boolean;
+  /** Earlier runs judged again under this version. */
+  readonly replayed: number;
+  /** The line under the lead: live and replayed runs, and why replayed runs count or don't. */
+  readonly line: string;
+}
+
+/** A run whose route replay changed: clean where it drew findings, or the other way round. */
+export interface MovedRun extends CaseRun {
+  readonly version: number;
+  readonly was: "clean" | "findings";
+  readonly now: "clean" | "findings";
+  /** The blockers and flags this version finds. */
+  readonly findings: readonly {
+    readonly checkId: string;
+    readonly severity: "blocker" | "flag";
+    readonly path: readonly string[];
+  }[];
+}
+
+/** The fields auto would settle unread: by no check, or by no reviewer whose agreement counts. */
+export interface Unread {
+  /** Fields no check covers. */
+  readonly unchecked: readonly string[];
+  /** For each reviewer kind, the fields its reviews didn't judge. */
+  readonly unjudged: readonly {
+    readonly reviewer: Reviewer["kind"];
+    readonly fields: readonly string[];
+  }[];
+}
+
+export interface CaseCoverage {
+  /** Each field some check covers, with those checks. */
+  readonly checked: readonly {
+    readonly field: string;
+    readonly checks: readonly {
+      readonly id: string;
+      readonly severity: "blocker" | "flag" | "info";
+    }[];
+  }[];
+  readonly unchecked: readonly string[];
+}
+
+export interface RuleOfThreeRow {
+  /** An agreement level, such as 0.95. */
+  readonly agreement: number;
+  /** The clean runs, every one agreed, whose lower bound reaches it. */
+  readonly cleanRuns: number;
+}
+
+/** When the evidence was gathered and, for a client we don't control, what that means. */
+export interface Recency {
+  readonly firstRun: string | undefined;
+  readonly lastRun: string | undefined;
+  readonly lastReview: string | undefined;
+  /** The call-out for a client we don't control. */
+  readonly callout: string | undefined;
+  /** Each full client version the runs came from, oldest first, so a minor change shows. */
+  readonly clientVersions: readonly {
+    readonly version: string;
+    readonly runs: number;
+    readonly firstRun: string;
+  }[];
+}
+
+export interface Beside {
+  readonly population: string;
+  readonly why: "previous_major" | "previous_version";
+  readonly agreement: readonly AgreementRow[];
+  /** For a previous contract version, how many of its runs replay moved under this one. */
+  readonly moved: number | undefined;
+}
+
+export interface Correction extends CaseRun {
+  readonly reviewer: Reviewer;
+  readonly reviewedAt: string;
+  readonly field: string;
+  readonly before?: Json;
+  readonly after: Json;
+  readonly note?: string;
+  readonly evidence: Evidence;
+  /**
+   * Why the label this correction was made against was later withdrawn, when it was. A
+   * withdrawn correction is shown, never counted.
+   */
+  readonly withdrawn?: string;
+}
+
+export interface Reject extends CaseRun {
+  readonly reviewer: Reviewer;
+  readonly reviewedAt: string;
+  readonly reason: string;
+  readonly evidence: Evidence;
+}
+
+/** One field's correction rate over the population's reviews in start order, in windows. */
+export interface FieldRate {
+  readonly field: string;
+  readonly reviewer: Reviewer["kind"];
+  readonly windows: readonly { readonly corrected: number; readonly reviewed: number }[];
+}
+
+export interface PastDecision {
+  readonly at: string;
+  readonly by: string;
+  readonly action: "promote" | "keep" | "demote";
+  readonly from: Rung;
+  readonly to: Rung;
+  readonly reason: string;
+  readonly caseHash: string;
+}
+
+/** What a case is built from, beside the ledger. */
+export interface CaseOptions {
+  /**
+   * The contracts, every kept version of each: the population's own version for coverage, and
+   * earlier ones so their runs can be judged again and their agent's view worked out.
+   */
+  readonly contracts: readonly AnyContract[];
+  /** The instant to read the ledger at, ISO 8601. */
+  readonly at: string;
+  /**
+   * Labels found wrong after their review, by run: a correction or approval of a withdrawn field
+   * is shown as withdrawn and that field counts as unjudged on that run. Only a caller that kept
+   * the labels apart from the ledger, such as the agent evals, knows them.
+   */
+  readonly withdrawn?: (runId: string) => Withdrawn | undefined;
+  /** Fields a review didn't judge, for reviews recorded before reviews could name them. */
+  readonly unjudged?: (runId: string) => readonly string[] | undefined;
+}
+
+export interface Withdrawn {
+  readonly fields: readonly string[];
+  readonly reason: string;
+}
+
+export type BuildCase = (
+  ledger: ReadonlyLedger,
+  population: string,
+  options: CaseOptions,
+) => Promise<PromotionCase>;

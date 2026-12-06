@@ -63,6 +63,23 @@ export interface Handlers {
     readonly fields: readonly string[];
     readonly note?: string;
   }): Promise<void>;
+  /** Prints a population's promotion case, with the hash a decision names. */
+  promoteShow(args: {
+    readonly db: string;
+    readonly contracts: readonly string[];
+    readonly population: string;
+    readonly json: boolean;
+  }): Promise<void>;
+  /** Records a person's promote, keep or demote, on the case they read. */
+  decide(args: {
+    readonly db: string;
+    readonly contracts: readonly string[];
+    readonly population: string;
+    readonly action: "promote" | "keep" | "demote";
+    readonly by: string;
+    readonly reason: string;
+    readonly caseHash: string;
+  }): Promise<void>;
 }
 
 /** Where a handler writes: one line at a time, results to `out` and problems to `err`. */
@@ -98,6 +115,8 @@ export const UNBUILT: Handlers = {
   evalsExport: unbuilt("evals export"),
   evalsBacklog: unbuilt("evals backlog"),
   evalsFile: unbuilt("evals file"),
+  promoteShow: unbuilt("promote show"),
+  decide: unbuilt("promote, keep and demote"),
 };
 
 function unbuilt(command: string): () => Promise<void> {

@@ -1,0 +1,68 @@
+import type { Command } from "commander";
+import type { Handlers } from "../handlers.ts";
+
+const POPULATION = "The population's key, as stats and review list print it.";
+const CONTRACTS = "Modules that export the contracts, every kept version of each.";
+
+/**
+ * `promote show` prints a population's case; `promote`, `keep` and `demote` record a named
+ * person's decision on the case they read, which they name by its hash.
+ */
+export function registerPromote(program: Command, handlers: Handlers): void {
+  const promote = program
+    .command("promote")
+    .description("Show a population's promotion case, or promote it from assist to auto.");
+
+  promote
+    .command("show")
+    .description("Print the case for moving a population between rungs, with its hash.")
+    .argument("<population>", POPULATION)
+    .requiredOption("--contracts <modules...>", CONTRACTS)
+    .option("--json", "Print the case as JSON.", false)
+    .option("--db <path>", "The ledger file.", "stillpoint.db")
+    .action((population: string, options: { contracts: string[]; json: boolean; db: string }) =>
+      handlers.promoteShow({ population, ...options }),
+    );
+
+  // `promote <population>` runs this default subcommand, so `promote show` stays a subcommand.
+  decision(promote.command("decide", { isDefault: true, hidden: true }), "promote", handlers);
+  decision(
+    program.command("keep").description("Record a decision to leave a population where it is."),
+    "keep",
+    handlers,
+  );
+  decision(
+    program.command("demote").description("Move a population from auto back to assist."),
+    "demote",
+    handlers,
+  );
+}
+
+function decision(
+  command: Command,
+  action: "promote" | "keep" | "demote",
+  handlers: Handlers,
+): void {
+  command
+    .argument("<population>", POPULATION)
+    .requiredOption("--by <name>", "The person deciding.")
+    .requiredOption("--reason <text>", "Why.")
+    .requiredOption("--case <hash>", "The hash of the case you read, as promote show prints it.")
+    .requiredOption("--contracts <modules...>", CONTRACTS)
+    .option("--db <path>", "The ledger file.", "stillpoint.db")
+    .action(
+      (
+        population: string,
+        options: { by: string; reason: string; case: string; contracts: string[]; db: string },
+      ) =>
+        handlers.decide({
+          db: options.db,
+          contracts: options.contracts,
+          population,
+          action,
+          by: options.by,
+          reason: options.reason,
+          caseHash: options.case,
+        }),
+    );
+}

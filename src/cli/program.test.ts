@@ -31,7 +31,7 @@ async function parse(argv: string[]): Promise<{ calls: [string, unknown][]; erro
 }
 
 describe("the stillpoint command", () => {
-  it("has the review commands, serve, check, stats and evals", () => {
+  it("has the review commands, serve, check, stats, evals and the rung commands", () => {
     const names = buildProgram(UNBUILT).commands.map((c) => c.name());
     expect(names).toEqual([
       "review",
@@ -42,7 +42,51 @@ describe("the stillpoint command", () => {
       "check",
       "stats",
       "evals",
+      "promote",
+      "keep",
+      "demote",
     ]);
+  });
+
+  it("parses promote show, and promote, keep and demote with the case they decide on", async () => {
+    expect(
+      (await parse(["promote", "show", "toy@1 label=x", "--contracts", "a.ts", "--json"])).calls,
+    ).toEqual([
+      [
+        "promoteShow",
+        { population: "toy@1 label=x", contracts: ["a.ts"], json: true, db: "stillpoint.db" },
+      ],
+    ]);
+    const decided = (action: string) => ({
+      db: "x.db",
+      contracts: ["a.ts", "b.ts"],
+      population: "toy@1",
+      action,
+      by: "Reviewer One",
+      reason: "Clean and covered",
+      caseHash: "abc",
+    });
+    for (const action of ["promote", "keep", "demote"]) {
+      const { calls } = await parse([
+        action,
+        "toy@1",
+        "--by",
+        "Reviewer One",
+        "--reason",
+        "Clean and covered",
+        "--case",
+        "abc",
+        "--contracts",
+        "a.ts",
+        "b.ts",
+        "--db",
+        "x.db",
+      ]);
+      expect(calls).toEqual([["decide", decided(action)]]);
+    }
+    expect((await parse(["promote", "toy@1", "--by", "x", "--reason", "y"])).errors).toMatch(
+      /required option/,
+    );
   });
 
   it("parses stats", async () => {

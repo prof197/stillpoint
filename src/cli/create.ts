@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { AnyContract } from "../contract/index.ts";
 import type { Ledger } from "../ledger/index.ts";
 import type { correctInputSchema, ReviewApi, ReviewResult } from "../loop/index.ts";
+import { caseHandlers } from "./case.ts";
 import { type ImportModule, importFromPath, runCheck } from "./check.ts";
 import { parseCites } from "./citations.ts";
 import { loadContracts } from "./contracts.ts";
@@ -9,6 +10,7 @@ import { evalsHandlers } from "./evals.ts";
 import { CommandFailure, type Handlers, type Output, UNBUILT } from "./handlers.ts";
 import { formatRun, formatWaiting, type OpenReview, offerAt } from "./review.ts";
 import type { ReadAtRevision } from "./revision.ts";
+import { rungHandlers } from "./rungs.ts";
 import { statsHandlers } from "./stats.ts";
 import { resolveVerdicts } from "./verdicts.ts";
 
@@ -42,6 +44,8 @@ export function createHandlers(options: HandlerOptions): Handlers {
     ...UNBUILT,
     ...statsHandlers(options),
     ...evalsHandlers(options),
+    ...caseHandlers(options),
+    ...rungHandlers(options),
 
     async reviewList({ db, population }) {
       const review = await openReview(db, []);

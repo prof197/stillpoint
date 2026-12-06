@@ -18,7 +18,18 @@ const SRC_LAYERS: Record<string, readonly string[]> = {
   fingerprint: ["contract"],
   cases: ["contract", "validate", "ledger"],
   stats: ["contract", "ledger"],
-  cli: ["contract", "ledger", "loop", "server", "run", "fingerprint", "cases", "stats"],
+  promotion: ["contract", "validate", "schema", "ledger", "cases", "stats"],
+  cli: [
+    "contract",
+    "ledger",
+    "loop",
+    "server",
+    "run",
+    "fingerprint",
+    "cases",
+    "stats",
+    "promotion",
+  ],
 };
 
 // Packages any module may import, and the places each other package is confined to, so a
