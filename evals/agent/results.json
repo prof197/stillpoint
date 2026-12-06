@@ -6693,16 +6693,16 @@
       "outcome": {
         "kind": "scored",
         "reviewSeq": 11,
-        "cell": "wrong_but_valid",
+        "cell": "caught",
         "wrongFields": ["items"],
         "unscored": ["items.quote", "items.task"],
-        "objections": [],
-        "unscoredObjections": [
+        "objections": [
           {
             "checkId": "schema",
             "path": ["citations"]
           }
         ],
+        "unscoredObjections": [],
         "missing": []
       },
       "tokens": {

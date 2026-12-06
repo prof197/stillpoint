@@ -81,7 +81,7 @@ export interface CaseScore {
    * word, in name order. They count neither as right nor as wrong.
    */
   readonly unscored: readonly string[];
-  /** The blockers and flags at scored fields: what objected, for the cell. */
+  /** The blockers and flags at scored fields or outside every field: what objected, for the cell. */
   readonly objections: readonly RecordedFinding[];
   /**
    * The blockers and flags that fired only at unscored fields. They don't touch the cell, since
@@ -111,7 +111,7 @@ export function scoreCase(
   const unscoredObjections: RecordedFinding[] = [];
   for (const finding of validation.findings) {
     if (finding.severity === "info") continue;
-    (finding.path.some(rules.isScored) ? objections : unscoredObjections).push(finding);
+    (finding.path.some(rules.objects) ? objections : unscoredObjections).push(finding);
   }
   const checksPass =
     objections.length === 0 && !validation.missing.some((field) => rules.scored.has(field));
@@ -165,6 +165,12 @@ interface Rules {
   readonly scored: ReadonlySet<string>;
   readonly unscored: readonly string[];
   readonly isScored: (path: string) => boolean;
+  /**
+   * Whether a finding at this path objects for the cell: at a scored field, or outside every
+   * field, as a value offered under a name the contract doesn't have, which is about the whole
+   * offer. Only a field with no right value excuses a finding.
+   */
+  readonly objects: (path: string) => boolean;
   /** The scored lists whose items are paired rather than compared in order. */
   readonly lists: ReadonlyMap<string, ListRule>;
 }
@@ -236,8 +242,10 @@ function rulesOf(
     const [field = "", , part] = path.split(".");
     return scored.has(field) && !(part !== undefined && unscoredOf.get(field)?.has(part));
   };
+  const objects = (path: string) =>
+    !Object.hasOwn(contract.fields, path.split(".")[0] ?? "") || isScored(path);
   const unscored = [...fields.filter((field) => !scored.has(field)), ...unscoredParts].sort();
-  return { scored, unscored, isScored, lists };
+  return { scored, unscored, isScored, objects, lists };
 }
 
 function wrongOf(

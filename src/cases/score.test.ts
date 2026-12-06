@@ -146,6 +146,17 @@ describe("the four cells", () => {
     expect(gap).toMatchObject({ cell: "good", missing: ["note"], wrongFields: [] });
   });
 
+  it("counts a finding outside every field as an objection, since it's about the whole offer", () => {
+    // Citations offered among the values: the schema refuses a value no field holds.
+    const misplaced = caseOf({ ...right, note, citations: {} });
+    const score = scoreCase(contract, misplaced, right);
+    expect(score).toMatchObject({ cell: "false_alarm", checksPass: false });
+    expect(score.objections.map((finding) => [finding.checkId, finding.path])).toEqual([
+      ["schema", ["citations"]],
+    ]);
+    expect(score.unscoredObjections).toEqual([]);
+  });
+
   it("counts a scored field left out as wrong and as an objection", () => {
     const { total: _, ...partial } = right;
     const score = scoreCase(contract, caseOf({ ...partial, note }), right);

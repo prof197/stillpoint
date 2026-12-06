@@ -418,10 +418,10 @@ What's measured so far, with no model; agent evals, which call models, come next
 | invoice_from_po      | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      1 |           4 |   15 |          0 |   20 |       0.20 |
 | invoice_from_po      | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           2 |    8 |         10 |   20 |       0.19 |
 | invoice_from_po      | openai    | gpt-6-luna, gpt-6.2-sol             |               1 |      1 |           4 |   14 |          0 |   20 |       0.10 |
-| meeting_action_items | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               1 |      1 |           5 |   13 |          0 |   20 |       0.21 |
+| meeting_action_items | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      2 |           5 |   13 |          0 |   20 |       0.21 |
 | meeting_action_items | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           3 |    7 |         10 |   20 |       0.21 |
 | meeting_action_items | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           6 |   14 |          0 |   20 |       0.13 |
-| **Total**            |           |                                     |               2 |      3 |          25 |  170 |         40 |  240 |       1.71 |
+| **Total**            |           |                                     |               1 |      4 |          25 |  170 |         40 |  240 |       1.71 |
 
 Unscored fields have no right value to compare, so they count neither as right nor as wrong:
 
@@ -435,7 +435,7 @@ Blockers and flags that fired only at unscored fields, which stay out of the cel
 - `donor_thank_you`: none
 - `expense_split`: 3 (derived_has_citation ×3)
 - `invoice_from_po`: none
-- `meeting_action_items`: 1 (schema ×1)
+- `meeting_action_items`: none
 
 Unfinished runs, by provider and reason:
 

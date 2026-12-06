@@ -220,8 +220,8 @@
       "provider": "anthropic",
       "model": "claude-haiku-5-5",
       "firstOffers": 9,
-      "schemaRefused": 0,
-      "wrongAccepted": 1,
+      "schemaRefused": 1,
+      "wrongAccepted": 0,
       "stoppedByCitations": 0,
       "stoppedByContract": 0,
       "rightAccepted": 8,
@@ -291,8 +291,8 @@
     "provider": "",
     "model": "",
     "firstOffers": 199,
-    "schemaRefused": 0,
-    "wrongAccepted": 16,
+    "schemaRefused": 1,
+    "wrongAccepted": 15,
     "stoppedByCitations": 3,
     "stoppedByContract": 11,
     "rightAccepted": 183,
@@ -302,7 +302,7 @@
   },
   "verdict": {
     "kind": "too_few",
-    "wrongAccepted": 16
+    "wrongAccepted": 15
   },
   "withoutOffer": 1
 }
