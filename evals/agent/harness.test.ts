@@ -160,9 +160,8 @@ describe("runHarness", () => {
     const report = replay({ results: written.runs, ledgersDir, contracts: CONTRACTS });
     expect(report.errors).toEqual([]);
     expect(report.runFiles).toBe(4);
-    // Replay doesn't yet pass a result's unscoredParts to scoreCase, so a run with unscored
-    // parts comes back with them scored; every other run comes back as recorded.
-    expect(report.moved.filter((moved) => moved.inputId !== "mtg-001")).toEqual([]);
+    // The meeting run's unscored parts travel with its result, so it comes back as recorded too.
+    expect(report.moved).toEqual([]);
 
     // Each run's review is labeled automated, never a person's.
     const ledger = readFileSync(
