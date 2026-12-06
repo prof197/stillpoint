@@ -1,0 +1,17 @@
+{
+  "contract": "expense_split",
+  "id": "trip-006",
+  "input": {
+    "tripId": "trip-006"
+  },
+  "right": {
+    "balances": {
+      "alpha": 1000,
+      "bravo": -5000,
+      "charlie": 4000
+    }
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "contract": "invoice_from_po",
+  "id": "job-004-first",
+  "input": {
+    "jobId": "job-004",
+    "closesJob": false
+  },
+  "right": {
+    "lines": [
+      {
+        "description": "Office desk",
+        "quantity": 6,
+        "unitCents": 45000
+      },
+      {
+        "description": "Task chair",
+        "quantity": 6,
+        "unitCents": 22000
+      },
+      {
+        "description": "Delivery and assembly, hours",
+        "quantity": 8,
+        "unitCents": 6000
+      }
+    ],
+    "freightCents": 0,
+    "subtotalCents": 450000,
+    "totalCents": 450000
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

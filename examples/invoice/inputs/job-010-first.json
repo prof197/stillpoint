@@ -1,0 +1,33 @@
+{
+  "contract": "invoice_from_po",
+  "id": "job-010-first",
+  "input": {
+    "jobId": "job-010",
+    "closesJob": false
+  },
+  "right": {
+    "lines": [
+      {
+        "description": "2x4 studs, 8 ft",
+        "quantity": 100,
+        "unitCents": 450
+      },
+      {
+        "description": "Framing nails, 50 lb box",
+        "quantity": 2,
+        "unitCents": 7500
+      },
+      {
+        "description": "Framing labor, hours",
+        "quantity": 4,
+        "unitCents": 6500
+      }
+    ],
+    "freightCents": 3500,
+    "subtotalCents": 86000,
+    "totalCents": 89500
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

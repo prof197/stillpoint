@@ -1,0 +1,16 @@
+{
+  "contract": "donor_thank_you",
+  "id": "gift-002",
+  "input": {
+    "giftId": "gift-002"
+  },
+  "right": {
+    "donorName": "Bravo Sample",
+    "giftCents": 100000,
+    "giftDate": "2026-04-02",
+    "goodsCents": 12000
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

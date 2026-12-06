@@ -1,0 +1,16 @@
+{
+  "contract": "donor_thank_you",
+  "id": "gift-004",
+  "input": {
+    "giftId": "gift-004"
+  },
+  "right": {
+    "donorName": "Delta Sample",
+    "giftCents": 24999,
+    "giftDate": "2026-06-01",
+    "goodsCents": 0
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

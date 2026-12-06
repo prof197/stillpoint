@@ -1,0 +1,33 @@
+{
+  "contract": "invoice_from_po",
+  "id": "job-006-closing",
+  "input": {
+    "jobId": "job-006",
+    "closesJob": true
+  },
+  "right": {
+    "lines": [
+      {
+        "description": "Fence panels",
+        "quantity": 12,
+        "unitCents": 9500
+      },
+      {
+        "description": "Fence posts",
+        "quantity": 14,
+        "unitCents": 2500
+      },
+      {
+        "description": "Installation labor, hours",
+        "quantity": 10,
+        "unitCents": 5500
+      }
+    ],
+    "freightCents": 8000,
+    "subtotalCents": 204000,
+    "totalCents": 212000
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

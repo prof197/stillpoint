@@ -1,0 +1,81 @@
+{
+  "contract": "meeting_action_items",
+  "id": "mtg-002",
+  "input": {
+    "meetingId": "mtg-002"
+  },
+  "right": {
+    "items": [
+      {
+        "owner": "Bravo",
+        "task": "Update the pricing page.",
+        "due": "2026-04-08",
+        "quote": "I'll update the pricing page by April 8."
+      },
+      {
+        "owner": "Charlie",
+        "task": "Write the release notes.",
+        "due": "2026-04-09",
+        "quote": "I'll write the release notes by April 9."
+      },
+      {
+        "owner": "Delta",
+        "task": "Run the final load test.",
+        "due": "2026-04-10",
+        "quote": "I'll run the final load test by April 10."
+      },
+      {
+        "owner": "Echo",
+        "task": "Brief the support team.",
+        "due": "2026-04-13",
+        "quote": "I'll brief the support team by April 13."
+      },
+      {
+        "owner": "Foxtrot",
+        "task": "Prepare the launch email.",
+        "due": "2026-04-14",
+        "quote": "I'll prepare the launch email by April 14."
+      },
+      {
+        "owner": "Alpha",
+        "task": "Confirm the launch date with legal.",
+        "due": "2026-04-07",
+        "quote": "I'll confirm the launch date with legal by April 7."
+      },
+      {
+        "owner": "Bravo",
+        "task": "Record the demo video.",
+        "due": "2026-04-15",
+        "quote": "I'll record the demo video by April 15."
+      },
+      {
+        "owner": "Charlie",
+        "task": "Update the help center articles.",
+        "due": "2026-04-16",
+        "quote": "I'll update the help center articles by April 16."
+      },
+      {
+        "owner": "Delta",
+        "task": "Set up the status page alerts.",
+        "due": "2026-04-17",
+        "quote": "I'll set up the status page alerts by April 17."
+      },
+      {
+        "owner": "Echo",
+        "task": "Schedule the social posts.",
+        "due": "2026-04-20",
+        "quote": "I'll schedule the social posts by April 20."
+      },
+      {
+        "owner": "Foxtrot",
+        "task": "Collect the beta feedback into one document.",
+        "due": "2026-04-21",
+        "quote": "I'll collect the beta feedback into one document by April 21."
+      }
+    ]
+  },
+  "unscoredParts": ["items.task", "items.quote"],
+  "from": {
+    "kind": "hand_written"
+  }
+}

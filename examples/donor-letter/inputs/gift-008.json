@@ -1,0 +1,16 @@
+{
+  "contract": "donor_thank_you",
+  "id": "gift-008",
+  "input": {
+    "giftId": "gift-008"
+  },
+  "right": {
+    "donorName": "Hotel Sample",
+    "giftCents": 250000,
+    "giftDate": "2026-12-31",
+    "goodsCents": 80500
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

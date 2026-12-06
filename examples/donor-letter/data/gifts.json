@@ -54,5 +54,52 @@
         "cents": 3000
       }
     ]
+  },
+  {
+    "giftId": "gift-007",
+    "donorName": "Golf Q. Sample-Rivera",
+    "giftCents": 25000,
+    "giftDate": "2026-08-31",
+    "received": [
+      {
+        "description": "One ticket to the autumn concert",
+        "cents": 2500
+      }
+    ]
+  },
+  {
+    "giftId": "gift-008",
+    "donorName": "Hotel Sample",
+    "giftCents": 250000,
+    "giftDate": "2026-12-31",
+    "received": [
+      {
+        "description": "A gala table for eight",
+        "cents": 80000
+      },
+      {
+        "description": "A printed program",
+        "cents": 500
+      }
+    ]
+  },
+  {
+    "giftId": "gift-009",
+    "donorName": "India Sample",
+    "giftCents": 100,
+    "giftDate": "2026-01-02",
+    "received": []
+  },
+  {
+    "giftId": "gift-010",
+    "donorName": "Juliet Sample",
+    "giftCents": 15000,
+    "giftDate": "2026-09-10",
+    "received": [
+      {
+        "description": "A tote bag",
+        "cents": 2000
+      }
+    ]
   }
 ]

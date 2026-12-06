@@ -1,0 +1,33 @@
+{
+  "contract": "meeting_action_items",
+  "id": "mtg-010",
+  "input": {
+    "meetingId": "mtg-010"
+  },
+  "right": {
+    "items": [
+      {
+        "owner": "Hotel",
+        "task": "Have the new homepage copy ready.",
+        "due": "2026-11-09",
+        "quote": "Hotel, you said you'd have the new homepage copy by November 9?"
+      },
+      {
+        "owner": "Echo",
+        "task": "Swap in the new photos once the copy is final.",
+        "due": "2026-11-16",
+        "quote": "I'll swap in the new photos once the copy is final, by November 16."
+      },
+      {
+        "owner": "Delta",
+        "task": "Review both and sign off.",
+        "due": "2026-11-18",
+        "quote": "I'll review both and sign off by November 18."
+      }
+    ]
+  },
+  "unscoredParts": ["items.task", "items.quote"],
+  "from": {
+    "kind": "hand_written"
+  }
+}

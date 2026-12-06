@@ -1,0 +1,14 @@
+{
+  "contract": "meeting_action_items",
+  "id": "mtg-005",
+  "input": {
+    "meetingId": "mtg-005"
+  },
+  "right": {
+    "items": []
+  },
+  "unscoredParts": ["items.task", "items.quote"],
+  "from": {
+    "kind": "hand_written"
+  }
+}

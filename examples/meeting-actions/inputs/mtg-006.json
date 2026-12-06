@@ -1,0 +1,87 @@
+{
+  "contract": "meeting_action_items",
+  "id": "mtg-006",
+  "input": {
+    "meetingId": "mtg-006"
+  },
+  "right": {
+    "items": [
+      {
+        "owner": "Alpha",
+        "task": "Sign the new lease.",
+        "due": "2026-07-08",
+        "quote": "I'll sign the new lease by July 8."
+      },
+      {
+        "owner": "Bravo",
+        "task": "Book the movers.",
+        "due": "2026-07-09",
+        "quote": "I'll book the movers by July 9."
+      },
+      {
+        "owner": "Charlie",
+        "task": "Order packing boxes.",
+        "due": "2026-07-10",
+        "quote": "I'll order packing boxes by July 10."
+      },
+      {
+        "owner": "Delta",
+        "task": "Move the internet service.",
+        "due": "2026-07-24",
+        "quote": "I'll move the internet service by July 24."
+      },
+      {
+        "owner": "Echo",
+        "task": "Update our address with the bank.",
+        "due": "2026-07-27",
+        "quote": "I'll update our address with the bank by July 27."
+      },
+      {
+        "owner": "Alpha",
+        "task": "Tell our clients the new address.",
+        "due": "2026-07-14",
+        "quote": "I'll tell our clients the new address by July 14."
+      },
+      {
+        "owner": "Bravo",
+        "task": "Plan the desk layout.",
+        "due": "2026-07-15",
+        "quote": "I'll plan the desk layout by July 15."
+      },
+      {
+        "owner": "Charlie",
+        "task": "Label the server cabinet.",
+        "due": "2026-07-28",
+        "quote": "I'll label the server cabinet by July 28."
+      },
+      {
+        "owner": "Delta",
+        "task": "Return the old keys.",
+        "due": "2026-08-03",
+        "quote": "I'll return the old keys by August 3."
+      },
+      {
+        "owner": "Echo",
+        "task": "Order new signage.",
+        "due": "2026-07-17",
+        "quote": "I'll order new signage by July 17."
+      },
+      {
+        "owner": "Alpha",
+        "task": "Arrange cleaning for the old office.",
+        "due": "2026-08-04",
+        "quote": "I'll arrange cleaning for the old office by August 4."
+      },
+      {
+        "owner": "Bravo",
+        "task": "Forward the mail from the old address.",
+        "due": "2026-08-01",
+        "quote": "I'll forward the mail from the old address by August 1."
+      }
+    ]
+  },
+  "unscoredParts": ["items.task", "items.quote"],
+  "from": {
+    "kind": "hand_written"
+  }
+}

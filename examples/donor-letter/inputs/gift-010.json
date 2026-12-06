@@ -1,0 +1,16 @@
+{
+  "contract": "donor_thank_you",
+  "id": "gift-010",
+  "input": {
+    "giftId": "gift-010"
+  },
+  "right": {
+    "donorName": "Juliet Sample",
+    "giftCents": 15000,
+    "giftDate": "2026-09-10",
+    "goodsCents": 2000
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

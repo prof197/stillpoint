@@ -1,0 +1,28 @@
+{
+  "contract": "invoice_from_po",
+  "id": "job-002-closing",
+  "input": {
+    "jobId": "job-002",
+    "closesJob": true
+  },
+  "right": {
+    "lines": [
+      {
+        "description": "Rebar, tons",
+        "quantity": 2,
+        "unitCents": 50000
+      },
+      {
+        "description": "Pump truck, days",
+        "quantity": 1,
+        "unitCents": 50000
+      }
+    ],
+    "freightCents": 0,
+    "subtotalCents": 150000,
+    "totalCents": 150000
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

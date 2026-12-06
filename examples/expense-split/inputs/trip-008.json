@@ -1,0 +1,19 @@
+{
+  "contract": "expense_split",
+  "id": "trip-008",
+  "input": {
+    "tripId": "trip-008"
+  },
+  "right": {
+    "balances": {
+      "alpha": -13625,
+      "bravo": -20304,
+      "charlie": -23804,
+      "delta": -19801,
+      "echo": 77534
+    }
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

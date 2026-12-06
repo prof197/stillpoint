@@ -1,0 +1,33 @@
+{
+  "contract": "meeting_action_items",
+  "id": "mtg-001",
+  "input": {
+    "meetingId": "mtg-001"
+  },
+  "right": {
+    "items": [
+      {
+        "owner": "Bravo",
+        "task": "Send the revised floor plan to everyone.",
+        "due": "2026-03-06",
+        "quote": "I'll send the revised floor plan to everyone by Friday."
+      },
+      {
+        "owner": "Charlie",
+        "task": "Chase the surveyor and file the permit.",
+        "due": "2026-03-20",
+        "quote": "Charlie, can you chase the surveyor and file the permit by the twentieth?"
+      },
+      {
+        "owner": "Alpha",
+        "task": "Compare the supplier quotes and circulate a summary.",
+        "due": "2026-03-03",
+        "quote": "I'll compare the supplier quotes and circulate a summary by tomorrow."
+      }
+    ]
+  },
+  "unscoredParts": ["items.task", "items.quote"],
+  "from": {
+    "kind": "hand_written"
+  }
+}

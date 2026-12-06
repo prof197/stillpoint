@@ -1,0 +1,33 @@
+{
+  "contract": "invoice_from_po",
+  "id": "job-009-first",
+  "input": {
+    "jobId": "job-009",
+    "closesJob": false
+  },
+  "right": {
+    "lines": [
+      {
+        "description": "Tree removal",
+        "quantity": 3,
+        "unitCents": 25000
+      },
+      {
+        "description": "Stump grinding",
+        "quantity": 3,
+        "unitCents": 8000
+      },
+      {
+        "description": "Debris hauling, loads",
+        "quantity": 2,
+        "unitCents": 12500
+      }
+    ],
+    "freightCents": 0,
+    "subtotalCents": 124000,
+    "totalCents": 124000
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

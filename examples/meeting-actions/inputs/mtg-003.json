@@ -1,0 +1,32 @@
+{
+  "contract": "meeting_action_items",
+  "id": "mtg-003",
+  "input": {
+    "meetingId": "mtg-003"
+  },
+  "right": {
+    "items": [
+      {
+        "owner": "Bravo",
+        "task": "Send the revised forecast to finance.",
+        "due": "2026-05-15",
+        "quote": "I'll send the revised forecast to finance by May 15."
+      },
+      {
+        "owner": "Charlie",
+        "task": "Reconcile the vendor invoices.",
+        "due": "2026-05-29",
+        "quote": "Charlie, please reconcile the vendor invoices by May 29."
+      },
+      {
+        "owner": "Alpha",
+        "task": "Book a review with the directors.",
+        "quote": "I'll book a review with the directors; I don't have a date yet."
+      }
+    ]
+  },
+  "unscoredParts": ["items.task", "items.quote"],
+  "from": {
+    "kind": "hand_written"
+  }
+}

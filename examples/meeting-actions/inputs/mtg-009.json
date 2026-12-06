@@ -1,0 +1,32 @@
+{
+  "contract": "meeting_action_items",
+  "id": "mtg-009",
+  "input": {
+    "meetingId": "mtg-009"
+  },
+  "right": {
+    "items": [
+      {
+        "owner": "Golf",
+        "task": "Prepare the financial summary.",
+        "due": "2026-10-13",
+        "quote": "I'll prepare the financial summary by October 13."
+      },
+      {
+        "owner": "Bravo",
+        "task": "Send the agenda to the board.",
+        "due": "2026-10-13",
+        "quote": "I'll send the agenda to the board by October 13 as well."
+      },
+      {
+        "owner": "Alpha",
+        "task": "Confirm the room booking.",
+        "quote": "I'll confirm the room booking before we leave today."
+      }
+    ]
+  },
+  "unscoredParts": ["items.task", "items.quote"],
+  "from": {
+    "kind": "hand_written"
+  }
+}

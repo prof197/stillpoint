@@ -1,0 +1,16 @@
+{
+  "contract": "donor_thank_you",
+  "id": "gift-009",
+  "input": {
+    "giftId": "gift-009"
+  },
+  "right": {
+    "donorName": "India Sample",
+    "giftCents": 100,
+    "giftDate": "2026-01-02",
+    "goodsCents": 0
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

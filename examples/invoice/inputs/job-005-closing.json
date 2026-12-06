@@ -1,0 +1,28 @@
+{
+  "contract": "invoice_from_po",
+  "id": "job-005-closing",
+  "input": {
+    "jobId": "job-005",
+    "closesJob": true
+  },
+  "right": {
+    "lines": [
+      {
+        "description": "Roofing labor, hours",
+        "quantity": 40,
+        "unitCents": 6500
+      },
+      {
+        "description": "Disposal, loads",
+        "quantity": 2,
+        "unitCents": 35000
+      }
+    ],
+    "freightCents": 0,
+    "subtotalCents": 330000,
+    "totalCents": 330000
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

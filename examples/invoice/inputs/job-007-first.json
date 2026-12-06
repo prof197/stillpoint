@@ -1,0 +1,43 @@
+{
+  "contract": "invoice_from_po",
+  "id": "job-007-first",
+  "input": {
+    "jobId": "job-007",
+    "closesJob": false
+  },
+  "right": {
+    "lines": [
+      {
+        "description": "Copper pipe, 10 ft lengths",
+        "quantity": 20,
+        "unitCents": 3200
+      },
+      {
+        "description": "Pipe fittings, boxes",
+        "quantity": 8,
+        "unitCents": 4500
+      },
+      {
+        "description": "Water heater, 50 gallon",
+        "quantity": 1,
+        "unitCents": 98000
+      },
+      {
+        "description": "Plumbing labor, hours",
+        "quantity": 20,
+        "unitCents": 5500
+      },
+      {
+        "description": "Permit fee",
+        "quantity": 1,
+        "unitCents": 10000
+      }
+    ],
+    "freightCents": 12000,
+    "subtotalCents": 318000,
+    "totalCents": 330000
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

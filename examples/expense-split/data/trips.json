@@ -79,5 +79,194 @@
         "sharedBy": ["alpha", "bravo"]
       }
     ]
+  },
+  {
+    "tripId": "trip-004",
+    "people": ["alpha", "bravo"],
+    "receipts": [
+      {
+        "id": "r1",
+        "description": "Hotel, one night",
+        "payer": "alpha",
+        "cents": 15001,
+        "sharedBy": ["alpha", "bravo"]
+      },
+      {
+        "id": "r2",
+        "description": "Dinner",
+        "payer": "bravo",
+        "cents": 4999,
+        "sharedBy": ["alpha", "bravo"]
+      }
+    ]
+  },
+  {
+    "tripId": "trip-005",
+    "people": ["alpha", "bravo", "charlie", "delta"],
+    "receipts": [
+      {
+        "id": "r1",
+        "description": "Boat rental",
+        "payer": "bravo",
+        "cents": 10000,
+        "sharedBy": ["alpha", "bravo", "charlie"]
+      },
+      {
+        "id": "r2",
+        "description": "Snacks",
+        "payer": "charlie",
+        "cents": 700,
+        "sharedBy": ["alpha", "charlie"]
+      }
+    ]
+  },
+  {
+    "tripId": "trip-006",
+    "people": ["alpha", "bravo", "charlie"],
+    "receipts": [
+      {
+        "id": "r1",
+        "description": "Birthday dinner for charlie",
+        "payer": "alpha",
+        "cents": 9000,
+        "sharedBy": ["alpha", "bravo"]
+      },
+      {
+        "id": "r2",
+        "description": "Birthday gift for charlie",
+        "payer": "bravo",
+        "cents": 3000,
+        "sharedBy": ["alpha", "bravo"]
+      },
+      {
+        "id": "r3",
+        "description": "Train tickets",
+        "payer": "charlie",
+        "cents": 6000,
+        "sharedBy": ["alpha", "bravo", "charlie"]
+      }
+    ]
+  },
+  {
+    "tripId": "trip-007",
+    "people": ["alpha", "bravo", "charlie"],
+    "receipts": [
+      {
+        "id": "r1",
+        "description": "Groceries",
+        "payer": "alpha",
+        "cents": 3000,
+        "sharedBy": ["alpha", "bravo", "charlie"]
+      },
+      {
+        "id": "r2",
+        "description": "Fuel",
+        "payer": "bravo",
+        "cents": 3000,
+        "sharedBy": ["alpha", "bravo", "charlie"]
+      },
+      {
+        "id": "r3",
+        "description": "Campsite",
+        "payer": "charlie",
+        "cents": 3000,
+        "sharedBy": ["alpha", "bravo", "charlie"]
+      }
+    ]
+  },
+  {
+    "tripId": "trip-008",
+    "people": ["alpha", "bravo", "charlie", "delta", "echo"],
+    "receipts": [
+      {
+        "id": "r1",
+        "description": "Villa, one week",
+        "payer": "echo",
+        "cents": 100003,
+        "sharedBy": ["alpha", "bravo", "charlie", "delta", "echo"]
+      },
+      {
+        "id": "r2",
+        "description": "Groceries",
+        "payer": "alpha",
+        "cents": 12345,
+        "sharedBy": ["alpha", "bravo", "charlie", "delta", "echo"]
+      },
+      {
+        "id": "r3",
+        "description": "Wine",
+        "payer": "delta",
+        "cents": 4001,
+        "sharedBy": ["bravo", "charlie", "delta"]
+      },
+      {
+        "id": "r4",
+        "description": "Fuel",
+        "payer": "bravo",
+        "cents": 7000,
+        "sharedBy": ["alpha", "bravo"]
+      }
+    ]
+  },
+  {
+    "tripId": "trip-009",
+    "people": ["charlie", "alpha", "bravo"],
+    "receipts": [
+      {
+        "id": "r1",
+        "description": "Ski passes",
+        "payer": "charlie",
+        "cents": 20000,
+        "sharedBy": ["charlie", "bravo", "alpha"]
+      },
+      {
+        "id": "r2",
+        "description": "Lunch",
+        "payer": "alpha",
+        "cents": 5000,
+        "sharedBy": ["charlie", "alpha"]
+      }
+    ]
+  },
+  {
+    "tripId": "trip-010",
+    "people": ["alpha", "bravo", "charlie"],
+    "receipts": [
+      {
+        "id": "r1",
+        "description": "Coffee",
+        "payer": "alpha",
+        "cents": 450,
+        "sharedBy": ["alpha", "bravo", "charlie"]
+      },
+      {
+        "id": "r2",
+        "description": "Coffee",
+        "payer": "bravo",
+        "cents": 450,
+        "sharedBy": ["alpha", "bravo", "charlie"]
+      },
+      {
+        "id": "r3",
+        "description": "Parking",
+        "payer": "charlie",
+        "cents": 1000,
+        "sharedBy": ["alpha", "charlie"]
+      },
+      {
+        "id": "r4",
+        "description": "Tolls",
+        "payer": "alpha",
+        "cents": 1001,
+        "sharedBy": ["alpha", "bravo", "charlie"]
+      },
+      {
+        "id": "r5",
+        "description": "Museum",
+        "payer": "bravo",
+        "cents": 2400,
+        "sharedBy": ["bravo", "charlie"]
+      }
+    ]
   }
 ]

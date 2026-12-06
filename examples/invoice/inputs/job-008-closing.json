@@ -1,0 +1,28 @@
+{
+  "contract": "invoice_from_po",
+  "id": "job-008-closing",
+  "input": {
+    "jobId": "job-008",
+    "closesJob": true
+  },
+  "right": {
+    "lines": [
+      {
+        "description": "Joint compound, buckets",
+        "quantity": 20,
+        "unitCents": 2000
+      },
+      {
+        "description": "Corner bead, bundles",
+        "quantity": 10,
+        "unitCents": 6000
+      }
+    ],
+    "freightCents": 0,
+    "subtotalCents": 100000,
+    "totalCents": 100000
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

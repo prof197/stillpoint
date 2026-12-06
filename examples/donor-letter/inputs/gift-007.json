@@ -1,0 +1,16 @@
+{
+  "contract": "donor_thank_you",
+  "id": "gift-007",
+  "input": {
+    "giftId": "gift-007"
+  },
+  "right": {
+    "donorName": "Golf Q. Sample-Rivera",
+    "giftCents": 25000,
+    "giftDate": "2026-08-31",
+    "goodsCents": 2500
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

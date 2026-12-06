@@ -1,0 +1,16 @@
+{
+  "contract": "donor_thank_you",
+  "id": "gift-006",
+  "input": {
+    "giftId": "gift-006"
+  },
+  "right": {
+    "donorName": "Foxtrot Sample",
+    "giftCents": 30000,
+    "giftDate": "2026-07-09",
+    "goodsCents": 5000
+  },
+  "from": {
+    "kind": "hand_written"
+  }
+}

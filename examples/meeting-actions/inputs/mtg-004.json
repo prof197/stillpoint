@@ -1,0 +1,27 @@
+{
+  "contract": "meeting_action_items",
+  "id": "mtg-004",
+  "input": {
+    "meetingId": "mtg-004"
+  },
+  "right": {
+    "items": [
+      {
+        "owner": "Delta",
+        "task": "Post the designer role.",
+        "due": "2026-06-03",
+        "quote": "I'll post the designer role on June 3."
+      },
+      {
+        "owner": "Echo",
+        "task": "Screen the first ten applicants.",
+        "due": "2026-06-12",
+        "quote": "I can screen the first ten applicants by June 12."
+      }
+    ]
+  },
+  "unscoredParts": ["items.task", "items.quote"],
+  "from": {
+    "kind": "hand_written"
+  }
+}
