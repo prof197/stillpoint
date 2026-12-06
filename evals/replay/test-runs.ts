@@ -53,6 +53,8 @@ export interface Play {
   readonly note?: string;
   readonly fixture: string;
   readonly right: Values;
+  /** Parts of a scored list's items the run isn't scored on, as `items.task`. */
+  readonly unscoredParts?: readonly string[];
   /**
    * Whether the known-values reviewer approves the agent's offer or corrects it to the right
    * values; by default it approves only when every scored field matches whole.
@@ -195,6 +197,7 @@ export async function playRuns(
       model: play.model,
       inputId: play.fixture,
       right: play.right,
+      ...(play.unscoredParts === undefined ? {} : { unscoredParts: [...play.unscoredParts] }),
       tokens: { input: 1000, output: 200 },
       costUsd: play.costUsd,
     };
@@ -238,7 +241,10 @@ export async function playRuns(
     if (labeled === undefined) throw new Error(`${runId} was never reviewed`);
     results.push({
       ...base,
-      outcome: scoredOutcome(labeled.reviewSeq, scoreCase(example.contract, labeled, play.right)),
+      outcome: scoredOutcome(
+        labeled.reviewSeq,
+        scoreCase(example.contract, labeled, play.right, play.unscoredParts ?? []),
+      ),
     });
   }
 

@@ -121,7 +121,10 @@ export function replay({ results, ledgersDir, contracts }: ReplayOptions): Repla
     }
     let current: ScoredOutcome;
     try {
-      current = scoredOutcome(recorded.reviewSeq, scoreCase(contract, labeled, result.right));
+      current = scoredOutcome(
+        recorded.reviewSeq,
+        scoreCase(contract, labeled, result.right, result.unscoredParts ?? []),
+      );
     } catch (error) {
       fail(`can't be scored again: ${messageOf(error)}`);
       continue;

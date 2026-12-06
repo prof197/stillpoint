@@ -1,14 +1,23 @@
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import type { AnyContract } from "stillpoint";
+import { fileURLToPath } from "node:url";
+import { type AnyContract, writeRunFiles } from "stillpoint";
 import { describe, expect, it } from "vitest";
 import type { RunResult } from "../agent/results.ts";
+import { loadExample } from "../load.ts";
 import { replayCommand } from "./command.ts";
 import { describeError, describeMoved, replay } from "./replay.ts";
-import { type EvalRuns, tempEvalRuns } from "./test-runs.ts";
-import { withAtMostTwoTransfers, withMemo, withoutMinimalTransfers } from "./variants.ts";
+import { type EvalRuns, playRuns, tempDirs, tempEvalRuns, valuesOf } from "./test-runs.ts";
+import {
+  withAtMostTwoTransfers,
+  withFullOwnerNames,
+  withMemo,
+  withoutMinimalTransfers,
+  withShortTasks,
+} from "./variants.ts";
 
 const evalRuns = tempEvalRuns();
+const tempDir = tempDirs();
 
 function replayOver(
   runs: EvalRuns,
@@ -99,6 +108,72 @@ describe("replay under changed checks", () => {
     expect(exitCode).toBe(1);
     expect(output).toContain("1 case moved:");
     expect(output).toContain("expense_split trip-001 openai/model-b run-003: false_alarm → good");
+  });
+});
+
+describe("a list scored on some parts of its items", () => {
+  const MEETING_ACTIONS = fileURLToPath(
+    new URL("../../examples/meeting-actions/", import.meta.url),
+  );
+
+  /** One meeting-actions run, its tasks and quotes unscored, written as a committed ledger. */
+  async function meetingRun() {
+    const example = await loadExample(MEETING_ACTIONS);
+    const items = valuesOf(example, "settled-three-items").items;
+    if (!Array.isArray(items)) throw new Error("no items");
+    // The known values word each task their own way and list the items in another order; with
+    // tasks and quotes unscored, the agent's items still match on owner and due date.
+    const right = {
+      items: items.toReversed().map((item) => ({ ...(item as object), task: "Reworded." })),
+    };
+    const { ledger, results } = await playRuns(example, [
+      {
+        runId: "run-101",
+        provider: "anthropic",
+        model: "model-a",
+        costUsd: 0.25,
+        golden: "settled-three-items",
+        fixture: "mtg-001",
+        right,
+        unscoredParts: ["items.task", "items.quote"],
+        approve: true,
+      },
+    ]);
+    const ledgersDir = tempDir();
+    await writeRunFiles(ledger, join(ledgersDir, example.contract.name));
+    return { example, results, ledgersDir };
+  }
+
+  it("rescores with the result's unscored parts", async () => {
+    const { example, results, ledgersDir } = await meetingRun();
+    expect(results[0]?.outcome).toMatchObject({
+      cell: "good",
+      unscored: ["items.quote", "items.task"],
+    });
+    expect(replay({ results, ledgersDir, contracts: [example.contract] })).toMatchObject({
+      moved: [],
+      errors: [],
+    });
+    // Without the parts, the reworded tasks would make the items wrong.
+    const whole = results.map(({ unscoredParts: _, ...result }) => result);
+    const moved = replay({ results: whole, ledgersDir, contracts: [example.contract] }).moved;
+    expect(moved.map((m) => [m.recorded.cell, m.current.cell])).toEqual([
+      ["good", "wrong_but_valid"],
+    ]);
+  });
+
+  it("moves no case for a flag only at an unscored part, and moves it for one at a scored part", async () => {
+    const { results, ledgersDir } = await meetingRun();
+    const atTask = replay({ results, ledgersDir, contracts: [withShortTasks] });
+    expect(atTask.moved).toEqual([]);
+    expect(atTask.drift).toHaveLength(1);
+
+    const atOwner = replay({ results, ledgersDir, contracts: [withFullOwnerNames] });
+    expect(atOwner.moved.flatMap(describeMoved)).toEqual([
+      "meeting_action_items mtg-001 anthropic/model-a run-101: good → false_alarm",
+      "  newly fires: owner_named_in_full at items.0.owner",
+      "  newly fires: owner_named_in_full at items.2.owner",
+    ]);
   });
 });
 
