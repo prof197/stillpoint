@@ -22,6 +22,21 @@
     }
   },
   "fulfillers": {
+    "anthropic_agent": {
+      "fingerprint": "fabfadee4bc246874a743e25f8212574eedfb48ba5ff43711a524a83a87e545b",
+      "sourceHash": "2d281e849353987ec40ac701d1eb6e3d33c0e5d3488e761a59304de85178ac3f",
+      "version": 1
+    },
+    "google_agent": {
+      "fingerprint": "7db8422e963280cab1b4212e7fa4975f79b6ec5063b1d34465ac63e3ae966652",
+      "sourceHash": "81145678bd665dbcd25cf9c2c1d32916464e562ed49f0d19a72354a41d2e8dd1",
+      "version": 1
+    },
+    "openai_agent": {
+      "fingerprint": "e1f024c9d08b7aa645dd036cd418418c9d79920a05f9a5c8f098c26e07ec8fbf",
+      "sourceHash": "cc99d8d127e62c4e23c670a2b71fce0efad66704c2f63269c035a2400a0f871e",
+      "version": 1
+    },
     "plain_splitter": {
       "fingerprint": "d36dcfe9848b3d50920dc4c7f9befa7ccf9552df2152f957c2e5529c99a1f362",
       "sourceHash": "c3bd855722fd299a951ac403c4b38b39d48edcebdc2848f0c2a41c99f2ffe771",
