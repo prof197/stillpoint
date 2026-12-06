@@ -408,21 +408,21 @@ What's measured so far, with no model; agent evals, which call models, come next
 ### Agent evals
 
 <!-- agent-evals:start -->
-| Contract             | Provider  | Model                               | Wrong but valid | Caught | False alarm | Good | Unfinished | Runs | Cost (USD) |
-| -------------------- | --------- | ----------------------------------- | --------------: | -----: | ----------: | ---: | ---------: | ---: | ---------: |
-| donor_thank_you      | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      0 |           0 |   20 |          0 |   20 |       0.14 |
-| donor_thank_you      | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           0 |   10 |         10 |   20 |       0.12 |
-| donor_thank_you      | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           0 |   20 |          0 |   20 |       0.07 |
-| expense_split        | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      0 |           0 |   20 |          0 |   20 |       0.14 |
-| expense_split        | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           0 |   10 |         10 |   20 |       0.15 |
-| expense_split        | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           1 |   19 |          0 |   20 |       0.06 |
-| invoice_from_po      | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      1 |           4 |   15 |          0 |   20 |       0.20 |
-| invoice_from_po      | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           2 |    8 |         10 |   20 |       0.19 |
-| invoice_from_po      | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      1 |           4 |   15 |          0 |   20 |       0.10 |
-| meeting_action_items | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      2 |           5 |   13 |          0 |   20 |       0.21 |
-| meeting_action_items | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           3 |    7 |         10 |   20 |       0.21 |
-| meeting_action_items | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           6 |   14 |          0 |   20 |       0.13 |
-| **Total**            |           |                                     |               0 |      4 |          25 |  171 |         40 |  240 |       1.71 |
+| Contract             | Provider  | Model                               | Wrong but valid | Caught | False alarm | Good | Nothing scored | Unfinished | Runs | Cost (USD) |
+| -------------------- | --------- | ----------------------------------- | --------------: | -----: | ----------: | ---: | -------------: | ---------: | ---: | ---------: |
+| donor_thank_you      | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
+| donor_thank_you      | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           0 |   10 |              0 |         10 |   20 |       0.12 |
+| donor_thank_you      | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.07 |
+| expense_split        | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
+| expense_split        | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           0 |   10 |              0 |         10 |   20 |       0.15 |
+| expense_split        | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           1 |   19 |              0 |          0 |   20 |       0.06 |
+| invoice_from_po      | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.20 |
+| invoice_from_po      | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           2 |    5 |              3 |         10 |   20 |       0.19 |
+| invoice_from_po      | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.10 |
+| meeting_action_items | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      2 |           5 |   13 |              0 |          0 |   20 |       0.21 |
+| meeting_action_items | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           3 |    7 |              0 |         10 |   20 |       0.21 |
+| meeting_action_items | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.13 |
+| **Total**            |           |                                     |               0 |      4 |          25 |  156 |             15 |         40 |  240 |       1.71 |
 
 Unscored fields have no right value to compare, so they count neither as right nor as wrong:
 

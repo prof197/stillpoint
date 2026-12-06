@@ -108,6 +108,8 @@ export const gateReportSchema = z.strictObject({
    * out rather than judged under another version.
    */
   notReplayable: count,
+  /** Scored results whose right values hold no field, so no offer of theirs is right or wrong. */
+  nothingScored: count,
 });
 export type GateReport = z.output<typeof gateReportSchema>;
 
@@ -136,8 +138,13 @@ export function compareGates({ results, ledgersDir, contracts, bar }: GateOption
   const offers: FirstOffer[] = [];
   let withoutOffer = 0;
   let notReplayable = 0;
+  let nothingScored = 0;
   for (const result of results) {
     if (result.outcome.kind !== "scored") continue;
+    if (Object.keys(result.right).length === 0) {
+      nothingScored += 1;
+      continue;
+    }
     const events = runs.get(`${result.contract}/${result.runId}`);
     if (events === undefined) {
       throw new Error(`${result.contract} ${result.runId}: no run file to judge`);
@@ -182,6 +189,7 @@ export function compareGates({ results, ledgersDir, contracts, bar }: GateOption
     verdict: verdictOf(total, bar),
     withoutOffer,
     notReplayable,
+    nothingScored,
   };
 }
 
@@ -355,6 +363,11 @@ export function renderGates(report: GateReport): string {
     ...(report.withoutOffer > 0
       ? [
           `${report.withoutOffer === 1 ? "1 scored run" : `${report.withoutOffer} scored runs`} had no offer from the agent to judge and ${report.withoutOffer === 1 ? "is" : "are"} left out.`,
+        ]
+      : []),
+    ...(report.nothingScored > 0
+      ? [
+          `${report.nothingScored === 1 ? "1 scored run has" : `${report.nothingScored} scored runs have`} no scored field left, every label of ${report.nothingScored === 1 ? "its" : "their"} input withdrawn, so ${report.nothingScored === 1 ? "it is" : "they are"} left out: no offer of ${report.nothingScored === 1 ? "its" : "theirs"} can be right or wrong.`,
         ]
       : []),
     ...(report.notReplayable > 0

@@ -20,7 +20,7 @@ function result(
     provider,
     model,
     inputId,
-    right: {},
+    right: { totalCents: 0 },
     outcome:
       typeof outcome === "object"
         ? { kind: "unfinished", reason: outcome.reason }
@@ -59,12 +59,12 @@ describe("renderTable", () => {
     ]);
     expect(table).toBe(
       [
-        "| Contract             | Provider  | Model   | Wrong but valid | Caught | False alarm | Good | Unfinished | Runs | Cost (USD) |",
-        "| -------------------- | --------- | ------- | --------------: | -----: | ----------: | ---: | ---------: | ---: | ---------: |",
-        "| expense_split        | anthropic | model-a |               1 |      0 |           0 |    1 |          0 |    2 |       0.50 |",
-        "| expense_split        | openai    | model-b |               0 |      1 |           1 |    0 |          1 |    3 |       1.10 |",
-        "| meeting_action_items | openai    | model-b |               0 |      0 |           0 |    1 |          0 |    1 |       0.30 |",
-        "| **Total**            |           |         |               1 |      1 |           1 |    2 |          1 |    6 |       1.90 |",
+        "| Contract             | Provider  | Model   | Wrong but valid | Caught | False alarm | Good | Nothing scored | Unfinished | Runs | Cost (USD) |",
+        "| -------------------- | --------- | ------- | --------------: | -----: | ----------: | ---: | -------------: | ---------: | ---: | ---------: |",
+        "| expense_split        | anthropic | model-a |               1 |      0 |           0 |    1 |              0 |          0 |    2 |       0.50 |",
+        "| expense_split        | openai    | model-b |               0 |      1 |           1 |    0 |              0 |          1 |    3 |       1.10 |",
+        "| meeting_action_items | openai    | model-b |               0 |      0 |           0 |    1 |              0 |          0 |    1 |       0.30 |",
+        "| **Total**            |           |         |               1 |      1 |           1 |    2 |              0 |          1 |    6 |       1.90 |",
         "",
         "Unscored fields have no right value to compare, so they count neither as right nor as wrong:",
         "",
@@ -199,12 +199,22 @@ describe("renderTable", () => {
     const rows = table.split("\n").slice(2, 5);
     expect(rows[0]).toMatch(/^\| expense_split +\| google/);
     expect(rows[1]).toMatch(
-      /^\| invoice_from_po@1 \| google +\| model-c \| +0 \| +0 \| +0 \| +0 \| +1 \|/,
+      /^\| invoice_from_po@1 \| google +\| model-c \| +0 \| +0 \| +0 \| +0 \| +0 \| +1 \|/,
     );
     expect(rows[2]).toMatch(
-      /^\| invoice_from_po@2 \| google +\| model-c \| +0 \| +0 \| +0 \| +1 \| +0 \|/,
+      /^\| invoice_from_po@2 \| google +\| model-c \| +0 \| +0 \| +0 \| +1 \| +0 \| +0 \|/,
     );
     expect(table).toContain("- google: 1 unfinished (provider error: 402 ×1)");
+  });
+
+  it("counts a scored run with no field left to score apart from the four cells", () => {
+    const empty = { ...result("invoice_from_po", "openai", "model-b", 0, "good"), right: {} };
+    const table = renderTable([
+      empty,
+      result("invoice_from_po", "openai", "model-b", 0, "good", { inputId: "job-002" }),
+    ]);
+    expect(rowsOf(table)[0]).toEqual(["invoice_from_po", "openai", "1", "0", "2", "0.00"]);
+    expect(table.split("\n")[2]).toMatch(/\| +1 \| +1 \| +0 \| +2 \| +0\.00 \|$/);
   });
 
   it("collapses the stray spaces a provider's message may carry", () => {
@@ -234,7 +244,7 @@ describe("renderTable", () => {
         .split("\n")
         .slice(2, 6)
         .map((line) => line.split("|").map((cell) => cell.trim()))
-        .map((cells) => [cells[1], cells[2], cells[3], cells[10]]),
+        .map((cells) => [cells[1], cells[2], cells[3], cells[11]]),
     ).toEqual([
       ["alpha_contract", "anthropic", "model-a", "0.10"],
       ["alpha_contract", "openai", "model-c, model-d", "0.21"],
@@ -273,5 +283,5 @@ function rowsOf(table: string): string[][] {
     .split("\n")
     .slice(2)
     .map((line) => line.split("|").map((cell) => cell.trim()))
-    .map((cells) => [1, 2, 7, 8, 9, 10].map((i) => cells[i] ?? ""));
+    .map((cells) => [1, 2, 7, 9, 10, 11].map((i) => cells[i] ?? ""));
 }

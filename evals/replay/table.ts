@@ -11,7 +11,7 @@ interface Row {
   readonly contract: string;
   readonly provider: string;
   readonly models: Set<string>;
-  readonly cells: Record<(typeof CELLS)[number] | "unfinished", number>;
+  readonly cells: Record<(typeof CELLS)[number] | "nothing_scored" | "unfinished", number>;
   /** Scored results and inputs still unfinished: what the cells add up to. */
   runs: number;
   /** Every attempt, retries included, since each one was paid for. */
@@ -85,7 +85,13 @@ export function renderTable(results: readonly RunResult[]): string {
       into.attempts += 1;
       into.micros += Math.round(result.costUsd * 1_000_000);
       if (counts) {
-        into.cells[outcome.kind === "scored" ? outcome.cell : "unfinished"] += 1;
+        into.cells[
+          outcome.kind !== "scored"
+            ? "unfinished"
+            : nothingScored(result)
+              ? "nothing_scored"
+              : outcome.cell
+        ] += 1;
         into.runs += 1;
       }
     }
@@ -135,7 +141,9 @@ export function renderTable(results: readonly RunResult[]): string {
     row.contract,
     row.provider,
     model,
-    ...[...CELLS, "unfinished" as const].map((cell) => String(row.cells[cell])),
+    ...[...CELLS, "nothing_scored" as const, "unfinished" as const].map((cell) =>
+      String(row.cells[cell]),
+    ),
     String(row.runs),
     dollars(row.micros),
   ];
@@ -148,6 +156,7 @@ export function renderTable(results: readonly RunResult[]): string {
       "Caught",
       "False alarm",
       "Good",
+      "Nothing scored",
       "Unfinished",
       "Runs",
       "Cost (USD)",
@@ -199,6 +208,14 @@ function withdrawnLines(withdrawn: ReadonlyMap<string, Withdrawn>): string[] {
     "Labels withdrawn after the run, so those fields are unscored on those runs:",
     lines.join("\n"),
   ];
+}
+
+/**
+ * A scored run whose right values hold no field, as when every label of its input was
+ * withdrawn: nothing in it was right or wrong, so it stays out of the four cells.
+ */
+export function nothingScored(result: RunResult): boolean {
+  return Object.keys(result.right).length === 0;
 }
 
 /** Attempts at one case share this key: runs of an input under another version are another case. */
@@ -283,7 +300,14 @@ function emptyRow(contract: string, provider: string): Row {
     contract,
     provider,
     models: new Set(),
-    cells: { wrong_but_valid: 0, caught: 0, false_alarm: 0, good: 0, unfinished: 0 },
+    cells: {
+      wrong_but_valid: 0,
+      caught: 0,
+      false_alarm: 0,
+      good: 0,
+      nothing_scored: 0,
+      unfinished: 0,
+    },
     runs: 0,
     attempts: 0,
     micros: 0,
