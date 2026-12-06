@@ -1,0 +1,150 @@
+import type {
+  ChangeKinds,
+  FieldStats,
+  PopulationSource,
+  PopulationStats,
+  Rate,
+  StatsReport,
+  VersionCurve,
+} from "./types.ts";
+
+/** "3 of 4 (75%)", or "none" for 0 of 0, so an empty population never reads as 0%. */
+export function formatRate(rate: Rate): string {
+  if (rate.of === 0) return "none";
+  return `${rate.count} of ${rate.of} (${Math.round((rate.count / rate.of) * 100)}%)`;
+}
+
+/** The report as terminal lines: one block per population, then the curves across versions. */
+export function formatStats(report: StatsReport): string[] {
+  if (report.populations.length === 0) return [`No runs in the ledger at ${report.at}.`];
+  const lines = [`Stats at ${report.at}`];
+  for (const population of report.populations) lines.push("", ...formatPopulation(population));
+  const curves = report.versionCurves.filter((curve) => curve.versions.length > 1);
+  if (curves.length > 0) lines.push("", ...formatCurves(curves));
+  return lines;
+}
+
+function formatPopulation(stats: PopulationStats): string[] {
+  const lines = [
+    stats.population,
+    `  contract  ${stats.contract.name}@${stats.contract.version}`,
+    `  source    ${describeSource(stats.source)}`,
+  ];
+  if (stats.callout !== undefined) lines.push(`  ${stats.callout}`);
+  for (const warning of stats.warnings) lines.push(`  warning: ${warning}`);
+  const { outcomes } = stats;
+  lines.push(
+    `  runs      ${stats.runs}, at ${stats.rung}`,
+    "",
+    "  Outcomes",
+    `    settled without review  ${outcomes.settledWithoutReview}`,
+    `    settled after review    ${outcomes.settledAfterReview}`,
+    `    rejected                ${outcomes.rejected}`,
+    `    exhausted               ${outcomes.exhausted}`,
+    `    in review               ${outcomes.inReview}`,
+    `    still blocked           ${outcomes.stillBlocked}`,
+    `    open                    ${outcomes.open}`,
+    `    abandoned               ${outcomes.abandoned}`,
+    "",
+    `  First-offer pass rate     ${formatRate(stats.firstOfferPassRate)}`,
+    `  Offers per settlement     ${
+      stats.offersPerSettlement === undefined ? "none settled" : round(stats.offersPerSettlement)
+    }`,
+    `  Reviewed by a person      ${formatRate(stats.reviewRate.person)}`,
+    `  Reviewed automatically    ${formatRate(stats.reviewRate.automated)}`,
+    `  Labeled cases             ${stats.cases.person} by a person, ${stats.cases.automated} automated`,
+    `  Spot-check corrections    ${
+      stats.spotChecks === undefined ? "none: never at auto" : formatRate(stats.spotChecks)
+    }`,
+    "",
+    "  Findings by check and field",
+  );
+  if (stats.findings.length === 0) lines.push("    none");
+  const checkWidth = Math.max(0, ...stats.findings.map((row) => row.checkId.length));
+  const fieldWidth = Math.max(0, ...stats.findings.map((row) => row.field.length));
+  for (const row of stats.findings) {
+    lines.push(
+      `    ${row.severity.padEnd(7)}  ${row.checkId.padEnd(checkWidth)}  ${row.field.padEnd(fieldWidth)}  ${plural(row.findings, "finding")} in ${plural(row.runs, "run")}`,
+    );
+  }
+
+  lines.push("", "  Fields");
+  if (stats.fields.length === 0) lines.push("    none");
+  for (const field of stats.fields) lines.push(...formatField(field));
+
+  lines.push("", "  Flag verdicts by a person");
+  if (stats.flagVerdicts.length === 0) lines.push("    none");
+  for (const { checkId, right, wrong } of stats.flagVerdicts) {
+    lines.push(`    ${checkId}  right ${right}, wrong ${wrong}`);
+  }
+  return lines;
+}
+
+function describeSource(source: PopulationSource): string {
+  const label = source.label === undefined ? "" : `, label ${source.label}`;
+  switch (source.kind) {
+    case "client":
+      return `client ${source.name} ${source.major}${label}, as labeled (versions seen: ${source.versions.join(", ")})`;
+    case "fulfiller":
+      return `fulfiller ${source.name}@${source.version}#${source.configHash}${label}`;
+    case "direct":
+      return `run API, no client or fulfiller${label}`;
+  }
+}
+
+function formatField(field: FieldStats): string[] {
+  const corrected = (counts: { reviewed: number; corrected: number }) =>
+    formatRate({ count: counts.corrected, of: counts.reviewed });
+  const lines = [
+    `    ${field.field}`,
+    `      corrected by a person   ${corrected(field.person)}`,
+    `      corrected automatically ${corrected(field.automated)}`,
+    `      supplied-only           ${formatRate(field.suppliedOnly)}`,
+    `      changes                 ${describeChanges(field.changes)}`,
+  ];
+  if (field.curve.length > 0) {
+    lines.push(`      curve                   ${field.curve.map(formatRate).join(", ")}`);
+  }
+  return lines;
+}
+
+function describeChanges(changes: ChangeKinds): string {
+  const parts: string[] = [];
+  if (changes.number.count > 0) {
+    const deltas = changes.number.deltas.map((delta) => (delta > 0 ? `+${delta}` : `${delta}`));
+    parts.push(`${plural(changes.number.count, "number")} (${deltas.join(", ")})`);
+  }
+  if (changes.text.count > 0) {
+    parts.push(
+      `${plural(changes.text.count, "text edit")} (${changes.text.charsChanged.join(", ")} chars)`,
+    );
+  }
+  if (changes.list.count > 0) {
+    parts.push(
+      `${plural(changes.list.count, "list")} (+${changes.list.added} -${changes.list.removed} items)`,
+    );
+  }
+  if (changes.filled > 0) parts.push(`${changes.filled} filled`);
+  if (changes.other > 0) parts.push(`${changes.other} other`);
+  return parts.length === 0 ? "none" : parts.join(", ");
+}
+
+function formatCurves(curves: readonly VersionCurve[]): string[] {
+  const lines = ["Corrected by a person, across versions"];
+  for (const curve of curves) {
+    const source = curve.source === "" ? "" : ` ${curve.source}`;
+    const points = curve.versions.map(
+      (point) => `v${point.version} ${formatRate(point.corrected)}`,
+    );
+    lines.push(`  ${curve.contract}${source}  ${curve.field}  ${points.join(", ")}`);
+  }
+  return lines;
+}
+
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+function round(value: number): string {
+  return String(Math.round(value * 100) / 100);
+}

@@ -1,3 +1,5 @@
+export { formatRate, formatStats } from "./format.ts";
+export { type StatsOptions, statsOf } from "./stats.ts";
 export {
   type ChangeKinds,
   CLIENT_CALLOUT,
