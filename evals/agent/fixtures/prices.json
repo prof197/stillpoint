@@ -1,0 +1,40 @@
+{
+  "models": {
+    "anthropic/claude-sonnet-5-5": {
+      "inputUsdPerMTok": 3,
+      "outputUsdPerMTok": 15,
+      "checkedAt": "2026-12-01",
+      "source": "https://example.com/fixture-prices"
+    },
+    "anthropic/claude-haiku-5-5": {
+      "inputUsdPerMTok": 1,
+      "outputUsdPerMTok": 5,
+      "checkedAt": "2026-12-01",
+      "source": "https://example.com/fixture-prices"
+    },
+    "openai/gpt-6.2-sol": {
+      "inputUsdPerMTok": 2,
+      "outputUsdPerMTok": 10,
+      "checkedAt": "2026-12-01",
+      "source": "https://example.com/fixture-prices"
+    },
+    "openai/gpt-6-luna": {
+      "inputUsdPerMTok": 0.5,
+      "outputUsdPerMTok": 2,
+      "checkedAt": "2026-12-01",
+      "source": "https://example.com/fixture-prices"
+    },
+    "google/gemini-4-neon": {
+      "inputUsdPerMTok": 2,
+      "outputUsdPerMTok": 12,
+      "checkedAt": "2026-12-01",
+      "source": "https://example.com/fixture-prices"
+    },
+    "google/gemini-4-hydrogen": {
+      "inputUsdPerMTok": 0.5,
+      "outputUsdPerMTok": 3,
+      "checkedAt": "2026-12-01",
+      "source": "https://example.com/fixture-prices"
+    }
+  }
+}
