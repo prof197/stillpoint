@@ -1,3 +1,4 @@
+import type { Reading, ReadingKind, Readings } from "./readings/types.ts";
 import type {
   ChangeKinds,
   FieldStats,
@@ -79,7 +80,45 @@ function formatPopulation(stats: PopulationStats): string[] {
   for (const { checkId, right, wrong } of stats.flagVerdicts) {
     lines.push(`    ${checkId}  right ${right}, wrong ${wrong}`);
   }
+
+  lines.push("", ...formatReadings(stats.readings));
   return lines;
+}
+
+/** Each reading with the runs behind it, then any reading that couldn't be worked out. */
+function formatReadings(readings: Readings): string[] {
+  const lines = ["  Readings, suggestions only: none changes the contract by itself"];
+  if (readings.found.length === 0) lines.push("    none");
+  for (const reading of readings.found) {
+    lines.push(`    ${describeReading(reading)}`, `      runs ${reading.runIds.join(", ")}`);
+  }
+  for (const { kind, reason } of readings.unread) {
+    lines.push(`    not worked out: ${READING_NAMES[kind]}. ${reason}`);
+  }
+  return lines;
+}
+
+const READING_NAMES: Record<ReadingKind, string> = {
+  uncovered_field: "fields corrected with no check covering them",
+  uncited_correction: "corrections citing facts the lookups lack",
+  wrong_flag: "flags reviewers mostly mark wrong",
+  overridden_blocker: "blockers people often override",
+  rising_spot_checks: "rising corrections in spot checks at auto",
+};
+
+function describeReading(reading: Reading): string {
+  switch (reading.kind) {
+    case "uncovered_field":
+      return `field ${reading.field}: a person corrected it in ${formatRate(reading.corrected)} reviews, and no check covers it`;
+    case "uncited_correction":
+      return `field ${reading.field}: a person's correction cited no lookup result in ${formatRate(reading.uncited)} runs, so the lookups may lack the fact`;
+    case "wrong_flag":
+      return `flag ${reading.checkId}: a person marked it wrong in ${formatRate(reading.wrong)} verdicts`;
+    case "overridden_blocker":
+      return `blocker ${reading.checkId}: a person settled over it in ${formatRate(reading.overridden)} runs that faced it`;
+    case "rising_spot_checks":
+      return `spot checks at auto: corrections rose from ${formatRate(reading.previous)} to ${formatRate(reading.latest)}`;
+  }
 }
 
 function describeSource(source: PopulationSource): string {

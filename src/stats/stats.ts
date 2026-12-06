@@ -3,11 +3,14 @@ import {
   type LabeledCase,
   type Ledger,
   majorOf,
+  readOnly,
   type StoredEvent,
   type StoredEventOf,
 } from "../ledger/index.ts";
 import { type ChangeTally, emptyTally, frozenTally, tallyChange } from "./change.ts";
+import { readingsOf } from "./readings/readings.ts";
 import { correctedRate, spotChecksOf } from "./readings/spot.ts";
+import type { Readings, ReadingThresholds } from "./readings/types.ts";
 import {
   CLIENT_CALLOUT,
   CURVE_WINDOW,
@@ -29,6 +32,8 @@ export interface StatsOptions {
   readonly contracts?: readonly AnyContract[];
   /** Only this population. */
   readonly population?: string;
+  /** Overrides for some readings' thresholds; the rest keep their defaults. */
+  readonly thresholds?: Partial<ReadingThresholds>;
 }
 
 type Start = StoredEventOf<"run_started">;
@@ -54,6 +59,8 @@ export async function statsOf(ledger: Ledger, options: StatsOptions): Promise<St
   const filter = options.population === undefined ? {} : { population: options.population };
   const starts = await ledger.runs(filter);
   const casesByRun = Map.groupBy(await ledger.cases(filter), (labeled) => labeled.runId);
+  // Readings only suggest; they get a view that can't record, so nothing they read acts.
+  const readings = await readingsOf(readOnly(ledger), options);
   const everAtAuto = new Set(
     (await ledger.decisions(filter))
       .filter((decision) => decision.to === "auto")
@@ -83,10 +90,12 @@ export async function statsOf(ledger: Ledger, options: StatsOptions): Promise<St
         candidate.name === runStarts[0]?.contract.name &&
         candidate.version === runStarts[0]?.contract.version,
     );
+    const found = readings.populations.find((read) => read.population === population);
     populations.push(
       populationStats(population, runs, contract, {
         rung: await ledger.rungOf(population),
         everAtAuto: everAtAuto.has(population),
+        readings: { found: found?.found ?? [], unread: found?.unread ?? [] },
         atMs,
       }),
     );
@@ -98,6 +107,7 @@ interface PopulationContext {
   readonly rung: PopulationStats["rung"];
   /** Whether any decision has put the population at auto, where spot checks happen. */
   readonly everAtAuto: boolean;
+  readonly readings: Readings;
   readonly atMs: number;
 }
 
@@ -105,7 +115,7 @@ function populationStats(
   population: string,
   runs: readonly RunFacts[],
   contract: AnyContract | undefined,
-  { rung, everAtAuto, atMs }: PopulationContext,
+  { rung, everAtAuto, readings, atMs }: PopulationContext,
 ): PopulationStats {
   const first = runs[0]?.start;
   if (first === undefined) throw new Error(`Population "${population}" has no runs`);
@@ -153,6 +163,7 @@ function populationStats(
           ),
         )
       : "not_applicable",
+    readings,
     callout: source.kind === "client" ? CLIENT_CALLOUT : undefined,
     warnings: warningsOf(runs, source),
   };

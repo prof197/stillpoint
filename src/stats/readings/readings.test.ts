@@ -10,6 +10,8 @@ import {
   type Reason,
   readOnly,
 } from "../../ledger/index.ts";
+import { formatStats } from "../format.ts";
+import { statsOf } from "../stats.ts";
 import { readingsOf } from "./readings.ts";
 import { DEFAULT_READING_THRESHOLDS, type Reading, type ReadingsReport } from "./types.ts";
 
@@ -587,7 +589,7 @@ describe("readings only read", () => {
     ]);
   });
 
-  it("never reaches a ledger's append or decide", async () => {
+  it("never reaches a ledger's append or decide, from readings or from stats", async () => {
     const ledger = await ledgerOf(busyRuns());
     const touched = new Set<string>();
     const watched = new Proxy(ledger, {
@@ -598,6 +600,7 @@ describe("readings only read", () => {
       },
     }) as Ledger;
     await readingsOf(readOnly(watched), { at: AT, contracts: [contract] });
+    await statsOf(watched, { at: AT, contracts: [contract] });
     expect(touched.has("append")).toBe(false);
     expect(touched.has("decide")).toBe(false);
   });
@@ -644,5 +647,49 @@ describe("readingsOf", () => {
       populations: [{ population: "trip_note@1 label=trial", found: [], unread: [] }],
     });
     await expect(readingsOf(new MemoryLedger(), { at: "yesterday" })).rejects.toThrow("yesterday");
+  });
+});
+
+describe("readings in the stats report", () => {
+  it("puts each population's readings in its stats and its block, each with its runs", async () => {
+    const runs = [
+      ...numbered(1, 3, (id) => corrected(id, { memo: "Dinner for two." })),
+      ...numbered(4, 6, (id) => flagged(id, "wrong")),
+      ...numbered(7, 9, (id) => blocked(id, "override")),
+    ];
+    const ledger = await ledgerOf(runs);
+    const stats = await statsOf(ledger, { at: AT, contracts: [contract] });
+    const [population] = stats.populations;
+    expect(population?.readings).toEqual(
+      (await readingsOf(readOnly(ledger), { at: AT, contracts: [contract] })).populations.map(
+        ({ found, unread }) => ({ found, unread }),
+      )[0],
+    );
+    const lines = formatStats(stats);
+    const start = lines.indexOf(
+      "  Readings, suggestions only: none changes the contract by itself",
+    );
+    expect(lines.slice(start + 1)).toEqual([
+      "    field memo: a person corrected it in 6 of 9 (67%) reviews, and no check covers it",
+      "      runs run-001, run-002, run-003, run-007, run-008, run-009",
+      "    field memo: a person's correction cited no lookup result in 6 of 6 (100%) runs, so the lookups may lack the fact",
+      "      runs run-001, run-002, run-003, run-007, run-008, run-009",
+      "    flag round: a person marked it wrong in 3 of 3 (100%) verdicts",
+      "      runs run-004, run-005, run-006",
+      "    blocker sum: a person settled over it in 3 of 3 (100%) runs that faced it",
+      "      runs run-007, run-008, run-009",
+    ]);
+  });
+
+  it("shows a rise in spot checks and a reading not worked out", async () => {
+    const runs = [..."aaaaa", ..."ccaaa"].map((c, i) =>
+      spotCheck(runId(i + 1), c === "c" ? "correct" : "approve"),
+    );
+    const lines = formatStats(await statsOf(await ledgerOf(runs), { at: AT }));
+    expect(lines.slice(-3)).toEqual([
+      "    spot checks at auto: corrections rose from 0 of 5 (0%) to 2 of 5 (40%)",
+      "      runs run-006, run-007",
+      "    not worked out: fields corrected with no check covering them. No contracts were given, so which fields no check covers can't be worked out; give trip_note@1.",
+    ]);
   });
 });

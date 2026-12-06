@@ -1,4 +1,5 @@
 import type { Rung } from "../ledger/index.ts";
+import type { Readings } from "./readings/types.ts";
 
 /**
  * What `stats` reports, per population. Every number is computed from the ledger alone, read at
@@ -137,6 +138,11 @@ export interface PopulationStats {
    * as zero corrections: no spot check is not a clean spot check.
    */
   readonly spotChecks: Rate | "not_applicable";
+  /**
+   * Where the ledger suggests a person might change the contract, each with its runs. Only
+   * suggestions: nothing acts on them.
+   */
+  readonly readings: Readings;
   /** The C2 call-out, for a client we don't control. */
   readonly callout: string | undefined;
   /** Anything that makes the numbers harder to compare, such as runs under two stillpoints. */

@@ -183,6 +183,62 @@ describe("stats", () => {
     expect(rows).toContain("extracted_matches_source customer 0");
   });
 
+  it("shows each population's readings with their runs, in text and in JSON", async () => {
+    // Three runs whose note a person rewrote without citing the order: no check covers the
+    // note, and the fact came from outside the lookup.
+    const ledger = new MemoryLedger();
+    let ticks = 0;
+    let runs = 0;
+    const loop = createLoop({
+      ledger,
+      contracts: [contract],
+      now: () => new Date(Date.UTC(2026, 2, 1, 9, ticks++)).toISOString(),
+      newRunId: () => `run-${String(++runs).padStart(3, "0")}`,
+    });
+    for (const runId of ["run-001", "run-002", "run-003"]) {
+      await loop.startRun("order_note", { orderId: "order-001" });
+      await loop.lookup(runId, "get_order", { orderId: "order-001" });
+      await loop.offer(runId, clean("Paid"));
+      await loop.submit(runId, "complete");
+      await loop.correct(runId, { by: "reviewer-one", values: { note: "Paid in full." } });
+    }
+
+    const text = setup(ledger);
+    await text.handlers.stats({ ...args, contracts: ["order-note.ts"] });
+    const start = text.lines.indexOf(
+      "  Readings, suggestions only: none changes the contract by itself",
+    );
+    expect(text.lines.slice(start + 1)).toEqual([
+      "    field note: a person corrected it in 3 of 3 (100%) reviews, and no check covers it",
+      "      runs run-001, run-002, run-003",
+      "    field note: a person's correction cited no lookup result in 3 of 3 (100%) runs, so the lookups may lack the fact",
+      "      runs run-001, run-002, run-003",
+    ]);
+
+    const json = setup(ledger);
+    await json.handlers.stats({ ...args, json: true });
+    const report = JSON.parse(json.lines.join("\n")) as StatsReport;
+    expect(report.populations[0]?.readings).toEqual({
+      found: [
+        {
+          kind: "uncited_correction",
+          population: "order_note@1",
+          field: "note",
+          uncited: { count: 3, of: 3 },
+          runIds: ["run-001", "run-002", "run-003"],
+        },
+      ],
+      // Without the contract, which fields no check covers is said to be unknown, not none.
+      unread: [
+        {
+          kind: "uncovered_field",
+          reason:
+            "No contracts were given, so which fields no check covers can't be worked out; give order_note@1.",
+        },
+      ],
+    });
+  });
+
   it("fails, saying what it lacks, without a ledger to open or a clock", async () => {
     const failure = async (options: Partial<HandlerOptions>) => {
       const handlers = createHandlers({

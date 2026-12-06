@@ -989,6 +989,10 @@ describe("formatStats", () => {
       "",
       "  Flag verdicts by a person",
       "    none",
+      "",
+      "  Readings, suggestions only: none changes the contract by itself",
+      "    none",
+      "    not worked out: fields corrected with no check covering them. No contracts were given, so which fields no check covers can't be worked out; give toy@1.",
     ]);
   });
 
