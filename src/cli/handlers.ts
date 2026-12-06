@@ -42,6 +42,27 @@ export interface Handlers {
     readonly rehash: boolean;
     readonly since?: string;
   }): Promise<void>;
+  stats(args: {
+    readonly db: string;
+    /** Modules that export the contracts, so checks that never fired are listed too. */
+    readonly contracts: readonly string[];
+    readonly population?: string;
+    readonly json: boolean;
+  }): Promise<void>;
+  /** Writes every labeled case to its contract's cases folder, keeping each filing. */
+  evalsExport(args: { readonly db: string; readonly contracts: readonly string[] }): Promise<void>;
+  /** Lists the corrections waiting to be filed. */
+  evalsBacklog(args: { readonly contracts: readonly string[] }): Promise<void>;
+  /** Files one waiting correction, named `<run id>.<review seq>`. */
+  evalsFile(args: {
+    readonly contracts: readonly string[];
+    readonly caseId: string;
+    readonly as: "check_eval" | "agent_eval" | "cant_check";
+    readonly by: string;
+    readonly check?: string;
+    readonly fields: readonly string[];
+    readonly note?: string;
+  }): Promise<void>;
 }
 
 /** Where a handler writes: one line at a time, results to `out` and problems to `err`. */
@@ -73,6 +94,10 @@ export const UNBUILT: Handlers = {
   reject: unbuilt("reject"),
   serve: unbuilt("serve"),
   check: unbuilt("check"),
+  stats: unbuilt("stats"),
+  evalsExport: unbuilt("evals export"),
+  evalsBacklog: unbuilt("evals backlog"),
+  evalsFile: unbuilt("evals file"),
 };
 
 function unbuilt(command: string): () => Promise<void> {

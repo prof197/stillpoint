@@ -55,6 +55,11 @@ const handlers = createHandlers({
     await serveStdio(loopOver(ledger, contracts), contracts, label === undefined ? {} : { label });
     serving = true;
   },
+  openLedger: async (db) => {
+    if (!existsSync(db)) throw new CommandFailure([`There's no ledger at ${db}`]);
+    return open(db);
+  },
+  now: () => new Date().toISOString(),
   output: {
     out: (line) => process.stdout.write(`${line}\n`),
     err: (line) => process.stderr.write(`${line}\n`),

@@ -31,9 +31,74 @@ async function parse(argv: string[]): Promise<{ calls: [string, unknown][]; erro
 }
 
 describe("the stillpoint command", () => {
-  it("has the review commands, serve and check", () => {
+  it("has the review commands, serve, check, stats and evals", () => {
     const names = buildProgram(UNBUILT).commands.map((c) => c.name());
-    expect(names).toEqual(["review", "approve", "correct", "reject", "serve", "check"]);
+    expect(names).toEqual([
+      "review",
+      "approve",
+      "correct",
+      "reject",
+      "serve",
+      "check",
+      "stats",
+      "evals",
+    ]);
+  });
+
+  it("parses stats", async () => {
+    expect((await parse(["stats"])).calls).toEqual([
+      ["stats", { contracts: [], json: false, db: "stillpoint.db" }],
+    ]);
+    const { calls } = await parse([
+      "stats",
+      "--contracts",
+      "a.ts",
+      "b.ts",
+      "--population",
+      "toy@1",
+      "--json",
+      "--db",
+      "x.db",
+    ]);
+    expect(calls).toEqual([
+      ["stats", { contracts: ["a.ts", "b.ts"], population: "toy@1", json: true, db: "x.db" }],
+    ]);
+  });
+
+  it("parses evals export, backlog and file", async () => {
+    expect((await parse(["evals", "export", "a.ts", "--db", "x.db"])).calls).toEqual([
+      ["evalsExport", { db: "x.db", contracts: ["a.ts"] }],
+    ]);
+    expect((await parse(["evals", "backlog", "a.ts", "b.ts"])).calls).toEqual([
+      ["evalsBacklog", { contracts: ["a.ts", "b.ts"] }],
+    ]);
+    const filed = ["evals", "file", "run-001.6", "a.ts", "--by", "reviewer-one"];
+    expect(
+      (await parse([...filed, "--as", "check_eval", "--check", "receipts_sum"])).calls,
+    ).toEqual([
+      [
+        "evalsFile",
+        {
+          contracts: ["a.ts"],
+          caseId: "run-001.6",
+          as: "check_eval",
+          by: "reviewer-one",
+          check: "receipts_sum",
+          fields: [],
+        },
+      ],
+    ]);
+    const unchecked = await parse([
+      ...filed,
+      "--as",
+      "cant_check",
+      "--fields",
+      "letter",
+      "--note",
+      "Tone",
+    ]);
+    expect(unchecked.calls[0]?.[1]).toMatchObject({ fields: ["letter"], note: "Tone" });
+    expect((await parse([...filed, "--as", "elsewhere"])).errors).toMatch(/Allowed choices/);
   });
 
   it("parses review list and review show", async () => {

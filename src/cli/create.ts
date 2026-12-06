@@ -1,12 +1,15 @@
 import type { z } from "zod";
 import type { AnyContract } from "../contract/index.ts";
+import type { Ledger } from "../ledger/index.ts";
 import type { correctInputSchema, ReviewApi, ReviewResult } from "../loop/index.ts";
 import { type ImportModule, importFromPath, runCheck } from "./check.ts";
 import { parseCites } from "./citations.ts";
 import { loadContracts } from "./contracts.ts";
+import { evalsHandlers } from "./evals.ts";
 import { CommandFailure, type Handlers, type Output, UNBUILT } from "./handlers.ts";
 import { formatRun, formatWaiting, type OpenReview, offerAt } from "./review.ts";
 import type { ReadAtRevision } from "./revision.ts";
+import { statsHandlers } from "./stats.ts";
 import { resolveVerdicts } from "./verdicts.ts";
 
 export interface HandlerOptions {
@@ -17,6 +20,10 @@ export interface HandlerOptions {
     readonly contracts: readonly AnyContract[];
     readonly label?: string;
   }) => Promise<void>;
+  /** Opens the ledger at `db` to read, for the commands that read it whole. */
+  readonly openLedger?: (db: string) => Promise<Ledger>;
+  /** The instant, ISO 8601, for what reads the clock: stats work out abandonment against it. */
+  readonly now?: () => string;
   readonly output: Output;
   /** How check loads a module it's given; tests pass modules built in memory. */
   readonly importModule?: ImportModule;
@@ -33,6 +40,8 @@ export function createHandlers(options: HandlerOptions): Handlers {
 
   return {
     ...UNBUILT,
+    ...statsHandlers(options),
+    ...evalsHandlers(options),
 
     async reviewList({ db, population }) {
       const review = await openReview(db, []);
