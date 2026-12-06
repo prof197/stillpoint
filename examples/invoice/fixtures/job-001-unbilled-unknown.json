@@ -19,6 +19,13 @@
       "args": {
         "jobId": "job-001"
       }
+    },
+    {
+      "source": "deliveries",
+      "lookup": "get_deliveries",
+      "args": {
+        "jobId": "job-001"
+      }
     }
   ]
 }

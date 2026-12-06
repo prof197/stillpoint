@@ -14,7 +14,7 @@ import {
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import { billedCents, contract, latestFor, linesCents } from "./contract.ts";
-import { getBilled, getEstimate, getPo, JOBS } from "./jobs.ts";
+import { getBilled, getDeliveries, getEstimate, getPo, JOBS } from "./jobs.ts";
 
 type InvoiceValues = Values<typeof contract.fields>;
 type Input = z.output<typeof contract.input>;
@@ -121,10 +121,30 @@ describe("invoice helpers", () => {
 describe("invoice lookups", () => {
   it("serve every job's records in their declared shapes", async () => {
     for (const jobId of JOBS.keys()) {
-      for (const served of [getPo, getEstimate, getBilled]) {
+      for (const served of [getPo, getEstimate, getDeliveries, getBilled]) {
         const result: unknown = await served.run({ jobId });
         expect(() => served.output.parse(result)).not.toThrow();
       }
+    }
+  });
+
+  it("list each estimate line's delivery once, in the estimate's order", () => {
+    for (const job of JOBS.values()) {
+      expect(
+        job.deliveries.lines.map((line) => line.description),
+        job.jobId,
+      ).toEqual(job.estimate.lines.map((line) => line.description));
+    }
+  });
+
+  it("bill earlier invoices from the estimate, each subtotal the sum of its lines, no line twice", () => {
+    for (const job of JOBS.values()) {
+      const billed = job.billed.invoices.flatMap((invoice) => {
+        expect(invoice.subtotalCents, invoice.invoiceId).toBe(linesCents(invoice.lines));
+        for (const line of invoice.lines) expect(job.estimate.lines).toContainEqual(line);
+        return invoice.lines.map((line) => line.description);
+      });
+      expect(new Set(billed).size, job.jobId).toBe(billed.length);
     }
   });
 
@@ -229,6 +249,35 @@ describe("invoice checks fire on small changes", () => {
         totalCents: v.totalCents + 1,
       })),
     ).toEqual(["subtotal_is_sum_of_lines"]);
+  });
+
+  it("bills_only_delivered_lines: one more line, the labor job-007 hasn't delivered", async () => {
+    const withLabor = (v: InvoiceValues) => {
+      const lines = [
+        ...v.lines,
+        { description: "Plumbing labor, hours", quantity: 20, unitCents: 5500 },
+      ];
+      const subtotalCents = linesCents(lines);
+      return { ...v, lines, subtotalCents, totalCents: subtotalCents + v.freightCents };
+    };
+    expect(await firedIds("settled-first-invoice-delivered-lines", withLabor)).toEqual([
+      "bills_only_delivered_lines",
+    ]);
+  });
+
+  it("delivered_line_unbilled: one delivered line left off job-007's first invoice", async () => {
+    const withoutLast = (v: InvoiceValues) => {
+      const lines = v.lines.slice(0, -1);
+      return {
+        ...v,
+        lines,
+        subtotalCents: linesCents(lines),
+        totalCents: linesCents(lines) + v.freightCents,
+      };
+    };
+    expect(await firedIds("settled-first-invoice-delivered-lines", withoutLast)).toEqual([
+      "delivered_line_unbilled",
+    ]);
   });
 
   it("total_is_subtotal_plus_freight: a total one cent off", async () => {

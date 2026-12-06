@@ -16,16 +16,11 @@
         "description": "Framing nails, 50 lb box",
         "quantity": 2,
         "unitCents": 7500
-      },
-      {
-        "description": "Framing labor, hours",
-        "quantity": 4,
-        "unitCents": 6500
       }
     ],
     "freightCents": 3500,
-    "subtotalCents": 86000,
-    "totalCents": 89500
+    "subtotalCents": 60000,
+    "totalCents": 63500
   },
   "match": {
     "lines": {
@@ -34,6 +29,7 @@
     }
   },
   "from": {
-    "kind": "hand_written"
+    "kind": "computed",
+    "by": "examples/invoice/right.ts"
   }
 }

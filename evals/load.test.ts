@@ -102,6 +102,12 @@ describe("loadContracts", () => {
     expect(contracts.map(({ name, version }) => `${name}@${version}`)).toEqual(["toy_order@1"]);
   });
 
+  it("loads the frozen versions the examples keep, after each current contract", async () => {
+    const contracts = await loadContracts(new URL("../examples/", import.meta.url));
+    const invoices = contracts.filter((contract) => contract.name === "invoice_from_po");
+    expect(invoices.map((contract) => contract.version)).toEqual([2, 1]);
+  });
+
   it("refuses a frozen folder that holds another version, or one not earlier than the current", async () => {
     await mkdir(join(root, "order", "v3"));
     await writeFile(

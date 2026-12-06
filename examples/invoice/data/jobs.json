@@ -28,6 +28,22 @@
       ],
       "freightCents": 15000
     },
+    "deliveries": {
+      "lines": [
+        {
+          "description": "Steel shelving unit",
+          "delivered": true
+        },
+        {
+          "description": "Installation labor, hours",
+          "delivered": true
+        },
+        {
+          "description": "Anchor bolt kit",
+          "delivered": true
+        }
+      ]
+    },
     "billed": {
       "invoices": []
     }
@@ -61,11 +77,35 @@
       ],
       "freightCents": 20000
     },
+    "deliveries": {
+      "lines": [
+        {
+          "description": "Concrete, cubic yards",
+          "delivered": true
+        },
+        {
+          "description": "Rebar, tons",
+          "delivered": true
+        },
+        {
+          "description": "Pump truck, days",
+          "delivered": true
+        }
+      ]
+    },
     "billed": {
       "invoices": [
         {
           "invoiceId": "inv-002-1",
-          "subtotalCents": 150000
+          "lines": [
+            {
+              "description": "Concrete, cubic yards",
+              "quantity": 10,
+              "unitCents": 15000
+            }
+          ],
+          "subtotalCents": 150000,
+          "freightCents": 0
         }
       ]
     }
@@ -93,6 +133,18 @@
         }
       ],
       "freightCents": 5000
+    },
+    "deliveries": {
+      "lines": [
+        {
+          "description": "Exterior paint, gallons",
+          "delivered": true
+        },
+        {
+          "description": "Painting labor, hours",
+          "delivered": true
+        }
+      ]
     },
     "billed": {
       "invoices": []
@@ -127,6 +179,22 @@
       ],
       "freightCents": 30000
     },
+    "deliveries": {
+      "lines": [
+        {
+          "description": "Office desk",
+          "delivered": true
+        },
+        {
+          "description": "Task chair",
+          "delivered": true
+        },
+        {
+          "description": "Delivery and assembly, hours",
+          "delivered": false
+        }
+      ]
+    },
     "billed": {
       "invoices": []
     }
@@ -160,11 +228,35 @@
       ],
       "freightCents": 0
     },
+    "deliveries": {
+      "lines": [
+        {
+          "description": "Roof membrane, squares",
+          "delivered": true
+        },
+        {
+          "description": "Roofing labor, hours",
+          "delivered": true
+        },
+        {
+          "description": "Disposal, loads",
+          "delivered": true
+        }
+      ]
+    },
     "billed": {
       "invoices": [
         {
           "invoiceId": "inv-005-1",
-          "subtotalCents": 270000
+          "lines": [
+            {
+              "description": "Roof membrane, squares",
+              "quantity": 30,
+              "unitCents": 9000
+            }
+          ],
+          "subtotalCents": 270000,
+          "freightCents": 0
         }
       ]
     }
@@ -197,6 +289,22 @@
         }
       ],
       "freightCents": 8000
+    },
+    "deliveries": {
+      "lines": [
+        {
+          "description": "Fence panels",
+          "delivered": true
+        },
+        {
+          "description": "Fence posts",
+          "delivered": true
+        },
+        {
+          "description": "Installation labor, hours",
+          "delivered": true
+        }
+      ]
     },
     "billed": {
       "invoices": []
@@ -241,6 +349,30 @@
       ],
       "freightCents": 12000
     },
+    "deliveries": {
+      "lines": [
+        {
+          "description": "Copper pipe, 10 ft lengths",
+          "delivered": true
+        },
+        {
+          "description": "Pipe fittings, boxes",
+          "delivered": true
+        },
+        {
+          "description": "Water heater, 50 gallon",
+          "delivered": true
+        },
+        {
+          "description": "Plumbing labor, hours",
+          "delivered": false
+        },
+        {
+          "description": "Permit fee",
+          "delivered": true
+        }
+      ]
+    },
     "billed": {
       "invoices": []
     }
@@ -279,15 +411,51 @@
       ],
       "freightCents": 15000
     },
+    "deliveries": {
+      "lines": [
+        {
+          "description": "Drywall sheets",
+          "delivered": true
+        },
+        {
+          "description": "Joint compound, buckets",
+          "delivered": true
+        },
+        {
+          "description": "Drywall labor, hours",
+          "delivered": true
+        },
+        {
+          "description": "Corner bead, bundles",
+          "delivered": true
+        }
+      ]
+    },
     "billed": {
       "invoices": [
         {
           "invoiceId": "inv-008-1",
-          "subtotalCents": 180000
+          "lines": [
+            {
+              "description": "Drywall sheets",
+              "quantity": 120,
+              "unitCents": 1500
+            }
+          ],
+          "subtotalCents": 180000,
+          "freightCents": 0
         },
         {
           "invoiceId": "inv-008-2",
-          "subtotalCents": 120000
+          "lines": [
+            {
+              "description": "Drywall labor, hours",
+              "quantity": 30,
+              "unitCents": 4000
+            }
+          ],
+          "subtotalCents": 120000,
+          "freightCents": 0
         }
       ]
     }
@@ -321,6 +489,22 @@
       ],
       "freightCents": 0
     },
+    "deliveries": {
+      "lines": [
+        {
+          "description": "Tree removal",
+          "delivered": true
+        },
+        {
+          "description": "Stump grinding",
+          "delivered": false
+        },
+        {
+          "description": "Debris hauling, loads",
+          "delivered": true
+        }
+      ]
+    },
     "billed": {
       "invoices": []
     }
@@ -353,6 +537,22 @@
         }
       ],
       "freightCents": 3500
+    },
+    "deliveries": {
+      "lines": [
+        {
+          "description": "2x4 studs, 8 ft",
+          "delivered": true
+        },
+        {
+          "description": "Framing nails, 50 lb box",
+          "delivered": true
+        },
+        {
+          "description": "Framing labor, hours",
+          "delivered": false
+        }
+      ]
     },
     "billed": {
       "invoices": []

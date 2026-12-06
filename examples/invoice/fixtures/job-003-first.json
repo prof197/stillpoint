@@ -21,6 +21,13 @@
       }
     },
     {
+      "source": "deliveries",
+      "lookup": "get_deliveries",
+      "args": {
+        "jobId": "job-003"
+      }
+    },
+    {
       "source": "billed",
       "lookup": "get_billed",
       "args": {

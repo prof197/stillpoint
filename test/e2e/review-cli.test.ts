@@ -92,7 +92,7 @@ describe("reviewing runs with the CLI", () => {
     expect(row(runs.clean.runId)).toMatch(/expense_split@1 +assist$/);
     expect(row(runs.flagged.runId)).toMatch(/flag minimal_transfers at transfers; assist$/);
     expect(row(runs.exhausted.runId)).toMatch(
-      /invoice_from_po@1 +blocker billed_within_po at lines; exhausted after 3 of 3 blocked submits$/,
+      /invoice_from_po@2 +blocker billed_within_po at lines; exhausted after 3 of 3 blocked submits$/,
     );
     expect(row(runs.rejected.runId)).toMatch(/flag at_most_ten_items at items; assist$/);
   });

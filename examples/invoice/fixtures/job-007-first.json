@@ -1,0 +1,38 @@
+{
+  "description": "The first invoice on job-007, whose labor isn't delivered yet; not the last one.",
+  "input": {
+    "jobId": "job-007",
+    "closesJob": false
+  },
+  "startedAt": "2026-04-14T09:00:00Z",
+  "lookups": [
+    {
+      "source": "po",
+      "lookup": "get_po",
+      "args": {
+        "jobId": "job-007"
+      }
+    },
+    {
+      "source": "estimate",
+      "lookup": "get_estimate",
+      "args": {
+        "jobId": "job-007"
+      }
+    },
+    {
+      "source": "deliveries",
+      "lookup": "get_deliveries",
+      "args": {
+        "jobId": "job-007"
+      }
+    },
+    {
+      "source": "billed",
+      "lookup": "get_billed",
+      "args": {
+        "jobId": "job-007"
+      }
+    }
+  ]
+}

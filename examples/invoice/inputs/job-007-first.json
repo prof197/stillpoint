@@ -23,19 +23,14 @@
         "unitCents": 98000
       },
       {
-        "description": "Plumbing labor, hours",
-        "quantity": 20,
-        "unitCents": 5500
-      },
-      {
         "description": "Permit fee",
         "quantity": 1,
         "unitCents": 10000
       }
     ],
     "freightCents": 12000,
-    "subtotalCents": 318000,
-    "totalCents": 330000
+    "subtotalCents": 208000,
+    "totalCents": 220000
   },
   "match": {
     "lines": {
@@ -44,6 +39,7 @@
     }
   },
   "from": {
-    "kind": "hand_written"
+    "kind": "computed",
+    "by": "examples/invoice/right.ts"
   }
 }

@@ -16,16 +16,11 @@
         "description": "Task chair",
         "quantity": 6,
         "unitCents": 22000
-      },
-      {
-        "description": "Delivery and assembly, hours",
-        "quantity": 8,
-        "unitCents": 6000
       }
     ],
     "freightCents": 0,
-    "subtotalCents": 450000,
-    "totalCents": 450000
+    "subtotalCents": 402000,
+    "totalCents": 402000
   },
   "match": {
     "lines": {
@@ -34,6 +29,7 @@
     }
   },
   "from": {
-    "kind": "hand_written"
+    "kind": "computed",
+    "by": "examples/invoice/right.ts"
   }
 }

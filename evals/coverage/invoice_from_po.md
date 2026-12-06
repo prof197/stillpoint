@@ -1,13 +1,13 @@
 # Coverage: invoice_from_po
 
-Version 1. Written by the check evals; `npx vitest run evals -u` rewrites it.
+Version 2. Written by the check evals; `npx vitest run evals -u` rewrites it.
 
-| Field           | Kind                                                                       | `subtotal_is_sum_of_lines` | `total_is_subtotal_plus_freight` | `billed_within_po` | `freight_already_in_po` | `closing_leaves_po_unbilled` | `extracted_matches_source`       |
-| --------------- | -------------------------------------------------------------------------- | -------------------------- | -------------------------------- | ------------------ | ----------------------- | ---------------------------- | -------------------------------- |
-| `lines`         | list: description (extracted), quantity (extracted), unitCents (extracted) | proven                     |                                  | proven             |                         | proven                       | description, quantity, unitCents |
-| `freightCents`  | derived                                                                    |                            | proven                           |                    | proven                  |                              |                                  |
-| `subtotalCents` | derived                                                                    | proven                     | proven                           |                    |                         |                              |                                  |
-| `totalCents`    | derived                                                                    |                            | proven                           |                    |                         |                              |                                  |
+| Field           | Kind                                                                       | `subtotal_is_sum_of_lines` | `total_is_subtotal_plus_freight` | `billed_within_po` | `bills_only_delivered_lines` | `delivered_line_unbilled` | `freight_already_in_po` | `closing_leaves_po_unbilled` | `extracted_matches_source`       |
+| --------------- | -------------------------------------------------------------------------- | -------------------------- | -------------------------------- | ------------------ | ---------------------------- | ------------------------- | ----------------------- | ---------------------------- | -------------------------------- |
+| `lines`         | list: description (extracted), quantity (extracted), unitCents (extracted) | proven                     |                                  | proven             | proven                       | proven                    |                         | proven                       | description, quantity, unitCents |
+| `freightCents`  | derived                                                                    |                            | proven                           |                    |                              |                           | proven                  |                              |                                  |
+| `subtotalCents` | derived                                                                    | proven                     | proven                           |                    |                              |                           |                         |                              |                                  |
+| `totalCents`    | derived                                                                    |                            | proven                           |                    |                              |                           |                         |                              |                                  |
 
 A contract check's column marks each field it covers: proven when break-one-field found a
 change to the field that made the check fire on a golden offer where it had passed, not
@@ -21,6 +21,8 @@ by construction, so it needs no proof.
 - `subtotal_is_sum_of_lines`: blocker
 - `total_is_subtotal_plus_freight`: blocker
 - `billed_within_po`: blocker
+- `bills_only_delivered_lines`: blocker
+- `delivered_line_unbilled`: flag
 - `freight_already_in_po`: flag
 - `closing_leaves_po_unbilled`: flag
 
@@ -30,4 +32,4 @@ None: every field is covered by a contract check or the built-in `extracted_matc
 
 ## Golden offers
 
-20 golden offers, each held to its exact findings, outcome and route: 3 settle, 5 go to review and 12 are blocked.
+24 golden offers, each held to its exact findings, outcome and route: 3 settle, 6 go to review and 15 are blocked.

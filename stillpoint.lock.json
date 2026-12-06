@@ -11,9 +11,16 @@
       "version": 1
     },
     "invoice_from_po": {
-      "fingerprint": "d686eafce930d72c21d16dfe8ddf397f7c7c991da1cb8a5e5e350ba1123fb3b1",
-      "sourceHash": "b495fd6358e8ecc6a9fb54a9bb90d67669671046fdda47fc6c37600825625f2d",
-      "version": 1
+      "earlier": [
+        {
+          "fingerprint": "d686eafce930d72c21d16dfe8ddf397f7c7c991da1cb8a5e5e350ba1123fb3b1",
+          "sourceHash": "b495fd6358e8ecc6a9fb54a9bb90d67669671046fdda47fc6c37600825625f2d",
+          "version": 1
+        }
+      ],
+      "fingerprint": "5eacbc6a6cbe1ffd0a7bad121c3dcf382834fb8510cb3aea3bfee07c08c3f681",
+      "sourceHash": "8c30814a0f76c3137af43782e7ff267985eb626fa091923cb83221543b266400",
+      "version": 2
     },
     "meeting_action_items": {
       "fingerprint": "99e0f8cda9f67c202974ac2f813a66c7589a54c0712c3fcd91499519c8c5f364",
@@ -24,17 +31,17 @@
   "fulfillers": {
     "anthropic_agent": {
       "fingerprint": "fabfadee4bc246874a743e25f8212574eedfb48ba5ff43711a524a83a87e545b",
-      "sourceHash": "6b17092dd15423d71a169e4b71b20851e5fbffe5a076a7a44e178b81546fc24f",
+      "sourceHash": "f561a6a8332e25219417efdb5d3356e6b84b16468055d6a4dd7b4477cf93c6ef",
       "version": 1
     },
     "google_agent": {
       "fingerprint": "7db8422e963280cab1b4212e7fa4975f79b6ec5063b1d34465ac63e3ae966652",
-      "sourceHash": "00f49603e491e7a11dbf9f1a7398cfd09d5fdd4a73c75e7567f38dd4ea94059f",
+      "sourceHash": "b876e803a5b3a73d016c8e64617896d05227599d5c30edead138190eb050f013",
       "version": 1
     },
     "openai_agent": {
       "fingerprint": "e1f024c9d08b7aa645dd036cd418418c9d79920a05f9a5c8f098c26e07ec8fbf",
-      "sourceHash": "5ea2597ae33cbe4d98173194cb11e05c0a4cff62180a30722f21eb4c570c48df",
+      "sourceHash": "fc4e0833ce8d5a56a68f34bdcc014730e9b884e4132c420c7799447eaa448a28",
       "version": 1
     },
     "plain_splitter": {

@@ -29,6 +29,7 @@
     }
   },
   "from": {
-    "kind": "hand_written"
+    "kind": "computed",
+    "by": "examples/invoice/right.ts"
   }
 }

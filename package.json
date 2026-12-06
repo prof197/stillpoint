@@ -38,7 +38,7 @@
     "replay": "node --conditions=source --experimental-strip-types --disable-warning=ExperimentalWarning evals/replay/main.ts",
     "gates": "node --conditions=source --experimental-strip-types --disable-warning=ExperimentalWarning evals/gates/main.ts",
     "stillpoint": "node --conditions=source --experimental-strip-types --disable-warning=ExperimentalWarning src/cli/main.ts",
-    "fingerprints": "npm run -s stillpoint -- check examples/*/contract.ts examples/expense-split/fulfiller.ts evals/agent/fulfillers.ts",
+    "fingerprints": "npm run -s stillpoint -- check examples/*/contract.ts examples/*/v*/contract.ts examples/expense-split/fulfiller.ts evals/agent/fulfillers.ts",
     "build": "tsc -p tsconfig.build.json",
     "prepare": "npm run build"
   },

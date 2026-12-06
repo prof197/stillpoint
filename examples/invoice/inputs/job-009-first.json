@@ -13,19 +13,14 @@
         "unitCents": 25000
       },
       {
-        "description": "Stump grinding",
-        "quantity": 3,
-        "unitCents": 8000
-      },
-      {
         "description": "Debris hauling, loads",
         "quantity": 2,
         "unitCents": 12500
       }
     ],
     "freightCents": 0,
-    "subtotalCents": 124000,
-    "totalCents": 124000
+    "subtotalCents": 100000,
+    "totalCents": 100000
   },
   "match": {
     "lines": {
@@ -34,6 +29,7 @@
     }
   },
   "from": {
-    "kind": "hand_written"
+    "kind": "computed",
+    "by": "examples/invoice/right.ts"
   }
 }

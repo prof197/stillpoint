@@ -1,5 +1,5 @@
 {
-  "description": "A line's description is the estimate's cut to whole words, which the built-in accepts.",
+  "description": "A line's description is the estimate's cut to whole words, which the built-in accepts, but which names no delivered line, so the delivered line under its full description goes unbilled too.",
   "fixture": "job-001-first",
   "submit": "complete",
   "offer": {
@@ -107,9 +107,20 @@
     }
   },
   "expected": {
-    "outcome": "valid",
-    "route": "settled",
-    "findings": [],
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "bills_only_delivered_lines",
+        "path": ["lines.0.description"],
+        "severity": "blocker"
+      },
+      {
+        "checkId": "delivered_line_unbilled",
+        "path": ["lines"],
+        "severity": "flag"
+      }
+    ],
     "missing": []
   }
 }

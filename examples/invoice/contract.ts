@@ -1,6 +1,6 @@
 import { defineContract, derived, extracted, list } from "stillpoint";
 import { z } from "zod";
-import { getBilled, getEstimate, getPo } from "./jobs.ts";
+import { getBilled, getDeliveries, getEstimate, getPo } from "./jobs.ts";
 
 const cents = z.number().int().nonnegative();
 
@@ -33,7 +33,7 @@ const money = (amount: number) => (amount / 100).toFixed(2);
 
 export const contract = defineContract({
   name: "invoice_from_po",
-  version: 1,
+  version: 2,
   source: import.meta.url,
   description:
     "An invoice for one job, billing lines from the job's estimate against its purchase order.",
@@ -45,7 +45,7 @@ export const contract = defineContract({
         "Whether this is the job's last invoice, so nothing more will be billed on its PO.",
       ),
   }),
-  lookups: [getPo, getEstimate, getBilled],
+  lookups: [getPo, getEstimate, getDeliveries, getBilled],
   fields: {
     lines: list(
       {
@@ -53,9 +53,16 @@ export const contract = defineContract({
         quantity: extracted(z.number().int().positive().describe("The estimate line's quantity.")),
         unitCents: extracted(cents.describe("The estimate line's unit price, in cents.")),
       },
-      { description: "The lines this invoice bills, each copied from the job's estimate." },
+      {
+        description:
+          "The lines this invoice bills, each copied from the job's estimate: every estimate line that's delivered and on no earlier invoice.",
+      },
     ),
-    freightCents: derived(cents.describe("Freight billed on this invoice, in cents; 0 if none.")),
+    freightCents: derived(
+      cents.describe(
+        "Freight billed on this invoice, in cents: the estimate's quoted freight, unless the PO includes freight or an earlier invoice billed freight; otherwise 0.",
+      ),
+    ),
     subtotalCents: derived(cents.describe("The sum of quantity times unit price over the lines.")),
     totalCents: derived(cents.describe("What the invoice asks for: the subtotal plus freight.")),
   },
@@ -115,6 +122,65 @@ export const contract = defineContract({
               },
             ]
           : [];
+      },
+    },
+    {
+      // Matches descriptions exactly, as the deliveries spell them, so a description shortened
+      // even to whole words names no delivered line.
+      id: "bills_only_delivered_lines",
+      severity: "blocker",
+      covers: ["lines"],
+      run: (v, context) => {
+        const deliveries = latestFor(
+          context.recorded("get_deliveries"),
+          context.input.jobId,
+        )?.result;
+        if (deliveries === undefined) {
+          return [
+            {
+              path: "lines",
+              message:
+                "Look up which of the job's estimate lines are delivered before billing them",
+            },
+          ];
+        }
+        return v.lines.flatMap((line, i) => {
+          const entry = deliveries.lines.find((d) => d.description === line.description);
+          if (entry?.delivered === true) return [];
+          return [
+            {
+              path: `lines.${i}.description`,
+              message:
+                entry === undefined
+                  ? `"${line.description}" isn't a line of the job's deliveries; copy the estimate's description exactly`
+                  : `"${line.description}" isn't delivered yet`,
+            },
+          ];
+        });
+      },
+    },
+    {
+      id: "delivered_line_unbilled",
+      severity: "flag",
+      covers: ["lines"],
+      run: (v, context) => {
+        const { jobId } = context.input;
+        const deliveries = latestFor(context.recorded("get_deliveries"), jobId)?.result;
+        const billed = latestFor(context.recorded("get_billed"), jobId)?.result;
+        // Without both lookups a blocker has already fired.
+        if (deliveries === undefined || billed === undefined) return [];
+        const billedBefore = new Set(
+          billed.invoices.flatMap((invoice) => invoice.lines.map((line) => line.description)),
+        );
+        const billedNow = new Set(v.lines.map((line) => line.description));
+        return deliveries.lines
+          .filter(
+            (d) => d.delivered && !billedBefore.has(d.description) && !billedNow.has(d.description),
+          )
+          .map((d) => ({
+            path: "lines",
+            message: `"${d.description}" is delivered but on neither this invoice nor an earlier one`,
+          }));
       },
     },
     {

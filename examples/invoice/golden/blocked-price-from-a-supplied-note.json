@@ -1,5 +1,5 @@
 {
-  "description": "The paint price comes from a call note the agent passed in, not the estimate; a supplied source is only the agent's word.",
+  "description": "The paint price comes from a call note the agent passed in, not the estimate; a supplied source is only the agent's word. It also leaves the delivered labor unbilled.",
   "fixture": "job-003-call-note",
   "submit": "complete",
   "offer": {
@@ -67,6 +67,11 @@
         "checkId": "extracted_matches_source",
         "path": ["lines.0.unitCents"],
         "severity": "blocker"
+      },
+      {
+        "checkId": "delivered_line_unbilled",
+        "path": ["lines"],
+        "severity": "flag"
       }
     ]
   }

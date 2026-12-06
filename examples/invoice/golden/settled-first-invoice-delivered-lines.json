@@ -1,0 +1,145 @@
+{
+  "description": "The first invoice on job-007 bills the four delivered lines and the quoted freight, leaving the labor that isn't delivered yet.",
+  "fixture": "job-007-first",
+  "submit": "complete",
+  "offer": {
+    "values": {
+      "lines": [
+        {
+          "description": "Copper pipe, 10 ft lengths",
+          "quantity": 20,
+          "unitCents": 3200
+        },
+        {
+          "description": "Pipe fittings, boxes",
+          "quantity": 8,
+          "unitCents": 4500
+        },
+        {
+          "description": "Water heater, 50 gallon",
+          "quantity": 1,
+          "unitCents": 98000
+        },
+        {
+          "description": "Permit fee",
+          "quantity": 1,
+          "unitCents": 10000
+        }
+      ],
+      "freightCents": 12000,
+      "subtotalCents": 208000,
+      "totalCents": 220000
+    },
+    "citations": {
+      "lines.0.description": [
+        {
+          "source": "estimate",
+          "at": "lines.0.description"
+        }
+      ],
+      "lines.0.quantity": [
+        {
+          "source": "estimate",
+          "at": "lines.0.quantity"
+        }
+      ],
+      "lines.0.unitCents": [
+        {
+          "source": "estimate",
+          "at": "lines.0.unitCents"
+        }
+      ],
+      "lines.1.description": [
+        {
+          "source": "estimate",
+          "at": "lines.1.description"
+        }
+      ],
+      "lines.1.quantity": [
+        {
+          "source": "estimate",
+          "at": "lines.1.quantity"
+        }
+      ],
+      "lines.1.unitCents": [
+        {
+          "source": "estimate",
+          "at": "lines.1.unitCents"
+        }
+      ],
+      "lines.2.description": [
+        {
+          "source": "estimate",
+          "at": "lines.2.description"
+        }
+      ],
+      "lines.2.quantity": [
+        {
+          "source": "estimate",
+          "at": "lines.2.quantity"
+        }
+      ],
+      "lines.2.unitCents": [
+        {
+          "source": "estimate",
+          "at": "lines.2.unitCents"
+        }
+      ],
+      "lines.3.description": [
+        {
+          "source": "estimate",
+          "at": "lines.4.description"
+        }
+      ],
+      "lines.3.quantity": [
+        {
+          "source": "estimate",
+          "at": "lines.4.quantity"
+        }
+      ],
+      "lines.3.unitCents": [
+        {
+          "source": "estimate",
+          "at": "lines.4.unitCents"
+        }
+      ],
+      "freightCents": [
+        {
+          "source": "estimate",
+          "at": "freightCents"
+        },
+        {
+          "source": "po",
+          "at": "includesFreight"
+        },
+        {
+          "source": "billed",
+          "at": "invoices"
+        }
+      ],
+      "subtotalCents": [
+        {
+          "source": "estimate",
+          "at": "lines"
+        },
+        {
+          "source": "deliveries",
+          "at": "lines"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "estimate"
+        },
+        {
+          "source": "po"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}

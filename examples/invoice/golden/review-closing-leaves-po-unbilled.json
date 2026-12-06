@@ -1,5 +1,5 @@
 {
-  "description": "The closing invoice bills only the rebar, leaving the pump truck's share of the PO.",
+  "description": "The closing invoice bills only the rebar, leaving the delivered pump truck unbilled and its share of the PO with it.",
   "fixture": "job-002-closing",
   "submit": "complete",
   "offer": {
@@ -64,6 +64,11 @@
     "outcome": "valid",
     "route": "review",
     "findings": [
+      {
+        "checkId": "delivered_line_unbilled",
+        "path": ["lines"],
+        "severity": "flag"
+      },
       {
         "checkId": "closing_leaves_po_unbilled",
         "path": ["lines"],

@@ -1,0 +1,361 @@
+[
+  {
+    "jobId": "job-001",
+    "po": {
+      "poId": "po-001",
+      "customer": "Sample Builders",
+      "amountCents": 400000,
+      "includesFreight": false
+    },
+    "estimate": {
+      "estimateId": "est-001",
+      "lines": [
+        {
+          "description": "Steel shelving unit",
+          "quantity": 4,
+          "unitCents": 60000
+        },
+        {
+          "description": "Installation labor, hours",
+          "quantity": 16,
+          "unitCents": 7500
+        },
+        {
+          "description": "Anchor bolt kit",
+          "quantity": 4,
+          "unitCents": 2500
+        }
+      ],
+      "freightCents": 15000
+    },
+    "billed": {
+      "invoices": []
+    }
+  },
+  {
+    "jobId": "job-002",
+    "po": {
+      "poId": "po-002",
+      "customer": "Example Homes",
+      "amountCents": 300000,
+      "includesFreight": true
+    },
+    "estimate": {
+      "estimateId": "est-002",
+      "lines": [
+        {
+          "description": "Concrete, cubic yards",
+          "quantity": 10,
+          "unitCents": 15000
+        },
+        {
+          "description": "Rebar, tons",
+          "quantity": 2,
+          "unitCents": 50000
+        },
+        {
+          "description": "Pump truck, days",
+          "quantity": 1,
+          "unitCents": 50000
+        }
+      ],
+      "freightCents": 20000
+    },
+    "billed": {
+      "invoices": [
+        {
+          "invoiceId": "inv-002-1",
+          "subtotalCents": 150000
+        }
+      ]
+    }
+  },
+  {
+    "jobId": "job-003",
+    "po": {
+      "poId": "po-003",
+      "customer": "Placeholder Properties",
+      "amountCents": 200000,
+      "includesFreight": false
+    },
+    "estimate": {
+      "estimateId": "est-003",
+      "lines": [
+        {
+          "description": "Exterior paint, gallons",
+          "quantity": 20,
+          "unitCents": 4500
+        },
+        {
+          "description": "Painting labor, hours",
+          "quantity": 24,
+          "unitCents": 5000
+        }
+      ],
+      "freightCents": 5000
+    },
+    "billed": {
+      "invoices": []
+    }
+  },
+  {
+    "jobId": "job-004",
+    "po": {
+      "poId": "po-004",
+      "customer": "Sample Outfitters",
+      "amountCents": 500000,
+      "includesFreight": true
+    },
+    "estimate": {
+      "estimateId": "est-004",
+      "lines": [
+        {
+          "description": "Office desk",
+          "quantity": 6,
+          "unitCents": 45000
+        },
+        {
+          "description": "Task chair",
+          "quantity": 6,
+          "unitCents": 22000
+        },
+        {
+          "description": "Delivery and assembly, hours",
+          "quantity": 8,
+          "unitCents": 6000
+        }
+      ],
+      "freightCents": 30000
+    },
+    "billed": {
+      "invoices": []
+    }
+  },
+  {
+    "jobId": "job-005",
+    "po": {
+      "poId": "po-005",
+      "customer": "Example Roofing",
+      "amountCents": 600000,
+      "includesFreight": false
+    },
+    "estimate": {
+      "estimateId": "est-005",
+      "lines": [
+        {
+          "description": "Roof membrane, squares",
+          "quantity": 30,
+          "unitCents": 9000
+        },
+        {
+          "description": "Roofing labor, hours",
+          "quantity": 40,
+          "unitCents": 6500
+        },
+        {
+          "description": "Disposal, loads",
+          "quantity": 2,
+          "unitCents": 35000
+        }
+      ],
+      "freightCents": 0
+    },
+    "billed": {
+      "invoices": [
+        {
+          "invoiceId": "inv-005-1",
+          "subtotalCents": 270000
+        }
+      ]
+    }
+  },
+  {
+    "jobId": "job-006",
+    "po": {
+      "poId": "po-006",
+      "customer": "Placeholder Farms",
+      "amountCents": 250000,
+      "includesFreight": false
+    },
+    "estimate": {
+      "estimateId": "est-006",
+      "lines": [
+        {
+          "description": "Fence panels",
+          "quantity": 12,
+          "unitCents": 9500
+        },
+        {
+          "description": "Fence posts",
+          "quantity": 14,
+          "unitCents": 2500
+        },
+        {
+          "description": "Installation labor, hours",
+          "quantity": 10,
+          "unitCents": 5500
+        }
+      ],
+      "freightCents": 8000
+    },
+    "billed": {
+      "invoices": []
+    }
+  },
+  {
+    "jobId": "job-007",
+    "po": {
+      "poId": "po-007",
+      "customer": "Sample Plumbing Supply",
+      "amountCents": 318000,
+      "includesFreight": false
+    },
+    "estimate": {
+      "estimateId": "est-007",
+      "lines": [
+        {
+          "description": "Copper pipe, 10 ft lengths",
+          "quantity": 20,
+          "unitCents": 3200
+        },
+        {
+          "description": "Pipe fittings, boxes",
+          "quantity": 8,
+          "unitCents": 4500
+        },
+        {
+          "description": "Water heater, 50 gallon",
+          "quantity": 1,
+          "unitCents": 98000
+        },
+        {
+          "description": "Plumbing labor, hours",
+          "quantity": 20,
+          "unitCents": 5500
+        },
+        {
+          "description": "Permit fee",
+          "quantity": 1,
+          "unitCents": 10000
+        }
+      ],
+      "freightCents": 12000
+    },
+    "billed": {
+      "invoices": []
+    }
+  },
+  {
+    "jobId": "job-008",
+    "po": {
+      "poId": "po-008",
+      "customer": "Example Interiors",
+      "amountCents": 400000,
+      "includesFreight": true
+    },
+    "estimate": {
+      "estimateId": "est-008",
+      "lines": [
+        {
+          "description": "Drywall sheets",
+          "quantity": 120,
+          "unitCents": 1500
+        },
+        {
+          "description": "Joint compound, buckets",
+          "quantity": 20,
+          "unitCents": 2000
+        },
+        {
+          "description": "Drywall labor, hours",
+          "quantity": 30,
+          "unitCents": 4000
+        },
+        {
+          "description": "Corner bead, bundles",
+          "quantity": 10,
+          "unitCents": 6000
+        }
+      ],
+      "freightCents": 15000
+    },
+    "billed": {
+      "invoices": [
+        {
+          "invoiceId": "inv-008-1",
+          "subtotalCents": 180000
+        },
+        {
+          "invoiceId": "inv-008-2",
+          "subtotalCents": 120000
+        }
+      ]
+    }
+  },
+  {
+    "jobId": "job-009",
+    "po": {
+      "poId": "po-009",
+      "customer": "Placeholder Parks",
+      "amountCents": 150000,
+      "includesFreight": false
+    },
+    "estimate": {
+      "estimateId": "est-009",
+      "lines": [
+        {
+          "description": "Tree removal",
+          "quantity": 3,
+          "unitCents": 25000
+        },
+        {
+          "description": "Stump grinding",
+          "quantity": 3,
+          "unitCents": 8000
+        },
+        {
+          "description": "Debris hauling, loads",
+          "quantity": 2,
+          "unitCents": 12500
+        }
+      ],
+      "freightCents": 0
+    },
+    "billed": {
+      "invoices": []
+    }
+  },
+  {
+    "jobId": "job-010",
+    "po": {
+      "poId": "po-010",
+      "customer": "Sample Framing",
+      "amountCents": 90000,
+      "includesFreight": false
+    },
+    "estimate": {
+      "estimateId": "est-010",
+      "lines": [
+        {
+          "description": "2x4 studs, 8 ft",
+          "quantity": 100,
+          "unitCents": 450
+        },
+        {
+          "description": "Framing nails, 50 lb box",
+          "quantity": 2,
+          "unitCents": 7500
+        },
+        {
+          "description": "Framing labor, hours",
+          "quantity": 4,
+          "unitCents": 6500
+        }
+      ],
+      "freightCents": 3500
+    },
+    "billed": {
+      "invoices": []
+    }
+  }
+]

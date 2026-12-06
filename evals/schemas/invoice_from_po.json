@@ -34,13 +34,13 @@
               "unitCents"
             ]
           },
-          "description": "The lines this invoice bills, each copied from the job's estimate."
+          "description": "The lines this invoice bills, each copied from the job's estimate: every estimate line that's delivered and on no earlier invoice."
         },
         "freightCents": {
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991,
-          "description": "Freight billed on this invoice, in cents; 0 if none."
+          "description": "Freight billed on this invoice, in cents: the estimate's quoted freight, unless the PO includes freight or an earlier invoice billed freight; otherwise 0."
         },
         "subtotalCents": {
           "type": "integer",

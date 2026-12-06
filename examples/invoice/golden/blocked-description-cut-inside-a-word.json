@@ -114,6 +114,16 @@
         "checkId": "extracted_matches_source",
         "path": ["lines.0.description"],
         "severity": "blocker"
+      },
+      {
+        "checkId": "bills_only_delivered_lines",
+        "path": ["lines.0.description"],
+        "severity": "blocker"
+      },
+      {
+        "checkId": "delivered_line_unbilled",
+        "path": ["lines"],
+        "severity": "flag"
       }
     ],
     "missing": []
