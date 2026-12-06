@@ -147,7 +147,7 @@ export const openaiAdapter: Adapter<OpenAIConfig> = {
 export function openaiFulfiller(config: OpenAIConfig, deps: FillDeps) {
   return modelFulfiller({
     name: "openai_agent",
-    version: 1,
+    version: 2,
     source: import.meta.url,
     config: openaiConfigSchema.parse(config),
     adapter: openaiAdapter,

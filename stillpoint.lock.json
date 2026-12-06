@@ -30,19 +30,40 @@
   },
   "fulfillers": {
     "anthropic_agent": {
-      "fingerprint": "fabfadee4bc246874a743e25f8212574eedfb48ba5ff43711a524a83a87e545b",
-      "sourceHash": "f561a6a8332e25219417efdb5d3356e6b84b16468055d6a4dd7b4477cf93c6ef",
-      "version": 1
+      "earlier": [
+        {
+          "fingerprint": "fabfadee4bc246874a743e25f8212574eedfb48ba5ff43711a524a83a87e545b",
+          "sourceHash": "f561a6a8332e25219417efdb5d3356e6b84b16468055d6a4dd7b4477cf93c6ef",
+          "version": 1
+        }
+      ],
+      "fingerprint": "57de25726629647102b1f8467f70b93067fd79a50cd139c5aa1453e7b435dfe6",
+      "sourceHash": "a88ff25cd86e3ab1be7060a9a868b2cf7f8f9ea6132985d29c6f34e7059ba590",
+      "version": 2
     },
     "google_agent": {
-      "fingerprint": "7db8422e963280cab1b4212e7fa4975f79b6ec5063b1d34465ac63e3ae966652",
-      "sourceHash": "b876e803a5b3a73d016c8e64617896d05227599d5c30edead138190eb050f013",
-      "version": 1
+      "earlier": [
+        {
+          "fingerprint": "7db8422e963280cab1b4212e7fa4975f79b6ec5063b1d34465ac63e3ae966652",
+          "sourceHash": "b876e803a5b3a73d016c8e64617896d05227599d5c30edead138190eb050f013",
+          "version": 1
+        }
+      ],
+      "fingerprint": "0a9c1b044a3743ef049a7b1cfdb347a058ecd1b43186fddead5fa5ac4b4b0eb2",
+      "sourceHash": "93d73658a9f5175f4a8117eca516a3bf5c0c037046842809b50e66a76fda1924",
+      "version": 2
     },
     "openai_agent": {
-      "fingerprint": "e1f024c9d08b7aa645dd036cd418418c9d79920a05f9a5c8f098c26e07ec8fbf",
-      "sourceHash": "fc4e0833ce8d5a56a68f34bdcc014730e9b884e4132c420c7799447eaa448a28",
-      "version": 1
+      "earlier": [
+        {
+          "fingerprint": "e1f024c9d08b7aa645dd036cd418418c9d79920a05f9a5c8f098c26e07ec8fbf",
+          "sourceHash": "fc4e0833ce8d5a56a68f34bdcc014730e9b884e4132c420c7799447eaa448a28",
+          "version": 1
+        }
+      ],
+      "fingerprint": "594d79f68ea18185a56b70fa1ff709e4caba85f0dbd610205e71ca42aeb90d64",
+      "sourceHash": "7a1fff953771baedf970f79e77b44b94a364b2048e97814113132e596abe5d28",
+      "version": 2
     },
     "plain_splitter": {
       "fingerprint": "d36dcfe9848b3d50920dc4c7f9befa7ccf9552df2152f957c2e5529c99a1f362",

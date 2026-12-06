@@ -89,10 +89,12 @@ describe("offerJsonSchema", () => {
                 "additionalProperties": false,
                 "properties": {
                   "at": {
+                    "description": "Where in the source the value comes from, as a dotted path that starts inside the lookup's result: "donorName" or "lines.2.quantity", not "result.donorName".",
                     "minLength": 1,
                     "type": "string",
                   },
                   "source": {
+                    "description": "The sourceId a lookup returned, or a supplied source's id.",
                     "minLength": 1,
                     "type": "string",
                   },

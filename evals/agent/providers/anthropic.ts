@@ -136,7 +136,7 @@ export const anthropicAdapter: Adapter<AnthropicConfig> = {
 export function anthropicFulfiller(config: AnthropicConfig, deps: FillDeps) {
   return modelFulfiller({
     name: "anthropic_agent",
-    version: 1,
+    version: 2,
     source: import.meta.url,
     config: anthropicConfigSchema.parse(config),
     adapter: anthropicAdapter,

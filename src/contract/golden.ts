@@ -6,8 +6,16 @@ import type { RunContext, Source } from "./sources.ts";
 // offers under `golden/<id>.json`; ids are the file names without `.json`.
 
 export const citationSchema = z.strictObject({
-  source: z.string().min(1),
-  at: z.string().min(1).optional(),
+  source: z.string().min(1).describe("The sourceId a lookup returned, or a supplied source's id."),
+  // Clients see a lookup's result wrapped beside its sourceId, so agents tend to start the path
+  // at the wrapper; the description says where it starts.
+  at: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      'Where in the source the value comes from, as a dotted path that starts inside the lookup\'s result: "donorName" or "lines.2.quantity", not "result.donorName".',
+    ),
 });
 
 /**

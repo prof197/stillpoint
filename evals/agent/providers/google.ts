@@ -183,7 +183,7 @@ function parseJson(text: string): Json {
 export function googleFulfiller(config: GoogleConfig, deps: FillDeps) {
   return modelFulfiller({
     name: "google_agent",
-    version: 1,
+    version: 2,
     source: import.meta.url,
     config: googleConfigSchema.parse(config),
     adapter: googleAdapter,

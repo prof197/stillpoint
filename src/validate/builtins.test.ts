@@ -143,6 +143,25 @@ describe("cites_recorded_source", () => {
     ).toEqual([cites("summary"), cites("summary"), cites("summary")]);
   });
 
+  it("refuses a path started at the result's wrapper, and suggests the path inside it", () => {
+    const findings = run({
+      citations: {
+        vendor: [{ source: "po", at: "result.vendor" }],
+        address: [{ source: "po", at: "result.nowhere" }],
+      },
+    });
+    expect(findings.filter((f) => f.checkId === "cites_recorded_source")).toEqual([
+      cites("vendor"),
+      cites("address"),
+    ]);
+    expect(findings[0]?.message).toBe(
+      `Cites "result.vendor" in source "po", which its content doesn't have; paths start inside the lookup's result, so cite "vendor"`,
+    );
+    expect(findings[1]?.message).toBe(
+      `Cites "result.nowhere" in source "po", which its content doesn't have`,
+    );
+  });
+
   it("reports in contract order, items by index, whatever order the citations arrive in", () => {
     const findings = run({
       citations: {

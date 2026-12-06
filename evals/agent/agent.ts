@@ -378,7 +378,7 @@ export function systemPrompt(contract: AnyContract, run: StartedRun): string {
     "Fields:",
     ...fields,
     "",
-    'Citations are keyed by the value\'s path: a field\'s name, or <field>.<index>.<part> for a part of a list item. Each is a list of {"source": "<sourceId>", "at": "<path in that result>"}.',
+    'Citations are keyed by the value\'s path: a field\'s name, or <field>.<index>.<part> for a part of a list item. Each is a list of {"source": "<sourceId>", "at": "<path>"}, where the path starts inside the lookup\'s result: "donorName", not "result.donorName".',
     '- An extracted value is copied exactly from a lookup result and cited at the place it was copied from, such as {"source": "get_estimate-1", "at": "lines.2.quantity"}. Numbers must equal the cited value; text must appear in it as whole words.',
     '- A derived value is worked out from sources and cites the sources it comes from, such as {"source": "get_estimate-1"}.',
     "",

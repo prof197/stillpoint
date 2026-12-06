@@ -59,7 +59,10 @@ can do to them:
 - **Supplied**: text the agent sends with an offer, such as something it found with its own
   tools. It is stored and citable, but marked as the agent's word.
 
-A citation names a source and, with `at`, a place inside its content (`lines.2.unitCents`). An
+A citation names a source and, with `at`, a place inside its content (`lines.2.unitCents`). The
+path starts inside a lookup's result. Clients show the result beside its `sourceId`, so agents
+tend to start it at that wrapper, as `result.lines.2.unitCents`; such a path is refused like any
+other that the content doesn't have, and the finding names the path that was meant. An
 extracted value must cite a recorded source, with `at` unless the source is a single string. If
 the cited node isn't a string, the value must equal it exactly. If it is a string, the value must
 appear in it as whole words or numbers: a match can't start or end inside a word or a number, so

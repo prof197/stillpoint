@@ -175,13 +175,22 @@ function resolveCitation(
   }
   if (citation.at === undefined) return { ok: true, source, value: source.content };
   const resolved = resolvePath(source.content, citation.at);
-  return resolved.found
-    ? { ok: true, source, value: resolved.value }
-    : {
+  if (resolved.found) return { ok: true, source, value: resolved.value };
+  const problem = `Cites "${citation.at}" in source "${citation.source}", which its content doesn't have`;
+  // A path started at the wrapper a client shows around a lookup's result. It's still refused,
+  // so a citation means one thing everywhere, but the finding says what was meant.
+  const inside = citation.at.startsWith(RESULT_PREFIX)
+    ? citation.at.slice(RESULT_PREFIX.length)
+    : undefined;
+  return inside !== undefined && inside !== "" && resolvePath(source.content, inside).found
+    ? {
         ok: false,
-        problem: `Cites "${citation.at}" in source "${citation.source}", which its content doesn't have`,
-      };
+        problem: `${problem}; paths start inside the lookup's result, so cite "${inside}"`,
+      }
+    : { ok: false, problem };
 }
+
+const RESULT_PREFIX = "result.";
 
 function describeCitation(citation: Citation): string {
   return citation.at === undefined
