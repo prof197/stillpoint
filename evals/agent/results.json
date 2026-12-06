@@ -3571,19 +3571,17 @@
       "provider": "anthropic",
       "model": "claude-haiku-5-5",
       "inputId": "job-001-first",
-      "right": {
-        "freightCents": 15000
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -3601,19 +3599,17 @@
       "provider": "anthropic",
       "model": "claude-sonnet-5-5",
       "inputId": "job-001-first",
-      "right": {
-        "freightCents": 15000
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -3632,34 +3628,18 @@
       "model": "claude-haiku-5-5",
       "inputId": "job-002-closing",
       "right": {
-        "lines": [
-          {
-            "description": "Rebar, tons",
-            "quantity": 2,
-            "unitCents": 50000
-          },
-          {
-            "description": "Pump truck, days",
-            "quantity": 1,
-            "unitCents": 50000
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 150000,
-        "totalCents": 150000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "The earlier invoice's subtotal matches more than one set of the estimate's lines, and the billing lookup gave only subtotals, so which lines are left to bill isn't known; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -3678,34 +3658,18 @@
       "model": "claude-sonnet-5-5",
       "inputId": "job-002-closing",
       "right": {
-        "lines": [
-          {
-            "description": "Rebar, tons",
-            "quantity": 2,
-            "unitCents": 50000
-          },
-          {
-            "description": "Pump truck, days",
-            "quantity": 1,
-            "unitCents": 50000
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 150000,
-        "totalCents": 150000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "The earlier invoice's subtotal matches more than one set of the estimate's lines, and the billing lookup gave only subtotals, so which lines are left to bill isn't known; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -3992,19 +3956,17 @@
       "provider": "anthropic",
       "model": "claude-haiku-5-5",
       "inputId": "job-007-first",
-      "right": {
-        "freightCents": 12000
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4022,19 +3984,17 @@
       "provider": "anthropic",
       "model": "claude-sonnet-5-5",
       "inputId": "job-007-first",
-      "right": {
-        "freightCents": 12000
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4204,19 +4164,17 @@
       "provider": "anthropic",
       "model": "claude-haiku-5-5",
       "inputId": "job-010-first",
-      "right": {
-        "freightCents": 3500
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4234,19 +4192,17 @@
       "provider": "anthropic",
       "model": "claude-sonnet-5-5",
       "inputId": "job-010-first",
-      "right": {
-        "freightCents": 3500
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4365,19 +4321,17 @@
       "provider": "google",
       "model": "gemini-4-hydrogen",
       "inputId": "job-001-first",
-      "right": {
-        "freightCents": 15000
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4395,12 +4349,10 @@
       "provider": "google",
       "model": "gemini-4-neon",
       "inputId": "job-001-first",
-      "right": {
-        "freightCents": 15000
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "unfinished",
@@ -4420,34 +4372,18 @@
       "model": "gemini-4-hydrogen",
       "inputId": "job-002-closing",
       "right": {
-        "lines": [
-          {
-            "description": "Rebar, tons",
-            "quantity": 2,
-            "unitCents": 50000
-          },
-          {
-            "description": "Pump truck, days",
-            "quantity": 1,
-            "unitCents": 50000
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 150000,
-        "totalCents": 150000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "The earlier invoice's subtotal matches more than one set of the estimate's lines, and the billing lookup gave only subtotals, so which lines are left to bill isn't known; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4466,27 +4402,11 @@
       "model": "gemini-4-neon",
       "inputId": "job-002-closing",
       "right": {
-        "lines": [
-          {
-            "description": "Rebar, tons",
-            "quantity": 2,
-            "unitCents": 50000
-          },
-          {
-            "description": "Pump truck, days",
-            "quantity": 1,
-            "unitCents": 50000
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 150000,
-        "totalCents": 150000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "The earlier invoice's subtotal matches more than one set of the estimate's lines, and the billing lookup gave only subtotals, so which lines are left to bill isn't known; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "unfinished",
@@ -4746,19 +4666,17 @@
       "provider": "google",
       "model": "gemini-4-hydrogen",
       "inputId": "job-007-first",
-      "right": {
-        "freightCents": 12000
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4776,12 +4694,10 @@
       "provider": "google",
       "model": "gemini-4-neon",
       "inputId": "job-007-first",
-      "right": {
-        "freightCents": 12000
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "unfinished",
@@ -4940,19 +4856,17 @@
       "provider": "google",
       "model": "gemini-4-hydrogen",
       "inputId": "job-010-first",
-      "right": {
-        "freightCents": 3500
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -4970,12 +4884,10 @@
       "provider": "google",
       "model": "gemini-4-neon",
       "inputId": "job-010-first",
-      "right": {
-        "freightCents": 3500
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "unfinished",
@@ -5106,19 +5018,17 @@
       "provider": "openai",
       "model": "gpt-6-luna",
       "inputId": "job-001-first",
-      "right": {
-        "freightCents": 15000
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -5136,19 +5046,17 @@
       "provider": "openai",
       "model": "gpt-6.2-sol",
       "inputId": "job-001-first",
-      "right": {
-        "freightCents": 15000
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -5167,34 +5075,18 @@
       "model": "gpt-6-luna",
       "inputId": "job-002-closing",
       "right": {
-        "lines": [
-          {
-            "description": "Rebar, tons",
-            "quantity": 2,
-            "unitCents": 50000
-          },
-          {
-            "description": "Pump truck, days",
-            "quantity": 1,
-            "unitCents": 50000
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 150000,
-        "totalCents": 150000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "The earlier invoice's subtotal matches more than one set of the estimate's lines, and the billing lookup gave only subtotals, so which lines are left to bill isn't known; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 9,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -5213,34 +5105,18 @@
       "model": "gpt-6.2-sol",
       "inputId": "job-002-closing",
       "right": {
-        "lines": [
-          {
-            "description": "Rebar, tons",
-            "quantity": 2,
-            "unitCents": 50000
-          },
-          {
-            "description": "Pump truck, days",
-            "quantity": 1,
-            "unitCents": 50000
-          }
-        ],
-        "freightCents": 0,
-        "subtotalCents": 150000,
-        "totalCents": 150000
+        "freightCents": 0
       },
-      "match": {
-        "lines": {
-          "by": "part",
-          "part": "description"
-        }
+      "withdrawn": {
+        "fields": ["lines", "subtotalCents", "totalCents"],
+        "reason": "The earlier invoice's subtotal matches more than one set of the estimate's lines, and the billing lookup gave only subtotals, so which lines are left to bill isn't known; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": [],
+        "unscored": ["lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -5527,19 +5403,17 @@
       "provider": "openai",
       "model": "gpt-6-luna",
       "inputId": "job-007-first",
-      "right": {
-        "freightCents": 12000
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 8,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -5557,19 +5431,17 @@
       "provider": "openai",
       "model": "gpt-6.2-sol",
       "inputId": "job-007-first",
-      "right": {
-        "freightCents": 12000
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -5739,19 +5611,17 @@
       "provider": "openai",
       "model": "gpt-6-luna",
       "inputId": "job-010-first",
-      "right": {
-        "freightCents": 3500
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 9,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []
@@ -5769,19 +5639,17 @@
       "provider": "openai",
       "model": "gpt-6.2-sol",
       "inputId": "job-010-first",
-      "right": {
-        "freightCents": 3500
-      },
+      "right": {},
       "withdrawn": {
-        "fields": ["lines", "subtotalCents", "totalCents"],
-        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines."
+        "fields": ["lines", "subtotalCents", "totalCents", "freightCents"],
+        "reason": "An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines."
       },
       "outcome": {
         "kind": "scored",
         "reviewSeq": 7,
         "cell": "good",
         "wrongFields": [],
-        "unscored": ["lines", "subtotalCents", "totalCents"],
+        "unscored": ["freightCents", "lines", "subtotalCents", "totalCents"],
         "objections": [],
         "unscoredObjections": [],
         "missing": []

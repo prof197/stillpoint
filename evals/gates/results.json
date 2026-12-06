@@ -197,7 +197,7 @@
       "stoppedByCitations": 0,
       "stoppedByContract": 1,
       "rightAccepted": 9,
-      "falseAlarmsByCitations": 4,
+      "falseAlarmsByCitations": 3,
       "falseAlarmsByContract": 1,
       "fixedAfterFinding": 0
     },
@@ -296,7 +296,7 @@
     "stoppedByCitations": 3,
     "stoppedByContract": 11,
     "rightAccepted": 184,
-    "falseAlarmsByCitations": 20,
+    "falseAlarmsByCitations": 19,
     "falseAlarmsByContract": 22,
     "fixedAfterFinding": 12
   },

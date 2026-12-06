@@ -433,7 +433,9 @@ Unscored fields have no right value to compare, so they count neither as right n
 
 Labels withdrawn after the run, so those fields are unscored on those runs:
 
-- `invoice_from_po`: `lines`, `subtotalCents`, `totalCents` on 30 runs of job-001-first, job-004-first, job-007-first, job-009-first, job-010-first. An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines.
+- `invoice_from_po`: `lines`, `subtotalCents`, `totalCents`, `freightCents` on 18 runs of job-001-first, job-007-first, job-010-first. An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines.
+- `invoice_from_po`: `lines`, `subtotalCents`, `totalCents` on 6 runs of job-002-closing. The earlier invoice's subtotal matches more than one set of the estimate's lines, and the billing lookup gave only subtotals, so which lines are left to bill isn't known; the subtotal and total follow from the lines.
+- `invoice_from_po`: `lines`, `subtotalCents`, `totalCents` on 12 runs of job-004-first, job-009-first. An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines.
 
 Blockers and flags that fired only at unscored fields, which stay out of the cells, by contract:
 
