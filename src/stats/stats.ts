@@ -7,6 +7,7 @@ import {
   type StoredEventOf,
 } from "../ledger/index.ts";
 import { type ChangeTally, emptyTally, frozenTally, tallyChange } from "./change.ts";
+import { correctedRate, spotChecksOf } from "./readings/spot.ts";
 import {
   CLIENT_CALLOUT,
   CURVE_WINDOW,
@@ -53,6 +54,11 @@ export async function statsOf(ledger: Ledger, options: StatsOptions): Promise<St
   const filter = options.population === undefined ? {} : { population: options.population };
   const starts = await ledger.runs(filter);
   const casesByRun = Map.groupBy(await ledger.cases(filter), (labeled) => labeled.runId);
+  const everAtAuto = new Set(
+    (await ledger.decisions(filter))
+      .filter((decision) => decision.to === "auto")
+      .map((decision) => decision.population),
+  );
 
   const populations: PopulationStats[] = [];
   for (const [population, runStarts] of Map.groupBy(starts, (start) => start.population)) {
@@ -78,18 +84,28 @@ export async function statsOf(ledger: Ledger, options: StatsOptions): Promise<St
         candidate.version === runStarts[0]?.contract.version,
     );
     populations.push(
-      populationStats(population, runs, contract, await ledger.rungOf(population), atMs),
+      populationStats(population, runs, contract, {
+        rung: await ledger.rungOf(population),
+        everAtAuto: everAtAuto.has(population),
+        atMs,
+      }),
     );
   }
   return { at: options.at, populations, versionCurves: versionCurves(populations) };
+}
+
+interface PopulationContext {
+  readonly rung: PopulationStats["rung"];
+  /** Whether any decision has put the population at auto, where spot checks happen. */
+  readonly everAtAuto: boolean;
+  readonly atMs: number;
 }
 
 function populationStats(
   population: string,
   runs: readonly RunFacts[],
   contract: AnyContract | undefined,
-  rung: PopulationStats["rung"],
-  atMs: number,
+  { rung, everAtAuto, atMs }: PopulationContext,
 ): PopulationStats {
   const first = runs[0]?.start;
   if (first === undefined) throw new Error(`Population "${population}" has no runs`);
@@ -127,10 +143,16 @@ function populationStats(
       person: allCases.filter((labeled) => labeled.reviewer.kind === "person").length,
       automated: allCases.filter((labeled) => labeled.reviewer.kind === "automated").length,
     },
-    // Spot checks happen only at auto, and no population reaches auto until promotion lands;
-    // nor does the ledger yet mark which reviews were spot checks. Until both arrive there is
-    // nothing to count, which is not the same as zero corrections.
-    spotChecks: "not_applicable",
+    // A population never at auto has had no spot check to correct, which isn't the same as
+    // spot checks that came back clean; once it has been, even none judged yet is a count.
+    spotChecks: everAtAuto
+      ? correctedRate(
+          spotChecksOf(
+            runs.map((run) => ({ runId: run.start.runId, events: run.events })),
+            new Map(runs.map((run) => [run.start.runId, run.cases])),
+          ),
+        )
+      : "not_applicable",
     callout: source.kind === "client" ? CLIENT_CALLOUT : undefined,
     warnings: warningsOf(runs, source),
   };

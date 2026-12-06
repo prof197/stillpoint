@@ -132,8 +132,9 @@ export interface PopulationStats {
   readonly cases: { readonly person: number; readonly automated: number };
   /**
    * Corrections among spot-checked runs at auto, the evidence a promoted population is
-   * drifting. Not applicable while the population can't have been at auto, which is shown as
-   * such and never as zero corrections: no spot check is not a clean spot check.
+   * drifting: spot checks a person corrected or rejected, of those a person judged. Not
+   * applicable while the population has never been at auto, which is shown as such and never
+   * as zero corrections: no spot check is not a clean spot check.
    */
   readonly spotChecks: Rate | "not_applicable";
   /** The C2 call-out, for a client we don't control. */

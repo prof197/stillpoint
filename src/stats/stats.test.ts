@@ -653,10 +653,98 @@ describe("reviews by a person and by an automated reviewer", () => {
     expect(fieldOf(stats, "total").changes.number).toEqual({ count: 1, deltas: [20] });
   });
 
-  it("reports the rung and leaves spot checks undefined until promotion", async () => {
+  it("reports the rung and leaves spot checks not applicable while never at auto", async () => {
     const stats = only(await report([new RunBuilder("run-001")]));
     expect(stats.rung).toBe("assist");
     expect(stats.spotChecks).toBe("not_applicable");
+  });
+
+  describe("spot checks once at auto", () => {
+    const POPULATION = "toy@1";
+
+    /** A clean run at auto that went to a person as a spot check, and what came of it. */
+    function spotCheck(
+      runId: string,
+      outcome: "approve" | "correct" | "reject" | "waiting",
+      by: Review["by"] = person,
+    ): RunBuilder {
+      const run = new RunBuilder(runId);
+      const offer = run.offer({ total: 100 });
+      run.submit(offer, "review", [{ kind: "spot_check", every: 20 }]);
+      if (outcome === "approve") {
+        run.review("approve", { by, offerSeq: offer });
+        run.settle(offer, { total: 100 }, "reviewed");
+      } else if (outcome === "correct") {
+        const correction = run.offer({ total: 120 }, { by });
+        run.review("correct", {
+          by,
+          offerSeq: correction,
+          changes: [{ field: "total", before: 100, after: 120 }],
+        });
+        run.settle(correction, { total: 120 }, "reviewed");
+      } else if (outcome === "reject") {
+        run.review("reject", { by, offerSeq: offer });
+      }
+      return run;
+    }
+
+    function runs(): RunBuilder[] {
+      return [
+        new RunBuilder("run-001").settledClean({ total: 100 }),
+        spotCheck("run-002", "approve"),
+        spotCheck("run-003", "correct"),
+        spotCheck("run-004", "reject"),
+        // Not a person's look, and not judged yet: neither counts.
+        spotCheck("run-005", "correct", automated),
+        spotCheck("run-006", "waiting"),
+        // Corrected, but sent to review for another reason than a spot check.
+        new RunBuilder("run-007").corrected({ total: 100 }, { total: 90 }),
+      ];
+    }
+
+    async function decide(ledger: MemoryLedger, action: "promote" | "demote"): Promise<void> {
+      const content = { population: POPULATION, note: "A synthetic case." };
+      await ledger.decide({
+        type: "decided",
+        population: POPULATION,
+        at: minutes(20 * 60),
+        by: person,
+        action,
+        from: action === "promote" ? "assist" : "auto",
+        to: action === "promote" ? "auto" : "assist",
+        reason: "A synthetic decision.",
+        case: { hash: hashJson(content), content },
+      });
+    }
+
+    it("counts corrections and rejections among a person's spot checks while at auto", async () => {
+      const ledger = await ledgerOf(...runs());
+      expect(only(await statsOf(ledger, { at: AT })).spotChecks).toBe("not_applicable");
+
+      await decide(ledger, "promote");
+      const stats = only(await statsOf(ledger, { at: AT }));
+      expect(stats.rung).toBe("auto");
+      expect(stats.spotChecks).toEqual({ count: 2, of: 3 });
+      expect(formatStats(await statsOf(ledger, { at: AT }))).toContain(
+        "  Spot-check corrections    2 of 3 (67%)",
+      );
+    });
+
+    it("keeps counting after a demotion, and shows none judged yet as none, not zero", async () => {
+      const ledger = await ledgerOf(...runs());
+      await decide(ledger, "promote");
+      await decide(ledger, "demote");
+      const stats = only(await statsOf(ledger, { at: AT }));
+      expect(stats.rung).toBe("assist");
+      expect(stats.spotChecks).toEqual({ count: 2, of: 3 });
+
+      const fresh = await ledgerOf(new RunBuilder("run-001").settledClean({ total: 100 }));
+      await decide(fresh, "promote");
+      expect(only(await statsOf(fresh, { at: AT })).spotChecks).toEqual({ count: 0, of: 0 });
+      expect(formatStats(await statsOf(fresh, { at: AT }))).toContain(
+        "  Spot-check corrections    none",
+      );
+    });
   });
 });
 
@@ -886,7 +974,7 @@ describe("formatStats", () => {
       "  Reviewed by a person      2 of 3 (67%)",
       "  Reviewed automatically    0 of 3 (0%)",
       "  Labeled cases             2 by a person, 0 automated",
-      "  Spot-check corrections    not yet applicable: no population reaches auto yet",
+      "  Spot-check corrections    not applicable: never at auto",
       "",
       "  Findings by check and field",
       "    none",
