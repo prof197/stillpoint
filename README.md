@@ -411,18 +411,21 @@ What's measured so far, with no model; agent evals, which call models, come next
 | Contract             | Provider  | Model                               | Wrong but valid | Caught | False alarm | Good | Nothing scored | Unfinished | Runs | Cost (USD) |
 | -------------------- | --------- | ----------------------------------- | --------------: | -----: | ----------: | ---: | -------------: | ---------: | ---: | ---------: |
 | donor_thank_you      | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
-| donor_thank_you      | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           0 |   10 |              0 |         10 |   20 |       0.12 |
+| donor_thank_you      | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.40 |
 | donor_thank_you      | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.07 |
 | expense_split        | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
-| expense_split        | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           0 |   10 |              0 |         10 |   20 |       0.15 |
+| expense_split        | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.51 |
 | expense_split        | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           1 |   19 |              0 |          0 |   20 |       0.06 |
-| invoice_from_po      | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.20 |
-| invoice_from_po      | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           2 |    5 |              3 |         10 |   20 |       0.19 |
-| invoice_from_po      | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.10 |
+| invoice_from_po@1    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.20 |
+| invoice_from_po@1    | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           2 |    5 |              3 |         10 |   20 |       0.19 |
+| invoice_from_po@1    | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.10 |
+| invoice_from_po@2    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.20 |
+| invoice_from_po@2    | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.61 |
+| invoice_from_po@2    | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.12 |
 | meeting_action_items | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      2 |           5 |   13 |              0 |          0 |   20 |       0.21 |
-| meeting_action_items | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           3 |    7 |              0 |         10 |   20 |       0.21 |
+| meeting_action_items | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.69 |
 | meeting_action_items | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.13 |
-| **Total**            |           |                                     |               0 |      4 |          25 |  156 |             15 |         40 |  240 |       1.71 |
+| **Total**            |           |                                     |               0 |      4 |          40 |  231 |             15 |         10 |  300 |       3.77 |
 
 Unscored fields have no right value to compare, so they count neither as right nor as wrong:
 
@@ -446,9 +449,9 @@ Blockers and flags that fired only at unscored fields, which stay out of the cel
 
 Unfinished runs, by provider and reason:
 
-- google: 40 unfinished (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×40)
+- google: 10 unfinished (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×10); 30 finished on a retry (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×30)
 
-The full run, 240 runs, cost $1.71 at the list prices it used.
+The full run, 300 runs in 330 attempts, cost $3.77 at the list prices it used.
 <!-- agent-evals:end -->
 
 ## Development

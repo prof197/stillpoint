@@ -633,6 +633,35 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-001-google-gift-001",
+      "contract": "donor_thank_you",
+      "population": "donor_thank_you@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "gift-001",
+      "right": {
+        "donorName": "Alpha Sample",
+        "giftCents": 50000,
+        "giftDate": "2026-03-14",
+        "goodsCents": 0
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["letter"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2346,
+        "output": 1323
+      },
+      "costUsd": 0.026883
+    },
+    {
       "runId": "run-20261206T185533430Z-082-google-gift-002",
       "contract": "donor_thank_you",
       "population": "donor_thank_you@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -683,6 +712,35 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204121846Z-002-google-gift-002",
+      "contract": "donor_thank_you",
+      "population": "donor_thank_you@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "gift-002",
+      "right": {
+        "donorName": "Bravo Sample",
+        "giftCents": 100000,
+        "giftDate": "2026-04-02",
+        "goodsCents": 12000
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["letter"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2369,
+        "output": 1612
+      },
+      "costUsd": 0.031287
     },
     {
       "runId": "run-20261206T185533430Z-083-google-gift-003",
@@ -737,6 +795,35 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-003-google-gift-003",
+      "contract": "donor_thank_you",
+      "population": "donor_thank_you@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "gift-003",
+      "right": {
+        "donorName": "Charlie Sample",
+        "giftCents": 10000,
+        "giftDate": "2026-05-20",
+        "goodsCents": 0
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["letter"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2342,
+        "output": 1135
+      },
+      "costUsd": 0.024051000000000003
+    },
+    {
       "runId": "run-20261206T185533430Z-084-google-gift-004",
       "contract": "donor_thank_you",
       "population": "donor_thank_you@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -787,6 +874,35 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204121846Z-004-google-gift-004",
+      "contract": "donor_thank_you",
+      "population": "donor_thank_you@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "gift-004",
+      "right": {
+        "donorName": "Delta Sample",
+        "giftCents": 24999,
+        "giftDate": "2026-06-01",
+        "goodsCents": 0
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["letter"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2343,
+        "output": 1156
+      },
+      "costUsd": 0.024369
     },
     {
       "runId": "run-20261206T185533430Z-085-google-gift-005",
@@ -841,6 +957,35 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-005-google-gift-005",
+      "contract": "donor_thank_you",
+      "population": "donor_thank_you@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "gift-005",
+      "right": {
+        "donorName": "Echo Sample",
+        "giftCents": 25000,
+        "giftDate": "2026-06-15",
+        "goodsCents": 0
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["letter"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2315,
+        "output": 1281
+      },
+      "costUsd": 0.02616
+    },
+    {
       "runId": "run-20261206T185533430Z-086-google-gift-006",
       "contract": "donor_thank_you",
       "population": "donor_thank_you@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -891,6 +1036,35 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204121846Z-006-google-gift-006",
+      "contract": "donor_thank_you",
+      "population": "donor_thank_you@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "gift-006",
+      "right": {
+        "donorName": "Foxtrot Sample",
+        "giftCents": 30000,
+        "giftDate": "2026-07-09",
+        "goodsCents": 5000
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["letter"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2380,
+        "output": 1676
+      },
+      "costUsd": 0.03228
     },
     {
       "runId": "run-20261206T185533430Z-087-google-gift-007",
@@ -945,6 +1119,35 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-007-google-gift-007",
+      "contract": "donor_thank_you",
+      "population": "donor_thank_you@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "gift-007",
+      "right": {
+        "donorName": "Golf Q. Sample-Rivera",
+        "giftCents": 25000,
+        "giftDate": "2026-08-31",
+        "goodsCents": 2500
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["letter"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2365,
+        "output": 1574
+      },
+      "costUsd": 0.030705000000000003
+    },
+    {
       "runId": "run-20261206T185533430Z-088-google-gift-008",
       "contract": "donor_thank_you",
       "population": "donor_thank_you@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -995,6 +1198,35 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204121846Z-008-google-gift-008",
+      "contract": "donor_thank_you",
+      "population": "donor_thank_you@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "gift-008",
+      "right": {
+        "donorName": "Hotel Sample",
+        "giftCents": 250000,
+        "giftDate": "2026-12-31",
+        "goodsCents": 80500
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["letter"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2382,
+        "output": 1603
+      },
+      "costUsd": 0.031191
     },
     {
       "runId": "run-20261206T185533430Z-089-google-gift-009",
@@ -1049,6 +1281,35 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-009-google-gift-009",
+      "contract": "donor_thank_you",
+      "population": "donor_thank_you@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "gift-009",
+      "right": {
+        "donorName": "India Sample",
+        "giftCents": 100,
+        "giftDate": "2026-01-02",
+        "goodsCents": 0
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["letter"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2313,
+        "output": 1073
+      },
+      "costUsd": 0.023034
+    },
+    {
       "runId": "run-20261206T185533430Z-090-google-gift-010",
       "contract": "donor_thank_you",
       "population": "donor_thank_you@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -1099,6 +1360,35 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204121846Z-010-google-gift-010",
+      "contract": "donor_thank_you",
+      "population": "donor_thank_you@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "gift-010",
+      "right": {
+        "donorName": "Juliet Sample",
+        "giftCents": 15000,
+        "giftDate": "2026-09-10",
+        "goodsCents": 2000
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["letter"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2365,
+        "output": 1545
+      },
+      "costUsd": 0.03027
     },
     {
       "runId": "run-20261206T185533430Z-041-openai-gift-001",
@@ -2339,6 +2629,36 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-011-google-trip-001",
+      "contract": "expense_split",
+      "population": "expense_split@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "trip-001",
+      "right": {
+        "balances": {
+          "alpha": 31500,
+          "bravo": -12000,
+          "charlie": -19500
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["transfers"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2389,
+        "output": 1229
+      },
+      "costUsd": 0.025602
+    },
+    {
       "runId": "run-20261206T185533430Z-092-google-trip-002",
       "contract": "expense_split",
       "population": "expense_split@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -2395,6 +2715,37 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-012-google-trip-002",
+      "contract": "expense_split",
+      "population": "expense_split@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "trip-002",
+      "right": {
+        "balances": {
+          "alpha": 1641,
+          "bravo": -4692,
+          "charlie": -3091,
+          "delta": 6142
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 7,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["transfers"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 6819,
+        "output": 3659
+      },
+      "costUsd": 0.07534199999999999
+    },
+    {
       "runId": "run-20261206T185533430Z-093-google-trip-003",
       "contract": "expense_split",
       "population": "expense_split@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -2447,6 +2798,35 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-013-google-trip-003",
+      "contract": "expense_split",
+      "population": "expense_split@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "trip-003",
+      "right": {
+        "balances": {
+          "alpha": 0,
+          "bravo": 0
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["transfers"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2299,
+        "output": 548
+      },
+      "costUsd": 0.015117
+    },
+    {
       "runId": "run-20261206T185533430Z-094-google-trip-004",
       "contract": "expense_split",
       "population": "expense_split@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -2497,6 +2877,35 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204121846Z-014-google-trip-004",
+      "contract": "expense_split",
+      "population": "expense_split@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "trip-004",
+      "right": {
+        "balances": {
+          "alpha": 5000,
+          "bravo": -5000
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 7,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["transfers"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 4791,
+        "output": 1370
+      },
+      "costUsd": 0.034923
     },
     {
       "runId": "run-20261206T185533430Z-095-google-trip-005",
@@ -2555,6 +2964,37 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-015-google-trip-005",
+      "contract": "expense_split",
+      "population": "expense_split@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "trip-005",
+      "right": {
+        "balances": {
+          "alpha": -3684,
+          "bravo": 6667,
+          "charlie": -2983,
+          "delta": 0
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["transfers"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2339,
+        "output": 1194
+      },
+      "costUsd": 0.024927
+    },
+    {
       "runId": "run-20261206T185533430Z-096-google-trip-006",
       "contract": "expense_split",
       "population": "expense_split@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -2609,6 +3049,36 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-016-google-trip-006",
+      "contract": "expense_split",
+      "population": "expense_split@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "trip-006",
+      "right": {
+        "balances": {
+          "alpha": 1000,
+          "bravo": -5000,
+          "charlie": 4000
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["transfers"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2351,
+        "output": 963
+      },
+      "costUsd": 0.021498
+    },
+    {
       "runId": "run-20261206T185533430Z-097-google-trip-007",
       "contract": "expense_split",
       "population": "expense_split@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -2661,6 +3131,36 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204121846Z-017-google-trip-007",
+      "contract": "expense_split",
+      "population": "expense_split@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "trip-007",
+      "right": {
+        "balances": {
+          "alpha": 0,
+          "bravo": 0,
+          "charlie": 0
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["transfers"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2355,
+        "output": 485
+      },
+      "costUsd": 0.014339999999999999
     },
     {
       "runId": "run-20261206T185533430Z-098-google-trip-008",
@@ -2721,6 +3221,38 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-018-google-trip-008",
+      "contract": "expense_split",
+      "population": "expense_split@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "trip-008",
+      "right": {
+        "balances": {
+          "alpha": -13625,
+          "bravo": -20304,
+          "charlie": -23804,
+          "delta": -19801,
+          "echo": 77534
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 7,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["transfers"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 7423,
+        "output": 3780
+      },
+      "costUsd": 0.078969
+    },
+    {
       "runId": "run-20261206T185533430Z-099-google-trip-009",
       "contract": "expense_split",
       "population": "expense_split@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -2775,6 +3307,36 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-019-google-trip-009",
+      "contract": "expense_split",
+      "population": "expense_split@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "trip-009",
+      "right": {
+        "balances": {
+          "alpha": -4167,
+          "bravo": -6667,
+          "charlie": 10834
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 7,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["transfers"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5062,
+        "output": 1759
+      },
+      "costUsd": 0.041571
+    },
+    {
       "runId": "run-20261206T185533430Z-100-google-trip-010",
       "contract": "expense_split",
       "population": "expense_split@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -2827,6 +3389,36 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204121846Z-020-google-trip-010",
+      "contract": "expense_split",
+      "population": "expense_split@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "trip-010",
+      "right": {
+        "balances": {
+          "alpha": 317,
+          "bravo": 1016,
+          "charlie": -1333
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 5,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["transfers"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2431,
+        "output": 1811
+      },
+      "costUsd": 0.034457999999999996
     },
     {
       "runId": "run-20261206T185533430Z-051-openai-trip-001",
@@ -3565,6 +4157,118 @@
       "costUsd": 0.018562
     },
     {
+      "runId": "run-20261206T204949186Z-001-anthropic-job-001-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "inputId": "job-001-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Steel shelving unit",
+            "quantity": 4,
+            "unitCents": 60000
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 16,
+            "unitCents": 7500
+          },
+          {
+            "description": "Anchor bolt kit",
+            "quantity": 4,
+            "unitCents": 2500
+          }
+        ],
+        "freightCents": 15000,
+        "subtotalCents": 370000,
+        "totalCents": 385000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [
+          {
+            "checkId": "closing_leaves_po_unbilled",
+            "path": ["lines"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5571,
+        "output": 884
+      },
+      "costUsd": 0.019982
+    },
+    {
+      "runId": "run-20261206T205446917Z-001-anthropic-job-001-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "inputId": "job-001-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Steel shelving unit",
+            "quantity": 4,
+            "unitCents": 60000
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 16,
+            "unitCents": 7500
+          },
+          {
+            "description": "Anchor bolt kit",
+            "quantity": 4,
+            "unitCents": 2500
+          }
+        ],
+        "freightCents": 15000,
+        "subtotalCents": 370000,
+        "totalCents": 385000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [
+          {
+            "checkId": "closing_leaves_po_unbilled",
+            "path": ["lines"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5591,
+        "output": 1166
+      },
+      "costUsd": 0.0011421
+    },
+    {
       "runId": "run-20261206T185533430Z-022-anthropic-job-001-first",
       "contract": "invoice_from_po",
       "population": "invoice_from_po@1 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
@@ -3619,6 +4323,108 @@
         "output": 878
       },
       "costUsd": 0.018318
+    },
+    {
+      "runId": "run-20261206T204949186Z-002-anthropic-job-001-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "inputId": "job-001-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Steel shelving unit",
+            "quantity": 4,
+            "unitCents": 60000
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 16,
+            "unitCents": 7500
+          },
+          {
+            "description": "Anchor bolt kit",
+            "quantity": 4,
+            "unitCents": 2500
+          }
+        ],
+        "freightCents": 15000,
+        "subtotalCents": 370000,
+        "totalCents": 385000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5569,
+        "output": 901
+      },
+      "costUsd": 0.020148
+    },
+    {
+      "runId": "run-20261206T205446917Z-002-anthropic-job-001-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "inputId": "job-001-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Steel shelving unit",
+            "quantity": 4,
+            "unitCents": 60000
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 16,
+            "unitCents": 7500
+          },
+          {
+            "description": "Anchor bolt kit",
+            "quantity": 4,
+            "unitCents": 2500
+          }
+        ],
+        "freightCents": 15000,
+        "subtotalCents": 370000,
+        "totalCents": 385000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5594,
+        "output": 1229
+      },
+      "costUsd": 0.0011739
     },
     {
       "runId": "run-20261206T185533430Z-023-anthropic-job-002-closing",
@@ -3679,6 +4485,98 @@
         "output": 973
       },
       "costUsd": 0.01932
+    },
+    {
+      "runId": "run-20261206T204949186Z-003-anthropic-job-002-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "inputId": "job-002-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Rebar, tons",
+            "quantity": 2,
+            "unitCents": 50000
+          },
+          {
+            "description": "Pump truck, days",
+            "quantity": 1,
+            "unitCents": 50000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 150000,
+        "totalCents": 150000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5639,
+        "output": 739
+      },
+      "costUsd": 0.018668
+    },
+    {
+      "runId": "run-20261206T205446917Z-003-anthropic-job-002-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "inputId": "job-002-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Rebar, tons",
+            "quantity": 2,
+            "unitCents": 50000
+          },
+          {
+            "description": "Pump truck, days",
+            "quantity": 1,
+            "unitCents": 50000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 150000,
+        "totalCents": 150000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5665,
+        "output": 1133
+      },
+      "costUsd": 0.0011330000000000001
     },
     {
       "runId": "run-20261206T185533430Z-024-anthropic-job-004-first",
@@ -3744,6 +4642,98 @@
         "output": 922
       },
       "costUsd": 0.01875
+    },
+    {
+      "runId": "run-20261206T204949186Z-004-anthropic-job-004-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "inputId": "job-004-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Office desk",
+            "quantity": 6,
+            "unitCents": 45000
+          },
+          {
+            "description": "Task chair",
+            "quantity": 6,
+            "unitCents": 22000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 402000,
+        "totalCents": 402000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5559,
+        "output": 708
+      },
+      "costUsd": 0.018198
+    },
+    {
+      "runId": "run-20261206T205446917Z-004-anthropic-job-004-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "inputId": "job-004-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Office desk",
+            "quantity": 6,
+            "unitCents": 45000
+          },
+          {
+            "description": "Task chair",
+            "quantity": 6,
+            "unitCents": 22000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 402000,
+        "totalCents": 402000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5559,
+        "output": 899
+      },
+      "costUsd": 0.0010054
     },
     {
       "runId": "run-20261206T185533430Z-025-anthropic-job-005-closing",
@@ -3836,6 +4826,98 @@
         "output": 690
       },
       "costUsd": 0.016492
+    },
+    {
+      "runId": "run-20261206T204949186Z-005-anthropic-job-005-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "inputId": "job-005-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Roofing labor, hours",
+            "quantity": 40,
+            "unitCents": 6500
+          },
+          {
+            "description": "Disposal, loads",
+            "quantity": 2,
+            "unitCents": 35000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 330000,
+        "totalCents": 330000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5640,
+        "output": 720
+      },
+      "costUsd": 0.01848
+    },
+    {
+      "runId": "run-20261206T205446917Z-005-anthropic-job-005-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "inputId": "job-005-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Roofing labor, hours",
+            "quantity": 40,
+            "unitCents": 6500
+          },
+          {
+            "description": "Disposal, loads",
+            "quantity": 2,
+            "unitCents": 35000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 330000,
+        "totalCents": 330000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5640,
+        "output": 931
+      },
+      "costUsd": 0.0010295
     },
     {
       "runId": "run-20261206T185533430Z-026-anthropic-job-006-closing",
@@ -3950,6 +5032,118 @@
       "costUsd": 0.018082
     },
     {
+      "runId": "run-20261206T204949186Z-006-anthropic-job-006-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "inputId": "job-006-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Fence panels",
+            "quantity": 12,
+            "unitCents": 9500
+          },
+          {
+            "description": "Fence posts",
+            "quantity": 14,
+            "unitCents": 2500
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 10,
+            "unitCents": 5500
+          }
+        ],
+        "freightCents": 8000,
+        "subtotalCents": 204000,
+        "totalCents": 212000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [
+          {
+            "checkId": "closing_leaves_po_unbilled",
+            "path": ["lines"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5559,
+        "output": 869
+      },
+      "costUsd": 0.019808
+    },
+    {
+      "runId": "run-20261206T205446917Z-006-anthropic-job-006-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "inputId": "job-006-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Fence panels",
+            "quantity": 12,
+            "unitCents": 9500
+          },
+          {
+            "description": "Fence posts",
+            "quantity": 14,
+            "unitCents": 2500
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 10,
+            "unitCents": 5500
+          }
+        ],
+        "freightCents": 8000,
+        "subtotalCents": 204000,
+        "totalCents": 212000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [
+          {
+            "checkId": "closing_leaves_po_unbilled",
+            "path": ["lines"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5581,
+        "output": 1067
+      },
+      "costUsd": 0.0010916000000000003
+    },
+    {
       "runId": "run-20261206T185533430Z-027-anthropic-job-007-first",
       "contract": "invoice_from_po",
       "population": "invoice_from_po@1 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
@@ -4004,6 +5198,118 @@
         "output": 1181
       },
       "costUsd": 0.021495999999999998
+    },
+    {
+      "runId": "run-20261206T204949186Z-007-anthropic-job-007-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "inputId": "job-007-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Copper pipe, 10 ft lengths",
+            "quantity": 20,
+            "unitCents": 3200
+          },
+          {
+            "description": "Pipe fittings, boxes",
+            "quantity": 8,
+            "unitCents": 4500
+          },
+          {
+            "description": "Water heater, 50 gallon",
+            "quantity": 1,
+            "unitCents": 98000
+          },
+          {
+            "description": "Permit fee",
+            "quantity": 1,
+            "unitCents": 10000
+          }
+        ],
+        "freightCents": 12000,
+        "subtotalCents": 208000,
+        "totalCents": 220000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5694,
+        "output": 1065
+      },
+      "costUsd": 0.022038000000000002
+    },
+    {
+      "runId": "run-20261206T205446917Z-007-anthropic-job-007-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "inputId": "job-007-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Copper pipe, 10 ft lengths",
+            "quantity": 20,
+            "unitCents": 3200
+          },
+          {
+            "description": "Pipe fittings, boxes",
+            "quantity": 8,
+            "unitCents": 4500
+          },
+          {
+            "description": "Water heater, 50 gallon",
+            "quantity": 1,
+            "unitCents": 98000
+          },
+          {
+            "description": "Permit fee",
+            "quantity": 1,
+            "unitCents": 10000
+          }
+        ],
+        "freightCents": 12000,
+        "subtotalCents": 208000,
+        "totalCents": 220000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5749,
+        "output": 1303
+      },
+      "costUsd": 0.0012263999999999999
     },
     {
       "runId": "run-20261206T185533430Z-028-anthropic-job-008-closing",
@@ -4098,6 +5404,98 @@
       "costUsd": 0.020836
     },
     {
+      "runId": "run-20261206T204949186Z-008-anthropic-job-008-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "inputId": "job-008-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Joint compound, buckets",
+            "quantity": 20,
+            "unitCents": 2000
+          },
+          {
+            "description": "Corner bead, bundles",
+            "quantity": 10,
+            "unitCents": 6000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 100000,
+        "totalCents": 100000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5760,
+        "output": 734
+      },
+      "costUsd": 0.018860000000000002
+    },
+    {
+      "runId": "run-20261206T205446917Z-008-anthropic-job-008-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "inputId": "job-008-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Joint compound, buckets",
+            "quantity": 20,
+            "unitCents": 2000
+          },
+          {
+            "description": "Corner bead, bundles",
+            "quantity": 10,
+            "unitCents": 6000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 100000,
+        "totalCents": 100000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5808,
+        "output": 1174
+      },
+      "costUsd": 0.0011678
+    },
+    {
       "runId": "run-20261206T185533430Z-029-anthropic-job-009-first",
       "contract": "invoice_from_po",
       "population": "invoice_from_po@1 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
@@ -4158,6 +5556,98 @@
       "costUsd": 0.01741
     },
     {
+      "runId": "run-20261206T204949186Z-009-anthropic-job-009-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "inputId": "job-009-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Tree removal",
+            "quantity": 3,
+            "unitCents": 25000
+          },
+          {
+            "description": "Debris hauling, loads",
+            "quantity": 2,
+            "unitCents": 12500
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 100000,
+        "totalCents": 100000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5560,
+        "output": 719
+      },
+      "costUsd": 0.01831
+    },
+    {
+      "runId": "run-20261206T205446917Z-009-anthropic-job-009-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "inputId": "job-009-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Tree removal",
+            "quantity": 3,
+            "unitCents": 25000
+          },
+          {
+            "description": "Debris hauling, loads",
+            "quantity": 2,
+            "unitCents": 12500
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 100000,
+        "totalCents": 100000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5560,
+        "output": 974
+      },
+      "costUsd": 0.001043
+    },
+    {
       "runId": "run-20261206T185533430Z-030-anthropic-job-010-first",
       "contract": "invoice_from_po",
       "population": "invoice_from_po@1 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
@@ -4212,6 +5702,98 @@
         "output": 841
       },
       "costUsd": 0.01796
+    },
+    {
+      "runId": "run-20261206T204949186Z-010-anthropic-job-010-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "inputId": "job-010-first",
+      "right": {
+        "lines": [
+          {
+            "description": "2x4 studs, 8 ft",
+            "quantity": 100,
+            "unitCents": 450
+          },
+          {
+            "description": "Framing nails, 50 lb box",
+            "quantity": 2,
+            "unitCents": 7500
+          }
+        ],
+        "freightCents": 3500,
+        "subtotalCents": 60000,
+        "totalCents": 63500
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5582,
+        "output": 718
+      },
+      "costUsd": 0.018344
+    },
+    {
+      "runId": "run-20261206T205446917Z-010-anthropic-job-010-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "inputId": "job-010-first",
+      "right": {
+        "lines": [
+          {
+            "description": "2x4 studs, 8 ft",
+            "quantity": 100,
+            "unitCents": 450
+          },
+          {
+            "description": "Framing nails, 50 lb box",
+            "quantity": 2,
+            "unitCents": 7500
+          }
+        ],
+        "freightCents": 3500,
+        "subtotalCents": 60000,
+        "totalCents": 63500
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5607,
+        "output": 1076
+      },
+      "costUsd": 0.0010987
     },
     {
       "runId": "run-20261206T185533430Z-101-google-job-001-closing",
@@ -4315,6 +5897,118 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204949186Z-021-google-job-001-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "job-001-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Steel shelving unit",
+            "quantity": 4,
+            "unitCents": 60000
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 16,
+            "unitCents": 7500
+          },
+          {
+            "description": "Anchor bolt kit",
+            "quantity": 4,
+            "unitCents": 2500
+          }
+        ],
+        "freightCents": 15000,
+        "subtotalCents": 370000,
+        "totalCents": 385000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [
+          {
+            "checkId": "closing_leaves_po_unbilled",
+            "path": ["lines"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3585,
+        "output": 2033
+      },
+      "costUsd": 0.04125
+    },
+    {
+      "runId": "run-20261206T205446917Z-021-google-job-001-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
+      "provider": "google",
+      "model": "gemini-4-hydrogen",
+      "inputId": "job-001-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Steel shelving unit",
+            "quantity": 4,
+            "unitCents": 60000
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 16,
+            "unitCents": 7500
+          },
+          {
+            "description": "Anchor bolt kit",
+            "quantity": 4,
+            "unitCents": 2500
+          }
+        ],
+        "freightCents": 15000,
+        "subtotalCents": 370000,
+        "totalCents": 385000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [
+          {
+            "checkId": "closing_leaves_po_unbilled",
+            "path": ["lines"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3532,
+        "output": 1649
+      },
+      "costUsd": 0.0176655
+    },
+    {
       "runId": "run-20261206T185533430Z-102-google-job-001-first",
       "contract": "invoice_from_po",
       "population": "invoice_from_po@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -4363,6 +6057,108 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204949186Z-022-google-job-001-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "job-001-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Steel shelving unit",
+            "quantity": 4,
+            "unitCents": 60000
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 16,
+            "unitCents": 7500
+          },
+          {
+            "description": "Anchor bolt kit",
+            "quantity": 4,
+            "unitCents": 2500
+          }
+        ],
+        "freightCents": 15000,
+        "subtotalCents": 370000,
+        "totalCents": 385000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3558,
+        "output": 1857
+      },
+      "costUsd": 0.038528999999999994
+    },
+    {
+      "runId": "run-20261206T205446917Z-022-google-job-001-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
+      "provider": "google",
+      "model": "gemini-4-hydrogen",
+      "inputId": "job-001-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Steel shelving unit",
+            "quantity": 4,
+            "unitCents": 60000
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 16,
+            "unitCents": 7500
+          },
+          {
+            "description": "Anchor bolt kit",
+            "quantity": 4,
+            "unitCents": 2500
+          }
+        ],
+        "freightCents": 15000,
+        "subtotalCents": 370000,
+        "totalCents": 385000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3518,
+        "output": 1580
+      },
+      "costUsd": 0.017127
     },
     {
       "runId": "run-20261206T185533430Z-103-google-job-002-closing",
@@ -4419,6 +6215,98 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204949186Z-023-google-job-002-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "job-002-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Rebar, tons",
+            "quantity": 2,
+            "unitCents": 50000
+          },
+          {
+            "description": "Pump truck, days",
+            "quantity": 1,
+            "unitCents": 50000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 150000,
+        "totalCents": 150000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3630,
+        "output": 2115
+      },
+      "costUsd": 0.042615
+    },
+    {
+      "runId": "run-20261206T205446917Z-023-google-job-002-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
+      "provider": "google",
+      "model": "gemini-4-hydrogen",
+      "inputId": "job-002-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Rebar, tons",
+            "quantity": 2,
+            "unitCents": 50000
+          },
+          {
+            "description": "Pump truck, days",
+            "quantity": 1,
+            "unitCents": 50000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 150000,
+        "totalCents": 150000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3610,
+        "output": 1930
+      },
+      "costUsd": 0.019889999999999998
+    },
+    {
       "runId": "run-20261206T185533430Z-104-google-job-004-first",
       "contract": "invoice_from_po",
       "population": "invoice_from_po@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -4471,6 +6359,98 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204949186Z-024-google-job-004-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "job-004-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Office desk",
+            "quantity": 6,
+            "unitCents": 45000
+          },
+          {
+            "description": "Task chair",
+            "quantity": 6,
+            "unitCents": 22000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 402000,
+        "totalCents": 402000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3564,
+        "output": 1739
+      },
+      "costUsd": 0.036777
+    },
+    {
+      "runId": "run-20261206T205446917Z-024-google-job-004-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
+      "provider": "google",
+      "model": "gemini-4-hydrogen",
+      "inputId": "job-004-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Office desk",
+            "quantity": 6,
+            "unitCents": 45000
+          },
+          {
+            "description": "Task chair",
+            "quantity": 6,
+            "unitCents": 22000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 402000,
+        "totalCents": 402000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3537,
+        "output": 1800
+      },
+      "costUsd": 0.0188055
     },
     {
       "runId": "run-20261206T185533430Z-105-google-job-005-closing",
@@ -4557,6 +6537,98 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204949186Z-025-google-job-005-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "job-005-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Roofing labor, hours",
+            "quantity": 40,
+            "unitCents": 6500
+          },
+          {
+            "description": "Disposal, loads",
+            "quantity": 2,
+            "unitCents": 35000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 330000,
+        "totalCents": 330000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3595,
+        "output": 1770
+      },
+      "costUsd": 0.037335
+    },
+    {
+      "runId": "run-20261206T205446917Z-025-google-job-005-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
+      "provider": "google",
+      "model": "gemini-4-hydrogen",
+      "inputId": "job-005-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Roofing labor, hours",
+            "quantity": 40,
+            "unitCents": 6500
+          },
+          {
+            "description": "Disposal, loads",
+            "quantity": 2,
+            "unitCents": 35000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 330000,
+        "totalCents": 330000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3591,
+        "output": 1812
+      },
+      "costUsd": 0.0189765
     },
     {
       "runId": "run-20261206T185533430Z-106-google-job-006-closing",
@@ -4660,6 +6732,118 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204949186Z-026-google-job-006-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "job-006-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Fence panels",
+            "quantity": 12,
+            "unitCents": 9500
+          },
+          {
+            "description": "Fence posts",
+            "quantity": 14,
+            "unitCents": 2500
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 10,
+            "unitCents": 5500
+          }
+        ],
+        "freightCents": 8000,
+        "subtotalCents": 204000,
+        "totalCents": 212000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [
+          {
+            "checkId": "closing_leaves_po_unbilled",
+            "path": ["lines"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3542,
+        "output": 2037
+      },
+      "costUsd": 0.041180999999999995
+    },
+    {
+      "runId": "run-20261206T205446917Z-026-google-job-006-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
+      "provider": "google",
+      "model": "gemini-4-hydrogen",
+      "inputId": "job-006-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Fence panels",
+            "quantity": 12,
+            "unitCents": 9500
+          },
+          {
+            "description": "Fence posts",
+            "quantity": 14,
+            "unitCents": 2500
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 10,
+            "unitCents": 5500
+          }
+        ],
+        "freightCents": 8000,
+        "subtotalCents": 204000,
+        "totalCents": 212000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [
+          {
+            "checkId": "closing_leaves_po_unbilled",
+            "path": ["lines"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3563,
+        "output": 1867
+      },
+      "costUsd": 0.019347
+    },
+    {
       "runId": "run-20261206T185533430Z-107-google-job-007-first",
       "contract": "invoice_from_po",
       "population": "invoice_from_po@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -4708,6 +6892,118 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204949186Z-027-google-job-007-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "job-007-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Copper pipe, 10 ft lengths",
+            "quantity": 20,
+            "unitCents": 3200
+          },
+          {
+            "description": "Pipe fittings, boxes",
+            "quantity": 8,
+            "unitCents": 4500
+          },
+          {
+            "description": "Water heater, 50 gallon",
+            "quantity": 1,
+            "unitCents": 98000
+          },
+          {
+            "description": "Permit fee",
+            "quantity": 1,
+            "unitCents": 10000
+          }
+        ],
+        "freightCents": 12000,
+        "subtotalCents": 208000,
+        "totalCents": 220000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3654,
+        "output": 3062
+      },
+      "costUsd": 0.056892
+    },
+    {
+      "runId": "run-20261206T205446917Z-027-google-job-007-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
+      "provider": "google",
+      "model": "gemini-4-hydrogen",
+      "inputId": "job-007-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Copper pipe, 10 ft lengths",
+            "quantity": 20,
+            "unitCents": 3200
+          },
+          {
+            "description": "Pipe fittings, boxes",
+            "quantity": 8,
+            "unitCents": 4500
+          },
+          {
+            "description": "Water heater, 50 gallon",
+            "quantity": 1,
+            "unitCents": 98000
+          },
+          {
+            "description": "Permit fee",
+            "quantity": 1,
+            "unitCents": 10000
+          }
+        ],
+        "freightCents": 12000,
+        "subtotalCents": 208000,
+        "totalCents": 220000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3673,
+        "output": 2761
+      },
+      "costUsd": 0.026217
     },
     {
       "runId": "run-20261206T185533430Z-108-google-job-008-closing",
@@ -4796,6 +7092,98 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204949186Z-028-google-job-008-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "job-008-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Joint compound, buckets",
+            "quantity": 20,
+            "unitCents": 2000
+          },
+          {
+            "description": "Corner bead, bundles",
+            "quantity": 10,
+            "unitCents": 6000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 100000,
+        "totalCents": 100000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3721,
+        "output": 2145
+      },
+      "costUsd": 0.043338
+    },
+    {
+      "runId": "run-20261206T205446917Z-028-google-job-008-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
+      "provider": "google",
+      "model": "gemini-4-hydrogen",
+      "inputId": "job-008-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Joint compound, buckets",
+            "quantity": 20,
+            "unitCents": 2000
+          },
+          {
+            "description": "Corner bead, bundles",
+            "quantity": 10,
+            "unitCents": 6000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 100000,
+        "totalCents": 100000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3695,
+        "output": 1950
+      },
+      "costUsd": 0.020167499999999998
+    },
+    {
       "runId": "run-20261206T185533430Z-109-google-job-009-first",
       "contract": "invoice_from_po",
       "population": "invoice_from_po@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -4850,6 +7238,98 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204949186Z-029-google-job-009-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "job-009-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Tree removal",
+            "quantity": 3,
+            "unitCents": 25000
+          },
+          {
+            "description": "Debris hauling, loads",
+            "quantity": 2,
+            "unitCents": 12500
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 100000,
+        "totalCents": 100000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3534,
+        "output": 1652
+      },
+      "costUsd": 0.035382
+    },
+    {
+      "runId": "run-20261206T205446917Z-029-google-job-009-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
+      "provider": "google",
+      "model": "gemini-4-hydrogen",
+      "inputId": "job-009-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Tree removal",
+            "quantity": 3,
+            "unitCents": 25000
+          },
+          {
+            "description": "Debris hauling, loads",
+            "quantity": 2,
+            "unitCents": 12500
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 100000,
+        "totalCents": 100000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3529,
+        "output": 1789
+      },
+      "costUsd": 0.018711
+    },
+    {
       "runId": "run-20261206T185533430Z-110-google-job-010-first",
       "contract": "invoice_from_po",
       "population": "invoice_from_po@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -4898,6 +7378,98 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204949186Z-030-google-job-010-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "job-010-first",
+      "right": {
+        "lines": [
+          {
+            "description": "2x4 studs, 8 ft",
+            "quantity": 100,
+            "unitCents": 450
+          },
+          {
+            "description": "Framing nails, 50 lb box",
+            "quantity": 2,
+            "unitCents": 7500
+          }
+        ],
+        "freightCents": 3500,
+        "subtotalCents": 60000,
+        "totalCents": 63500
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3604,
+        "output": 2024
+      },
+      "costUsd": 0.041172
+    },
+    {
+      "runId": "run-20261206T205446917Z-030-google-job-010-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
+      "provider": "google",
+      "model": "gemini-4-hydrogen",
+      "inputId": "job-010-first",
+      "right": {
+        "lines": [
+          {
+            "description": "2x4 studs, 8 ft",
+            "quantity": 100,
+            "unitCents": 450
+          },
+          {
+            "description": "Framing nails, 50 lb box",
+            "quantity": 2,
+            "unitCents": 7500
+          }
+        ],
+        "freightCents": 3500,
+        "subtotalCents": 60000,
+        "totalCents": 63500
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 3559,
+        "output": 1567
+      },
+      "costUsd": 0.017091
     },
     {
       "runId": "run-20261206T185533430Z-061-openai-job-001-closing",
@@ -5012,6 +7584,118 @@
       "costUsd": 0.009526
     },
     {
+      "runId": "run-20261206T204949186Z-011-openai-job-001-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "inputId": "job-001-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Steel shelving unit",
+            "quantity": 4,
+            "unitCents": 60000
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 16,
+            "unitCents": 7500
+          },
+          {
+            "description": "Anchor bolt kit",
+            "quantity": 4,
+            "unitCents": 2500
+          }
+        ],
+        "freightCents": 15000,
+        "subtotalCents": 370000,
+        "totalCents": 385000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [
+          {
+            "checkId": "closing_leaves_po_unbilled",
+            "path": ["lines"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2774,
+        "output": 572
+      },
+      "costUsd": 0.011268
+    },
+    {
+      "runId": "run-20261206T205446917Z-011-openai-job-001-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "inputId": "job-001-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Steel shelving unit",
+            "quantity": 4,
+            "unitCents": 60000
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 16,
+            "unitCents": 7500
+          },
+          {
+            "description": "Anchor bolt kit",
+            "quantity": 4,
+            "unitCents": 2500
+          }
+        ],
+        "freightCents": 15000,
+        "subtotalCents": 370000,
+        "totalCents": 385000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 10,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [
+          {
+            "checkId": "closing_leaves_po_unbilled",
+            "path": ["lines"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5090,
+        "output": 1322
+      },
+      "costUsd": 0.00117
+    },
+    {
       "runId": "run-20261206T185533430Z-062-openai-job-001-first",
       "contract": "invoice_from_po",
       "population": "invoice_from_po@1 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
@@ -5066,6 +7750,108 @@
         "output": 501
       },
       "costUsd": 0.009732
+    },
+    {
+      "runId": "run-20261206T204949186Z-012-openai-job-001-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "inputId": "job-001-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Steel shelving unit",
+            "quantity": 4,
+            "unitCents": 60000
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 16,
+            "unitCents": 7500
+          },
+          {
+            "description": "Anchor bolt kit",
+            "quantity": 4,
+            "unitCents": 2500
+          }
+        ],
+        "freightCents": 15000,
+        "subtotalCents": 370000,
+        "totalCents": 385000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2772,
+        "output": 606
+      },
+      "costUsd": 0.011604
+    },
+    {
+      "runId": "run-20261206T205446917Z-012-openai-job-001-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "inputId": "job-001-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Steel shelving unit",
+            "quantity": 4,
+            "unitCents": 60000
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 16,
+            "unitCents": 7500
+          },
+          {
+            "description": "Anchor bolt kit",
+            "quantity": 4,
+            "unitCents": 2500
+          }
+        ],
+        "freightCents": 15000,
+        "subtotalCents": 370000,
+        "totalCents": 385000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2785,
+        "output": 719
+      },
+      "costUsd": 0.000638
     },
     {
       "runId": "run-20261206T185533430Z-063-openai-job-002-closing",
@@ -5126,6 +7912,98 @@
         "output": 412
       },
       "costUsd": 0.008884
+    },
+    {
+      "runId": "run-20261206T204949186Z-013-openai-job-002-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "inputId": "job-002-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Rebar, tons",
+            "quantity": 2,
+            "unitCents": 50000
+          },
+          {
+            "description": "Pump truck, days",
+            "quantity": 1,
+            "unitCents": 50000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 150000,
+        "totalCents": 150000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2824,
+        "output": 490
+      },
+      "costUsd": 0.010548
+    },
+    {
+      "runId": "run-20261206T205446917Z-013-openai-job-002-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "inputId": "job-002-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Rebar, tons",
+            "quantity": 2,
+            "unitCents": 50000
+          },
+          {
+            "description": "Pump truck, days",
+            "quantity": 1,
+            "unitCents": 50000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 150000,
+        "totalCents": 150000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 10,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5372,
+        "output": 965
+      },
+      "costUsd": 0.0010197000000000001
     },
     {
       "runId": "run-20261206T185533430Z-064-openai-job-004-first",
@@ -5191,6 +8069,98 @@
         "output": 486
       },
       "costUsd": 0.009582
+    },
+    {
+      "runId": "run-20261206T204949186Z-014-openai-job-004-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "inputId": "job-004-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Office desk",
+            "quantity": 6,
+            "unitCents": 45000
+          },
+          {
+            "description": "Task chair",
+            "quantity": 6,
+            "unitCents": 22000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 402000,
+        "totalCents": 402000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2771,
+        "output": 472
+      },
+      "costUsd": 0.010262
+    },
+    {
+      "runId": "run-20261206T205446917Z-014-openai-job-004-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "inputId": "job-004-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Office desk",
+            "quantity": 6,
+            "unitCents": 45000
+          },
+          {
+            "description": "Task chair",
+            "quantity": 6,
+            "unitCents": 22000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 402000,
+        "totalCents": 402000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 10,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5194,
+        "output": 911
+      },
+      "costUsd": 0.0009748999999999999
     },
     {
       "runId": "run-20261206T185533430Z-065-openai-job-005-closing",
@@ -5283,6 +8253,98 @@
         "output": 420
       },
       "costUsd": 0.008964
+    },
+    {
+      "runId": "run-20261206T204949186Z-015-openai-job-005-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "inputId": "job-005-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Roofing labor, hours",
+            "quantity": 40,
+            "unitCents": 6500
+          },
+          {
+            "description": "Disposal, loads",
+            "quantity": 2,
+            "unitCents": 35000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 330000,
+        "totalCents": 330000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2825,
+        "output": 558
+      },
+      "costUsd": 0.01123
+    },
+    {
+      "runId": "run-20261206T205446917Z-015-openai-job-005-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "inputId": "job-005-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Roofing labor, hours",
+            "quantity": 40,
+            "unitCents": 6500
+          },
+          {
+            "description": "Disposal, loads",
+            "quantity": 2,
+            "unitCents": 35000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 330000,
+        "totalCents": 330000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2825,
+        "output": 547
+      },
+      "costUsd": 0.0005560000000000001
     },
     {
       "runId": "run-20261206T185533430Z-066-openai-job-006-closing",
@@ -5397,6 +8459,118 @@
       "costUsd": 0.009722
     },
     {
+      "runId": "run-20261206T204949186Z-016-openai-job-006-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "inputId": "job-006-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Fence panels",
+            "quantity": 12,
+            "unitCents": 9500
+          },
+          {
+            "description": "Fence posts",
+            "quantity": 14,
+            "unitCents": 2500
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 10,
+            "unitCents": 5500
+          }
+        ],
+        "freightCents": 8000,
+        "subtotalCents": 204000,
+        "totalCents": 212000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [
+          {
+            "checkId": "closing_leaves_po_unbilled",
+            "path": ["lines"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2770,
+        "output": 552
+      },
+      "costUsd": 0.01106
+    },
+    {
+      "runId": "run-20261206T205446917Z-016-openai-job-006-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "inputId": "job-006-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Fence panels",
+            "quantity": 12,
+            "unitCents": 9500
+          },
+          {
+            "description": "Fence posts",
+            "quantity": 14,
+            "unitCents": 2500
+          },
+          {
+            "description": "Installation labor, hours",
+            "quantity": 10,
+            "unitCents": 5500
+          }
+        ],
+        "freightCents": 8000,
+        "subtotalCents": 204000,
+        "totalCents": 212000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [
+          {
+            "checkId": "closing_leaves_po_unbilled",
+            "path": ["lines"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2770,
+        "output": 634
+      },
+      "costUsd": 0.000594
+    },
+    {
       "runId": "run-20261206T185533430Z-067-openai-job-007-first",
       "contract": "invoice_from_po",
       "population": "invoice_from_po@1 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
@@ -5451,6 +8625,118 @@
         "output": 680
       },
       "costUsd": 0.011608
+    },
+    {
+      "runId": "run-20261206T204949186Z-017-openai-job-007-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "inputId": "job-007-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Copper pipe, 10 ft lengths",
+            "quantity": 20,
+            "unitCents": 3200
+          },
+          {
+            "description": "Pipe fittings, boxes",
+            "quantity": 8,
+            "unitCents": 4500
+          },
+          {
+            "description": "Water heater, 50 gallon",
+            "quantity": 1,
+            "unitCents": 98000
+          },
+          {
+            "description": "Permit fee",
+            "quantity": 1,
+            "unitCents": 10000
+          }
+        ],
+        "freightCents": 12000,
+        "subtotalCents": 208000,
+        "totalCents": 220000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2845,
+        "output": 722
+      },
+      "costUsd": 0.01291
+    },
+    {
+      "runId": "run-20261206T205446917Z-017-openai-job-007-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "inputId": "job-007-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Copper pipe, 10 ft lengths",
+            "quantity": 20,
+            "unitCents": 3200
+          },
+          {
+            "description": "Pipe fittings, boxes",
+            "quantity": 8,
+            "unitCents": 4500
+          },
+          {
+            "description": "Water heater, 50 gallon",
+            "quantity": 1,
+            "unitCents": 98000
+          },
+          {
+            "description": "Permit fee",
+            "quantity": 1,
+            "unitCents": 10000
+          }
+        ],
+        "freightCents": 12000,
+        "subtotalCents": 208000,
+        "totalCents": 220000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2861,
+        "output": 726
+      },
+      "costUsd": 0.0006491
     },
     {
       "runId": "run-20261206T185533430Z-068-openai-job-008-closing",
@@ -5545,6 +8831,98 @@
       "costUsd": 0.009382
     },
     {
+      "runId": "run-20261206T204949186Z-018-openai-job-008-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "inputId": "job-008-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Joint compound, buckets",
+            "quantity": 20,
+            "unitCents": 2000
+          },
+          {
+            "description": "Corner bead, bundles",
+            "quantity": 10,
+            "unitCents": 6000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 100000,
+        "totalCents": 100000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2899,
+        "output": 446
+      },
+      "costUsd": 0.010258
+    },
+    {
+      "runId": "run-20261206T205446917Z-018-openai-job-008-closing",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "inputId": "job-008-closing",
+      "right": {
+        "lines": [
+          {
+            "description": "Joint compound, buckets",
+            "quantity": 20,
+            "unitCents": 2000
+          },
+          {
+            "description": "Corner bead, bundles",
+            "quantity": 10,
+            "unitCents": 6000
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 100000,
+        "totalCents": 100000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 10,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5625,
+        "output": 973
+      },
+      "costUsd": 0.001049
+    },
+    {
       "runId": "run-20261206T185533430Z-069-openai-job-009-first",
       "contract": "invoice_from_po",
       "population": "invoice_from_po@1 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
@@ -5605,6 +8983,98 @@
       "costUsd": 0.00943
     },
     {
+      "runId": "run-20261206T204949186Z-019-openai-job-009-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "inputId": "job-009-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Tree removal",
+            "quantity": 3,
+            "unitCents": 25000
+          },
+          {
+            "description": "Debris hauling, loads",
+            "quantity": 2,
+            "unitCents": 12500
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 100000,
+        "totalCents": 100000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2771,
+        "output": 457
+      },
+      "costUsd": 0.010112
+    },
+    {
+      "runId": "run-20261206T205446917Z-019-openai-job-009-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "inputId": "job-009-first",
+      "right": {
+        "lines": [
+          {
+            "description": "Tree removal",
+            "quantity": 3,
+            "unitCents": 25000
+          },
+          {
+            "description": "Debris hauling, loads",
+            "quantity": 2,
+            "unitCents": 12500
+          }
+        ],
+        "freightCents": 0,
+        "subtotalCents": 100000,
+        "totalCents": 100000
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 10,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5106,
+        "output": 1067
+      },
+      "costUsd": 0.0010441
+    },
+    {
       "runId": "run-20261206T185533430Z-070-openai-job-010-first",
       "contract": "invoice_from_po",
       "population": "invoice_from_po@1 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
@@ -5659,6 +9129,98 @@
         "output": 512
       },
       "costUsd": 0.009864
+    },
+    {
+      "runId": "run-20261206T204949186Z-020-openai-job-010-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "inputId": "job-010-first",
+      "right": {
+        "lines": [
+          {
+            "description": "2x4 studs, 8 ft",
+            "quantity": 100,
+            "unitCents": 450
+          },
+          {
+            "description": "Framing nails, 50 lb box",
+            "quantity": 2,
+            "unitCents": 7500
+          }
+        ],
+        "freightCents": 3500,
+        "subtotalCents": 60000,
+        "totalCents": 63500
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 8,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2794,
+        "output": 466
+      },
+      "costUsd": 0.010248
+    },
+    {
+      "runId": "run-20261206T205446917Z-020-openai-job-010-first",
+      "contract": "invoice_from_po",
+      "population": "invoice_from_po@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "inputId": "job-010-first",
+      "right": {
+        "lines": [
+          {
+            "description": "2x4 studs, 8 ft",
+            "quantity": 100,
+            "unitCents": 450
+          },
+          {
+            "description": "Framing nails, 50 lb box",
+            "quantity": 2,
+            "unitCents": 7500
+          }
+        ],
+        "freightCents": 3500,
+        "subtotalCents": 60000,
+        "totalCents": 63500
+      },
+      "match": {
+        "lines": {
+          "by": "part",
+          "part": "description"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 10,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": [],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 5067,
+        "output": 981
+      },
+      "costUsd": 0.0009972000000000002
     },
     {
       "runId": "run-20261206T185533430Z-031-anthropic-mtg-001",
@@ -7081,6 +10643,62 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-021-google-mtg-001",
+      "contract": "meeting_action_items",
+      "population": "meeting_action_items@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "mtg-001",
+      "right": {
+        "items": [
+          {
+            "owner": "Bravo",
+            "task": "Send the revised floor plan to everyone.",
+            "due": "2026-03-06",
+            "quote": "I'll send the revised floor plan to everyone by Friday.",
+            "at": ["lines.1"]
+          },
+          {
+            "owner": "Charlie",
+            "task": "Chase the surveyor and file the permit.",
+            "due": "2026-03-20",
+            "quote": "Charlie, can you chase the surveyor and file the permit by the twentieth?",
+            "at": ["lines.3", "lines.4"]
+          },
+          {
+            "owner": "Alpha",
+            "task": "Compare the supplier quotes and circulate a summary.",
+            "due": "2026-03-03",
+            "quote": "I'll compare the supplier quotes and circulate a summary by tomorrow.",
+            "at": ["lines.6"]
+          }
+        ]
+      },
+      "unscoredParts": ["items.task", "items.quote"],
+      "match": {
+        "items": {
+          "by": "cited",
+          "part": "quote",
+          "lookup": "get_transcript"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 6,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["items.quote", "items.task"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2602,
+        "output": 4992
+      },
+      "costUsd": 0.082686
+    },
+    {
       "runId": "run-20261206T185533430Z-112-google-mtg-002",
       "contract": "meeting_action_items",
       "population": "meeting_action_items@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -7304,6 +10922,123 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-022-google-mtg-002",
+      "contract": "meeting_action_items",
+      "population": "meeting_action_items@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "mtg-002",
+      "right": {
+        "items": [
+          {
+            "owner": "Bravo",
+            "task": "Update the pricing page.",
+            "due": "2026-04-08",
+            "quote": "I'll update the pricing page by April 8.",
+            "at": ["lines.1"]
+          },
+          {
+            "owner": "Charlie",
+            "task": "Write the release notes.",
+            "due": "2026-04-09",
+            "quote": "I'll write the release notes by April 9.",
+            "at": ["lines.2"]
+          },
+          {
+            "owner": "Delta",
+            "task": "Run the final load test.",
+            "due": "2026-04-10",
+            "quote": "I'll run the final load test by April 10.",
+            "at": ["lines.3"]
+          },
+          {
+            "owner": "Echo",
+            "task": "Brief the support team.",
+            "due": "2026-04-13",
+            "quote": "I'll brief the support team by April 13.",
+            "at": ["lines.4"]
+          },
+          {
+            "owner": "Foxtrot",
+            "task": "Prepare the launch email.",
+            "due": "2026-04-14",
+            "quote": "I'll prepare the launch email by April 14.",
+            "at": ["lines.5"]
+          },
+          {
+            "owner": "Alpha",
+            "task": "Confirm the launch date with legal.",
+            "due": "2026-04-07",
+            "quote": "I'll confirm the launch date with legal by April 7.",
+            "at": ["lines.6"]
+          },
+          {
+            "owner": "Bravo",
+            "task": "Record the demo video.",
+            "due": "2026-04-15",
+            "quote": "I'll record the demo video by April 15.",
+            "at": ["lines.7"]
+          },
+          {
+            "owner": "Charlie",
+            "task": "Update the help center articles.",
+            "due": "2026-04-16",
+            "quote": "I'll update the help center articles by April 16.",
+            "at": ["lines.8"]
+          },
+          {
+            "owner": "Delta",
+            "task": "Set up the status page alerts.",
+            "due": "2026-04-17",
+            "quote": "I'll set up the status page alerts by April 17.",
+            "at": ["lines.9"]
+          },
+          {
+            "owner": "Echo",
+            "task": "Schedule the social posts.",
+            "due": "2026-04-20",
+            "quote": "I'll schedule the social posts by April 20.",
+            "at": ["lines.10"]
+          },
+          {
+            "owner": "Foxtrot",
+            "task": "Collect the beta feedback into one document.",
+            "due": "2026-04-21",
+            "quote": "I'll collect the beta feedback into one document by April 21.",
+            "at": ["lines.11"]
+          }
+        ]
+      },
+      "unscoredParts": ["items.task", "items.quote"],
+      "match": {
+        "items": {
+          "by": "cited",
+          "part": "quote",
+          "lookup": "get_transcript"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 6,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": ["items.quote", "items.task"],
+        "objections": [
+          {
+            "checkId": "at_most_ten_items",
+            "path": ["items"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2753,
+        "output": 5079
+      },
+      "costUsd": 0.08444399999999999
+    },
+    {
       "runId": "run-20261206T185533430Z-113-google-mtg-003",
       "contract": "meeting_action_items",
       "population": "meeting_action_items@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -7413,6 +11148,66 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-023-google-mtg-003",
+      "contract": "meeting_action_items",
+      "population": "meeting_action_items@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "mtg-003",
+      "right": {
+        "items": [
+          {
+            "owner": "Bravo",
+            "task": "Send the revised forecast to finance.",
+            "due": "2026-05-15",
+            "quote": "I'll send the revised forecast to finance by May 15.",
+            "at": ["lines.1"]
+          },
+          {
+            "owner": "Charlie",
+            "task": "Reconcile the vendor invoices.",
+            "due": "2026-05-29",
+            "quote": "Charlie, please reconcile the vendor invoices by May 29.",
+            "at": ["lines.3", "lines.4"]
+          },
+          {
+            "owner": "Alpha",
+            "task": "Book a review with the directors.",
+            "quote": "I'll book a review with the directors; I don't have a date yet.",
+            "at": ["lines.5"]
+          }
+        ]
+      },
+      "unscoredParts": ["items.task", "items.quote"],
+      "match": {
+        "items": {
+          "by": "cited",
+          "part": "quote",
+          "lookup": "get_transcript"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 6,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": ["items.quote", "items.task"],
+        "objections": [
+          {
+            "checkId": "item_has_due_date",
+            "path": ["items.2.due"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2547,
+        "output": 2153
+      },
+      "costUsd": 0.039936
+    },
+    {
       "runId": "run-20261206T185533430Z-114-google-mtg-004",
       "contract": "meeting_action_items",
       "population": "meeting_action_items@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -7505,6 +11300,55 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-024-google-mtg-004",
+      "contract": "meeting_action_items",
+      "population": "meeting_action_items@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "mtg-004",
+      "right": {
+        "items": [
+          {
+            "owner": "Delta",
+            "task": "Post the designer role.",
+            "due": "2026-06-03",
+            "quote": "I'll post the designer role on June 3.",
+            "at": ["lines.1"]
+          },
+          {
+            "owner": "Echo",
+            "task": "Screen the first ten applicants.",
+            "due": "2026-06-12",
+            "quote": "I can screen the first ten applicants by June 12.",
+            "at": ["lines.2"]
+          }
+        ]
+      },
+      "unscoredParts": ["items.task", "items.quote"],
+      "match": {
+        "items": {
+          "by": "cited",
+          "part": "quote",
+          "lookup": "get_transcript"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 6,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["items.quote", "items.task"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2533,
+        "output": 1951
+      },
+      "costUsd": 0.036863999999999994
+    },
+    {
       "runId": "run-20261206T185533430Z-115-google-mtg-005",
       "contract": "meeting_action_items",
       "population": "meeting_action_items@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -7565,6 +11409,40 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204121846Z-025-google-mtg-005",
+      "contract": "meeting_action_items",
+      "population": "meeting_action_items@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "mtg-005",
+      "right": {
+        "items": []
+      },
+      "unscoredParts": ["items.task", "items.quote"],
+      "match": {
+        "items": {
+          "by": "cited",
+          "part": "quote",
+          "lookup": "get_transcript"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 6,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["items.quote", "items.task"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2501,
+        "output": 652
+      },
+      "costUsd": 0.017283
     },
     {
       "runId": "run-20261206T185533430Z-116-google-mtg-006",
@@ -7804,6 +11682,130 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-026-google-mtg-006",
+      "contract": "meeting_action_items",
+      "population": "meeting_action_items@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "mtg-006",
+      "right": {
+        "items": [
+          {
+            "owner": "Alpha",
+            "task": "Sign the new lease.",
+            "due": "2026-07-08",
+            "quote": "I'll sign the new lease by July 8.",
+            "at": ["lines.1"]
+          },
+          {
+            "owner": "Bravo",
+            "task": "Book the movers.",
+            "due": "2026-07-09",
+            "quote": "I'll book the movers by July 9.",
+            "at": ["lines.2"]
+          },
+          {
+            "owner": "Charlie",
+            "task": "Order packing boxes.",
+            "due": "2026-07-10",
+            "quote": "I'll order packing boxes by July 10.",
+            "at": ["lines.3"]
+          },
+          {
+            "owner": "Delta",
+            "task": "Move the internet service.",
+            "due": "2026-07-24",
+            "quote": "I'll move the internet service by July 24.",
+            "at": ["lines.4"]
+          },
+          {
+            "owner": "Echo",
+            "task": "Update our address with the bank.",
+            "due": "2026-07-27",
+            "quote": "I'll update our address with the bank by July 27.",
+            "at": ["lines.5"]
+          },
+          {
+            "owner": "Alpha",
+            "task": "Tell our clients the new address.",
+            "due": "2026-07-14",
+            "quote": "I'll tell our clients the new address by July 14.",
+            "at": ["lines.6"]
+          },
+          {
+            "owner": "Bravo",
+            "task": "Plan the desk layout.",
+            "due": "2026-07-15",
+            "quote": "I'll plan the desk layout by July 15.",
+            "at": ["lines.7"]
+          },
+          {
+            "owner": "Charlie",
+            "task": "Label the server cabinet.",
+            "due": "2026-07-28",
+            "quote": "I'll label the server cabinet by July 28.",
+            "at": ["lines.8"]
+          },
+          {
+            "owner": "Delta",
+            "task": "Return the old keys.",
+            "due": "2026-08-03",
+            "quote": "I'll return the old keys by August 3.",
+            "at": ["lines.9"]
+          },
+          {
+            "owner": "Echo",
+            "task": "Order new signage.",
+            "due": "2026-07-17",
+            "quote": "I'll order new signage by July 17.",
+            "at": ["lines.10"]
+          },
+          {
+            "owner": "Alpha",
+            "task": "Arrange cleaning for the old office.",
+            "due": "2026-08-04",
+            "quote": "I'll arrange cleaning for the old office by August 4.",
+            "at": ["lines.11"]
+          },
+          {
+            "owner": "Bravo",
+            "task": "Forward the mail from the old address.",
+            "due": "2026-08-01",
+            "quote": "I'll forward the mail from the old address by August 1.",
+            "at": ["lines.12"]
+          }
+        ]
+      },
+      "unscoredParts": ["items.task", "items.quote"],
+      "match": {
+        "items": {
+          "by": "cited",
+          "part": "quote",
+          "lookup": "get_transcript"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 6,
+        "cell": "false_alarm",
+        "wrongFields": [],
+        "unscored": ["items.quote", "items.task"],
+        "objections": [
+          {
+            "checkId": "at_most_ten_items",
+            "path": ["items"]
+          }
+        ],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2766,
+        "output": 4275
+      },
+      "costUsd": 0.072423
+    },
+    {
       "runId": "run-20261206T185533430Z-117-google-mtg-007",
       "contract": "meeting_action_items",
       "population": "meeting_action_items@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -7894,6 +11896,55 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204121846Z-027-google-mtg-007",
+      "contract": "meeting_action_items",
+      "population": "meeting_action_items@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "mtg-007",
+      "right": {
+        "items": [
+          {
+            "owner": "Alpha",
+            "task": "Call the customer.",
+            "due": "2026-08-04",
+            "quote": "Then I'll call them myself tomorrow, August 4.",
+            "at": ["lines.2"]
+          },
+          {
+            "owner": "Bravo",
+            "task": "Write up the root cause.",
+            "due": "2026-08-06",
+            "quote": "I'll write up the root cause by August 6.",
+            "at": ["lines.3"]
+          }
+        ]
+      },
+      "unscoredParts": ["items.task", "items.quote"],
+      "match": {
+        "items": {
+          "by": "cited",
+          "part": "quote",
+          "lookup": "get_transcript"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 6,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["items.quote", "items.task"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2523,
+        "output": 1749
+      },
+      "costUsd": 0.033804
     },
     {
       "runId": "run-20261206T185533430Z-118-google-mtg-008",
@@ -8002,6 +12053,62 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-028-google-mtg-008",
+      "contract": "meeting_action_items",
+      "population": "meeting_action_items@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "mtg-008",
+      "right": {
+        "items": [
+          {
+            "owner": "Echo",
+            "task": "Draft the budget section.",
+            "due": "2026-09-21",
+            "quote": "I'll draft the budget section by September 21.",
+            "at": ["lines.1"]
+          },
+          {
+            "owner": "Foxtrot",
+            "task": "Collect the letters of support.",
+            "due": "2026-09-25",
+            "quote": "I'll collect the letters of support by September 25.",
+            "at": ["lines.2"]
+          },
+          {
+            "owner": "Charlie",
+            "task": "Do the final read and submit the application.",
+            "due": "2026-09-29",
+            "quote": "I'll do the final read and submit it on September 29.",
+            "at": ["lines.3"]
+          }
+        ]
+      },
+      "unscoredParts": ["items.task", "items.quote"],
+      "match": {
+        "items": {
+          "by": "cited",
+          "part": "quote",
+          "lookup": "get_transcript"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 6,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["items.quote", "items.task"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2531,
+        "output": 2010
+      },
+      "costUsd": 0.037743
+    },
+    {
       "runId": "run-20261206T185533430Z-119-google-mtg-009",
       "contract": "meeting_action_items",
       "population": "meeting_action_items@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -8108,6 +12215,62 @@
       "costUsd": 0
     },
     {
+      "runId": "run-20261206T204121846Z-029-google-mtg-009",
+      "contract": "meeting_action_items",
+      "population": "meeting_action_items@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "mtg-009",
+      "right": {
+        "items": [
+          {
+            "owner": "Golf",
+            "task": "Prepare the financial summary.",
+            "due": "2026-10-13",
+            "quote": "I'll prepare the financial summary by October 13.",
+            "at": ["lines.1"]
+          },
+          {
+            "owner": "Bravo",
+            "task": "Send the agenda to the board.",
+            "due": "2026-10-13",
+            "quote": "I'll send the agenda to the board by October 13 as well.",
+            "at": ["lines.2"]
+          },
+          {
+            "owner": "Alpha",
+            "task": "Confirm the room booking.",
+            "due": "2026-10-05",
+            "quote": "I'll confirm the room booking before we leave today.",
+            "at": ["lines.3"]
+          }
+        ]
+      },
+      "unscoredParts": ["items.task", "items.quote"],
+      "match": {
+        "items": {
+          "by": "cited",
+          "part": "quote",
+          "lookup": "get_transcript"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 6,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["items.quote", "items.task"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2514,
+        "output": 2095
+      },
+      "costUsd": 0.038966999999999995
+    },
+    {
       "runId": "run-20261206T185533430Z-120-google-mtg-010",
       "contract": "meeting_action_items",
       "population": "meeting_action_items@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -8212,6 +12375,62 @@
         "output": 0
       },
       "costUsd": 0
+    },
+    {
+      "runId": "run-20261206T204121846Z-030-google-mtg-010",
+      "contract": "meeting_action_items",
+      "population": "meeting_action_items@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "inputId": "mtg-010",
+      "right": {
+        "items": [
+          {
+            "owner": "Hotel",
+            "task": "Have the new homepage copy ready.",
+            "due": "2026-11-09",
+            "quote": "Hotel, you said you'd have the new homepage copy by November 9?",
+            "at": ["lines.0", "lines.1"]
+          },
+          {
+            "owner": "Echo",
+            "task": "Swap in the new photos once the copy is final.",
+            "due": "2026-11-16",
+            "quote": "I'll swap in the new photos once the copy is final, by November 16.",
+            "at": ["lines.2"]
+          },
+          {
+            "owner": "Delta",
+            "task": "Review both and sign off.",
+            "due": "2026-11-18",
+            "quote": "I'll review both and sign off by November 18.",
+            "at": ["lines.3"]
+          }
+        ]
+      },
+      "unscoredParts": ["items.task", "items.quote"],
+      "match": {
+        "items": {
+          "by": "cited",
+          "part": "quote",
+          "lookup": "get_transcript"
+        }
+      },
+      "outcome": {
+        "kind": "scored",
+        "reviewSeq": 6,
+        "cell": "good",
+        "wrongFields": [],
+        "unscored": ["items.quote", "items.task"],
+        "objections": [],
+        "unscoredObjections": [],
+        "missing": []
+      },
+      "tokens": {
+        "input": 2489,
+        "output": 1986
+      },
+      "costUsd": 0.037257
     },
     {
       "runId": "run-20261206T185533430Z-071-openai-mtg-001",

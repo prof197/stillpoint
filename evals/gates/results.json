@@ -49,6 +49,20 @@
     },
     {
       "contract": "donor_thank_you",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "firstOffers": 10,
+      "schemaRefused": 0,
+      "wrongAccepted": 0,
+      "stoppedByCitations": 0,
+      "stoppedByContract": 0,
+      "rightAccepted": 10,
+      "falseAlarmsByCitations": 0,
+      "falseAlarmsByContract": 0,
+      "fixedAfterFinding": 0
+    },
+    {
+      "contract": "donor_thank_you",
       "provider": "openai",
       "model": "gpt-6-luna",
       "firstOffers": 10,
@@ -119,6 +133,20 @@
     },
     {
       "contract": "expense_split",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "firstOffers": 10,
+      "schemaRefused": 0,
+      "wrongAccepted": 4,
+      "stoppedByCitations": 0,
+      "stoppedByContract": 4,
+      "rightAccepted": 6,
+      "falseAlarmsByCitations": 0,
+      "falseAlarmsByContract": 0,
+      "fixedAfterFinding": 4
+    },
+    {
+      "contract": "expense_split",
       "provider": "openai",
       "model": "gpt-6-luna",
       "firstOffers": 10,
@@ -146,7 +174,7 @@
       "fixedAfterFinding": 1
     },
     {
-      "contract": "invoice_from_po",
+      "contract": "invoice_from_po@1",
       "provider": "anthropic",
       "model": "claude-haiku-5-5",
       "firstOffers": 7,
@@ -160,7 +188,7 @@
       "fixedAfterFinding": 0
     },
     {
-      "contract": "invoice_from_po",
+      "contract": "invoice_from_po@1",
       "provider": "anthropic",
       "model": "claude-sonnet-5-5",
       "firstOffers": 7,
@@ -174,7 +202,7 @@
       "fixedAfterFinding": 0
     },
     {
-      "contract": "invoice_from_po",
+      "contract": "invoice_from_po@1",
       "provider": "google",
       "model": "gemini-4-hydrogen",
       "firstOffers": 7,
@@ -188,7 +216,7 @@
       "fixedAfterFinding": 0
     },
     {
-      "contract": "invoice_from_po",
+      "contract": "invoice_from_po@1",
       "provider": "openai",
       "model": "gpt-6-luna",
       "firstOffers": 7,
@@ -202,7 +230,7 @@
       "fixedAfterFinding": 0
     },
     {
-      "contract": "invoice_from_po",
+      "contract": "invoice_from_po@1",
       "provider": "openai",
       "model": "gpt-6.2-sol",
       "firstOffers": 7,
@@ -211,6 +239,90 @@
       "stoppedByCitations": 0,
       "stoppedByContract": 0,
       "rightAccepted": 7,
+      "falseAlarmsByCitations": 0,
+      "falseAlarmsByContract": 2,
+      "fixedAfterFinding": 0
+    },
+    {
+      "contract": "invoice_from_po@2",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "firstOffers": 10,
+      "schemaRefused": 0,
+      "wrongAccepted": 0,
+      "stoppedByCitations": 0,
+      "stoppedByContract": 0,
+      "rightAccepted": 10,
+      "falseAlarmsByCitations": 0,
+      "falseAlarmsByContract": 2,
+      "fixedAfterFinding": 0
+    },
+    {
+      "contract": "invoice_from_po@2",
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "firstOffers": 10,
+      "schemaRefused": 0,
+      "wrongAccepted": 0,
+      "stoppedByCitations": 0,
+      "stoppedByContract": 0,
+      "rightAccepted": 10,
+      "falseAlarmsByCitations": 0,
+      "falseAlarmsByContract": 2,
+      "fixedAfterFinding": 0
+    },
+    {
+      "contract": "invoice_from_po@2",
+      "provider": "google",
+      "model": "gemini-4-hydrogen",
+      "firstOffers": 10,
+      "schemaRefused": 0,
+      "wrongAccepted": 0,
+      "stoppedByCitations": 0,
+      "stoppedByContract": 0,
+      "rightAccepted": 10,
+      "falseAlarmsByCitations": 0,
+      "falseAlarmsByContract": 2,
+      "fixedAfterFinding": 0
+    },
+    {
+      "contract": "invoice_from_po@2",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "firstOffers": 10,
+      "schemaRefused": 0,
+      "wrongAccepted": 0,
+      "stoppedByCitations": 0,
+      "stoppedByContract": 0,
+      "rightAccepted": 10,
+      "falseAlarmsByCitations": 0,
+      "falseAlarmsByContract": 2,
+      "fixedAfterFinding": 0
+    },
+    {
+      "contract": "invoice_from_po@2",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "firstOffers": 10,
+      "schemaRefused": 0,
+      "wrongAccepted": 0,
+      "stoppedByCitations": 0,
+      "stoppedByContract": 0,
+      "rightAccepted": 10,
+      "falseAlarmsByCitations": 6,
+      "falseAlarmsByContract": 1,
+      "fixedAfterFinding": 0
+    },
+    {
+      "contract": "invoice_from_po@2",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "firstOffers": 10,
+      "schemaRefused": 0,
+      "wrongAccepted": 0,
+      "stoppedByCitations": 0,
+      "stoppedByContract": 0,
+      "rightAccepted": 10,
       "falseAlarmsByCitations": 0,
       "falseAlarmsByContract": 2,
       "fixedAfterFinding": 0
@@ -259,6 +371,20 @@
     },
     {
       "contract": "meeting_action_items",
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "firstOffers": 10,
+      "schemaRefused": 0,
+      "wrongAccepted": 0,
+      "stoppedByCitations": 0,
+      "stoppedByContract": 0,
+      "rightAccepted": 10,
+      "falseAlarmsByCitations": 0,
+      "falseAlarmsByContract": 3,
+      "fixedAfterFinding": 0
+    },
+    {
+      "contract": "meeting_action_items",
       "provider": "openai",
       "model": "gpt-6-luna",
       "firstOffers": 10,
@@ -290,19 +416,19 @@
     "contract": "Total",
     "provider": "",
     "model": "",
-    "firstOffers": 184,
+    "firstOffers": 274,
     "schemaRefused": 1,
-    "wrongAccepted": 14,
+    "wrongAccepted": 18,
     "stoppedByCitations": 3,
-    "stoppedByContract": 11,
-    "rightAccepted": 169,
-    "falseAlarmsByCitations": 19,
-    "falseAlarmsByContract": 22,
-    "fixedAfterFinding": 12
+    "stoppedByContract": 15,
+    "rightAccepted": 255,
+    "falseAlarmsByCitations": 25,
+    "falseAlarmsByContract": 36,
+    "fixedAfterFinding": 16
   },
   "verdict": {
     "kind": "too_few",
-    "wrongAccepted": 14
+    "wrongAccepted": 18
   },
   "withoutOffer": 1,
   "notReplayable": 0,
