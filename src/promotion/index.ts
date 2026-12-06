@@ -21,7 +21,7 @@ export type {
   Unread,
   Withdrawn,
 } from "./case/types.ts";
-export { decide } from "./decide.ts";
+export { decide, decisionInputSchema } from "./decide.ts";
 export {
   type DecisionAction,
   type DecisionInput,
