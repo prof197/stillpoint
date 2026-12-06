@@ -188,7 +188,8 @@ function describeCitation(
 }
 
 function actorOf(actor: Actor): string {
-  return actor.kind === "agent" ? "the agent" : actor.name;
+  if (actor.kind === "agent") return "the agent";
+  return actor.kind === "automated" ? `${actor.name} (automated)` : actor.name;
 }
 
 function contractOf(run: RunView): string {

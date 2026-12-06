@@ -123,7 +123,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
           acceptedValues: { total: 3000 },
           changedFields: [],
           action: "approve",
-          reviewer: "reviewer-one",
+          reviewer: { kind: "person", name: "reviewer-one" },
           verdicts: [],
           changes: [],
         },
@@ -148,13 +148,44 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
         acceptedValues: { total: 2500, payer: "alpha" },
         changedFields: ["total"],
         action: "correct",
-        reviewer: "reviewer-one",
+        reviewer: { kind: "person", name: "reviewer-one" },
         verdicts: [{ checkId: "receipts_sum", path: ["total"], verdict: "wrong" }],
         changes: [
           { field: "total", before: 3000, after: 2500, note: "One receipt was counted twice." },
         ],
         overrideReason: "The duplicate receipt trips the sum check.",
       });
+    });
+
+    it("labels an automated review as automated, never as a person", async () => {
+      const ledger = make();
+      const automated = { kind: "automated", name: "known-values" } as const;
+      await appendAll(ledger, [
+        start("run-001"),
+        agentOffer("run-001", { total: 3000 }),
+        {
+          type: "reviewed",
+          runId: "run-001",
+          at: "2026-08-01T09:04:00Z",
+          by: automated,
+          action: "approve",
+          offerSeq: 2,
+          verdicts: [],
+          changes: [],
+        },
+        {
+          type: "settled",
+          runId: "run-001",
+          at: "2026-08-01T09:04:00Z",
+          by: automated,
+          offerSeq: 2,
+          values: { total: 3000 },
+          via: { type: "reviewed", seq: 3 },
+        },
+      ]);
+      const [labeled] = await ledger.cases();
+      expect(labeled?.reviewer).toEqual(automated);
+      expect(labeled?.acceptedValues).toEqual({ total: 3000 });
     });
 
     it("writes every review of a run, settled or not, in the order it was made", async () => {
@@ -185,7 +216,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
         },
       ]);
       const cases = await ledger.cases();
-      expect(cases.map((c) => [c.reviewSeq, c.action, c.reviewer])).toEqual([
+      expect(cases.map((c) => [c.reviewSeq, c.action, c.reviewer.name])).toEqual([
         [4, "correct", "reviewer-one"],
         [5, "reject", "reviewer-two"],
       ]);

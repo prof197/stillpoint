@@ -12,14 +12,27 @@ const at = z.iso.datetime({ offset: true }).describe("When it happened, ISO 8601
 const json = z.json();
 const hash = z.string().regex(/^[0-9a-f]{64}$/, "a SHA-256 hash in hex");
 
-/** Who acted: the agent filling the contract, or a named person reviewing it. */
+/**
+ * Who acted: the agent filling the contract, a named person reviewing it, or a named automated
+ * reviewer, such as the agent evals' reviewer that settles runs against known right values. An
+ * automated review is a label of its own and never passes as a person's: stats and promotion
+ * can tell them apart.
+ */
 export const personSchema = z.strictObject({ kind: z.literal("person"), name: z.string().min(1) });
+export const automatedSchema = z.strictObject({
+  kind: z.literal("automated"),
+  name: z.string().min(1),
+});
+export const reviewerSchema = z.discriminatedUnion("kind", [personSchema, automatedSchema]);
 export const actorSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("agent") }),
   personSchema,
+  automatedSchema,
 ]);
 export type Actor = z.output<typeof actorSchema>;
 export type Person = z.output<typeof personSchema>;
+export type Automated = z.output<typeof automatedSchema>;
+export type Reviewer = z.output<typeof reviewerSchema>;
 
 export const recordedFindingSchema = z.strictObject({
   checkId: z.string().min(1),
@@ -154,8 +167,9 @@ export const submittedSchema = z.strictObject({
 
 export const reviewedSchema = z.strictObject({
   ...base,
-  // Only a person reviews: a review is what turns a run into a labeled case.
-  by: personSchema,
+  // Only a person or an automated reviewer reviews, never the agent: a review is what turns a
+  // run into a labeled case, and the case says which kind of reviewer labeled it.
+  by: reviewerSchema,
   type: z.literal("reviewed"),
   action: z.enum(["approve", "correct", "reject"]),
   /** The offer the person saw: the agent's draft they approved, or their own correction. */

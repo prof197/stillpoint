@@ -1,7 +1,9 @@
 export { casesOf, type LabeledCase, labeledCaseSchema } from "./cases.ts";
 export {
   type Actor,
+  type Automated,
   actorSchema,
+  automatedSchema,
   citationsSchema,
   type Draft,
   draftSchema,
@@ -11,8 +13,10 @@ export {
   type Person,
   personSchema,
   type Reason,
+  type Reviewer,
   reasonSchema,
   recordedFindingSchema,
+  reviewerSchema,
   type StoredEvent,
   type StoredEventOf,
   storedEventSchema,

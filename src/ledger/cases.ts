@@ -3,6 +3,7 @@ import { canonicalJson } from "../contract/index.ts";
 import {
   lookupCalledSchema,
   reviewedSchema,
+  reviewerSchema,
   runStartedSchema,
   type StoredEvent,
   type StoredEventOf,
@@ -41,7 +42,8 @@ export const labeledCaseSchema = z.strictObject({
   /** Fields whose accepted value differs from the agent's, in name order. */
   changedFields: z.array(z.string()),
   action: reviewedSchema.shape.action,
-  reviewer: z.string().min(1),
+  /** Who labeled the case: a person, or an automated reviewer, never passing as a person. */
+  reviewer: reviewerSchema,
   verdicts: reviewedSchema.shape.verdicts,
   /** Each corrected field's value before and after, with the person's note. */
   changes: reviewedSchema.shape.changes,
@@ -54,7 +56,8 @@ export type LabeledCase = z.output<typeof labeledCaseSchema>;
 
 /**
  * The labeled cases in one run's history, in the order it was reviewed: one per review by a
- * person. A review recorded as the agent's isn't a person's judgment, so it isn't a label.
+ * person or an automated reviewer. The ledger refuses a review recorded as the agent's, since
+ * the agent can't label its own work.
  * `events` is the run's history as a ledger returns it, in seq order.
  */
 export function casesOf(events: readonly StoredEvent[]): LabeledCase[] {
@@ -86,7 +89,7 @@ export function casesOf(events: readonly StoredEvent[]): LabeledCase[] {
       ...(settlement && { acceptedValues: settlement.values }),
       changedFields: settlement ? changedFields(agentValues, settlement.values) : [],
       action: review.action,
-      reviewer: review.by.name,
+      reviewer: { ...review.by },
       verdicts: review.verdicts,
       changes: review.changes,
       ...(review.override && { overrideReason: review.override.reason }),

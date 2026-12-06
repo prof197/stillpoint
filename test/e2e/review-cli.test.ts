@@ -193,7 +193,7 @@ describe("reviewing runs with the CLI", () => {
         return found[0] as LabeledCase;
       };
       expect(cases).toHaveLength(4);
-      for (const c of cases) expect(c.reviewer).toBe(REVIEWER);
+      for (const c of cases) expect(c.reviewer).toEqual({ kind: "person", name: REVIEWER });
 
       const clean = caseOf(runs.clean.runId);
       expect(clean).toMatchObject({

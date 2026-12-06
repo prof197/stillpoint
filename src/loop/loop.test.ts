@@ -739,6 +739,25 @@ describe("approve", () => {
     );
   });
 
+  it("records an automated reviewer as automated, never as a person", async () => {
+    const { loop, ledger } = await inReview();
+    const automated = { kind: "automated", name: "known-values" } as const;
+    expect(await loop.approve("run-001", { by: automated, offerSeq: 3 })).toMatchObject({
+      status: "settled",
+    });
+    const events = await ledger.events("run-001");
+    expect(of(events, "reviewed")).toMatchObject([{ by: automated, action: "approve" }]);
+    expect(of(events, "settled")).toMatchObject([{ by: automated }]);
+    const [labeled] = await ledger.cases();
+    expect(labeled?.reviewer).toEqual(automated);
+  });
+
+  it("refuses a review by the agent, which can't label its own work", async () => {
+    const { loop } = await inReview();
+    const asAgent = { by: { kind: "agent" }, reason: "x" } as never;
+    expect(await rejection(loop.reject("run-001", asAgent))).toBe("invalid_review");
+  });
+
   it("records a verdict on each flag the person cleared, and only on flags they saw", async () => {
     const { loop, ledger } = await inReview("order-002");
     const approve = (verdicts: { checkId: string; path: string[]; verdict: string }[]) =>

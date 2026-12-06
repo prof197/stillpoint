@@ -21,6 +21,7 @@ export {
   type RunStatus,
   type RunView,
   rejectInputSchema,
+  reviewerInputSchema,
   reviewResultSchema,
   runStatusSchema,
   runViewSchema,

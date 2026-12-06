@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { type AnyContract, citationSchema } from "../contract/index.ts";
 import {
+  automatedSchema,
   type draftSchema,
   type Ledger,
   reasonSchema,
@@ -155,15 +156,21 @@ export const verdictSchema = z.strictObject({
   verdict: z.enum(["right", "wrong"]),
 });
 
+/**
+ * Who reviews: a person, by name, or an automated reviewer, recorded as automated so its label
+ * never passes as a person's.
+ */
+export const reviewerInputSchema = z.union([z.string().min(1), automatedSchema]);
+
 export const approveInputSchema = z.strictObject({
-  by: z.string().min(1),
+  by: reviewerInputSchema,
   /** The offer the person saw; an approval covers that version of the draft only. */
   offerSeq: z.number().int().positive(),
   verdicts: z.array(verdictSchema).default([]),
 });
 
 export const correctInputSchema = z.strictObject({
-  by: z.string().min(1),
+  by: reviewerInputSchema,
   /** The person's values for the fields they change, stored as an offer by a person. */
   values: z.record(z.string(), json),
   citations: z.record(z.string(), z.array(citationSchema)).default({}),
@@ -174,7 +181,7 @@ export const correctInputSchema = z.strictObject({
 });
 
 export const rejectInputSchema = z.strictObject({
-  by: z.string().min(1),
+  by: reviewerInputSchema,
   reason: z.string().min(1),
 });
 

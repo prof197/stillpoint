@@ -12,8 +12,8 @@ import {
   type Actor,
   type Draft,
   type LedgerEventOf,
-  type Person,
   populationKey,
+  type Reviewer,
   type StoredEventOf,
 } from "../ledger/index.ts";
 import { coverage, validate } from "../validate/index.ts";
@@ -34,6 +34,7 @@ import {
   type RunErrorCode,
   type RunView,
   rejectInputSchema,
+  type reviewerInputSchema,
   type StartedRun,
   type SubmitResult,
   submitModeSchema,
@@ -137,10 +138,10 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
     }) as Promise<StoredEventOf<"offer_made">>;
   }
 
-  /** Settles a run on an offer a person reviewed. */
+  /** Settles a run on an offer a reviewer approved or corrected. */
   async function settleByReview(
     state: RunState,
-    person: Person,
+    person: Reviewer,
     offer: StoredEventOf<"offer_made">,
     reviewedSeq: number,
   ): Promise<void> {
@@ -372,7 +373,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
           );
         }
         checkVerdicts(verdicts, offer.validation);
-        const person = personNamed(by);
+        const person = reviewerOf(by);
         const reviewed = await ledger.append({
           type: "reviewed",
           runId,
@@ -400,7 +401,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
             fail("invalid_review", `A note on "${field}" needs a corrected value for it`);
           }
         }
-        const person = personNamed(correction.by);
+        const person = reviewerOf(correction.by);
         // The person's values are an offer like the agent's, so they are validated the same way
         // and the case records exactly what the person changed. Flags don't hold a correction:
         // the person reading them is the review a flag asks for.
@@ -451,7 +452,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
           type: "reviewed",
           runId,
           at: now(),
-          by: personNamed(by),
+          by: reviewerOf(by),
           action: "reject",
           ...(offer === undefined ? {} : { offerSeq: offer.seq }),
           verdicts: [],
@@ -464,8 +465,8 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
   };
 }
 
-function personNamed(name: string): Person {
-  return { kind: "person", name };
+function reviewerOf(by: z.output<typeof reviewerInputSchema>): Reviewer {
+  return typeof by === "string" ? { kind: "person", name: by } : { ...by };
 }
 
 function parseReview<S extends z.ZodType>(schema: S, input: unknown): z.output<S> {
