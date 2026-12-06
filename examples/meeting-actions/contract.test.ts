@@ -13,7 +13,7 @@ import {
 } from "stillpoint";
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
-import { contract, isAfter, latestFor, MAX_ITEMS } from "./contract.ts";
+import { contract, isBefore, latestFor, MAX_ITEMS } from "./contract.ts";
 import { getAttendees, getTranscript, MEETINGS } from "./meetings.ts";
 
 type MeetingValues = Values<typeof contract.fields>;
@@ -86,11 +86,11 @@ const firedIds = async (goldenId: string, change: (items: Item[]) => Item[]) =>
   (await findingsFor(goldenId, change)).map((finding) => finding.checkId);
 
 describe("meeting helpers", () => {
-  it("counts only a later day as after", () => {
-    expect(isAfter("2026-03-03", "2026-03-02")).toBe(true);
-    expect(isAfter("2026-03-02", "2026-03-02")).toBe(false);
-    expect(isAfter("2026-02-28", "2026-03-02")).toBe(false);
-    expect(isAfter("2027-01-01", "2026-12-31")).toBe(true);
+  it("counts only an earlier day as before, so the same day isn't", () => {
+    expect(isBefore("2026-03-01", "2026-03-02")).toBe(true);
+    expect(isBefore("2026-03-02", "2026-03-02")).toBe(false);
+    expect(isBefore("2026-03-03", "2026-03-02")).toBe(false);
+    expect(isBefore("2026-12-31", "2027-01-01")).toBe(true);
   });
 
   it("takes the newest call for the run's meeting and ignores other meetings", () => {
@@ -185,13 +185,20 @@ describe("meeting checks fire on small changes", () => {
     ).toEqual(["owner_attended"]);
   });
 
-  it("due_after_meeting: the item due the day after moved a day sooner", async () => {
+  it("due_not_before_meeting: the item due the day after moved two days sooner", async () => {
+    expect(
+      await firedIds(
+        "settled-three-items",
+        at(2, (item) => ({ ...item, due: "2026-03-01" })),
+      ),
+    ).toEqual(["due_not_before_meeting"]);
+    // One day sooner is the meeting's own day, which a meeting can set.
     expect(
       await firedIds(
         "settled-three-items",
         at(2, (item) => ({ ...item, due: "2026-03-02" })),
       ),
-    ).toEqual(["due_after_meeting"]);
+    ).toEqual([]);
   });
 
   it("item_has_due_date: a due date dropped", async () => {

@@ -1,5 +1,5 @@
 {
-  "description": "Three items, each cited, the earliest due the day after the meeting: a day sooner would block.",
+  "description": "Three items, each cited, the earliest due the day after the meeting.",
   "fixture": "mtg-001",
   "submit": "complete",
   "offer": {

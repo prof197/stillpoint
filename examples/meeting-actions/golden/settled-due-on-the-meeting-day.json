@@ -1,5 +1,5 @@
 {
-  "description": "The floor plan is due the day of the meeting, not after it.",
+  "description": "An item due the day of the meeting: the meeting can set work due that same day.",
   "fixture": "mtg-001",
   "submit": "complete",
   "offer": {
@@ -8,7 +8,7 @@
         {
           "owner": "Bravo",
           "task": "Send the revised floor plan to everyone",
-          "due": "2026-03-02",
+          "due": "2026-03-06",
           "quote": "I'll send the revised floor plan to everyone by Friday."
         },
         {
@@ -20,7 +20,7 @@
         {
           "owner": "Alpha",
           "task": "Compare the supplier quotes and circulate a summary",
-          "due": "2026-03-03",
+          "due": "2026-03-02",
           "quote": "I'll compare the supplier quotes and circulate a summary by tomorrow."
         }
       ]
@@ -87,14 +87,8 @@
     }
   },
   "expected": {
-    "outcome": "invalid",
-    "route": "blocked",
-    "findings": [
-      {
-        "checkId": "due_after_meeting",
-        "path": ["items.0.due"],
-        "severity": "blocker"
-      }
-    ]
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
   }
 }

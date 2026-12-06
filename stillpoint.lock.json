@@ -16,25 +16,25 @@
       "version": 1
     },
     "meeting_action_items": {
-      "fingerprint": "2ccbd24bc3768d8488d8be133ee5b8d8f2084424c0f7aa17c73553208c921624",
-      "sourceHash": "359c47f0ee3b61c9153f354edefde342a0420e6c52c316190a6c074d90cadcbd",
-      "version": 1
+      "fingerprint": "99e0f8cda9f67c202974ac2f813a66c7589a54c0712c3fcd91499519c8c5f364",
+      "sourceHash": "37b8de14cca966d10fb1642c87e6140ef68f455dbfbe0124cb7b153061cb4e18",
+      "version": 2
     }
   },
   "fulfillers": {
     "anthropic_agent": {
       "fingerprint": "fabfadee4bc246874a743e25f8212574eedfb48ba5ff43711a524a83a87e545b",
-      "sourceHash": "2d281e849353987ec40ac701d1eb6e3d33c0e5d3488e761a59304de85178ac3f",
+      "sourceHash": "6b17092dd15423d71a169e4b71b20851e5fbffe5a076a7a44e178b81546fc24f",
       "version": 1
     },
     "google_agent": {
       "fingerprint": "7db8422e963280cab1b4212e7fa4975f79b6ec5063b1d34465ac63e3ae966652",
-      "sourceHash": "81145678bd665dbcd25cf9c2c1d32916464e562ed49f0d19a72354a41d2e8dd1",
+      "sourceHash": "00f49603e491e7a11dbf9f1a7398cfd09d5fdd4a73c75e7567f38dd4ea94059f",
       "version": 1
     },
     "openai_agent": {
       "fingerprint": "e1f024c9d08b7aa645dd036cd418418c9d79920a05f9a5c8f098c26e07ec8fbf",
-      "sourceHash": "cc99d8d127e62c4e23c670a2b71fce0efad66704c2f63269c035a2400a0f871e",
+      "sourceHash": "5ea2597ae33cbe4d98173194cb11e05c0a4cff62180a30722f21eb4c570c48df",
       "version": 1
     },
     "plain_splitter": {

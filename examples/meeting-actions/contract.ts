@@ -5,9 +5,9 @@ import { getAttendees, getTranscript } from "./meetings.ts";
 /** More items than this sends the list to a person. */
 export const MAX_ITEMS = 10;
 
-/** Whether one ISO date falls on a later day than another; ISO dates sort as strings. */
-export function isAfter(date: string, than: string): boolean {
-  return date > than;
+/** Whether one ISO date falls on an earlier day than another; ISO dates sort as strings. */
+export function isBefore(date: string, than: string): boolean {
+  return date < than;
 }
 
 /**
@@ -23,7 +23,7 @@ export function latestFor<T extends { readonly args: { readonly meetingId: strin
 
 export const contract = defineContract({
   name: "meeting_action_items",
-  version: 1,
+  version: 2,
   source: import.meta.url,
   description: "The action items from one meeting, each with an owner, a task and its source.",
   input: z.object({
@@ -68,7 +68,8 @@ export const contract = defineContract({
       },
     },
     {
-      id: "due_after_meeting",
+      // A meeting can agree work due the same day, so only a day before it is refused.
+      id: "due_not_before_meeting",
       severity: "blocker",
       covers: ["items"],
       run: (v, context) => {
@@ -82,9 +83,9 @@ export const contract = defineContract({
         }
         const held = call.result.date;
         return dated.flatMap(({ i, due }) =>
-          isAfter(due, held)
-            ? []
-            : [{ path: `items.${i}.due`, message: `Due ${due}, not after the meeting on ${held}` }],
+          isBefore(due, held)
+            ? [{ path: `items.${i}.due`, message: `Due ${due}, before the meeting on ${held}` }]
+            : [],
         );
       },
     },

@@ -40,12 +40,12 @@ covered by one citation of the item itself (`items.0` citing `lines.3`).
 Checks read the newest recorded call to each lookup for the run's `meetingId`; calls for other
 meetings are ignored. Every check covers `items`, the only field, and none gates.
 
-| Check               | Severity | Fires when                                                                                                                                 |
-| ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `owner_attended`    | blocker  | An owner isn't on the attendee list, compared exactly as the list spells the name; or there are items and the attendees weren't looked up. |
-| `due_after_meeting` | blocker  | A due date falls on or before the meeting's date; or an item has a due date and the transcript wasn't looked up.                           |
-| `item_has_due_date` | flag     | An item has no due date.                                                                                                                   |
-| `at_most_ten_items` | flag     | There are more than ten items.                                                                                                             |
+| Check                    | Severity | Fires when                                                                                                                                   |
+| ------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `owner_attended`         | blocker  | An owner isn't on the attendee list, compared exactly as the list spells the name; or there are items and the attendees weren't looked up.   |
+| `due_not_before_meeting` | blocker  | A due date falls before the meeting's date; or an item has a due date and the transcript wasn't looked up. The meeting's own day is allowed. |
+| `item_has_due_date`      | flag     | An item has no due date.                                                                                                                     |
+| `at_most_ten_items`      | flag     | There are more than ten items.                                                                                                               |
 
 Two rules come from the built-in checks rather than this contract:
 
@@ -62,7 +62,7 @@ Two rules come from the built-in checks rather than this contract:
 - **Whether every action item was caught.** A list missing one passes.
 - **Whether a task says what its owner agreed to.** The task is derived and only needs a
   citation; nothing compares its wording with the quote.
-- **Whether a due date is the one the meeting set.** Any day after the meeting passes, as does
+- **Whether a due date is the one the meeting set.** Any day from the meeting on passes, as does
   leaving out a date the meeting did set (that raises only the flag).
 - **Whether the quote belongs to its item.** It must be in the transcript, not necessarily in
   the part about this task.
