@@ -193,6 +193,12 @@ notice.
 - [ ] A correction filed as a check eval is committed with the check that catches it, and stays
       as that check's regression test
 - [ ] Approved cases join the agent-eval inputs, so the agent evals grow with every review
+- [ ] Each committed run's first offer is re-judged under schema only, schema plus citations, and
+      full stillpoint. For each contract and provider, the report shows the wrong first offers each
+      gate stops and the false alarms it adds, and the runs that were wrong at first, drew a
+      finding and ended right. CI rebuilds it with no key.
+- [ ] OUTCOMES states the comparison against the bar committed before the first live run,
+      whichever way it comes out.
 - [ ] A release, with the agent-eval results table in OUTCOMES
 - [ ] Build only: no test calls a model, and no run can pass the spend cap
 
