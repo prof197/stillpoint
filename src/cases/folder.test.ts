@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { defineContract, derived, extracted, lookup } from "../contract/index.ts";
 import { type LabeledCase, labeledCaseSchema } from "../ledger/index.ts";
+import { readBacklog } from "./backlog.ts";
 import { exportCases } from "./export.ts";
 import { casesDirOf } from "./folder.ts";
 import { type CaseFile, readCaseFiles } from "./format.ts";
@@ -180,5 +181,41 @@ describe("exporting cases", () => {
     const { before } = contracts(tempDir());
     const remote = defineContract({ ...before, source: "https://example.test/contract.ts" });
     expect(() => exportCases([labeled()], [remote])).toThrow(/isn't a file URL/);
+  });
+});
+
+describe("the eval backlog", () => {
+  function exported(dir: string, cases: LabeledCase[]) {
+    const { before, after } = contracts(dir);
+    exportCases(cases, [before]);
+    return { before, after };
+  }
+
+  it("lists unfiled corrections oldest first, judging each by the checks as they stand", () => {
+    const dir = tempDir();
+    const older = labeled({ runId: "run-002", reviewedAt: "2026-02-01T09:00:00Z" });
+    const approved = labeled({ runId: "run-003", action: "approve", changedFields: [] });
+    const { before, after } = exported(dir, [labeled(), older, approved]);
+
+    const waiting = readBacklog([before]);
+    expect(waiting.map((entry) => entry.id)).toEqual(["run-002.5", "run-001.5"]);
+    expect(waiting[0]?.path).toBe(join(dir, "cases", "run-002.5.json"));
+    expect(waiting[0]?.judgment).toEqual({ kind: "wrong_but_valid" });
+
+    const [caught] = readBacklog([after]);
+    expect(caught?.judgment).toMatchObject({
+      kind: "caught",
+      objections: [{ checkId: "total_matches_job", severity: "blocker", path: ["total"] }],
+      missing: [],
+    });
+  });
+
+  it("says why it can't judge a case whose input no longer parses", () => {
+    const dir = tempDir();
+    const { before } = exported(dir, [labeled({ input: { jobId: 1 } })]);
+    expect(readBacklog([before])[0]?.judgment).toEqual({
+      kind: "unjudged",
+      reason: "its input doesn't parse under toy_quote v1",
+    });
   });
 });
