@@ -1,3 +1,40 @@
 {
-  "models": {}
+  "models": {
+    "anthropic/claude-haiku-5-5": {
+      "inputUsdPerMTok": 0.1,
+      "outputUsdPerMTok": 0.5,
+      "checkedAt": "2026-12-06",
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+    },
+    "anthropic/claude-sonnet-5-5": {
+      "inputUsdPerMTok": 2,
+      "outputUsdPerMTok": 10,
+      "checkedAt": "2026-12-06",
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+    },
+    "google/gemini-4-hydrogen": {
+      "inputUsdPerMTok": 1.5,
+      "outputUsdPerMTok": 7.5,
+      "checkedAt": "2026-12-06",
+      "source": "https://aistudio.google.com/docs/pricing"
+    },
+    "google/gemini-4-neon": {
+      "inputUsdPerMTok": 3,
+      "outputUsdPerMTok": 15,
+      "checkedAt": "2026-12-06",
+      "source": "https://aistudio.google.com/docs/pricing"
+    },
+    "openai/gpt-6-luna": {
+      "inputUsdPerMTok": 0.1,
+      "outputUsdPerMTok": 0.5,
+      "checkedAt": "2026-12-06",
+      "source": "https://developers.openai.com/api/docs/pricing"
+    },
+    "openai/gpt-6.2-sol": {
+      "inputUsdPerMTok": 2,
+      "outputUsdPerMTok": 10,
+      "checkedAt": "2026-12-06",
+      "source": "https://developers.openai.com/api/docs/pricing"
+    }
+  }
 }
