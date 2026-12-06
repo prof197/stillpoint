@@ -43,7 +43,7 @@ import {
 } from "./api.ts";
 import { EMPTY_DRAFT, mergeOffer } from "./merge.ts";
 import { explainReason } from "./reasons.ts";
-import { decideSubmit } from "./rules.ts";
+import { decideSubmit, isCleanSubmitAtAuto } from "./rules.ts";
 import { foldRun, latestOffer, type RunState } from "./state.ts";
 
 const json = z.json();
@@ -64,7 +64,24 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
   const agentViews = new Map(
     [...contracts].map(([name, contract]) => [name, agentViewHash(contract)]),
   );
-  const exclusive = perRunQueue();
+  const exclusive = perKeyQueue();
+  const exclusivePopulation = perKeyQueue();
+
+  /**
+   * The population's clean submits at auto so far, counted over all its runs whatever rung
+   * they ran at, so a population demoted and promoted again goes on counting from its earlier
+   * runs at auto rather than starting over. That keeps the count a fact of the submits alone,
+   * with no reading of the decisions, and a promotion never pushes the next spot check back.
+   */
+  async function cleanSubmitsAtAuto(population: string): Promise<number> {
+    let count = 0;
+    for (const start of await ledger.runs({ population })) {
+      for (const event of await ledger.events(start.runId)) {
+        if (event.type === "submitted" && isCleanSubmitAtAuto(event)) count += 1;
+      }
+    }
+    return count;
+  }
 
   async function load(runId: string): Promise<RunState> {
     const state = foldRun(await ledger.events(runId));
@@ -287,51 +304,69 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
         if (!parsedMode.success)
           fail("invalid_mode", `Submit "complete" or "as_is", not ${String(mode)}`);
         const { state, contract } = await loadOpen(runId);
-        const offer = latestOffer(state);
-        // The draft's validation was recorded with its offer; with no offer yet, the empty
-        // draft is judged now, and is missing every field.
-        const validation = offer?.validation ?? judge(contract, state, EMPTY_DRAFT);
-        const rung = await ledger.rungOf(state.start.population);
-        const limit = state.start.blockedSubmitLimit;
-        const { result, reasons, blockedSubmits } = decideSubmit(validation, {
-          mode: parsedMode.data,
-          rung,
-          blockedSubmits: state.blockedSubmits,
-          limit,
+        const { population } = state.start;
+        // Whether a clean run is the population's Nth hangs on the submits of its other runs,
+        // so this run's lock isn't enough: two runs of one population submitting at once would
+        // both count the same earlier submits, and either both be spot checked or, worse, both
+        // settle and skip the Nth. Submits of one population therefore take turns, from reading
+        // the count to appending the result. That holds within one loop; two loops appending to
+        // one ledger can still collide, since the ledger has no conditional append to stop it.
+        return exclusivePopulation(population, async () => {
+          const offer = latestOffer(state);
+          // The draft's validation was recorded with its offer; with no offer yet, the empty
+          // draft is judged now, and is missing every field.
+          const validation = offer?.validation ?? judge(contract, state, EMPTY_DRAFT);
+          const rung = await ledger.rungOf(population);
+          const limit = state.start.blockedSubmitLimit;
+          const { result, reasons, blockedSubmits } = decideSubmit(validation, {
+            mode: parsedMode.data,
+            rung,
+            blockedSubmits: state.blockedSubmits,
+            limit,
+            spotCheck: {
+              // Runs recorded before the share was kept get the share they ran under.
+              every: state.start.spotCheckEvery ?? DEFAULT_SPOT_CHECK_EVERY,
+              cleanBefore: rung === "auto" ? await cleanSubmitsAtAuto(population) : 0,
+            },
+          });
+          // A spot check of nothing would leave a person no offer to approve, so a clean empty
+          // draft is refused whichever way the count falls.
+          const clean =
+            result === "settled" || reasons.some((reason) => reason.kind === "spot_check");
+          if (clean && offer === undefined) {
+            fail(
+              "invalid_offer",
+              `${contract.name} has no fields to fill; there's nothing to settle`,
+            );
+          }
+          const submitted = await ledger.append({
+            type: "submitted",
+            runId,
+            at: now(),
+            by: AGENT,
+            mode: parsedMode.data,
+            ...(offer === undefined ? {} : { offerSeq: offer.seq }),
+            result,
+            reasons: [...reasons],
+          });
+          const outcome = {
+            result,
+            reasons: reasons.map(explainReason),
+            blockedSubmits,
+            blockedSubmitLimit: limit,
+          };
+          if (result !== "settled" || offer === undefined) return outcome;
+          await ledger.append({
+            type: "settled",
+            runId,
+            at: now(),
+            by: AGENT,
+            offerSeq: offer.seq,
+            values: offer.draft.values,
+            via: { type: "submitted", seq: submitted.seq },
+          });
+          return { ...outcome, values: offer.draft.values };
         });
-        if (result === "settled" && offer === undefined) {
-          fail(
-            "invalid_offer",
-            `${contract.name} has no fields to fill; there's nothing to settle`,
-          );
-        }
-        const submitted = await ledger.append({
-          type: "submitted",
-          runId,
-          at: now(),
-          by: AGENT,
-          mode: parsedMode.data,
-          ...(offer === undefined ? {} : { offerSeq: offer.seq }),
-          result,
-          reasons: [...reasons],
-        });
-        const outcome = {
-          result,
-          reasons: reasons.map(explainReason),
-          blockedSubmits,
-          blockedSubmitLimit: limit,
-        };
-        if (result !== "settled" || offer === undefined) return outcome;
-        await ledger.append({
-          type: "settled",
-          runId,
-          at: now(),
-          by: AGENT,
-          offerSeq: offer.seq,
-          values: offer.draft.values,
-          via: { type: "submitted", seq: submitted.seq },
-        });
-        return { ...outcome, values: offer.draft.values };
       });
     },
 
@@ -569,21 +604,23 @@ function contractsByName(options: LoopOptions): ReadonlyMap<string, AnyContract>
 }
 
 /**
- * Runs one run's calls one at a time. Each call reads the history, decides and appends, so two
- * calls on one run interleaving their awaits could both decide on the same history; calls on
- * different runs still run side by side.
+ * Runs the calls under one key, a run or a population, one at a time. Each call reads the
+ * history, decides and appends, so two calls interleaving their awaits could both decide on the
+ * same history; calls under different keys still run side by side. A submit holds its run's
+ * key and then its population's, and nothing takes them the other way round, so the two never
+ * wait on each other.
  */
-function perRunQueue(): <T>(runId: string, work: () => Promise<T>) => Promise<T> {
+function perKeyQueue(): <T>(key: string, work: () => Promise<T>) => Promise<T> {
   const tails = new Map<string, Promise<unknown>>();
-  return (runId, work) => {
-    const next = (tails.get(runId) ?? Promise.resolve()).then(work, work);
+  return (key, work) => {
+    const next = (tails.get(key) ?? Promise.resolve()).then(work, work);
     const tail = next.then(
       () => undefined,
       () => undefined,
     );
-    tails.set(runId, tail);
+    tails.set(key, tail);
     void tail.then(() => {
-      if (tails.get(runId) === tail) tails.delete(runId);
+      if (tails.get(key) === tail) tails.delete(key);
     });
     return next;
   };

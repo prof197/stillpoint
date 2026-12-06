@@ -13,6 +13,7 @@ import { MemoryLedger, type Rung, type StoredEvent } from "../ledger/index.ts";
 import { agentViewHash } from "../schema/index.ts";
 import { type OfferInput, RunError, type RunErrorCode } from "./api.ts";
 import { createLoop } from "./loop.ts";
+import { explainReason } from "./reasons.ts";
 
 const ORDERS: Record<string, { customer: string; total: number }> = {
   "order-001": { customer: "Customer 1", total: 3000 },
@@ -80,14 +81,38 @@ const contract = defineContract({
   ],
 });
 
-/** A ledger whose populations have been promoted, so clean runs can settle without a person. */
-class AutoLedger extends MemoryLedger {
-  override async rungOf(): Promise<Rung> {
-    return "auto";
-  }
+const POPULATION = "toy_order@2";
+const DECISION_CASE = { runs: 30, corrections: 0 };
+
+/** A person's decision on the population's rung, recorded as the ledger takes it. */
+async function decide(
+  ledger: MemoryLedger,
+  action: "promote" | "keep" | "demote",
+  population = POPULATION,
+): Promise<void> {
+  const from = await ledger.rungOf(population);
+  const to: Rung = action === "keep" ? from : action === "promote" ? "auto" : "assist";
+  await ledger.decide({
+    type: "decided",
+    population,
+    at: "2026-03-01T08:00:00Z",
+    by: { kind: "person", name: "reviewer-one" },
+    action,
+    from,
+    to,
+    reason: "The synthetic case says so.",
+    case: { hash: hashJson(DECISION_CASE), content: DECISION_CASE },
+  });
 }
 
-function setup(ledger: MemoryLedger = new MemoryLedger(), limit?: number) {
+/** A ledger whose population a person promoted, so clean runs can settle without a person. */
+async function autoLedger(): Promise<MemoryLedger> {
+  const ledger = new MemoryLedger();
+  await decide(ledger, "promote");
+  return ledger;
+}
+
+function setup(ledger: MemoryLedger = new MemoryLedger(), limit?: number, spotCheckEvery?: number) {
   let runs = 0;
   let ticks = 0;
   const loop = createLoop({
@@ -96,6 +121,7 @@ function setup(ledger: MemoryLedger = new MemoryLedger(), limit?: number) {
     now: () => new Date(Date.UTC(2026, 2, 1, 9, 0, ticks++)).toISOString(),
     newRunId: () => `run-${String(++runs).padStart(3, "0")}`,
     ...(limit === undefined ? {} : { blockedSubmitLimit: { toy_order: limit } }),
+    ...(spotCheckEvery === undefined ? {} : { spotCheckEvery: { toy_order: spotCheckEvery } }),
   });
   return { ledger, loop };
 }
@@ -502,7 +528,7 @@ describe("submit", () => {
   });
 
   it("settles a clean run at auto, info findings and all", async () => {
-    const ledger = new AutoLedger();
+    const ledger = await autoLedger();
     const loop = await started(ledger);
     await loop.offer("run-001", cleanOffer());
     const values = cleanOffer().values;
@@ -523,7 +549,7 @@ describe("submit", () => {
   });
 
   it("blocks on each blocker and on a gap, and keeps the run open", async () => {
-    const loop = await started(new AutoLedger());
+    const loop = await started(await autoLedger());
     await loop.offer("run-001", {
       values: { customer: "Customer 1", total: 1 },
       citations: { customer: [{ source: "get_order-9" }], total: [{ source: "get_order-8" }] },
@@ -558,7 +584,7 @@ describe("submit", () => {
 
   it("blocks a gap submitted complete, and sends it to a person submitted as is", async () => {
     const offer = { values: { customer: "Customer 1" }, citations: cleanOffer().citations };
-    const loop = await started(new AutoLedger());
+    const loop = await started(await autoLedger());
     await loop.offer("run-001", offer);
     expect(await loop.submit("run-001", "complete")).toMatchObject({
       result: "blocked",
@@ -618,7 +644,7 @@ describe("exhaustion", () => {
   const wrongTotal = { ...cleanOffer(), values: { ...cleanOffer().values, total: 1 } };
 
   it("sends the run to a person on the blocked submit that reaches the limit", async () => {
-    const ledger = new AutoLedger();
+    const ledger = await autoLedger();
     const loop = await started(ledger);
     for (const count of [1, 2]) {
       // Offers between submits don't count toward the limit; only blocked submits do.
@@ -1060,5 +1086,168 @@ describe("the loop's record", () => {
     expect(of(events, "offer_made")[0]?.validation.findings).toMatchObject([
       { checkId: "total_matches_order", message: "The order's total is 3050" },
     ]);
+  });
+});
+
+type Loop = ReturnType<typeof setup>["loop"];
+
+/** Starts a run, offers its order's own values and submits them; order-002 draws a flag. */
+async function submitted(
+  loop: Loop,
+  mode: "complete" | "as_is" = "complete",
+  orderId = "order-001",
+) {
+  const { runId } = await loop.startRun("toy_order", { orderId });
+  await loop.lookup(runId, "get_order", { orderId });
+  await loop.offer(runId, cleanOffer(orderId));
+  return { runId, ...(await loop.submit(runId, mode)) };
+}
+
+/** Submits `count` clean runs one after another, returning each one's result in order. */
+async function cleanRuns(loop: Loop, count: number) {
+  const results = [];
+  for (let i = 0; i < count; i += 1) results.push(await submitted(loop));
+  return results;
+}
+
+const spotCheck = (every: number) => explainReason({ kind: "spot_check", every });
+
+/** The 1-based positions of the results that went to a person. */
+const reviewedAt = (results: readonly { result: string }[]) =>
+  results.flatMap((r, i) => (r.result === "review" ? [i + 1] : []));
+
+describe("spot checks at auto", () => {
+  it("sends every 20th clean run to a person, with its reason explained, and settles the rest", async () => {
+    const ledger = await autoLedger();
+    const { loop } = setup(ledger);
+    const results = await cleanRuns(loop, 41);
+    expect(reviewedAt(results)).toEqual([20, 40]);
+    for (const at of [20, 40]) {
+      expect(results[at - 1]).toMatchObject({ result: "review", reasons: [spotCheck(20)] });
+    }
+    expect(spotCheck(20).message).toMatch(/one in every 20 clean runs/);
+    for (const result of results.filter((r) => r.result === "settled")) {
+      expect(result.reasons).toEqual([]);
+    }
+    const events = await ledger.events("run-020");
+    expect(of(events, "submitted")).toMatchObject([
+      { result: "review", reasons: [{ kind: "spot_check", every: 20 }] },
+    ]);
+    expect(of(events, "settled")).toEqual([]);
+  });
+
+  it("takes each contract's own share", async () => {
+    const { loop } = setup(await autoLedger(), undefined, 3);
+    const results = await cleanRuns(loop, 7);
+    expect(reviewedAt(results)).toEqual([3, 6]);
+    expect(results[2]?.reasons).toEqual([spotCheck(3)]);
+  });
+
+  it("still sends flagged, as is and exhausted runs to a person, and doesn't count them", async () => {
+    const { loop } = setup(await autoLedger(), 2, 2);
+    expect(await submitted(loop)).toMatchObject({ result: "settled" });
+    const flagged = await submitted(loop, "complete", "order-002");
+    expect(flagged.result).toBe("review");
+    expect(flagged.reasons.map((r) => r.kind)).toEqual(["flag"]);
+    const asIs = await submitted(loop, "as_is");
+    expect(asIs.result).toBe("review");
+    expect(asIs.reasons.map((r) => r.kind)).toEqual(["as_is"]);
+
+    const { runId } = await loop.startRun("toy_order", { orderId: "order-001" });
+    await loop.lookup(runId, "get_order", { orderId: "order-001" });
+    await loop.offer(runId, { ...cleanOffer(), values: { ...cleanOffer().values, total: 1 } });
+    const blocked = await loop.submit(runId, "complete");
+    expect(blocked.result).toBe("blocked");
+    expect(blocked.reasons.map((r) => r.kind)).toEqual(["blocker"]);
+    const exhaustedRun = await loop.submit(runId, "complete");
+    expect(exhaustedRun.result).toBe("review");
+    expect(exhaustedRun.reasons.map((r) => r.kind)).toEqual(["blocker", "exhausted"]);
+    expect((await loop.getRun(runId)).status).toBe("review");
+
+    // Only the first run was clean, so the next clean one is the 2nd: the spot check.
+    expect(await submitted(loop)).toMatchObject({ result: "review", reasons: [spotCheck(2)] });
+  });
+
+  it("never spot checks at assist, where every run already goes to a person", async () => {
+    const { loop } = setup(new MemoryLedger(), undefined, 1);
+    for (const result of await cleanRuns(loop, 3)) {
+      expect(result.result).toBe("review");
+      expect(result.reasons.map((r) => r.kind)).toEqual(["assist"]);
+    }
+  });
+
+  it("doesn't count clean runs made while the population was at assist", async () => {
+    const ledger = new MemoryLedger();
+    const { loop } = setup(ledger, undefined, 3);
+    for (const { runId } of await cleanRuns(loop, 4)) {
+      await loop.approve(runId, { by: "reviewer-one", offerSeq: 3 });
+    }
+    await decide(ledger, "promote");
+    expect(reviewedAt(await cleanRuns(loop, 4))).toEqual([3]);
+  });
+
+  it("goes on counting from the population's earlier runs at auto after a demotion", async () => {
+    const ledger = await autoLedger();
+    const { loop } = setup(ledger, undefined, 3);
+    expect(reviewedAt(await cleanRuns(loop, 2))).toEqual([]);
+    await decide(ledger, "demote");
+    expect((await submitted(loop)).reasons.map((r) => r.kind)).toEqual(["assist"]);
+    await decide(ledger, "promote");
+    await decide(ledger, "keep");
+    expect(reviewedAt(await cleanRuns(loop, 4))).toEqual([1, 4]);
+  });
+
+  it("counts each population on its own", async () => {
+    const ledger = await autoLedger();
+    await decide(ledger, "promote", `${POPULATION} label=b`);
+    const { loop } = setup(ledger, undefined, 2);
+    const run = async (label?: string) => {
+      const { runId } = await loop.startRun(
+        "toy_order",
+        { orderId: "order-001" },
+        label === undefined ? {} : { label },
+      );
+      await loop.lookup(runId, "get_order", { orderId: "order-001" });
+      await loop.offer(runId, cleanOffer());
+      return (await loop.submit(runId, "complete")).result;
+    };
+    expect([await run(), await run("b"), await run("b"), await run()]).toEqual([
+      "settled",
+      "settled",
+      "review",
+      "review",
+    ]);
+  });
+
+  it("takes the default share for a run recorded before the share was kept", async () => {
+    const ledger = await autoLedger();
+    const { loop } = setup(ledger, undefined, 3);
+    expect(reviewedAt(await cleanRuns(loop, 19))).toEqual([3, 6, 9, 12, 15, 18]);
+    const [first] = await ledger.runs();
+    if (first === undefined) throw new Error("A run started");
+    const { seq: _seq, spotCheckEvery: _every, ...older } = first;
+    await ledger.append({ ...older, runId: "run-older" });
+    await loop.lookup("run-older", "get_order", { orderId: "order-001" });
+    await loop.offer("run-older", cleanOffer());
+    // The 20th clean run: a spot check under the default share, though not under the loop's 3.
+    expect(await loop.submit("run-older", "complete")).toMatchObject({
+      result: "review",
+      reasons: [spotCheck(20)],
+    });
+  });
+
+  it("picks one spot check when two runs of a population submit at once", async () => {
+    const ledger = await autoLedger();
+    const { loop } = setup(ledger, undefined, 2);
+    for (const runId of ["run-001", "run-002"]) {
+      await loop.startRun("toy_order", { orderId: "order-001" });
+      await loop.lookup(runId, "get_order", { orderId: "order-001" });
+      await loop.offer(runId, cleanOffer());
+    }
+    const results = await Promise.all([
+      loop.submit("run-001", "complete"),
+      loop.submit("run-002", "complete"),
+    ]);
+    expect(results.map((r) => r.result)).toEqual(["settled", "review"]);
   });
 });
