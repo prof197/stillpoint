@@ -193,6 +193,10 @@ An MCP client starts it as a command. In a client's JSON configuration, with you
 }
 ```
 
+Claude Code has been tried by hand: it filled the expense split end to end, and a person
+settled the run from the CLI ([transcript](docs/trials/claude-code-expense-split.md)). Other MCP
+clients speak the same protocol but haven't been tried yet.
+
 Each contract gets five kinds of tool, named `<contract>__<tool>` so one server can host several:
 `start_run`, one per lookup, `offer`, `submit` and `get_run`. Offers add up into one draft, and
 `submit` decides: **blocked** on any blocker, or a missing field submitted `complete`; **review**
