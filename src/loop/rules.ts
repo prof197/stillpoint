@@ -50,7 +50,8 @@ export interface SubmitDecision {
  * On a submit that goes back, the reasons are its blockers, its revisable flags and its gaps,
  * not the flags the agent may not revise against: those don't send work back, and they fire
  * again at the next submit if they still apply, where they send it to a person. A judgment
- * that couldn't answer is likewise only a reason once nothing sends the work back.
+ * that couldn't answer is likewise a reason only when the work goes to a person: at once, or
+ * when the submit exhausts the run.
  */
 export function decideSubmit(
   validation: RecordedValidation,
@@ -65,6 +66,8 @@ export function decideSubmit(
   // or may have only learned what the flag doesn't see.
   const revisedReason: Reason[] =
     revised.length > 0 ? [{ kind: "revised", findings: [...revised] }] : [];
+  const failedReason: Reason[] =
+    judgment?.ok === false ? [{ kind: "judgment_failed", error: judgment.error }] : [];
 
   const backToAgent: Reason[] = [
     ...findings
@@ -80,7 +83,12 @@ export function decideSubmit(
     if (count < limit) return { result: "blocked", reasons, blockedSubmits: count };
     return {
       result: "review",
-      reasons: [...reasons, ...revisedReason, { kind: "exhausted", blockedSubmits: count, limit }],
+      reasons: [
+        ...reasons,
+        ...failedReason,
+        ...revisedReason,
+        { kind: "exhausted", blockedSubmits: count, limit },
+      ],
       blockedSubmits: count,
     };
   }
@@ -89,9 +97,7 @@ export function decideSubmit(
       .filter((finding) => finding.severity === "flag")
       .map((finding) => ({ kind: "flag" as const, finding })),
     ...missing,
-    ...(judgment?.ok === false
-      ? [{ kind: "judgment_failed" as const, error: judgment.error }]
-      : []),
+    ...failedReason,
     ...revisedReason,
     ...(mode === "as_is" ? [{ kind: "as_is" as const }] : []),
     ...(rung === "assist" ? [{ kind: "assist" as const }] : []),

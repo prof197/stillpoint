@@ -170,6 +170,15 @@ describe("decideSubmit when the judgment couldn't answer", () => {
     });
   });
 
+  it("shows it on a submit that exhausts the run, since that goes to a person", () => {
+    const decision = decideSubmit(
+      validation([revisable]),
+      { ok: false, error: "No model" },
+      { ...AUTO, blockedSubmits: 2 },
+    );
+    expect(decision.reasons.map((r) => r.kind)).toEqual(["revise", "judgment_failed", "exhausted"]);
+  });
+
   it("leaves it out of a submit that goes back to the agent anyway", () => {
     const decision = decideSubmit(validation([revisable]), { ok: false, error: "No model" }, AUTO);
     expect(decision.reasons).toEqual([{ kind: "revise", finding: revisable }]);
