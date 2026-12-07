@@ -22,11 +22,15 @@ import {
   offerFor,
   reasonKeys,
 } from "./goldens.ts";
+import { goldenJudgment } from "./judgment.ts";
 
 // The developer's side: scripted fulfillers, built from the golden offers and with no model,
 // fill each example through the run wrapper, in process over an in-memory ledger.
 
 const REVIEWER = "reviewer-one";
+
+// The judgment answers each golden offer as it says, so a judged example routes as the evals do.
+const judgment = await goldenJudgment(examples);
 
 /**
  * Plays the golden offers in order, one per attempt, all on the first one's fixture. Its
@@ -59,6 +63,7 @@ function setUp(example: Example) {
   const loop = createLoop({
     ledger,
     contracts: [example.contract],
+    judgment,
     now: () => "2026-01-01T09:00:00Z",
     newRunId: () => `run-${String(++runs).padStart(3, "0")}`,
   });

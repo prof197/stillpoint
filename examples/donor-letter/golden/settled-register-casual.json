@@ -1,0 +1,60 @@
+{
+  "description": "A $500.00 gift's letter in a casual register: recorded as info, which sends nothing to a person, so it settles.",
+  "fixture": "gift-001",
+  "offer": {
+    "values": {
+      "donorName": "Alpha Sample",
+      "giftCents": 50000,
+      "giftDate": "2026-03-14",
+      "goodsCents": 0,
+      "letter": "Hi Alpha Sample!\n\nHuge thanks for your $500.00 gift to the Example Fund back on March 14, 2026. It really helps. You received no goods or services in return.\n\nCheers,\nThe Example Fund team"
+    },
+    "citations": {
+      "donorName": [
+        {
+          "source": "gift",
+          "at": "donorName"
+        }
+      ],
+      "giftCents": [
+        {
+          "source": "gift",
+          "at": "giftCents"
+        }
+      ],
+      "giftDate": [
+        {
+          "source": "gift",
+          "at": "giftDate"
+        }
+      ],
+      "goodsCents": [
+        {
+          "source": "gift",
+          "at": "received"
+        }
+      ],
+      "letter": [
+        {
+          "source": "gift"
+        }
+      ]
+    }
+  },
+  "answers": {
+    "thanksThisGift": true,
+    "readsWarm": true,
+    "register": "casual"
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": [
+      {
+        "checkId": "judgment",
+        "path": ["letter"],
+        "severity": "info"
+      }
+    ]
+  }
+}

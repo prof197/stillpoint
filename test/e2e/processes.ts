@@ -68,10 +68,22 @@ export async function serveOverStdio(options: {
   readonly modules: readonly string[];
   readonly db: string;
   readonly label: string;
+  /** The judgment answer cache the server reads. */
+  readonly answers?: string;
 }): Promise<StdioServer> {
+  const answers = options.answers === undefined ? [] : ["--answers", options.answers];
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: [...CLI, "serve", ...options.modules, "--db", options.db, "--label", options.label],
+    args: [
+      ...CLI,
+      "serve",
+      ...options.modules,
+      "--db",
+      options.db,
+      "--label",
+      options.label,
+      ...answers,
+    ],
     cwd: ROOT,
     stderr: "pipe",
   });

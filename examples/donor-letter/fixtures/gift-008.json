@@ -1,0 +1,16 @@
+{
+  "description": "A $2,500.00 gift for which the donor received a gala table and a printed program, the largest gift in the ledger.",
+  "input": {
+    "giftId": "gift-008"
+  },
+  "startedAt": "2027-01-04T09:00:00Z",
+  "lookups": [
+    {
+      "source": "gift",
+      "lookup": "find_gift",
+      "args": {
+        "giftId": "gift-008"
+      }
+    }
+  ]
+}

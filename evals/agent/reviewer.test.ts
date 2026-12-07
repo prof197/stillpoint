@@ -11,7 +11,7 @@ import {
 } from "stillpoint";
 import { describe, expect, it } from "vitest";
 import { evalContract, readInputs } from "./contracts.ts";
-import { provenOffer } from "./proof.ts";
+import { passingJudgment, provenOffer } from "./proof.ts";
 import { offerable, REVIEWER, reviewRun, verdictsOn } from "./reviewer.ts";
 
 function inputOf(contract: string, id: string): AgentEvalInput {
@@ -50,6 +50,8 @@ async function toReview(
   const loop = createLoop({
     ledger,
     contracts: [contract],
+    // The route rests on the checks alone, as each test expects it to.
+    judgment: passingJudgment,
     now: () => "2026-12-01T09:00:00Z",
     newRunId: () => "run-1",
   });

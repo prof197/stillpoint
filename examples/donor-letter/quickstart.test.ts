@@ -21,7 +21,8 @@ describe("the quickstart", () => {
       findings: [],
       missing: [],
       unchecked: [],
-      judged: [],
+      // Validated without answers, so the judgment didn't run, but the letter is still its.
+      judged: ["letter"],
     });
   });
 

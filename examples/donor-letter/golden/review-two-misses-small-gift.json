@@ -1,0 +1,60 @@
+{
+  "description": "A $249.99 gift's letter that only confirms a payment: it neither thanks the donor for the gift nor reads as warm, two misses where one is allowed.",
+  "fixture": "gift-004",
+  "offer": {
+    "values": {
+      "donorName": "Delta Sample",
+      "giftCents": 24999,
+      "giftDate": "2026-06-01",
+      "goodsCents": 0,
+      "letter": "Dear Delta Sample,\n\nThis letter confirms a payment of $249.99 to the Example Fund on June 1, 2026.\n\nThe Example Fund"
+    },
+    "citations": {
+      "donorName": [
+        {
+          "source": "gift",
+          "at": "donorName"
+        }
+      ],
+      "giftCents": [
+        {
+          "source": "gift",
+          "at": "giftCents"
+        }
+      ],
+      "giftDate": [
+        {
+          "source": "gift",
+          "at": "giftDate"
+        }
+      ],
+      "goodsCents": [
+        {
+          "source": "gift",
+          "at": "received"
+        }
+      ],
+      "letter": [
+        {
+          "source": "gift"
+        }
+      ]
+    }
+  },
+  "answers": {
+    "thanksThisGift": false,
+    "readsWarm": false,
+    "register": "formal"
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": [
+      {
+        "checkId": "judgment",
+        "path": ["letter"],
+        "severity": "flag"
+      }
+    ]
+  }
+}

@@ -58,7 +58,7 @@ beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "stillpoint-e2e-"));
   db = join(dir, "ledger.db");
   const server = await serveOverStdio({
-    modules: examples.map(contractModule),
+    modules: [split, invoice, meeting].map(contractModule),
     db,
     label: "e2e-review",
   });

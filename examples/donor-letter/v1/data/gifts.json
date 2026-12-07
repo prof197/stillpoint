@@ -1,0 +1,105 @@
+[
+  {
+    "giftId": "gift-001",
+    "donorName": "Alpha Sample",
+    "giftCents": 50000,
+    "giftDate": "2026-03-14",
+    "received": []
+  },
+  {
+    "giftId": "gift-002",
+    "donorName": "Bravo Sample",
+    "giftCents": 100000,
+    "giftDate": "2026-04-02",
+    "received": [
+      {
+        "description": "Two seats at the spring dinner",
+        "cents": 12000
+      }
+    ]
+  },
+  {
+    "giftId": "gift-003",
+    "donorName": "Charlie Sample",
+    "giftCents": 10000,
+    "giftDate": "2026-05-20",
+    "received": []
+  },
+  {
+    "giftId": "gift-004",
+    "donorName": "Delta Sample",
+    "giftCents": 24999,
+    "giftDate": "2026-06-01",
+    "received": []
+  },
+  {
+    "giftId": "gift-005",
+    "donorName": "Echo Sample",
+    "giftCents": 25000,
+    "giftDate": "2026-06-15",
+    "received": []
+  },
+  {
+    "giftId": "gift-006",
+    "donorName": "Foxtrot Sample",
+    "giftCents": 30000,
+    "giftDate": "2026-07-09",
+    "received": [
+      {
+        "description": "A tote bag",
+        "cents": 2000
+      },
+      {
+        "description": "A framed print",
+        "cents": 3000
+      }
+    ]
+  },
+  {
+    "giftId": "gift-007",
+    "donorName": "Golf Q. Sample-Rivera",
+    "giftCents": 25000,
+    "giftDate": "2026-08-31",
+    "received": [
+      {
+        "description": "One ticket to the autumn concert",
+        "cents": 2500
+      }
+    ]
+  },
+  {
+    "giftId": "gift-008",
+    "donorName": "Hotel Sample",
+    "giftCents": 250000,
+    "giftDate": "2026-12-31",
+    "received": [
+      {
+        "description": "A gala table for eight",
+        "cents": 80000
+      },
+      {
+        "description": "A printed program",
+        "cents": 500
+      }
+    ]
+  },
+  {
+    "giftId": "gift-009",
+    "donorName": "India Sample",
+    "giftCents": 100,
+    "giftDate": "2026-01-02",
+    "received": []
+  },
+  {
+    "giftId": "gift-010",
+    "donorName": "Juliet Sample",
+    "giftCents": 15000,
+    "giftDate": "2026-09-10",
+    "received": [
+      {
+        "description": "A tote bag",
+        "cents": 2000
+      }
+    ]
+  }
+]

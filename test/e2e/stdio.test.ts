@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   createLoop,
+  JUDGMENT_CHECK_ID,
   offerResultSchema,
   type ReviewApi,
   runViewSchema,
@@ -22,14 +23,20 @@ import {
   startOverTools,
   toolOf,
 } from "./goldens.ts";
+import { goldenJudgment, writeGoldenAnswers } from "./judgment.ts";
 import { CLIENT, type StdioServer, serveOverStdio } from "./processes.ts";
 
-// One `stillpoint serve` process hosts all four examples, and a scripted client with no model
-// fills every golden offer through its tools. The server runs on the real clock while the
-// fixtures carry a start time; no example check reads the start time, so every golden route
-// holds on the server as it does in the evals.
+// One `stillpoint serve` process hosts the examples, and a scripted client with no model fills
+// every golden offer through its tools. The server runs on the real clock while the fixtures
+// carry a start time; no example check reads the start time, so every golden route holds on the
+// server as it does in the evals.
 
 const LABEL = "e2e-stdio";
+
+// The server answers a judgment from the answer cache it's given, which holds the golden
+// offers' answers. Until serve wires that cache into its loop it refuses a judged contract, so
+// the judged examples join the server once it does.
+const served = examples.filter((example) => example.contract.judgment === undefined);
 const REVIEWER = "reviewer-one";
 
 let dir: string;
@@ -40,12 +47,16 @@ let review: ReviewApi;
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "stillpoint-e2e-"));
   const db = join(dir, "ledger.db");
-  server = await serveOverStdio({ modules: examples.map(contractModule), db, label: LABEL });
+  const answers = join(dir, "answers.jsonl");
+  await writeGoldenAnswers(served, answers);
+  server = await serveOverStdio({ modules: served.map(contractModule), db, label: LABEL, answers });
   // The person's side, on the ledger the server writes; SQLite's WAL lets both open it.
   ledger = SqliteLedger.open(db);
   review = createLoop({
     ledger,
-    contracts: examples.map((example) => example.contract),
+    contracts: served.map((example) => example.contract),
+    // A review submits nothing, so this is never asked; a judged contract needs one all the same.
+    judgment: await goldenJudgment(served),
     now: () => new Date().toISOString(),
     newRunId: () => {
       throw new Error("a review starts no runs");
@@ -68,7 +79,7 @@ async function getRun(example: Example, runId: string) {
 
 it("hosts every example's tools on one server", async () => {
   const { tools } = await server.client.listTools();
-  const expected = examples.flatMap(({ contract }) =>
+  const expected = served.flatMap(({ contract }) =>
     [
       "start_run",
       ...contract.lookups.map((lookup) => lookup.name),
@@ -80,7 +91,7 @@ it("hosts every example's tools on one server", async () => {
   expect(tools.map((t) => t.name).sort()).toEqual(expected.sort());
 });
 
-describe.each(examples)("$name", (example) => {
+describe.each(served)("$name", (example) => {
   it.each(example.golden)("routes $id as the golden offer says", async (golden) => {
     const { expected, submit } = golden.golden;
     const { runId, offer } = await startGolden(example, golden);
@@ -90,8 +101,12 @@ describe.each(examples)("$name", (example) => {
     expect(offered.ok, offered.ok ? "" : offered.message).toBe(true);
     const result = offerResultSchema.parse(offered.ok ? offered.value : undefined);
     expect(result.outcome).toBe(expected.outcome);
+    // The judgment runs at the submit, not at an offer.
     expect(result.findings.map(findingKey).sort()).toEqual(
-      expected.findings.map(findingKey).sort(),
+      expected.findings
+        .filter((finding) => finding.checkId !== JUDGMENT_CHECK_ID)
+        .map(findingKey)
+        .sort(),
     );
     expect([...result.missing].sort()).toEqual([...expected.missing].sort());
 

@@ -9,9 +9,21 @@ export const STATEMENT_FROM_CENTS = 250_00;
 /** Roughly one printed page. */
 export const PAGE_CHARACTERS = 2_000;
 
+/**
+ * Gifts from this amount up get no slack: one tone question answered no sends the letter to a
+ * person, where a smaller gift's letter may miss one.
+ */
+export const NO_SLACK_FROM_CENTS = 1_000_00;
+
+// What each tone question says when it's answered no, for the flag's message.
+const MISSED = {
+  thanksThisGift: "doesn't thank the donor for this specific gift",
+  readsWarm: "wouldn't read as warm and personal to the donor",
+} as const;
+
 export const contract = defineContract({
   name: "donor_thank_you",
-  version: 1,
+  version: 2,
   source: import.meta.url,
   description: "A thank-you letter for one gift to the Example Fund, ready to send.",
   input: z.object({ giftId: z.string().min(1).describe("The gift to thank, such as gift-001.") }),
@@ -96,4 +108,55 @@ export const contract = defineContract({
           : [],
     },
   ],
+  judgment: {
+    // Pinned so the answers, and the cache that holds them, mean the same thing run to run.
+    model: { provider: "anthropic", id: "claude-sonnet-5-5" },
+    questions: {
+      thanksThisGift: {
+        ask: "Does the letter thank the donor for this specific gift?",
+        covers: ["letter"],
+        answer: z.boolean(),
+      },
+      readsWarm: {
+        ask: "Would the donor read this letter as warm and personal?",
+        covers: ["letter"],
+        answer: z.boolean(),
+      },
+      register: {
+        ask: "Which best describes the letter's register?",
+        covers: ["letter"],
+        answer: z.enum(["formal", "warm", "casual"]),
+      },
+    },
+    judge: (answers, values) => {
+      const missed = (["thanksThisGift", "readsWarm"] as const).filter((id) => !answers[id]);
+      const allowed = values.giftCents >= NO_SLACK_FROM_CENTS ? 0 : 1;
+      return [
+        ...(missed.length > allowed
+          ? [
+              {
+                severity: "flag" as const,
+                questions: missed,
+                path: "letter",
+                message: `The letter ${missed.map((id) => MISSED[id]).join(" and ")}; ${
+                  allowed === 0
+                    ? `a gift of ${usd(NO_SLACK_FROM_CENTS)} or more allows no miss`
+                    : "a smaller gift allows one miss, not two"
+                }.`,
+              },
+            ]
+          : []),
+        ...(answers.register === "casual"
+          ? [
+              {
+                severity: "info" as const,
+                questions: ["register" as const],
+                path: "letter",
+                message: "The letter reads as casual.",
+              },
+            ]
+          : []),
+      ];
+    },
+  },
 });

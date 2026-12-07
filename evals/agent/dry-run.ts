@@ -8,6 +8,7 @@ import { firstRequestBytes } from "./agent.ts";
 import { inputTokenBound, SPEND_CAP_USD } from "./budget.ts";
 import type { EvalContract } from "./contracts.ts";
 import type { Tier } from "./fulfillers.ts";
+import { NO_SUBMIT_JUDGMENT } from "./judgment.ts";
 import { costOf, type PriceTable, priceKey } from "./prices.ts";
 import type { Adapter, BaseConfig } from "./providers/adapter.ts";
 import type { Provider } from "./results.ts";
@@ -162,6 +163,7 @@ async function rowOf(plan: DryRunPlan, prices: PriceTable): Promise<Row> {
     const loop = createLoop({
       ledger: new MemoryLedger(),
       contracts: [contract],
+      judgment: NO_SUBMIT_JUDGMENT,
       now: () => "2026-01-01T00:00:00Z",
       newRunId: () => "dry-run",
     });

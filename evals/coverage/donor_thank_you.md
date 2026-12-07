@@ -1,6 +1,6 @@
 # Coverage: donor_thank_you
 
-Version 1. Written by the check evals; `npx vitest run evals -u` rewrites it.
+Version 2. Written by the check evals; `npx vitest run evals -u` rewrites it.
 
 | Field        | Kind      | `names_donor_and_amount` | `goods_or_services_statement` | `fits_on_one_page` | `extracted_matches_source` |
 | ------------ | --------- | ------------------------ | ----------------------------- | ------------------ | -------------------------- |
@@ -23,10 +23,18 @@ by construction, so it needs no proof.
 - `goods_or_services_statement`: blocker
 - `fits_on_one_page`: flag
 
+## Judgment
+
+Answered by `anthropic/claude-sonnet-5-5`. Judged fields: `letter`.
+
+- `thanksThisGift` (yes / no, reads `letter`): Does the letter thank the donor for this specific gift?
+- `readsWarm` (yes / no, reads `letter`): Would the donor read this letter as warm and personal?
+- `register` (formal / warm / casual, reads `letter`): Which best describes the letter's register?
+
 ## Unchecked fields
 
-None: every field is covered by a contract check or the built-in `extracted_matches_source`.
+None: every field is covered by a contract check, the built-in `extracted_matches_source` or a judgment question.
 
 ## Golden offers
 
-24 golden offers, each held to its exact findings, outcome and route: 5 settle, 4 go to review and 15 are blocked.
+29 golden offers, each held to its exact findings, outcome and route: 8 settle, 6 go to review and 15 are blocked.

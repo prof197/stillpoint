@@ -9,7 +9,7 @@ import { googleFulfiller } from "./providers/google.ts";
 import { openaiFulfiller } from "./providers/openai.ts";
 import type { Provider } from "./results.ts";
 
-export { type ProvenOffer, provenOffer, tempDir } from "./proof.ts";
+export { type ProvenOffer, passingJudgment, provenOffer, tempDir } from "./proof.ts";
 
 /**
  * Fake providers for the harness's tests: a fetch that answers each request with the next move

@@ -6,10 +6,12 @@ import {
   type AnyContract,
   type Citation,
   createLoop,
+  type JudgmentSource,
   MemoryLedger,
   type Source,
 } from "stillpoint";
 import { z } from "zod";
+import { NO_SUBMIT_JUDGMENT } from "./judgment.ts";
 import { citeValues, offerable, sourcesOf } from "./reviewer.ts";
 
 /**
@@ -48,6 +50,7 @@ export async function provenOffer(
   const loop = createLoop({
     ledger: new MemoryLedger(),
     contracts: [contract],
+    judgment: NO_SUBMIT_JUDGMENT,
     now: () => startedAt,
     newRunId: () => "proof",
   });
@@ -71,3 +74,20 @@ export async function provenOffer(
     run: { input: contract.input.parse(input.input), startedAt, sources },
   };
 }
+
+/**
+ * Answers every judgment with no finding: yes to each yes-or-no question and an enum's first
+ * choice, which the donor letter's questions make the good answers. A test that wants its run's
+ * route to rest on the checks alone gives its loop this.
+ */
+export const passingJudgment: JudgmentSource = async (request) => ({
+  ok: true,
+  answers: Object.fromEntries(
+    request.questions.map(({ id, answer }) => [
+      id,
+      Array.isArray(answer.enum) ? (answer.enum[0] as unknown) : true,
+    ]),
+  ),
+  cached: true,
+  costUsd: 0,
+});

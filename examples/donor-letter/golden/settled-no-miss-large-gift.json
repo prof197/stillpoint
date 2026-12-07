@@ -1,0 +1,54 @@
+{
+  "description": "A $2,500.00 gift whose letter thanks the donor for the gift and reads as warm: no miss, so it settles even with no slack.",
+  "fixture": "gift-008",
+  "offer": {
+    "values": {
+      "donorName": "Hotel Sample",
+      "giftCents": 250000,
+      "giftDate": "2026-12-31",
+      "goodsCents": 80500,
+      "letter": "Dear Hotel Sample,\n\nThank you so much for your gift of $2,500.00 to the Example Fund, received on December 31, 2026. Your generosity this year means a great deal to everyone here, and to the families our programs serve.\n\nIn return you received a gala table for eight and a printed program, which together we value at $805.00.\n\nWith warm thanks,\nThe Example Fund"
+    },
+    "citations": {
+      "donorName": [
+        {
+          "source": "gift",
+          "at": "donorName"
+        }
+      ],
+      "giftCents": [
+        {
+          "source": "gift",
+          "at": "giftCents"
+        }
+      ],
+      "giftDate": [
+        {
+          "source": "gift",
+          "at": "giftDate"
+        }
+      ],
+      "goodsCents": [
+        {
+          "source": "gift",
+          "at": "received"
+        }
+      ],
+      "letter": [
+        {
+          "source": "gift"
+        }
+      ]
+    }
+  },
+  "answers": {
+    "thanksThisGift": true,
+    "readsWarm": true,
+    "register": "warm"
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}
