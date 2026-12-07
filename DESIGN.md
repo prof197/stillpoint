@@ -87,9 +87,49 @@ Every offer is validated in fixed stages:
 3. **Contract checks**, only on a complete offer, so every check sees fully typed values. They
    run in the order written; a blocker from a check marked `gate` stops the ones after it. A
    check that throws becomes a blocker naming it.
+4. **Judgment**, only on a complete offer no blocker stopped, and only when the run's answers
+   are given ([Judgment](#judgment)).
 
 Every finding names its check, the check's kind (built-in or contract) and its severity. Info
 findings are recorded and shown, but never route a run.
+
+## Judgment
+
+Some fields no check can judge, such as whether a letter's tone suits its reader. A contract may
+declare one judgment: questions, each with the fields it covers and a typed answer, a pinned
+model that answers them, and a judge, code that reads the answers with the offer's values and
+returns flags or info. A judgment never blocks: a model's opinion can send work to a person, but
+it can't stop the agent.
+
+- **One call, recorded first.** At a submit whose offer is complete and unblocked, the loop puts
+  one request to the model, records the reply in the ledger (`judged`), and only then validates
+  with the answers in the check context. Validation stays synchronous and pure; replay reads the
+  recorded answers. A person's correction is never judged: the person is the judgment.
+- **The request** holds the questions, the covered fields' values and the sources those fields
+  cite, and nothing else. Its key hashes the model, the questions, the values and the sources,
+  so answers are reused by key within a run and kept by key in a cache; the same request is put
+  to a model once.
+- **A failed call**, whether the provider erred or its answers didn't fit their questions,
+  sends the run to a person with the reason `judgment_failed`. Without answers a run never
+  settles, and a failed call never blocks one.
+- **Answer kinds** are yes/no and one of a fixed list, each a row in one table that says how
+  the kind is shown to the model, parsed and compared; a new kind, such as a numeric scale, is
+  a new row.
+- **Revising.** A question, or a flag check, may let the agent revise against its finding: the
+  finding then goes back like a blocker, within the same blocked-submit limit. The default is
+  no, since a model arguing its way past a flag is what review exists to stop. A run that
+  revised against a flag or a judgment finding always goes to a person, at any rung, and its
+  review shows what fired and what changed; the promotion case counts it as having had findings.
+- **Shadow mode.** Info findings are recorded and shown but never route a run, so a new
+  judgment can run beside the people reviewing until its agreement with them is known.
+- **Cost.** Each call records what it cost; `stats` reports it per population, in all and per
+  run.
+
+Agreement with people is measured per question, from the answers a person gives in a review and
+from blind label files, each its own row: people's reviews, an automated reviewer's, and each
+labeler's file are never pooled. With no answers yet, agreement is reported as unmeasured, not
+as zero. The coverage report and the promotion case list judged fields apart from code-checked
+and unchecked ones.
 
 ## Runs
 
@@ -118,7 +158,8 @@ value drops every citation at or under its path. Checks and submit judge the com
 
 Every applicable reason is recorded separately. Only blocked submits count toward the limit:
 the third, by default, suspends the run for exhaustion and sends it to review with its blockers.
-Flags never loop back to the agent; a flagged submit ends the agent's turn.
+A flag ends the agent's turn unless its check or judgment question lets the agent revise
+against it; then it goes back like a blocker, and the run goes to a person however it ends.
 
 `submit` and `get_run` return each reason with a sentence saying what it means; the ledger
 records the reason alone. An agent told only that its run waits at assist tends to guess that
@@ -214,7 +255,9 @@ result, so two at once can't both claim or both skip the same spot check.
    count or don't.
 3. **The runs replay moved**, from clean to findings or back.
 4. **The fields auto would settle unread:** those no check covers, and those a counted review
-   didn't judge, such as free text the automated reviewer had no right value for.
+   didn't judge, such as free text the automated reviewer had no right value for. Fields a
+   judgment covers are listed as judged by the model, with each question's agreement with
+   people, or unmeasured.
 5. **The detail:** coverage, the rule-of-three table of clean runs needed per agreement level,
    recency, evidence shown beside, every correction, every reject, each field's correction rate
    over time, and past decisions.
@@ -238,8 +281,8 @@ nothing over.
 
 `stats` gives each population's readings, each linked to the runs behind it: a field people
 often correct that no check covers, corrections citing facts no lookup returned, a flag people
-mostly mark wrong, a blocker people often override, and rising corrections in spot checks at
-auto. They read people's reviews only, and they read through a view of the ledger that can't
+mostly mark wrong, a blocker people often override, a judgment question people often overrule,
+and rising corrections in spot checks at auto. They read people's reviews only, and they read through a view of the ledger that can't
 record anything, so a reading can suggest a change to a contract but never make one.
 
 Each reading fires at a count and a share, and those are defaults to tune, not findings: they
@@ -319,12 +362,11 @@ through a scripted MCP client and scripted fulfillers, with no model.
   count of clean runs and both skip a spot check. Closing that needs a conditional append in the
   ledger interface; within one process, submits already take turns. It has to land before a
   hosted deployment runs several servers on one ledger.
-- **Judgment.** A model's answers to a contract's questions, run last, able to flag but never to
-  block. Its shape is settled before it is built; the check context is kept easy to extend so
-  recorded answers can join it.
-- **Whether an agent gets a try at fixing flags** before a person sees them. Today a flag ends
-  the agent's turn, which keeps a model from arguing a person's review away; it stays that way
-  until there's evidence the retries would pay for themselves.
+- **More answer kinds.** Judgment questions take yes/no or a fixed list of choices. A numeric
+  scale is the likely next kind; it waits for a contract that needs one.
+- **Live judgment from other providers.** A pinned model is called live only from Anthropic's
+  API, the provider of the one model pinned so far; any provider's answers can still be served
+  from a cache.
 - **Dependencies between contracts and fulfiller swaps.** A labeled case records the lookup
   results, so any fulfiller can be replayed on the same inputs offline; replacing an agent with
   something cheaper waits until there are enough cases to test it against.

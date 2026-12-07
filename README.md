@@ -12,11 +12,12 @@ stop.
 
 ## Status
 
-stillpoint is being built in six milestones ([roadmap](docs/roadmap.md)). The first four are
+stillpoint is being built in six milestones ([roadmap](docs/roadmap.md)). The first five are
 here: contracts and validation, four example contracts with the check evals that prove their
 checks, the MCP tools and a server, the run wrapper, the ledger, review from the CLI or a
 library API, stats and their readings, evals generated from reviewed cases and from live agent
-runs, and promotion, where a person moves a population to auto on a case built from the ledger.
+runs, promotion, where a person moves a population to auto on a case built from the ledger, and
+judgment, where a pinned model answers questions no check can and code decides from its answers.
 [DESIGN.md](DESIGN.md) explains the design. Nothing is published to npm yet: install from
 the repository, which builds the package as it installs. `better-sqlite3` is an optional peer
 dependency, needed only for the SQLite ledger (`stillpoint/sqlite`) and the CLI commands that
@@ -162,6 +163,50 @@ Validation runs in fixed stages:
 The outcome is `invalid` on any blocker, otherwise `incomplete` if a field is missing, otherwise
 `valid`. Fields no check covers come back as `unchecked`.
 
+### Judgment
+
+Some things no check can decide, such as whether a letter's tone suits its reader. A contract may
+declare one judgment: questions a pinned model answers, each from a fixed set of answers, and a
+judge, code that turns the answers into findings.
+
+```ts
+judgment: {
+  model: { provider: "anthropic", id: "claude-sonnet-5-5" },
+  questions: {
+    readsWarm: {
+      ask: "Would the donor read this letter as warm and personal?",
+      covers: ["letter"],
+      answer: z.boolean(),
+    },
+  },
+  judge: (answers, values) =>
+    answers.readsWarm || values.giftCents < 100_000
+      ? []
+      : [{ severity: "flag", questions: ["readsWarm"], path: "letter", message: "Reads cold" }],
+},
+```
+
+- **Answers** are yes or no (`z.boolean()`) or one of a fixed list (`z.enum`). The model is shown
+  the questions, the fields they cover and the sources those fields cite, and nothing else.
+- **The judge** reads the answers and the offer's values together, so a threshold can depend on
+  the work: here a gift of $1,000 or more gets no slack. It returns flags or info, never a
+  blocker.
+- **When it runs.** At a submit with a complete offer and no blocker, and never on a person's
+  correction. The answers come from one call made, and recorded in the ledger, before the judge
+  reads them, so validation stays synchronous: `validate` judges only when it's given answers.
+- **Answers are cached** by a key that hashes the model, the questions, the values read and the
+  sources cited, so the same request is put to a model once, and replay and CI judge from the
+  cache without calling one. A call that fails sends the run to a person.
+- **Revising.** A question, like a flag check, may set `revise: true`: a finding resting on it
+  goes back to the agent like a blocker, within the same try limit. By default it ends the
+  agent's turn in review. A run that revised against a flag or a judgment finding always goes to
+  a person, at any rung, and its review shows what fired and what changed.
+- **Info findings** are recorded and shown but never route a run, so a new judgment can run in
+  shadow until its agreement with people is known.
+
+Fields a question covers count as judged, apart from code-checked and unchecked ones, in the
+coverage report and the promotion case.
+
 ## Filling a contract
 
 ### Over MCP
@@ -195,6 +240,11 @@ An MCP client starts it as a command. In a client's JSON configuration, with you
   }
 }
 ```
+
+For a contract with a judgment, `serve` answers from a cache, `stillpoint-answers.jsonl` by
+default (`--answers <path>`). With `--live-judgment` it asks the pinned model on a miss, with the
+provider's key from the environment, and keeps the answers; without it, a miss sends the run to
+a person.
 
 Claude Code has been tried by hand: it filled the expense split end to end, and a person
 settled the run from the CLI ([transcript](docs/trials/claude-code-expense-split.md)). Other MCP
@@ -361,6 +411,15 @@ run when nothing blocks it, or with `--override <reason>` despite a blocker, and
 recorded. A reject closes the run unsettled. The CLI is a thin layer over the same review API in
 the library (`waiting`, `show`, `approve`, `correct`, `reject`), so an app can show its own queue.
 
+On a judged run, a person can give their own answers to the judgment's questions
+(`--answer readsWarm=true register=formal`, with `--contracts` naming the contract's module), and
+a verdict on a judgment finding can name the questions it rests on
+(`--verdict judgment:readsWarm@letter=wrong`). Those answers are how agreement with the model is
+measured: `stats` and the promotion case show, per question, how often a person's answer matched
+the model's, and flag a question people often overrule for rewording or dropping. Until someone
+answers, the agreement is reported as unmeasured. A person can also answer a sample blind, in a
+label file (`--labels`), shown as its own row and never pooled with reviews.
+
 ## Promotion
 
 A population moves from assist to auto, where clean runs settle without review, only when a
@@ -382,10 +441,14 @@ past decisions. `--contracts` takes every kept version of a contract, so earlier
 can be judged again.
 
 A decision names the hash `promote show` printed and is refused if the case has changed since.
+For a judged contract, the case reads the answer cache and any blind label files:
+`stillpoint-answers.jsonl` and `stillpoint-labels.json` when they exist, or the files
+`--answers` and `--labels` name, so `promote show` and a decision read the same inputs.
 At auto, anything flagged, blocked or submitted `as_is` still waits, one clean run in 20 by
 default still goes to a person as a spot check, and a settled run is final. `stats` gives the
 readings that suggest where a contract might change, each linked to its runs; none changes a
-contract by itself.
+contract by itself. For a judged contract it also gives what the judgment cost, in all and per
+run, and how many calls the cache answered.
 
 ## Examples
 
@@ -416,8 +479,8 @@ implements and nothing more; the examples illustrate the library and don't cover
 
 What's measured, each number with the command that reproduces it.
 
-- **Golden offers.** 87 hand-written offers across the four examples, each held to its exact
-  findings, outcome and route: 24 for the donor letter, 16 for the expense split, 24 for the
+- **Golden offers.** 92 hand-written offers across the four examples, each held to its exact
+  findings, outcome and route: 29 for the donor letter, 16 for the expense split, 24 for the
   invoice and 23 for the meeting actions. Each example's offers settle, go to review and block.
   The counts are in each contract's coverage report under [`evals/coverage/`](evals/coverage/),
   which `npx vitest run evals` checks.
@@ -569,6 +632,25 @@ schema-valid output might behave differently; the comparison measures what each 
 the same offers, not what each setup would have produced. And the inputs and the checks were
 both written for these examples.
 
+### Judgment on the donor letter
+
+The donor letter's judgment, answered by Claude Sonnet 5.5, ran live with version 2 on both
+tiers: the table's 60 runs, each submit's answers put to the model under the same spend cap. It
+flagged 11 letters (`judgment ×11` above), all for the two gifts of $1,000 or more, where the
+contract allows no miss. Every one of those runs still scored good: no right value scores a
+letter's tone, so a flag there stays out of the cells.
+
+The 60 runs recorded under version 1 got their answers once, in a live backfill, committed in
+[`evals/judgment/answers.jsonl`](evals/judgment/answers.jsonl), so replay and the promotion
+cases judge them with no key; `npm run judgments` finds none left to answer. Judged again under
+version 2, 9 of them draw the flag and stop counting as clean. The backfill, the 63 attempts and
+their judgment calls brought the spend log to $4.9618 of the $40 cap, as
+`npm run agent-evals -- --dry-run` reports.
+
+How far the model's answers can be trusted isn't measured yet. The automated reviewer gives no
+answers to the questions and no person has reviewed these runs, so every judged case reports its
+agreement as unmeasured until real reviews answer.
+
 ### Promotion cases on the eval ledgers
 
 `npm run promotion` builds each population's promotion case from the committed agent-eval
@@ -576,13 +658,17 @@ ledgers, with no key, and CI fails if the committed [report](evals/promotion/rep
 stale. The report gives each case in full with its hash, and what it shows for and against
 promotion; it weighs nothing, since a person decides.
 
-Across the 30 populations, all 243 clean runs were approved unchanged, so no case is held back
-by a correction. Each case shows why that isn't yet enough:
+Across the 42 cases, 41 with a clean run, all 342 clean runs were approved unchanged, so no case
+is held back by a correction; the donor letter's 51 earlier runs still clean under version 2
+count in both versions' cases. Each case shows why that isn't yet enough:
 
 - **No person reviewed any of them.** The agreement is the automated reviewer's, against right
   values labeled before the runs, and sits in its own row.
 - **The counts are small.** Each population with a reviewed run has 6 to 10 clean runs, so the lower bound on
   agreement is 60.7% to 74.1%; the case's table puts 95% at 59 clean runs, all agreed.
+- **The donor letter's judgment is unmeasured.** Its 12 version 2 cases list the letter as
+  judged by the model, apart from the code-checked fields, and count against promotion that no
+  review has answered the judgment's questions yet.
 - **Fields auto would settle unread.** The automated reviewer didn't judge the donor letter's
   `letter`, the expense split's `transfers` or the meeting actions' `items.task` and
   `items.quote`, and on invoice version 1 the labels withdrawn after the run leave `lines`,
