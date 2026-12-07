@@ -406,8 +406,6 @@ notice.
 - [ ] The promotion case lists judged fields apart from code-checked and unchecked ones
 - [ ] Labeled cases show how often each question's answer agreed with the person, and a
       question people often overrule is flagged for rewording or dropping
-- [ ] On the donor letter, a person's blind answers to the judgment questions on a sample of
-      letters supply the agreement until real reviews arrive
 - [ ] The donor letter gains its judgment, with no slack for large gifts, and its case lists the
       letter as judged, apart from code-checked
 - [ ] Each run records what its judgment cost, and `stats` reports it per population
