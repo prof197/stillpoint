@@ -60,8 +60,15 @@ export function createHandlers(options: HandlerOptions): Handlers {
       print(formatRun(await review.show(runId)));
     },
 
-    async approve({ db, runId, by, offer, verdicts, answers }) {
-      const review = await openReview(db, []);
+    async approve({ db, runId, by, offer, verdicts, answers, contracts = [] }) {
+      // Answers are read by the questions' own schemas, so the loop needs the run's contract.
+      if (Object.keys(answers ?? {}).length > 0 && contracts.length === 0) {
+        throw new CommandFailure([
+          "--answer needs --contracts: the modules that export the run's contract, whose questions read your answers",
+        ]);
+      }
+      const loaded = contracts.length === 0 ? [] : await loadContracts(contracts, importModule);
+      const review = await openReview(db, loaded);
       const result = await review.approve(runId, {
         by,
         offerSeq: offer,

@@ -15,11 +15,22 @@ export function registerApprove(program: Command, handlers: Handlers): void {
       "Your answer to a judgment question, given blind before you read the model's: the value is JSON, or text.",
       [],
     )
+    .option(
+      "--contracts <modules...>",
+      "Modules that export the run's contract; needed with --answer, to read your answers by its questions.",
+    )
     .option("--db <path>", "The ledger file.", "stillpoint.db")
     .action(
       (
         runId: string,
-        options: { by: string; offer: number; verdict: string[]; answer: string[]; db: string },
+        options: {
+          by: string;
+          offer: number;
+          verdict: string[];
+          answer: string[];
+          contracts?: string[];
+          db: string;
+        },
       ) =>
         handlers.approve({
           db: options.db,
@@ -28,6 +39,7 @@ export function registerApprove(program: Command, handlers: Handlers): void {
           offer: options.offer,
           verdicts: options.verdict,
           answers: parseAssignments(options.answer, true),
+          ...(options.contracts === undefined ? {} : { contracts: options.contracts }),
         }),
     );
 }

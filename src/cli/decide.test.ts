@@ -456,7 +456,7 @@ describe("--verdict", () => {
 
 describe("--answer", () => {
   it("passes a reviewer's answers to approve and correct", async () => {
-    const { review, handlers } = setup();
+    const { review, handlers, opened } = setup();
     await handlers.approve({
       db: "x.db",
       runId: "run-001",
@@ -464,7 +464,10 @@ describe("--answer", () => {
       offer: 3,
       verdicts: [],
       answers: { readsWarm: false, register: "formal" },
+      contracts: ["invoice.ts"],
     });
+    // The loop reads answers by the contract's questions, so approve opens it with the contract.
+    expect(opened).toEqual([[invoice]]);
     await handlers.correct({
       db: "x.db",
       contracts: ["invoice.ts"],
@@ -480,6 +483,15 @@ describe("--answer", () => {
       { readsWarm: false, register: "formal" },
       { readsWarm: true },
     ]);
+  });
+
+  it("refuses answers to approve without the run's contract", async () => {
+    const { review, handlers } = setup();
+    const args = { db: "x.db", runId: "run-001", by: "r", offer: 3, verdicts: [] };
+    expect(await problemsOf(handlers.approve({ ...args, answers: { readsWarm: true } }))).toEqual([
+      "--answer needs --contracts: the modules that export the run's contract, whose questions read your answers",
+    ]);
+    expect(review.calls).toEqual([]);
   });
 
   it("sends no answers when none are given", async () => {

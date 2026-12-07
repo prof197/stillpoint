@@ -12,6 +12,7 @@ import {
   startOverTools,
   toolOf,
 } from "./goldens.ts";
+import { writeGoldenAnswers } from "./judgment.ts";
 import { runCli, type StdioServer, serveOverStdio } from "./processes.ts";
 
 // The person's side, on the ledger a real server wrote: the review commands run as child
@@ -28,6 +29,7 @@ function example(name: string): Example {
 const split = example("expense-split");
 const invoice = example("invoice");
 const meeting = example("meeting-actions");
+const donor = example("donor-letter");
 
 let dir: string;
 let db: string;
@@ -38,6 +40,7 @@ const runs = {
   flagged: { runId: "", offerSeq: 0 },
   exhausted: { runId: "", offerSeq: 0, sources: new Map<string, string>() },
   rejected: { runId: "", offerSeq: 0 },
+  judged: { runId: "", offerSeq: 0 },
 };
 
 /** Fills one golden offer through the server's tools and submits it `times` times. */
@@ -57,16 +60,21 @@ async function fill(server: StdioServer, on: Example, id: string, times = 1) {
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "stillpoint-e2e-"));
   db = join(dir, "ledger.db");
+  // The donor letter's judgment answers from the golden offers' answers, with no model.
+  const answers = join(dir, "answers.jsonl");
+  await writeGoldenAnswers([donor], answers);
   const server = await serveOverStdio({
-    modules: [split, invoice, meeting].map(contractModule),
+    modules: [split, invoice, meeting, donor].map(contractModule),
     db,
     label: "e2e-review",
+    answers,
   });
   try {
     runs.clean = await fill(server, split, "settled-even-split");
     runs.flagged = await fill(server, split, "review-too-many-transfers");
     runs.exhausted = await fill(server, invoice, "blocked-over-po", 3);
     runs.rejected = await fill(server, meeting, "review-eleven-items");
+    runs.judged = await fill(server, donor, "review-one-miss-at-a-thousand");
   } finally {
     // The server lets go of the ledger before the person opens it.
     await server.close();
@@ -87,7 +95,7 @@ async function cli(...args: string[]): Promise<string[]> {
 describe("reviewing runs with the CLI", () => {
   it("lists every waiting run with why it waits", async () => {
     const lines = await cli("review", "list");
-    expect(lines[0]).toBe("4 runs wait for review.");
+    expect(lines[0]).toBe("5 runs wait for review.");
     const row = (runId: string) => lines.find((line) => line.includes(runId));
     expect(row(runs.clean.runId)).toMatch(/expense_split@1 +assist$/);
     expect(row(runs.flagged.runId)).toMatch(/flag minimal_transfers at transfers; assist$/);
@@ -95,6 +103,7 @@ describe("reviewing runs with the CLI", () => {
       /invoice_from_po@2 +blocker billed_within_po at lines; exhausted after 3 of 3 blocked submits$/,
     );
     expect(row(runs.rejected.runId)).toMatch(/flag at_most_ten_items at items; assist$/);
+    expect(row(runs.judged.runId)).toMatch(/donor_thank_you@2 +flag judgment at letter; assist$/);
   });
 
   it("shows a run with the offer seq an approval names", async () => {
@@ -125,6 +134,25 @@ describe("reviewing runs with the CLI", () => {
       REVIEWER,
       "--verdict",
       "minimal_transfers=right",
+    );
+    expect(lines[0]).toBe(`${runId} settled by ${REVIEWER}.`);
+  });
+
+  it("takes a person's answers to a judged run only with its contract", async () => {
+    const { runId, offerSeq } = runs.judged;
+    const approve = ["approve", runId, "--offer", String(offerSeq), "--by", REVIEWER];
+    const answers = ["--answer", "thanksThisGift=true", "readsWarm=true", "register=formal"];
+    const refused = await runCli([...approve, ...answers, "--db", db]);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toMatch(/^--answer needs --contracts/);
+
+    const lines = await cli(
+      ...approve,
+      ...answers,
+      "--contracts",
+      contractModule(donor),
+      "--verdict",
+      "judgment:readsWarm@letter=wrong",
     );
     expect(lines[0]).toBe(`${runId} settled by ${REVIEWER}.`);
   });
@@ -192,7 +220,7 @@ describe("reviewing runs with the CLI", () => {
         expect(found).toHaveLength(1);
         return found[0] as LabeledCase;
       };
-      expect(cases).toHaveLength(4);
+      expect(cases).toHaveLength(5);
       for (const c of cases) expect(c.reviewer).toEqual({ kind: "person", name: REVIEWER });
 
       const clean = caseOf(runs.clean.runId);
@@ -223,6 +251,19 @@ describe("reviewing runs with the CLI", () => {
         acceptedValues: { ...corrected.agentValues, freightCents: 0, totalCents: 210000 },
       });
       expect(corrected.rejectReason).toBeUndefined();
+
+      // The person's answers and their verdict on the judgment's flag, kept with the review.
+      expect(caseOf(runs.judged.runId)).toMatchObject({
+        action: "approve",
+        verdicts: [{ checkId: "judgment", path: ["letter"], verdict: "wrong" }],
+      });
+      const reviewed = (await ledger.events(runs.judged.runId)).find(
+        (event) => event.type === "reviewed",
+      );
+      expect(reviewed).toMatchObject({
+        answers: { thanksThisGift: true, readsWarm: true, register: "formal" },
+        verdicts: [{ checkId: "judgment", questions: ["readsWarm"], verdict: "wrong" }],
+      });
 
       const rejected = caseOf(runs.rejected.runId);
       expect(rejected).toMatchObject({

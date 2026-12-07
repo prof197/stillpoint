@@ -14,6 +14,8 @@ export interface Handlers {
     readonly verdicts: readonly string[];
     /** Your answers to the judgment's questions, by question id: the agreement data. */
     readonly answers?: Readonly<Record<string, unknown>>;
+    /** Modules exporting the run's contract, whose questions read the answers. */
+    readonly contracts?: readonly string[];
   }): Promise<void>;
   correct(args: {
     readonly db: string;

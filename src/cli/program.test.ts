@@ -190,8 +190,11 @@ describe("the stillpoint command", () => {
 
   it("reads each --answer as JSON, or as text when it isn't JSON", async () => {
     const argv = ["approve", "run-001", "--by", "r", "--offer", "3", "--answer", "thanks=true"];
-    const [call] = (await parse([...argv, "register=warm"])).calls;
-    expect(call?.[1]).toMatchObject({ answers: { thanks: true, register: "warm" } });
+    const [call] = (await parse([...argv, "register=warm", "--contracts", "c.ts"])).calls;
+    expect(call?.[1]).toMatchObject({
+      answers: { thanks: true, register: "warm" },
+      contracts: ["c.ts"],
+    });
     const correct = ["correct", "run-001", "note=Hi", "--by", "r", "--contracts", "c.ts"];
     const [corrected] = (await parse([...correct, "--answer", "thanks=false"])).calls;
     expect(corrected?.[1]).toMatchObject({ answers: { thanks: false } });
