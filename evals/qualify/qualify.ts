@@ -1,0 +1,168 @@
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  type Automated,
+  canonicalJson,
+  type LabeledCase,
+  loadRunFiles,
+  MemoryLedger,
+  populationKey,
+  qualify,
+  replayCase,
+  type StoredQualification,
+} from "stillpoint";
+import { splitter } from "../../examples/expense-split/fulfiller.ts";
+import { evalContract } from "../agent/contracts.ts";
+import { byCodePoint } from "../load.ts";
+
+const LEDGERS_DIR = fileURLToPath(new URL("../agent/ledgers/", import.meta.url));
+
+/** Who records the qualification: the eval itself, never passing as a person. */
+export const QUALIFIER: Automated = { kind: "automated", name: "qualification-eval" };
+
+export interface QualificationResult {
+  readonly contract: { readonly name: string; readonly version: number };
+  /** Runs in the committed ledgers for the contract, and those that reached a review. */
+  readonly runs: number;
+  readonly reviewed: number;
+  /** Labeled cases of the contract version, and those whose review settled. */
+  readonly cases: number;
+  readonly settled: number;
+  /** The fields compared by the checks rather than value for value. */
+  readonly free: readonly string[];
+  /** The qualification as the ledger recorded it. */
+  readonly qualification: StoredQualification;
+  /** The same replay with no field free: the cases each field would have missed. */
+  readonly exactMisses: Readonly<Record<string, number>>;
+  /** Of the cases missed on `transfers` held exactly, those with the same transfers reordered. */
+  readonly reordered: number;
+  /** The ledger rebuilt from the committed runs, with the qualification recorded in it. */
+  readonly ledger: MemoryLedger;
+}
+
+/**
+ * Replays every generated eval of the expense split, the labeled cases in the committed
+ * agent-eval ledgers, through plain_splitter, and records the qualification in a ledger
+ * rebuilt from those runs. It reads only committed files and calls nothing live.
+ */
+export async function qualifyExpenseSplit(): Promise<QualificationResult> {
+  const entry = evalContract("expense_split");
+  const { contract } = entry;
+  const ledger = new MemoryLedger();
+  const runs = await loadRunFiles(join(LEDGERS_DIR, contract.name), ledger);
+  const all = (await ledger.cases()).filter(
+    (labeled) =>
+      labeled.contract.name === contract.name && labeled.contract.version === contract.version,
+  );
+  const reviewed = new Set(all.map((labeled) => labeled.runId)).size;
+  // The last instant the ledgers record, so the report is the same on every run.
+  const at = (await lastInstant(ledger)) ?? "2026-01-01T00:00:00Z";
+
+  const qualification = await qualify(contract, all, splitter, {
+    ledger,
+    at,
+    by: QUALIFIER,
+    free: entry.freeFields,
+  });
+  const exact = await qualify(contract, all, splitter, {
+    ledger: new MemoryLedger(),
+    at,
+    by: QUALIFIER,
+  });
+  const exactMisses: Record<string, number> = {};
+  for (const miss of exact.misses) {
+    for (const field of miss.fields) exactMisses[field] = (exactMisses[field] ?? 0) + 1;
+  }
+  // Of the cases whose transfers differ value for value, those where plain code gives the very
+  // same transfers in another order.
+  let reordered = 0;
+  for (const miss of exact.misses.filter(({ fields }) => fields.includes("transfers"))) {
+    const labeled = all.find(
+      ({ runId, reviewSeq }) => runId === miss.runId && reviewSeq === miss.reviewSeq,
+    );
+    if (labeled === undefined) continue;
+    const replay = await replayCase(contract, labeled, splitter);
+    if (asSet(replay.draft?.values.transfers) === asSet(labeled.acceptedValues?.transfers)) {
+      reordered += 1;
+    }
+  }
+  return {
+    contract: { name: contract.name, version: contract.version },
+    runs,
+    reviewed,
+    cases: all.length,
+    settled: all.filter((labeled: LabeledCase) => labeled.acceptedValues !== undefined).length,
+    free: entry.freeFields,
+    qualification,
+    exactMisses,
+    reordered,
+    ledger,
+  };
+}
+
+/** A list's items as canonical JSON in code-point order, so two orders of one set compare equal. */
+function asSet(items: unknown): string {
+  if (!Array.isArray(items)) return canonicalJson(items);
+  return canonicalJson(items.map((item) => canonicalJson(item)).sort(byCodePoint));
+}
+
+async function lastInstant(ledger: MemoryLedger): Promise<string | undefined> {
+  let last: string | undefined;
+  for (const start of await ledger.runs()) {
+    for (const event of await ledger.events(start.runId)) {
+      if (last === undefined || Date.parse(event.at) > Date.parse(last)) last = event.at;
+    }
+  }
+  return last;
+}
+
+/** The committed report: which contract version, how many cases, how many reproduced. */
+export function qualificationReport(result: QualificationResult): string {
+  const { contract, qualification: q } = result;
+  const population = populationKey({ contract, fulfiller: q.fulfiller });
+  const missed = q.misses.length;
+  const exact = Object.entries(result.exactMisses)
+    .sort(([a], [b]) => byCodePoint(a, b))
+    .map(([field, count]) => `\`${field}\` on ${count}`);
+  const transfersMissed = result.exactMisses.transfers ?? 0;
+  const lines = [
+    `# Qualification: ${contract.name}`,
+    "",
+    `Version ${contract.version}. Written by the qualification eval; \`npx vitest run evals -u\` rewrites it.`,
+    "",
+    `\`${q.fulfiller.name}\` version ${q.fulfiller.version}, plain code with no model, replayed every generated eval of \`${contract.name}\` version ${contract.version} offline: the labeled cases in the committed agent-eval ledgers (\`evals/agent/ledgers/${contract.name}/\`), each lookup served the result the case recorded.`,
+    "",
+    ...table(["Cases replayed", "Reproduced", "Missed"], [q.cases.count, q.reproduced, missed]),
+    "",
+    `The ledgers hold ${result.runs} runs; ${result.reviewed} reached a review, and the rest never did, so they have no case. Of the ${result.cases} cases, ${result.settled} settled; a rejected case has no accepted values and doesn't count.`,
+    "",
+    `Every field is held to its accepted value exactly, except those the agent evals leave unscored because they have many right answers: ${listOf(result.free)}. A free field counts as reproduced when it is given and no blocker or flag stands at it, from the checks or a judgment. Held exactly, the replay would miss ${exact.length === 0 ? "no case" : exact.join(" and ")} of ${q.cases.count}; on ${result.reordered} of the ${transfersMissed} missed on \`transfers\`, plain code gives the same transfers as the accepted ones, in another order.`,
+    "",
+    `Recorded for \`${population}\` by ${q.by.kind} \`${q.by.name}\` at ${q.at}, over the case set hashed \`${q.cases.hash}\`.`,
+    "",
+    "## Misses",
+    "",
+    ...(missed === 0
+      ? [
+          "None: the fulfiller reproduced every case, so it qualifies, and its runs start at assist.",
+        ]
+      : q.misses.map(
+          (miss) =>
+            `- ${miss.runId} review ${miss.reviewSeq}: ${miss.error ?? `differs at ${miss.fields.join(", ")}`}`,
+        )),
+  ];
+  return `${lines.join("\n")}\n`;
+}
+
+/** A one-row table with its columns padded, as a Markdown formatter would leave it. */
+function table(header: readonly string[], row: readonly number[]): string[] {
+  const cells = row.map(String);
+  const widths = header.map((title, i) => Math.max(3, title.length, cells[i]?.length ?? 0));
+  const line = (values: readonly string[]) =>
+    `| ${values.map((value, i) => value.padEnd(widths[i] ?? 0)).join(" | ")} |`;
+  return [line(header), line(widths.map((width) => "-".repeat(width))), line(cells)];
+}
+
+function listOf(fields: readonly string[]): string {
+  return fields.map((field) => `\`${field}\``).join(", ");
+}
