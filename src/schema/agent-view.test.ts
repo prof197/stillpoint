@@ -83,4 +83,27 @@ describe("the agent's view of a contract", () => {
     ];
     for (const contract of changed) expect(agentViewHash(contract)).not.toBe(before);
   });
+
+  it("shows dependencies only when declared, and changes with what they ask for", () => {
+    expect(agentViewOf(order())).not.toHaveProperty("dependsOn");
+    const input = z.object({ orderId: z.string(), quote: z.object({ total: z.number() }) });
+    const dependent = (requirePriorSettlement: boolean) =>
+      order({
+        input,
+        dependsOn: { quote: { contract: "toy_quote", fields: ["total"], requirePriorSettlement } },
+      } as Partial<Parts>);
+    expect(agentViewOf(dependent(false))).toMatchObject({
+      dependsOn: [
+        {
+          key: "quote",
+          contract: "toy_quote",
+          fields: ["total"],
+          many: false,
+          requirePriorSettlement: false,
+        },
+      ],
+    });
+    const hashes = [order({ input }), dependent(false), dependent(true)].map(agentViewHash);
+    expect(new Set(hashes).size).toBe(3);
+  });
 });

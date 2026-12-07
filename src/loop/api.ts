@@ -50,6 +50,20 @@ export const startedRunSchema = z.strictObject({
   /** Fields the contract's judgment reads: a model judges them at submit, after the checks. */
   judged: z.array(z.string()),
   blockedSubmitLimit: z.number().int().positive(),
+  /**
+   * The upstream runs the input was filled from: for each, the dependency it fills, the values
+   * it gave and the source id to cite them by, with `at` a path inside those values.
+   */
+  upstream: z
+    .array(
+      z.strictObject({
+        dependency: z.string(),
+        runId: z.string(),
+        sourceId: z.string(),
+        values: z.record(z.string(), json),
+      }),
+    )
+    .optional(),
 });
 export type StartedRun = z.output<typeof startedRunSchema>;
 
@@ -148,6 +162,12 @@ export const runViewSchema = z.strictObject({
   status: runStatusSchema,
   reasons: z.array(explainedReasonSchema),
   values: z.record(z.string(), json).optional(),
+  /**
+   * Every run in this run's chain, this one included, in the order they started: the runs
+   * linked to it, upstream or downstream, without waiting for settlement. They're reviewed as
+   * one and settle together. Absent for a run in no chain.
+   */
+  chain: z.array(z.string().min(1)).min(2).optional(),
 });
 export type RunView = z.output<typeof runViewSchema>;
 
@@ -164,6 +184,15 @@ export interface RunApi {
         readonly version: number;
         readonly configHash: string;
       };
+      /**
+       * The upstream runs to fill the input from, by dependency: one run id, or several for a
+       * dependency that takes many, in the order its list should hold them. The input itself
+       * leaves those keys out; stillpoint fills them from the runs' values and records each run
+       * as a source. An upstream run must be its dependency's contract, and have submitted an
+       * offer with no blockers that holds every field the dependency reads; for a dependency
+       * that requires prior settlement, it must have settled.
+       */
+      readonly upstream?: Readonly<Record<string, string | readonly string[]>>;
     },
   ): Promise<StartedRun>;
   /** Calls the lookup and records the call: its result as a source, or its error. */
@@ -241,7 +270,16 @@ export interface RunDetail {
   readonly history: readonly StoredEvent[];
 }
 
-/** The person's side: the documented review API that the CLI is a thin layer over. */
+/**
+ * The person's side: the documented review API that the CLI is a thin layer over.
+ *
+ * Runs in a chain are reviewed together and settle together. Each run still takes its own
+ * approval or correction, on its own fields; a correction to a field a downstream run reads
+ * fills that run's input again, so an approval it had no longer covers it. Once every run in the
+ * chain that waits for a person has a decision covering its latest draft, and none has a blocker
+ * standing, the chain settles in one append. Rejecting a run also rejects every run downstream
+ * of it in the chain, since their inputs came from it; the rest settle without them.
+ */
 export interface ReviewApi {
   /** Runs waiting for a person, optionally for one population, oldest first. */
   waiting(filter?: { readonly population?: string }): Promise<readonly RunView[]>;
@@ -305,7 +343,18 @@ export type RunErrorCode =
    * A review's input doesn't parse, or names a flag, field or question the reviewed draft
    * doesn't have.
    */
-  | "invalid_review";
+  | "invalid_review"
+  /**
+   * The upstream runs named can never fill this input: a dependency the contract doesn't
+   * declare, one left unnamed, the wrong number of runs, a run that doesn't exist or is another
+   * contract's, or one that was rejected or ended with a blocker standing.
+   */
+  | "invalid_upstream"
+  /**
+   * An upstream run named can't fill the input yet: it hasn't submitted, or it must settle
+   * first and hasn't. Starting again once it has will work.
+   */
+  | "upstream_waiting";
 
 /**
  * A call the run can't take. The MCP tools return it to the agent as a tool error, and the CLI
