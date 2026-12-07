@@ -34,9 +34,8 @@ import { CLIENT, type StdioServer, serveOverStdio } from "./processes.ts";
 const LABEL = "e2e-stdio";
 
 // The server answers a judgment from the answer cache it's given, which holds the golden
-// offers' answers. Until serve wires that cache into its loop it refuses a judged contract, so
-// the judged examples join the server once it does.
-const served = examples.filter((example) => example.contract.judgment === undefined);
+// offers' answers, so a judged example's routes hold with no model.
+const served = examples;
 const REVIEWER = "reviewer-one";
 
 let dir: string;
