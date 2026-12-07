@@ -138,7 +138,7 @@ server can host several contracts:
 
 | Tool           | Takes                                                         | Returns                                                                                                                                  |
 | -------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `start_run`    | The run's input                                               | A run id; each field with its kind and description; each check with the fields it covers; the unchecked fields; the blocked-submit limit |
+| `start_run`    | The run's input, and the upstream runs it builds on, if any   | A run id; each field with its kind and description; each check with the fields it covers; the unchecked fields; the blocked-submit limit |
 | One per lookup | The lookup's arguments                                        | The result, and the id of the source it was recorded as                                                                                  |
 | `offer`        | Values for some or all fields, their citations, supplied text | The findings, and whether the draft is valid, invalid or incomplete                                                                      |
 | `submit`       | `complete` or `as_is`                                         | Blocked, review or settled, with every reason                                                                                            |
@@ -182,17 +182,66 @@ show its own queue:
   If nothing blocks, the run settles with them; with an override and a stated reason it settles
   anyway, and the override is recorded.
 - **Reject** closes a run unsettled, with a person and a reason.
+- **Approve the rest** approves every undecided run of a chain at once ([Chains](#chains)).
 
 Every decision names a person. A review records a verdict, right or wrong, on each flag it
 clears, and each corrected field's value before and after, with an optional note. Each review is
 a **labeled case**: the run's input, every lookup it made and what came back, the agent's values,
 the values the person accepted, the fields they changed, and the verdicts, notes and reasons.
 
+## Chains
+
+A contract can build on another's work. `dependsOn` names, for one key of its input, the
+upstream contract and the fields it reads; with `many`, the key takes several upstream runs
+(fan-in), and how many to start is the caller's choice. A downstream run names its upstream runs
+when it starts. stillpoint fills those keys from their values and records each upstream run as a
+source, which the offer cites like a lookup's; the caller's input leaves the keys out.
+
+**One review for a chain.** By default a downstream run starts as soon as each upstream run has
+submitted with no blockers and its draft holds every field read; it doesn't wait for a person.
+Runs linked this way form one chain. If any run in it needs a person (at assist, flagged or
+spot-checked), the chain gets one review: each correction lands on the run that owns the field,
+and the chain settles together, in one append of every run's settlement, all or none, each
+naming the chain. A clean submit in a chain that is still waiting is held with a `chain` reason
+and settles with the rest, needing no decision of its own. A clean chain at auto settles unread.
+
+**Stale offers.** A correction to a field a downstream run reads fills that run's input again
+and records `upstream_changed`. Its offer is now stale, and an approval of it no longer counts:
+it goes back to its fulfiller for a new offer (`resume`, or for an MCP agent `get_run` says so in
+a sentence) while the chain waits, or the person corrects it directly. `review list` and
+`review show` say which runs are back with their agent. Rejecting a run rejects every run
+downstream of it in the chain, since their inputs came from it.
+
+**Approve the rest.** After any corrections, one command records an approval on every undecided
+run in the chain, each on its own run. It approves only drafts with nothing left to judge: if a
+run still has a flag, a blocker or a gap, or waits for its agent, it refuses, records nothing,
+and says why for each.
+
+**Waiting for settlement.** A dependency that sets `requirePriorSettlement` waits instead: its
+run can't start until the upstream run settles, and `startRun` refuses it with
+`upstream_waiting` until then. A clean run at auto settles at once, so there it waits for
+nothing. An upstream run that never could fill the input (unknown, rejected, another contract's)
+is refused with `invalid_upstream`, ahead of one that only has to wait, so the caller knows to
+stop retrying. In the example chain, `payment_requests` writes its notes with a model, so it
+waits for a final netting rather than paying to draft from one that may change.
+
+**Outside writes.** A step that writes to an outside system is declared an irreversible act
+([Irreversible acts](#irreversible-acts)) or sets `requirePriorSettlement`. An act never starts
+before its inputs settle, whatever any dependency's setting.
+
+**Evidence.** A downstream run counts toward its population's agreement only when the upstream
+fields it read settled as they were given to it. A run whose upstream values a person changed,
+or that were rejected or not yet settled when the case is read, is left out and listed in the
+promotion case with the reason: what changed was its input, not its work. A correction to an
+upstream field the dependency doesn't read leaves it in.
+
 ## The ledger
 
 The ledger is the append-only history of every run, as events: `run_started`, `lookup_called`,
-`offer_made`, `offer_refused`, `submitted`, `reviewed` and `settled`, each with its time and who acted, the agent
-or a named person. Rung decisions are kept beside the runs, numbered per population. The loop holds no state of its own: every call reads the run's events, works
+`offer_made`, `offer_refused`, `judged`, `submitted`, `reviewed`, `settled` and `upstream_changed`,
+and an act's `act_approved` and `act_performed`, each with its time and who acted, the agent or a
+named person. Rung decisions and qualifications are kept beside the runs, numbered per
+population. A chain's settlements are one append, written all or none. The loop holds no state of its own: every call reads the run's events, works
 out where the run stands, decides, and appends.
 
 Two ledgers implement one interface and pass one conformance suite: an in-memory ledger, and a
@@ -289,6 +338,48 @@ Each reading fires at a count and a share, and those are defaults to tune, not f
 were chosen before any population had people's reviews to read, and the library's `statsOf`
 and `readingsOf` take others in their place.
 
+## Taking over from the agent
+
+A labeled case records what every lookup returned, so it can be replayed offline: `replayCase`
+fills the case again with any fulfiller, in a ledger of its own, on the case's input, each
+lookup serving the results the case recorded for the same arguments in the order it made them.
+A call the case never made fails like a live lookup. Judgment is answered only from recorded
+answers, so a replay never calls a model.
+
+`qualify` replays the settled cases of one contract version through a fulfiller and records the
+result under the fulfiller's population: the cases, how many it reproduced, and each miss with
+the fields that differed or the error. Values must match the accepted ones exactly, except fields
+the caller names free because the input doesn't determine them, such as a set of transfers; a
+free field counts when it's given and no check or judgment raises anything at it. An extracted
+value is copied from a source, so it can't be named free.
+
+A fulfiller started as a swap (`run(..., { swap: true })`) fills a contract in an agent's place
+only once its population's latest qualification reproduced every case: until then `startRun`
+refuses it with `unqualified`, and a later qualification with a miss withdraws it again. It
+starts at assist like any population, and its promotion case shows the qualification. The swap
+is set per call rather than declared on the fulfiller, since it says where the code is deployed,
+not what it is: the same fulfiller fills runs freely in tests.
+
+## Irreversible acts
+
+An act is code that does something that can't be taken back, such as sending payment requests:
+a name, a Zod payload and `perform`. Only the act runner (`createActRunner`) calls `perform`, and
+only when all of these hold:
+
+- A person approved this act on this run, bound to a hash of the act's name and the parsed
+  payload as canonical JSON, so a payload changed in any way is refused.
+- Every run the payload draws on has settled. Approving earlier is refused too, since a review
+  could still change the values the person approved.
+- The approval hasn't been used. Every attempt uses it, a failed one included: an act can fail
+  partway, after part of it reached the outside system, so trying again needs a person who has
+  read the error to approve again.
+
+A refusal calls nothing and uses nothing. The approval and each attempt, with its receipt or
+error, are events on the run whose work the act carries out. `stillpoint act approve` and
+`act show` approve and inspect acts from the CLI; performing belongs to the code that holds the
+act and its credentials. Removing either guard, the payload's hash or the inputs' settlement,
+makes a test fail.
+
 ## Two ways in
 
 **MCP.** The contract tools mount onto any MCP server with `mountContractTools`, and
@@ -349,8 +440,11 @@ holds the tip to its parent.
 The check evals run in CI with no model. Each example has golden offers with their expected
 findings, outcome and submit route; break-one-field proves every `covers` claim; and the coverage
 report lists each contract's fields by the checks proven to cover them, and its unchecked fields.
-CI fails when a committed report drifts. End-to-end tests drive every route on all four examples
-through a scripted MCP client and scripted fulfillers, with no model.
+CI fails when a committed report drifts. End-to-end tests drive every route on the four
+single-contract examples through a scripted MCP client and scripted fulfillers, with no model,
+and the chain test carries the other two from expense-split runs to the sent payment requests.
+The qualification eval replays every generated eval of the expense split through plain code and
+commits its result, rebuilt in CI like the coverage reports.
 
 ## Deferred, and why
 
@@ -367,6 +461,12 @@ through a scripted MCP client and scripted fulfillers, with no model.
 - **Live judgment from other providers.** A pinned model is called live only from Anthropic's
   API, the provider of the one model pinned so far; any provider's answers can still be served
   from a cache.
-- **Dependencies between contracts and fulfiller swaps.** A labeled case records the lookup
-  results, so any fulfiller can be replayed on the same inputs offline; replacing an agent with
-  something cheaper waits until there are enough cases to test it against.
+- **Acts across processes.** An attempt is recorded after it runs, and performs on one approval
+  take turns only within a process. Two processes on one ledger could both perform it, and one
+  that stops between the act and its record leaves the approval looking unused. Closing both
+  needs the ledger to take a claim before the attempt, refused when the approval already has
+  one; it has the spot checks' trigger. The ledger also takes an approval written before the
+  inputs settle; only the runner refuses one.
+- **Replaying chained cases.** A case filled from upstream runs isn't replayed yet: its replay
+  needs the upstream runs' recorded values seeded into its own ledger. It waits for a cheaper
+  fulfiller of a dependent contract to qualify.
