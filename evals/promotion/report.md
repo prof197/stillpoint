@@ -1,6 +1,6 @@
 # Promotion cases on the eval ledgers
 
-Each population's promotion case, built from the committed agent-eval ledgers alone and read at 2026-12-06T20:58:00.043Z, the last instant they record. Nothing here promotes anything: a person decides, on the case, by its hash. Rebuild it with `npm run promotion`.
+Each population's promotion case, built from the committed agent-eval ledgers alone and read at 2026-12-07T13:35:51.507Z, the last instant they record. Nothing here promotes anything: a person decides, on the case, by its hash. Rebuild it with `npm run promotion`.
 
 ## donor_thank_you@1
 
@@ -95,12 +95,32 @@ Against:
 
 | Provider  | Model             | Runs reviewed | Unfinished | People: clean, agreed | Automated: clean, agreed | Lower bound |
 | --------- | ----------------- | ------------- | ---------- | --------------------- | ------------------------ | ----------- |
+| anthropic | claude-haiku-5-5  | 10            | 0          | 0, 0                  | 9, 9                     | 71.7%       |
 | anthropic | claude-haiku-5-5  | 0             | 0          | 0, 0                  | 10, 10                   | 74.1%       |
+| anthropic | claude-sonnet-5-5 | 10            | 0          | 0, 0                  | 8, 8                     | 68.8%       |
 | anthropic | claude-sonnet-5-5 | 0             | 0          | 0, 0                  | 9, 9                     | 71.7%       |
+| google    | gemini-4-hydrogen | 9             | 2          | 0, 0                  | 7, 7                     | 65.2%       |
 | google    | gemini-4-hydrogen | 0             | 0          | 0, 0                  | 8, 8                     | 68.8%       |
+| google    | gemini-4-neon     | 10            | 0          | 0, 0                  | 8, 8                     | 68.8%       |
 | google    | gemini-4-neon     | 0             | 0          | 0, 0                  | 8, 8                     | 68.8%       |
+| openai    | gpt-6-luna        | 10            | 0          | 0, 0                  | 8, 8                     | 68.8%       |
 | openai    | gpt-6-luna        | 0             | 0          | 0, 0                  | 8, 8                     | 68.8%       |
+| openai    | gpt-6.2-sol       | 10            | 0          | 0, 0                  | 8, 8                     | 68.8%       |
 | openai    | gpt-6.2-sol       | 0             | 0          | 0, 0                  | 8, 8                     | 68.8%       |
+
+### anthropic claude-haiku-5-5
+
+9 clean runs, all live: no earlier version of the contract has runs in this population.
+
+For:
+
+- Every one of 9 clean runs was approved unchanged by the automated reviewer; agreement is at least 71.7% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: letter).
+- The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
 
 ### anthropic claude-haiku-5-5
 
@@ -109,6 +129,20 @@ Against:
 For:
 
 - Every one of 10 clean runs was approved unchanged by the automated reviewer; agreement is at least 74.1% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: letter).
+- The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+
+### anthropic claude-sonnet-5-5
+
+8 clean runs, all live: no earlier version of the contract has runs in this population.
+
+For:
+
+- Every one of 8 clean runs was approved unchanged by the automated reviewer; agreement is at least 68.8% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
 
 Against:
 
@@ -133,6 +167,20 @@ Against:
 
 ### google gemini-4-hydrogen
 
+7 clean runs, all live: no earlier version of the contract has runs in this population.
+
+For:
+
+- Every one of 7 clean runs was approved unchanged by the automated reviewer; agreement is at least 65.2% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: letter).
+- The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+
+### google gemini-4-hydrogen
+
 0 live and 8 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
 
 For:
@@ -144,6 +192,20 @@ Against:
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 - 2 earlier runs moved when judged again under this version: run-20261206T185533430Z-082-google-gift-002, run-20261206T185533430Z-088-google-gift-008.
+- The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+
+### google gemini-4-neon
+
+8 clean runs, all live: no earlier version of the contract has runs in this population.
+
+For:
+
+- Every one of 8 clean runs was approved unchanged by the automated reviewer; agreement is at least 68.8% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: letter).
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
 
 ### google gemini-4-neon
@@ -163,6 +225,20 @@ Against:
 
 ### openai gpt-6-luna
 
+8 clean runs, all live: no earlier version of the contract has runs in this population.
+
+For:
+
+- Every one of 8 clean runs was approved unchanged by the automated reviewer; agreement is at least 68.8% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: letter).
+- The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+
+### openai gpt-6-luna
+
 0 live and 8 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
 
 For:
@@ -174,6 +250,20 @@ Against:
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 - 2 earlier runs moved when judged again under this version: run-20261206T185533430Z-042-openai-gift-002, run-20261206T185533430Z-048-openai-gift-008.
+- The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+
+### openai gpt-6.2-sol
+
+8 clean runs, all live: no earlier version of the contract has runs in this population.
+
+For:
+
+- Every one of 8 clean runs was approved unchanged by the automated reviewer; agreement is at least 68.8% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: letter).
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
 
 ### openai gpt-6.2-sol
@@ -561,7 +651,7 @@ Against:
 
 ```text
 Promotion case for donor_thank_you@1 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3
-donor_thank_you version 1, at assist, read at 2026-12-06T20:58:00.043Z
+donor_thank_you version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
@@ -619,7 +709,7 @@ Case 27d68f7c51b0d1e21899937a15d6760ecce4696bf1e5ae3c4ac828f600e0cd98
 
 ```text
 Promotion case for donor_thank_you@1 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0
-donor_thank_you version 1, at assist, read at 2026-12-06T20:58:00.043Z
+donor_thank_you version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
@@ -677,7 +767,7 @@ Case 08e561722f34a7fbc9bf84ba8dffa80f21494ccf2bc0f6a94b5659b30479fa51
 
 ```text
 Promotion case for donor_thank_you@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a
-donor_thank_you version 1, at assist, read at 2026-12-06T20:58:00.043Z
+donor_thank_you version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
@@ -735,7 +825,7 @@ Case 17bbac99e6c5901fffeb452d68555570f5aba11b00cde5778d397617fca69535
 
 ```text
 Promotion case for donor_thank_you@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757
-donor_thank_you version 1, at assist, read at 2026-12-06T20:58:00.043Z
+donor_thank_you version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
@@ -793,7 +883,7 @@ Case af420e166e3c77dec4685fd92653bbf6541a6a7e9c69a69fae1b6fb8adf8e84b
 
 ```text
 Promotion case for donor_thank_you@1 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a
-donor_thank_you version 1, at assist, read at 2026-12-06T20:58:00.043Z
+donor_thank_you version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
@@ -851,7 +941,7 @@ Case b573b885b461b518d51c69e76581a0d112fe8c2c0b6eb99592214b2762812016
 
 ```text
 Promotion case for donor_thank_you@1 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6
-donor_thank_you version 1, at assist, read at 2026-12-06T20:58:00.043Z
+donor_thank_you version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
@@ -908,8 +998,74 @@ Case ee43ee1d357c526a221792f86dca81ff79ba7b36c39170cd1d5d585a3ed3753e
 ### donor_thank_you@2 anthropic claude-haiku-5-5
 
 ```text
+Promotion case for donor_thank_you@2 fulfiller=anthropic_agent@2#1682f4a58f60f40b0edce805ee3e67f112e4da989151f6b31e492a495ea4a9c8
+donor_thank_you version 2, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 9 of 9 clean runs approved unchanged; at least 71.7% at 95% confidence
+9 clean runs, all live: no earlier version of the contract has runs in this population.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: letter
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 9 clean (9 live, 0 replayed), 9 approved unchanged
+    approved by: known-values 9
+    not judged: letter
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (thanksThisGift, readsWarm, register)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  thanksThisGift: Does the letter thank the donor for this specific gift? (yes / no; reads letter)
+  readsWarm: Would the donor read this letter as warm and personal? (yes / no; reads letter)
+  register: Which best describes the letter's register? (formal / warm / casual; reads letter)
+  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
+  overruled often: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-07T13:19:46.225Z to 2026-12-07T13:20:30.889Z; last review 2026-12-07T13:20:35.415Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  donorName (automated): 0/10
+  giftCents (automated): 0/10
+  giftDate (automated): 0/10
+  goodsCents (automated): 0/10
+
+Decisions
+  none
+
+Case c3f8cb2c13c387ab46fc73e20a06c8a2bd59fe6f860e83f5eeb27110d8f0a779
+```
+
+### donor_thank_you@2 anthropic claude-haiku-5-5
+
+```text
 Promotion case for donor_thank_you@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3
-donor_thank_you version 2, at assist, read at 2026-12-06T20:58:00.043Z
+donor_thank_you version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
@@ -974,8 +1130,74 @@ Case 17c748121f1660e5200f7c2d99d853153f454b2d6b38bda01f4c864a27af791f
 ### donor_thank_you@2 anthropic claude-sonnet-5-5
 
 ```text
+Promotion case for donor_thank_you@2 fulfiller=anthropic_agent@2#1f513d81dbf8eefbd9c42210cb01adf1a683a1c13934864c69d3bc61625fa84d
+donor_thank_you version 2, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
+8 clean runs, all live: no earlier version of the contract has runs in this population.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: letter
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 8 clean (8 live, 0 replayed), 8 approved unchanged
+    approved by: known-values 8
+    not judged: letter
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (thanksThisGift, readsWarm, register)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  thanksThisGift: Does the letter thank the donor for this specific gift? (yes / no; reads letter)
+  readsWarm: Would the donor read this letter as warm and personal? (yes / no; reads letter)
+  register: Which best describes the letter's register? (formal / warm / casual; reads letter)
+  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
+  overruled often: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-07T13:23:19.506Z to 2026-12-07T13:24:03.236Z; last review 2026-12-07T13:24:07.679Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  donorName (automated): 0/10
+  giftCents (automated): 0/10
+  giftDate (automated): 0/10
+  goodsCents (automated): 0/10
+
+Decisions
+  none
+
+Case 4271e8f3dbc17b54c29478fdd87c5b6f568a137d2fe39361cd9d43efab9c3fe3
+```
+
+### donor_thank_you@2 anthropic claude-sonnet-5-5
+
+```text
 Promotion case for donor_thank_you@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0
-donor_thank_you version 2, at assist, read at 2026-12-06T20:58:00.043Z
+donor_thank_you version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 9 of 9 clean runs approved unchanged; at least 71.7% at 95% confidence
@@ -1041,8 +1263,74 @@ Case a3814a3de46b3e15135eb4832fb8973897775083293cd14b3b3e2e0f06ed82d2
 ### donor_thank_you@2 google gemini-4-hydrogen
 
 ```text
+Promotion case for donor_thank_you@2 fulfiller=google_agent@2#d6af8d7c228063edef6afea1cd87e5440499aa2bde371825688bd219a4e4db33
+donor_thank_you version 2, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
+7 clean runs, all live: no earlier version of the contract has runs in this population.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: letter
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 7 clean (7 live, 0 replayed), 7 approved unchanged
+    approved by: known-values 7
+    not judged: letter
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (thanksThisGift, readsWarm, register)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  thanksThisGift: Does the letter thank the donor for this specific gift? (yes / no; reads letter)
+  readsWarm: Would the donor read this letter as warm and personal? (yes / no; reads letter)
+  register: Which best describes the letter's register? (formal / warm / casual; reads letter)
+  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
+  overruled often: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-07T13:21:37.949Z to 2026-12-07T13:23:08.388Z; last review 2026-12-07T13:23:18.945Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  donorName (automated): 0/9
+  giftCents (automated): 0/9
+  giftDate (automated): 0/9
+  goodsCents (automated): 0/9
+
+Decisions
+  none
+
+Case 26bb97319a0035f8daf9d06e6a591bfdb5ccc1fcd88c333a0e4452a6d5ee6ac8
+```
+
+### donor_thank_you@2 google gemini-4-hydrogen
+
+```text
 Promotion case for donor_thank_you@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a
-donor_thank_you version 2, at assist, read at 2026-12-06T20:58:00.043Z
+donor_thank_you version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
@@ -1109,8 +1397,74 @@ Case 70815ee42ff0d5f04a4b7fd57093aa39a619cf0b8113708bf6906585485995fc
 ### donor_thank_you@2 google gemini-4-neon
 
 ```text
+Promotion case for donor_thank_you@2 fulfiller=google_agent@2#34f50d7bcced853ac3a817eaae242cf324ab5343f12b790ae6f041154e6149d7
+donor_thank_you version 2, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
+8 clean runs, all live: no earlier version of the contract has runs in this population.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: letter
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 8 clean (8 live, 0 replayed), 8 approved unchanged
+    approved by: known-values 8
+    not judged: letter
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (thanksThisGift, readsWarm, register)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  thanksThisGift: Does the letter thank the donor for this specific gift? (yes / no; reads letter)
+  readsWarm: Would the donor read this letter as warm and personal? (yes / no; reads letter)
+  register: Which best describes the letter's register? (formal / warm / casual; reads letter)
+  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
+  overruled often: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-07T13:25:23.011Z to 2026-12-07T13:35:27.890Z; last review 2026-12-07T13:35:51.506Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  donorName (automated): 0/10
+  giftCents (automated): 0/10
+  giftDate (automated): 0/10
+  goodsCents (automated): 0/10
+
+Decisions
+  none
+
+Case ab67dca209d1a1eba111ff1e468a42213c5abd3e33687cfca3fd70cdd1a781a3
+```
+
+### donor_thank_you@2 google gemini-4-neon
+
+```text
 Promotion case for donor_thank_you@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757
-donor_thank_you version 2, at assist, read at 2026-12-06T20:58:00.043Z
+donor_thank_you version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
@@ -1177,8 +1531,74 @@ Case 78bf032661f78a1ad1b9454f31b3ce4610536939b692651743599df006741ff4
 ### donor_thank_you@2 openai gpt-6-luna
 
 ```text
+Promotion case for donor_thank_you@2 fulfiller=openai_agent@2#28ea1500654701f61ea757d909c5993a0f9418e639c58668055377bc7287c7bb
+donor_thank_you version 2, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
+8 clean runs, all live: no earlier version of the contract has runs in this population.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: letter
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 8 clean (8 live, 0 replayed), 8 approved unchanged
+    approved by: known-values 8
+    not judged: letter
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (thanksThisGift, readsWarm, register)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  thanksThisGift: Does the letter thank the donor for this specific gift? (yes / no; reads letter)
+  readsWarm: Would the donor read this letter as warm and personal? (yes / no; reads letter)
+  register: Which best describes the letter's register? (formal / warm / casual; reads letter)
+  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
+  overruled often: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-07T13:20:35.416Z to 2026-12-07T13:21:31.728Z; last review 2026-12-07T13:21:37.949Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  donorName (automated): 0/10
+  giftCents (automated): 0/10
+  giftDate (automated): 0/10
+  goodsCents (automated): 0/10
+
+Decisions
+  none
+
+Case 547e95db11d8ce32ed000ff4554833e7307dd4287754528d8202d2c075779a3c
+```
+
+### donor_thank_you@2 openai gpt-6-luna
+
+```text
 Promotion case for donor_thank_you@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a
-donor_thank_you version 2, at assist, read at 2026-12-06T20:58:00.043Z
+donor_thank_you version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
@@ -1245,8 +1665,74 @@ Case 63f6f959407f960fbac1710f1bf2a8c7b0dbbf2506270d954d38dd6ab99dca2c
 ### donor_thank_you@2 openai gpt-6.2-sol
 
 ```text
+Promotion case for donor_thank_you@2 fulfiller=openai_agent@2#ad4acde0f963589bf8728550fbe3d572eede3e24f302be199b9b0d24ef7726cf
+donor_thank_you version 2, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
+8 clean runs, all live: no earlier version of the contract has runs in this population.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: letter
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 8 clean (8 live, 0 replayed), 8 approved unchanged
+    approved by: known-values 8
+    not judged: letter
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (thanksThisGift, readsWarm, register)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  thanksThisGift: Does the letter thank the donor for this specific gift? (yes / no; reads letter)
+  readsWarm: Would the donor read this letter as warm and personal? (yes / no; reads letter)
+  register: Which best describes the letter's register? (formal / warm / casual; reads letter)
+  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
+  overruled often: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-07T13:24:07.680Z to 2026-12-07T13:25:14.960Z; last review 2026-12-07T13:25:23.010Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  donorName (automated): 0/10
+  giftCents (automated): 0/10
+  giftDate (automated): 0/10
+  goodsCents (automated): 0/10
+
+Decisions
+  none
+
+Case 606a368c3f8ad1b9ed98aad735ca04889a4067d11feecfac6d194ca81b289b44
+```
+
+### donor_thank_you@2 openai gpt-6.2-sol
+
+```text
 Promotion case for donor_thank_you@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6
-donor_thank_you version 2, at assist, read at 2026-12-06T20:58:00.043Z
+donor_thank_you version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
@@ -1314,7 +1800,7 @@ Case d92a0bb01bb438ec3e6a5f254ea1f971ef16e979f46369bd39cddb4e587c9cbf
 
 ```text
 Promotion case for expense_split@1 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3
-expense_split version 1, at assist, read at 2026-12-06T20:58:00.043Z
+expense_split version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
@@ -1366,7 +1852,7 @@ Case f69f9bbfb1383a907f2f7e2b8d206cc4a3903647fcea104e819cbf94dcfef2ad
 
 ```text
 Promotion case for expense_split@1 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0
-expense_split version 1, at assist, read at 2026-12-06T20:58:00.043Z
+expense_split version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
@@ -1418,7 +1904,7 @@ Case 5503982171564d845fc9b17747d424d48a43c1650d10426b687145464a3ee164
 
 ```text
 Promotion case for expense_split@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a
-expense_split version 1, at assist, read at 2026-12-06T20:58:00.043Z
+expense_split version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
@@ -1470,7 +1956,7 @@ Case 61707b2917eebde228cf8e54a4e693f16819ad7b5524c0d2b3cf3e3c371c770d
 
 ```text
 Promotion case for expense_split@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757
-expense_split version 1, at assist, read at 2026-12-06T20:58:00.043Z
+expense_split version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
@@ -1522,7 +2008,7 @@ Case 2e6d2b68d502931a7106a2d20784f8cab5006aea5d1c35ffde1319334e71f4b5
 
 ```text
 Promotion case for expense_split@1 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a
-expense_split version 1, at assist, read at 2026-12-06T20:58:00.043Z
+expense_split version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
@@ -1574,7 +2060,7 @@ Case bb3b99a9e42c35d215940d7b57d4716e74b0cd67dbffdda8870acac1ca60c0f0
 
 ```text
 Promotion case for expense_split@1 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6
-expense_split version 1, at assist, read at 2026-12-06T20:58:00.043Z
+expense_split version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
@@ -1626,7 +2112,7 @@ Case c9bc8343f98d2e415b65bd6c14fe2717a0efb242550b2a2153f14a71386e0b4c
 
 ```text
 Promotion case for invoice_from_po@1 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3
-invoice_from_po version 1, at assist, read at 2026-12-06T20:58:00.043Z
+invoice_from_po version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
@@ -1683,7 +2169,7 @@ Case a8fb812053fd3b018ff0160c6c3a2b191926efc5cda07681e32f8467d18fa32f
 
 ```text
 Promotion case for invoice_from_po@1 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0
-invoice_from_po version 1, at assist, read at 2026-12-06T20:58:00.043Z
+invoice_from_po version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
@@ -1741,7 +2227,7 @@ Case 6e93c7e1fafa4debb83c7179026182fbb0ceb959238a97bbb380622da71290a5
 
 ```text
 Promotion case for invoice_from_po@1 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a
-invoice_from_po version 1, at assist, read at 2026-12-06T20:58:00.043Z
+invoice_from_po version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
@@ -1798,7 +2284,7 @@ Case 4739702a43360c9a6e8c9180f423a63f7a9cb72f1427737bbe571c884d759abb
 
 ```text
 Promotion case for invoice_from_po@1 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757
-invoice_from_po version 1, at assist, read at 2026-12-06T20:58:00.043Z
+invoice_from_po version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 0 clean runs, all live: no earlier version of the contract has runs in this population.
@@ -1847,7 +2333,7 @@ Case 98ba1419e8cdf898fbef9178cefd9ca25bc0eebcb7e377a3ed7757b16ea572bf
 
 ```text
 Promotion case for invoice_from_po@1 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a
-invoice_from_po version 1, at assist, read at 2026-12-06T20:58:00.043Z
+invoice_from_po version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 6 of 6 clean runs approved unchanged; at least 60.7% at 95% confidence
@@ -1908,7 +2394,7 @@ Case 739a0f20f1a332312f52dc4b262120311a6f5d945214018133ff901d7dc47f3b
 
 ```text
 Promotion case for invoice_from_po@1 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6
-invoice_from_po version 1, at assist, read at 2026-12-06T20:58:00.043Z
+invoice_from_po version 1, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
@@ -1965,7 +2451,7 @@ Case 86496362716f4fbe5adfeae75d956717751b8db021817e3a22449645c1deae87
 
 ```text
 Promotion case for invoice_from_po@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3
-invoice_from_po version 2, at assist, read at 2026-12-06T20:58:00.043Z
+invoice_from_po version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
@@ -2026,7 +2512,7 @@ Case e51d35596bffdf410c7708149aeecdc8e0e5540b3e1972bd953a474181b449cf
 
 ```text
 Promotion case for invoice_from_po@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0
-invoice_from_po version 2, at assist, read at 2026-12-06T20:58:00.043Z
+invoice_from_po version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
@@ -2087,7 +2573,7 @@ Case c9febb2edd91b804fcbc45f928bd9a9a0d1de45d9e62f70c9a54fedeaf1ced22
 
 ```text
 Promotion case for invoice_from_po@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a
-invoice_from_po version 2, at assist, read at 2026-12-06T20:58:00.043Z
+invoice_from_po version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
@@ -2148,7 +2634,7 @@ Case 47ac5f60a9e3aa85e03b768d3ce364d66102fba85cb23f519e336f48fc5c54bd
 
 ```text
 Promotion case for invoice_from_po@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757
-invoice_from_po version 2, at assist, read at 2026-12-06T20:58:00.043Z
+invoice_from_po version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
@@ -2208,7 +2694,7 @@ Case 898e44c51f2ebba87208a18539829fb954cf60ed949e32ec99298b43a9316841
 
 ```text
 Promotion case for invoice_from_po@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a
-invoice_from_po version 2, at assist, read at 2026-12-06T20:58:00.043Z
+invoice_from_po version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
@@ -2269,7 +2755,7 @@ Case 00f01b3b36131d9f558c0c7933ab9ae809deac6b4f11aaf7f0bf2ad937b7dd49
 
 ```text
 Promotion case for invoice_from_po@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6
-invoice_from_po version 2, at assist, read at 2026-12-06T20:58:00.043Z
+invoice_from_po version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
@@ -2330,7 +2816,7 @@ Case d83b8f4c8cd0ba5b61946525c27967490ec22ec9c7c64a54b771c804eef5483d
 
 ```text
 Promotion case for meeting_action_items@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3
-meeting_action_items version 2, at assist, read at 2026-12-06T20:58:00.043Z
+meeting_action_items version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 6 of 6 clean runs approved unchanged; at least 60.7% at 95% confidence
@@ -2381,7 +2867,7 @@ Case 7c38229f7316debf191f49313ca1294779a3262d5516dfa25e1d6d659ca7bf67
 
 ```text
 Promotion case for meeting_action_items@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0
-meeting_action_items version 2, at assist, read at 2026-12-06T20:58:00.043Z
+meeting_action_items version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
@@ -2432,7 +2918,7 @@ Case 51bcceb88d87a5047aaeba66e826d9ed7e0ea47a69f86592d59b304210167198
 
 ```text
 Promotion case for meeting_action_items@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a
-meeting_action_items version 2, at assist, read at 2026-12-06T20:58:00.043Z
+meeting_action_items version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
@@ -2483,7 +2969,7 @@ Case 350a982b61a39e85bd40bc20e241571c220984a350a60d6296291e4411f8bb51
 
 ```text
 Promotion case for meeting_action_items@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757
-meeting_action_items version 2, at assist, read at 2026-12-06T20:58:00.043Z
+meeting_action_items version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
@@ -2534,7 +3020,7 @@ Case bc771d64867b56c876b9d864a962edbed1fe949a908b73e8b5d665645fad5315
 
 ```text
 Promotion case for meeting_action_items@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a
-meeting_action_items version 2, at assist, read at 2026-12-06T20:58:00.043Z
+meeting_action_items version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
@@ -2585,7 +3071,7 @@ Case f1840e4c685f447d9ad21768fc264b31fda53387fa4050c0bd3644e335a7c9bc
 
 ```text
 Promotion case for meeting_action_items@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6
-meeting_action_items version 2, at assist, read at 2026-12-06T20:58:00.043Z
+meeting_action_items version 2, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence

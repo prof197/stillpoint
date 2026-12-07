@@ -449,9 +449,12 @@ labels were withdrawn, is counted apart from the cells.
 <!-- agent-evals:start -->
 | Contract             | Provider  | Model                               | Wrong but valid | Caught | False alarm | Good | Nothing scored | Unfinished | Runs | Cost (USD) |
 | -------------------- | --------- | ----------------------------------- | --------------: | -----: | ----------: | ---: | -------------: | ---------: | ---: | ---------: |
-| donor_thank_you      | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
-| donor_thank_you      | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.40 |
-| donor_thank_you      | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.07 |
+| donor_thank_you@1    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
+| donor_thank_you@1    | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.40 |
+| donor_thank_you@1    | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.07 |
+| donor_thank_you@2    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
+| donor_thank_you@2    | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           0 |   19 |              0 |          1 |   20 |       0.68 |
+| donor_thank_you@2    | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.08 |
 | expense_split        | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
 | expense_split        | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.51 |
 | expense_split        | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           1 |   19 |              0 |          0 |   20 |       0.06 |
@@ -464,7 +467,7 @@ labels were withdrawn, is counted apart from the cells.
 | meeting_action_items | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |               0 |      2 |           5 |   13 |              0 |          0 |   20 |       0.21 |
 | meeting_action_items | google    | gemini-4-hydrogen, gemini-4-neon    |               0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.69 |
 | meeting_action_items | openai    | gpt-6-luna, gpt-6.2-sol             |               0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.13 |
-| **Total**            |           |                                     |               0 |      4 |          40 |  231 |             15 |         10 |  300 |       3.77 |
+| **Total**            |           |                                     |               0 |      4 |          40 |  290 |             15 |         11 |  360 |       4.67 |
 
 Unscored fields have no right value to compare, so they count neither as right nor as wrong:
 
@@ -481,7 +484,7 @@ Labels withdrawn after the run, so those fields are unscored on those runs:
 
 Blockers and flags that fired only at unscored fields, which stay out of the cells, by contract:
 
-- `donor_thank_you`: none
+- `donor_thank_you`: 11 (judgment ×11)
 - `expense_split`: 3 (derived_has_citation ×3)
 - `invoice_from_po`: none
 - `meeting_action_items`: none
@@ -495,9 +498,9 @@ The blockers and flags behind the false alarms, each counted once per run it obj
 
 Unfinished runs, by provider and reason:
 
-- google: 10 unfinished (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×10); 30 finished on a later attempt (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×30)
+- google: 11 unfinished, after 12 attempts (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×10; provider error: google: HTTP 503: UNAVAILABLE: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. ×1; provider error: google: HTTP 503: UNAVAILABLE: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.; retried as run-20261207T131946221Z-025-google-gift-004 ×1); 32 finished on a later attempt (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×30; provider error: google: HTTP 503: UNAVAILABLE: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.; retried as run-20261207T131946221Z-029-google-gift-007 ×1; provider error: google: the request failed: fetch failed; retried as run-20261207T132319501Z-022-google-gift-001 ×1)
 
-A full run of each contract's latest version, 240 runs in 270 attempts, cost $3.28 at the list prices it used, under the $40.00 spend cap. With the 60 runs of earlier versions, the table's 300 runs in 330 attempts cost $3.77.
+A full run of each contract's latest version, 240 runs in 263 attempts, cost $3.57 at the list prices it used, under the $40.00 spend cap. With the 120 runs of earlier versions, the table's 360 runs in 393 attempts cost $4.67.
 <!-- agent-evals:end -->
 
 Every false alarm in the table but one is a flag its input was written to raise: a closing

@@ -2,12 +2,18 @@
 
 | Contract             | Provider  | Model             | First offers | Schema refused | Wrong, schema accepted | Stopped by citations | Stopped by contract checks | Right, schema accepted | False alarms, citations | False alarms, contract checks | Fixed after a finding |
 | -------------------- | --------- | ----------------- | -----------: | -------------: | ---------------------: | -------------------: | -------------------------: | ---------------------: | ----------------------: | ----------------------------: | --------------------: |
-| donor_thank_you      | anthropic | claude-haiku-5-5  |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       0 |                             1 |                     0 |
-| donor_thank_you      | anthropic | claude-sonnet-5-5 |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       1 |                             0 |                     0 |
-| donor_thank_you      | google    | gemini-4-hydrogen |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       0 |                             0 |                     0 |
-| donor_thank_you      | google    | gemini-4-neon     |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       0 |                             0 |                     0 |
-| donor_thank_you      | openai    | gpt-6-luna        |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                      10 |                             0 |                     0 |
-| donor_thank_you      | openai    | gpt-6.2-sol       |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       0 |                             0 |                     0 |
+| donor_thank_you@1    | anthropic | claude-haiku-5-5  |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       0 |                             1 |                     0 |
+| donor_thank_you@1    | anthropic | claude-sonnet-5-5 |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       1 |                             0 |                     0 |
+| donor_thank_you@1    | google    | gemini-4-hydrogen |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       0 |                             0 |                     0 |
+| donor_thank_you@1    | google    | gemini-4-neon     |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       0 |                             0 |                     0 |
+| donor_thank_you@1    | openai    | gpt-6-luna        |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                      10 |                             0 |                     0 |
+| donor_thank_you@1    | openai    | gpt-6.2-sol       |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       0 |                             0 |                     0 |
+| donor_thank_you@2    | anthropic | claude-haiku-5-5  |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       0 |                             1 |                     0 |
+| donor_thank_you@2    | anthropic | claude-sonnet-5-5 |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       1 |                             0 |                     0 |
+| donor_thank_you@2    | google    | gemini-4-hydrogen |            9 |              0 |                      0 |                    0 |                          0 |                      9 |                       0 |                             0 |                     0 |
+| donor_thank_you@2    | google    | gemini-4-neon     |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       0 |                             0 |                     0 |
+| donor_thank_you@2    | openai    | gpt-6-luna        |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       7 |                             0 |                     0 |
+| donor_thank_you@2    | openai    | gpt-6.2-sol       |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       0 |                             0 |                     0 |
 | expense_split        | anthropic | claude-haiku-5-5  |           10 |              0 |                      2 |                    0 |                          2 |                      8 |                       0 |                             0 |                     2 |
 | expense_split        | anthropic | claude-sonnet-5-5 |           10 |              0 |                      2 |                    0 |                          2 |                      8 |                       0 |                             0 |                     2 |
 | expense_split        | google    | gemini-4-hydrogen |           10 |              0 |                      2 |                    0 |                          2 |                      8 |                       0 |                             0 |                     2 |
@@ -31,7 +37,7 @@
 | meeting_action_items | google    | gemini-4-neon     |           10 |              0 |                      0 |                    0 |                          0 |                     10 |                       0 |                             3 |                     0 |
 | meeting_action_items | openai    | gpt-6-luna        |           10 |              0 |                      2 |                    2 |                          0 |                      8 |                       0 |                             1 |                     2 |
 | meeting_action_items | openai    | gpt-6.2-sol       |           10 |              0 |                      1 |                    0 |                          1 |                      9 |                       0 |                             3 |                     1 |
-| **Total**            |           |                   |          274 |              1 |                     18 |                    3 |                         15 |                    255 |                      25 |                            36 |                    16 |
+| **Total**            |           |                   |          333 |              1 |                     18 |                    3 |                         15 |                    314 |                      33 |                            37 |                    16 |
 
 1 scored run had no offer from the agent to judge and is left out.
 
@@ -39,15 +45,15 @@
 
 False alarms by the checks of the gate that raised them, each counted once per offer:
 
-- `cites_recorded_source`: 23
+- `cites_recorded_source`: 30
 - `closing_leaves_po_unbilled`: 20
 - `at_most_ten_items`: 10
 - `item_has_due_date`: 5
-- `derived_has_citation`: 1
-- `extracted_matches_source`: 1
-- `goods_or_services_statement`: 1
+- `derived_has_citation`: 2
+- `extracted_matches_source`: 2
+- `goods_or_services_statement`: 2
 
-Of the 25 citation false alarms, 23 came from offers citing a path that starts with `result.`, at the wrapper a client shows around a lookup's result.
+Of the 33 citation false alarms, 30 came from offers citing a path that starts with `result.`, at the wrapper a client shows around a lookup's result.
 
 **Too few errors to judge; the inputs were too easy.** The schema accepted 18 wrong first offers across all providers and tiers, short of the 20 the bar needs.
 
