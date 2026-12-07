@@ -89,6 +89,17 @@ describe("the stillpoint command", () => {
     );
   });
 
+  it("lists the options of promote <population> in promote's help", () => {
+    const promote = buildProgram(UNBUILT).commands.find((c) => c.name() === "promote");
+    let help = "";
+    promote?.configureOutput({ writeOut: (text) => (help += text) }).outputHelp();
+    expect(help).toContain("show [options] <population>");
+    expect(help).toContain("Usage: stillpoint promote [options] <population>");
+    for (const option of ["--by <name>", "--reason <text>", "--case <hash>", "--contracts"]) {
+      expect(help).toContain(option);
+    }
+  });
+
   it("parses stats", async () => {
     expect((await parse(["stats"])).calls).toEqual([
       ["stats", { contracts: [], json: false, db: "stillpoint.db" }],

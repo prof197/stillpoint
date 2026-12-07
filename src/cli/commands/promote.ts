@@ -25,7 +25,15 @@ export function registerPromote(program: Command, handlers: Handlers): void {
     );
 
   // `promote <population>` runs this default subcommand, so `promote show` stays a subcommand.
-  decision(promote.command("decide", { isDefault: true, hidden: true }), "promote", handlers);
+  // Commander checks a parent's required options even when a subcommand runs, so promote can't
+  // take the decision's options itself; its help prints the hidden subcommand's instead, under
+  // the usage a person types.
+  const decide = promote
+    .command("decide", { isDefault: true, hidden: true })
+    .description("Promote a population from assist to auto.")
+    .configureHelp({ commandUsage: () => "stillpoint promote [options] <population>" });
+  decision(decide, "promote", handlers);
+  promote.addHelpText("after", () => `\n${decide.helpInformation().trimEnd()}`);
   decision(
     program.command("keep").description("Record a decision to leave a population where it is."),
     "keep",
