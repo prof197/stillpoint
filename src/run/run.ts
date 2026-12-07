@@ -13,6 +13,14 @@ export interface RunOptions {
   readonly api: RunApi;
   /** Recorded on the run and part of its population's key. */
   readonly label?: string;
+  /**
+   * The fulfiller takes over work people have reviewed, as plain code or a cheaper model in
+   * place of an agent: the run starts only once its population's latest qualification
+   * reproduced every case (see `qualify`). Given per call rather than declared on the fulfiller,
+   * since swapping is where the code is deployed, not what it is: the same fulfiller fills runs
+   * freely in a test or a development loop. Not part of its identity or population.
+   */
+  readonly swap?: boolean;
 }
 
 /** Where a wrapped run ended: settled, or waiting for a person. */
@@ -64,7 +72,7 @@ export async function run<C extends AnyContract>(
   const { api } = options;
 
   const started = await api.startRun(contract.name, input, {
-    fulfiller: fulfiller.identity,
+    fulfiller: options.swap === true ? { ...fulfiller.identity, swap: true } : fulfiller.identity,
     ...(options.label === undefined ? {} : { label: options.label }),
   });
   const runId = started.runId;

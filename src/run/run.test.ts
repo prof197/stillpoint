@@ -306,6 +306,23 @@ describe("run", () => {
     expect(runs.get(outcome.runId)?.options).not.toHaveProperty("label");
   });
 
+  it("starts a swap's run as a swap, keeping the flag out of its identity", async () => {
+    const { api, runs } = fakeApi(itemNote);
+    const fulfiller = scriptedFulfiller({ steps: [goodOffer] });
+    const outcome = await run(itemNote, input, fulfiller, { api, swap: true });
+    expect(runs.get(outcome.runId)?.options).toEqual({
+      fulfiller: { ...fulfiller.identity, swap: true },
+    });
+    expect(fulfiller.identity).not.toHaveProperty("swap");
+  });
+
+  it("starts a run that isn't a swap without the flag", async () => {
+    const { api, runs } = fakeApi(itemNote);
+    const fulfiller = scriptedFulfiller({ steps: [goodOffer] });
+    const outcome = await run(itemNote, input, fulfiller, { api, swap: false });
+    expect(runs.get(outcome.runId)?.options?.fulfiller).not.toHaveProperty("swap");
+  });
+
   it("sends a clean run to review at assist, where every run waits for a person", async () => {
     const { api } = fakeApi(itemNote, { rung: "assist" });
     const outcome = await run(itemNote, input, scriptedFulfiller({ steps: [goodOffer] }), { api });
@@ -531,6 +548,22 @@ describe("run when something fails", () => {
       name: "RunError",
       code: "invalid_input",
     });
+  });
+
+  it("lets the loop refuse a swap that hasn't qualified, before any run starts", async () => {
+    const ledger = new MemoryLedger();
+    const api = createLoop({
+      ledger,
+      contracts: [itemNote],
+      now: () => "2026-03-01T09:00:00Z",
+      newRunId: () => "run-001",
+    });
+    const fulfiller = scriptedFulfiller({ steps: [goodOffer] });
+    await expect(run(itemNote, input, fulfiller, { api, swap: true })).rejects.toMatchObject({
+      name: "RunError",
+      code: "unqualified",
+    });
+    expect(await ledger.runs()).toEqual([]);
   });
 
   it("ends the attempt on a fulfiller that throws, and leaves the run open", async () => {
