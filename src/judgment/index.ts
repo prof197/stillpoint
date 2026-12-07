@@ -1,5 +1,6 @@
 export { answersJsonSchema, type ParsedAnswers, parseAnswers } from "./answers.ts";
 export { type CachedAnswers, cachedAnswersSchema, type JudgmentCache } from "./cache.ts";
+export { fileCache, memoryCache, readCacheFile } from "./caches.ts";
 export {
   type CallOptions,
   type HeldCall,
@@ -27,3 +28,4 @@ export type {
   ProviderReply,
   ProviderRequest,
 } from "./providers/provider.ts";
+export { type CachedSourceOptions, cachedSource, LIVE_JUDGMENT_OFF } from "./source.ts";
