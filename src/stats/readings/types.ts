@@ -1,4 +1,6 @@
 import type { AnyContract } from "../../contract/index.ts";
+import type { AnswersLookup } from "../agreement.ts";
+import type { BlindLabels } from "../labels.ts";
 import type { Rate } from "../types.ts";
 
 /**
@@ -52,6 +54,28 @@ export type Reading =
       /** The same in the latest window; its corrected runs are the reading's runs. */
       readonly latest: Rate;
       readonly runIds: readonly string[];
+    }
+  | {
+      /**
+       * A judgment question whose answer people often overrule: worth rewording, so the model
+       * reads it as people do, or dropping.
+       */
+      readonly kind: "overruled_question";
+      readonly population: string;
+      readonly question: string;
+      /**
+       * Whose answers overruled it: people's in reviews, or one person's blind labels. Each is
+       * read on its own, never pooled.
+       */
+      readonly from: "reviews" | "blind_labels";
+      /** For blind labels, who labeled. */
+      readonly labeledBy?: string;
+      /** Answers differing from the model's, of the answers compared with it. */
+      readonly overruled: Rate;
+      /** The reviewed runs whose answers overruled it; none for blind labels. */
+      readonly runIds: readonly string[];
+      /** The request keys of the blind labels that overruled it; none for reviews. */
+      readonly keys: readonly string[];
     };
 
 export type ReadingKind = Reading["kind"];
@@ -89,6 +113,7 @@ export interface ReadingThresholds {
   readonly uncitedCorrection: CountAndShare;
   readonly wrongFlag: CountAndShare;
   readonly overriddenBlocker: CountAndShare;
+  readonly overruledQuestion: CountAndShare;
   readonly risingSpotChecks: {
     /** Spot checks per window; the reading needs two full windows. */
     readonly window: number;
@@ -113,6 +138,9 @@ export const DEFAULT_READING_THRESHOLDS: ReadingThresholds = {
   wrongFlag: { minCount: 3, minShare: 0.6 },
   // A blocker is meant to hold; people settling over it in one run in four is often.
   overriddenBlocker: { minCount: 3, minShare: 0.25 },
+  // A question's answer stands in for a person's; one answer in four that a person gives
+  // differently makes the flags resting on it as likely noise as signal.
+  overruledQuestion: { minCount: 3, minShare: 0.25 },
   // Spot checks are sparse by design (one clean run in twenty at the loop's default), so the
   // windows are as small as they can be without one correction swinging a window's rate by
   // more than a fifth; two more corrections than the window before is a rise, one is noise.
@@ -131,4 +159,15 @@ export interface ReadingsOptions {
   readonly population?: string;
   /** Overrides for some readings' thresholds; the rest keep their defaults. */
   readonly thresholds?: Partial<ReadingThresholds>;
+  /**
+   * The judgment's answers by request key, beyond those the ledger's judged events hold, such
+   * as a committed cache: what blind labels, and reviews of runs judged under another version,
+   * are compared with.
+   */
+  readonly answers?: AnswersLookup;
+  /**
+   * People's blind answers on samples of recorded work. Each file is read for the populations
+   * of the contract version it answers, as its own reading, never pooled with reviews.
+   */
+  readonly blindLabels?: readonly BlindLabels[];
 }

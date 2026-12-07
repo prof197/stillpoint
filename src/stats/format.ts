@@ -151,7 +151,11 @@ function formatReadings(readings: Readings): string[] {
   const lines = ["  Readings, suggestions only: none changes the contract by itself"];
   if (readings.found.length === 0) lines.push("    none");
   for (const reading of readings.found) {
-    lines.push(`    ${describeReading(reading)}`, `      runs ${reading.runIds.join(", ")}`);
+    lines.push(`    ${describeReading(reading)}`);
+    if (reading.runIds.length > 0) lines.push(`      runs ${reading.runIds.join(", ")}`);
+    if (reading.kind === "overruled_question" && reading.keys.length > 0) {
+      lines.push(`      labels ${reading.keys.map(shortKey).join(", ")}`);
+    }
   }
   for (const { kind, reason } of readings.unread) {
     lines.push(`    not worked out: ${READING_NAMES[kind]}. ${reason}`);
@@ -165,6 +169,7 @@ const READING_NAMES: Record<ReadingKind, string> = {
   wrong_flag: "flags reviewers mostly mark wrong",
   overridden_blocker: "blockers people often override",
   rising_spot_checks: "rising corrections in spot checks at auto",
+  overruled_question: "judgment questions people often overrule",
 };
 
 function describeReading(reading: Reading): string {
@@ -179,6 +184,13 @@ function describeReading(reading: Reading): string {
       return `blocker ${reading.checkId}: a person settled over it in ${formatRate(reading.overridden)} runs that faced it`;
     case "rising_spot_checks":
       return `spot checks at auto: corrections rose from ${formatRate(reading.previous)} to ${formatRate(reading.latest)}`;
+    case "overruled_question": {
+      const whose =
+        reading.from === "reviews"
+          ? "a person's answer in review"
+          : `${reading.labeledBy ?? "a person"}'s blind labels`;
+      return `question ${reading.question}: ${whose} differed from the model's in ${formatRate(reading.overruled)} answers; reword it or drop it`;
+    }
   }
 }
 

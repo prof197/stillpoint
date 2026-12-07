@@ -5,6 +5,8 @@ import { type LedgerEvent, MemoryLedger, populationKey, type Reviewer } from "..
 import { labelAgreement, reviewAgreement } from "./agreement.ts";
 import { formatStats } from "./format.ts";
 import { type BlindLabels, blindLabelsSchema } from "./labels.ts";
+import { readingsOf } from "./readings/readings.ts";
+import { DEFAULT_READING_THRESHOLDS } from "./readings/types.ts";
 import { statsOf } from "./stats.ts";
 
 const contract = defineContract({
@@ -369,6 +371,7 @@ describe("agreement with the model's answers", () => {
     expect(stats?.warnings).toEqual([
       "Reviews here answer judgment questions, but toy_note@1 wasn't given, so their agreement with the model can't be worked out: it compares each answer by its question's kind.",
     ]);
+    expect(stats?.readings.unread.map((unread) => unread.kind)).toContain("overruled_question");
   });
 });
 
@@ -454,5 +457,96 @@ describe("blind labels", () => {
     expect(() => labelAgreement(unjudged, labels, () => undefined)).toThrow(
       "toy_note@1's questions, not toy_plain@1's",
     );
+  });
+});
+
+describe("the overruled-question reading", () => {
+  /** Five reviewed runs where people overrule the tone answer in `overruled` of them. */
+  async function ledgerWith(overruled: number): Promise<MemoryLedger> {
+    const ledger = new MemoryLedger();
+    for (let i = 0; i < 5; i++) {
+      await record(ledger, {
+        runId: `run-00${i + 1}`,
+        note: `note ${i}`,
+        model: { thanks: true, tone: "warm" },
+        review: {
+          by: person("Ada"),
+          answers: { thanks: true, tone: i < overruled ? "cold" : "warm" },
+        },
+      });
+    }
+    return ledger;
+  }
+
+  it("flags a question people overrule at least as often as the default threshold", async () => {
+    expect(DEFAULT_READING_THRESHOLDS.overruledQuestion).toEqual({ minCount: 3, minShare: 0.25 });
+    const report = await readingsOf(await ledgerWith(3), { at: AT, contracts: [contract] });
+    expect(report.populations[0]?.found).toEqual([
+      {
+        kind: "overruled_question",
+        population,
+        question: "tone",
+        from: "reviews",
+        overruled: { count: 3, of: 5 },
+        runIds: ["run-001", "run-002", "run-003"],
+        keys: [],
+      },
+    ]);
+    const stats = await statsOf(await ledgerWith(3), { at: AT, contracts: [contract] });
+    const lines = formatStats(stats);
+    expect(lines).toContain(
+      "    question tone: a person's answer in review differed from the model's in 3 of 5 (60%) answers; reword it or drop it",
+    );
+    expect(lines).toContain("      runs run-001, run-002, run-003");
+  });
+
+  it("stays quiet below the threshold, and a caller can replace it", async () => {
+    const quiet = await readingsOf(await ledgerWith(2), { at: AT, contracts: [contract] });
+    expect(quiet.populations[0]?.found).toEqual([]);
+    const strict = await readingsOf(await ledgerWith(2), {
+      at: AT,
+      contracts: [contract],
+      thresholds: { overruledQuestion: { minCount: 2, minShare: 0.4 } },
+    });
+    expect(strict.populations[0]?.found.map((reading) => reading.kind)).toEqual([
+      "overruled_question",
+    ]);
+  });
+
+  it("reads blind labels on their own, linking the keys behind it", async () => {
+    const ledger = new MemoryLedger();
+    const notes = ["a", "b", "c", "d"];
+    for (const [i, note] of notes.entries()) {
+      await record(ledger, {
+        runId: `run-00${i + 1}`,
+        note,
+        model: { thanks: true, tone: "warm" },
+        // One person's review agrees every time: pooled with the labels it would hide them.
+        review: { by: person("Ada"), answers: { thanks: true, tone: "warm" } },
+      });
+    }
+    const labels = labelFile(
+      notes.map((note, i) => ({
+        key: keyOf(note),
+        answers: { thanks: i === 0, tone: "warm" },
+      })),
+    );
+    const report = await readingsOf(ledger, {
+      at: AT,
+      contracts: [contract],
+      blindLabels: [labels],
+    });
+    expect(report.populations[0]?.found).toEqual([
+      {
+        kind: "overruled_question",
+        population,
+        question: "thanks",
+        from: "blind_labels",
+        labeledBy: "Riley Example",
+        overruled: { count: 3, of: 4 },
+        runIds: [],
+        keys: [keyOf("b"), keyOf("c"), keyOf("d")],
+      },
+    ]);
   });
 });

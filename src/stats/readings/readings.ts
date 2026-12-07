@@ -6,6 +6,14 @@ import type {
   StoredEventOf,
 } from "../../ledger/index.ts";
 import { coverage } from "../../validate/index.ts";
+import {
+  type AnswersLookup,
+  answersFromEvents,
+  chainAnswers,
+  labelAgreement,
+  reviewAgreement,
+} from "../agreement.ts";
+import type { BlindLabels } from "../labels.ts";
 import type { Rate } from "../types.ts";
 import { correctedRate, spotChecksOf } from "./spot.ts";
 import {
@@ -46,16 +54,27 @@ export async function readingsOf(
   const starts = await ledger.runs(filter);
   const casesByRun = Map.groupBy(await ledger.cases(filter), (labeled) => labeled.runId);
 
-  const populations: PopulationReadings[] = [];
-  for (const [population, runStarts] of Map.groupBy(starts, (start) => start.population)) {
-    const runs = await Promise.all(
-      runStarts.map(
-        async (start): Promise<RunHistory> => ({
-          runId: start.runId,
-          events: await ledger.events(start.runId),
-        }),
+  const groups = await Promise.all(
+    [...Map.groupBy(starts, (start) => start.population)].map(async ([population, runStarts]) => ({
+      population,
+      runStarts,
+      runs: await Promise.all(
+        runStarts.map(
+          async (start): Promise<RunHistory> => ({
+            runId: start.runId,
+            events: await ledger.events(start.runId),
+          }),
+        ),
       ),
-    );
+    })),
+  );
+  const answers = chainAnswers(
+    answersFromEvents(groups.flatMap((group) => group.runs.flatMap((run) => run.events))),
+    ...(options.answers === undefined ? [] : [options.answers]),
+  );
+
+  const populations: PopulationReadings[] = [];
+  for (const { population, runStarts, runs } of groups) {
     const cases = runs
       .flatMap((run) => casesByRun.get(run.runId) ?? [])
       .filter((labeled) => labeled.reviewer.kind === "person");
@@ -65,8 +84,8 @@ export async function readingsOf(
     );
     const unread: UnreadReading[] = [];
     const found: Reading[] = [];
+    const named = first === undefined ? "its contract" : `${first.name}@${first.version}`;
     if (contract === undefined) {
-      const named = first === undefined ? "its contract" : `${first.name}@${first.version}`;
       unread.push({
         kind: "uncovered_field",
         reason:
@@ -74,8 +93,28 @@ export async function readingsOf(
             ? `No contracts were given, so which fields no check covers can't be worked out; give ${named}.`
             : `${named} isn't among the contracts given, so which fields no check covers can't be worked out.`,
       });
+      // Answers are compared through each question's kind, which only the contract knows.
+      const answered = runs.some((run) =>
+        run.events.some((event) => event.type === "reviewed" && event.answers !== undefined),
+      );
+      if (answered) {
+        unread.push({
+          kind: "overruled_question",
+          reason: `Reviews here answer judgment questions, but without ${named} their answers can't be compared with the model's.`,
+        });
+      }
     } else {
-      found.push(...uncoveredFields(population, contract, cases, thresholds.uncoveredField));
+      found.push(
+        ...uncoveredFields(population, contract, cases, thresholds.uncoveredField),
+        ...overruledQuestions(
+          population,
+          contract,
+          runs,
+          answers,
+          options.blindLabels ?? [],
+          thresholds.overruledQuestion,
+        ),
+      );
     }
     found.push(
       ...uncitedCorrections(population, runs, thresholds.uncitedCorrection),
@@ -86,6 +125,59 @@ export async function readingsOf(
     populations.push({ population, found, unread });
   }
   return { at: options.at, populations };
+}
+
+/**
+ * Judgment questions whose answers people often give differently from the model: in reviews,
+ * and in each file of blind labels for this contract version, each read on its own. Automated
+ * reviewers' answers aren't a person's and don't count.
+ */
+function overruledQuestions(
+  population: string,
+  contract: AnyContract,
+  runs: readonly RunHistory[],
+  answers: AnswersLookup,
+  blindLabels: readonly BlindLabels[],
+  threshold: CountAndShare,
+): Reading[] {
+  if (contract.judgment === undefined) return [];
+  const rows = [
+    ...reviewAgreement(
+      contract,
+      runs.map((run) => run.events),
+      answers,
+    ).filter((row) => row.from === "person"),
+    ...blindLabels
+      .filter(
+        (labels) =>
+          labels.contract.name === contract.name && labels.contract.version === contract.version,
+      )
+      .map((labels) => labelAgreement(contract, labels, answers)),
+  ];
+  return rows.flatMap((row) =>
+    row.questions.flatMap((question): Reading[] => {
+      const rate = { count: question.overruled.length, of: question.agreed.of };
+      if (!reaches(rate, threshold)) return [];
+      const runIds = distinct(
+        question.overruled.flatMap((source) => (source.kind === "review" ? [source.runId] : [])),
+      );
+      const keys = question.overruled.flatMap((source) =>
+        source.kind === "label" ? [source.key] : [],
+      );
+      return [
+        {
+          kind: "overruled_question",
+          population,
+          question: question.question,
+          from: row.from === "blind_labels" ? "blind_labels" : "reviews",
+          ...(row.labeledBy === undefined ? {} : { labeledBy: row.labeledBy }),
+          overruled: rate,
+          runIds,
+          keys,
+        },
+      ];
+    }),
+  );
 }
 
 /**
