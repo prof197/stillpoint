@@ -27,6 +27,7 @@ npm run stillpoint -- <command>   # the CLI from source: serve, review, approve,
 npx vitest run evals -u   # rewrite evals/coverage/ after a deliberate change to checks or covers
 npx vitest <pattern>   # one test file or folder, watching
 npm run guard          # the text guard over every tracked file and commit message
+npm run release -- <version> --title <words> --push   # tag a clean main HEAD that just passed the check
 
 git config core.hooksPath .githooks          # run the guard and npm run check before each commit, once per clone
 git config textguard.termsFile <path>        # the guard's local terms file, relative to the main checkout
@@ -53,7 +54,7 @@ The guard reads its terms from `TEXT_GUARD_TERMS` in CI. Locally it reads the fi
 | `src/promotion/`   | Rung decisions and their rules; the promotion case under `case/`, built from the ledger at an instant                                                                                                                                                   |
 | `examples/<name>/` | One example contract: `contract.ts`, its synthetic data and lookups, `fixtures/*.json`, `golden/*.json`, and a README naming the rules it implements                                                                                                    |
 | `evals/`           | The golden runner, break-one-field and the coverage report (`evals/coverage/`); the agent-eval harness (`agent/`), replay (`replay/`), the gate comparison and its bar (`gates/`), the promotion cases (`promotion/`), the check-eval runner (`cases/`) |
-| `scripts/`         | The text guard                                                                                                                                                                                                                                          |
+| `scripts/`         | The text guard and the release script                                                                                                                                                                                                                   |
 | `test/e2e/`        | The scripted MCP client and scripted fulfillers                                                                                                                                                                                                         |
 | `test/`            | The Vitest setup (no network, fixed seed) and repo-wide tests: layering, docs                                                                                                                                                                           |
 | `docs/`            | The roadmap                                                                                                                                                                                                                                             |
@@ -108,3 +109,5 @@ build against them, each in its own worktree and folders.
   commit passes `npm run check`. The subject is imperative and at most 72 characters; the body
   gives the engineering reason: the tradeoff, the measurement, the alternative rejected.
 - History stays linear: lanes rebase onto main, and main fast-forwards.
+- A release is tagged only by `npm run release`, never by hand: it tags a clean HEAD on main
+  whose declared versions match, after the full check passes on it.

@@ -33,6 +33,7 @@
     "test": "vitest run --project unit",
     "check": "npm run typecheck && npm run lint && npm run fingerprints -- --since HEAD && npm run test && npm run evals",
     "guard": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/text-guard.ts --files --commits",
+    "release": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/release.ts",
     "evals": "vitest run --project evals",
     "agent-evals": "node --conditions=source --experimental-strip-types --disable-warning=ExperimentalWarning evals/agent/main.ts",
     "replay": "node --conditions=source --experimental-strip-types --disable-warning=ExperimentalWarning evals/replay/main.ts",
