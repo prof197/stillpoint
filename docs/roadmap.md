@@ -303,10 +303,8 @@ notice.
       corrections in spot checks at auto
 - [ ] On the committed eval ledgers, each example's case shows why it does or doesn't support
       promotion, with no outcome assumed in advance
-- [ ] Each run records a hash of what the agent sees. Across a version bump that leaves it
-      unchanged, evidence carries over through replay, labeled as replayed, and the case lists
-      the runs that moved; when it changed, nothing carries over, and the case shows the previous
-      version's evidence beside its own, never pooled, with replay's count of moved runs
+- [ ] A bump keeps its evidence through replay when what the agent sees is unchanged; otherwise
+      the previous version's evidence shows beside the new one, never pooled
 - [ ] The promotion case names every unscored or unchecked field, so whoever promotes knows what
       auto will settle unread
 - [ ] A release, with promotion in DESIGN.md and OUTCOMES
@@ -347,3 +345,12 @@ notice.
 - [ ] An irreversible act runs only with an approval bound to a hash of its exact payload, and
       removing that guard makes a test fail
 - [ ] A release
+
+## Before the public release
+
+- [ ] A harder set of eval inputs, so the gate comparison can reach its bar
+- [ ] One-line check descriptions for agents, with their version bumps and fresh live runs
+- [ ] A hand trial in a second vendor's client
+- [ ] A review of the README and DESIGN.md as public text
+- [ ] Dropping Node 22
+- [ ] Publishing to npm
