@@ -1,3 +1,4 @@
+export * from "./acts/index.ts";
 export * from "./cases/index.ts";
 export * from "./contract/index.ts";
 export * from "./judgment/index.ts";

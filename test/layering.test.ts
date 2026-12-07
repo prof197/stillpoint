@@ -20,6 +20,7 @@ const SRC_LAYERS: Record<string, readonly string[]> = {
   cases: ["contract", "validate", "ledger"],
   stats: ["contract", "validate", "ledger"],
   promotion: ["contract", "validate", "schema", "ledger", "cases", "stats"],
+  acts: ["contract", "ledger"],
   cli: [
     "contract",
     "ledger",
@@ -31,6 +32,7 @@ const SRC_LAYERS: Record<string, readonly string[]> = {
     "cases",
     "stats",
     "promotion",
+    "acts",
   ],
 };
 
