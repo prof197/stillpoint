@@ -12,12 +12,15 @@ stop.
 
 ## Status
 
-stillpoint is being built in seven milestones ([roadmap](docs/roadmap.md)). The first five are
-here: contracts and validation, four example contracts with the check evals that prove their
+stillpoint is being built in seven milestones ([roadmap](docs/roadmap.md)). The first six are
+here: contracts and validation, six example contracts with the check evals that prove their
 checks, the MCP tools and a server, the run wrapper, the ledger, review from the CLI or a
 library API, stats and their readings, evals generated from reviewed cases and from live agent
-runs, promotion, where a person moves a population to auto on a case built from the ledger, and
-judgment, where a pinned model answers questions no check can and code decides from its answers.
+runs, promotion, where a person moves a population to auto on a case built from the ledger,
+judgment, where a pinned model answers questions no check can and code decides from its answers,
+chains of contracts reviewed as one, cheaper fulfillers that take over once they reproduce the
+reviewed cases offline, and irreversible acts that run only under a person's approval of their
+exact payload.
 [DESIGN.md](DESIGN.md) explains the design. Nothing is published to npm yet: install from
 the repository, which builds the package as it installs. `better-sqlite3` is an optional peer
 dependency, needed only for the SQLite ledger (`stillpoint/sqlite`) and the CLI commands that
@@ -390,6 +393,38 @@ function settleUp(balances: Readonly<Record<string, number>>) {
 The file is [`examples/expense-split/fulfiller.ts`](examples/expense-split/fulfiller.ts), and its
 test fills two trips.
 
+### Taking over from the agent
+
+Every review keeps what each lookup returned, so a labeled case can be replayed offline through
+any fulfiller. `qualify(contract, cases, fulfiller, { ledger, at, by, free })` replays a contract
+version's settled cases and records whether the fulfiller reproduced the accepted values of every
+one; `free` names the fields the input doesn't determine, which count when no check raises
+anything at them. A fulfiller started as a swap, `run(contract, input, fulfiller, { api, swap:
+true })`, is refused until its latest qualification reproduced every case, then starts at
+assist, with the qualification in its promotion case. The plain splitter above qualifies on
+every generated eval of the expense split ([Outcomes](#plain-code-in-place-of-the-agent)).
+
+## Chains
+
+A contract can build on other runs' work. Settle-up nets several trips' expense splits:
+
+```ts
+dependsOn: { trips: { contract: "expense_split", fields: ["balances"], many: true } },
+```
+
+A run names its upstream runs when it starts, `startRun("settle_up", {}, { upstream: { trips:
+[first, second] } })`, or `run(..., { api, upstream })` from your own code, or `upstream` on the
+`start_run` tool. stillpoint fills `trips` from their balances and records each as a source the
+offer cites. It starts from the trips' submitted offers once they have no blockers, and the runs
+form one chain: when any of them needs a person, the chain gets one review, each correction lands
+on the run that owns the field, and they settle together. A correction to a trip's balances
+fills the netting's input again; its offer is stale, so it goes back to its fulfiller (`resume`)
+or agent while the chain waits, or the person corrects it directly.
+
+A dependency with `requirePriorSettlement: true` waits instead: payment requests start only from
+a settled netting, and are refused with `upstream_waiting` until then. A step that writes to an
+outside system either waits like that or is declared an irreversible act.
+
 ## Reviewing
 
 Every decision names a person, and each review is kept as a labeled case: the run's input, every
@@ -401,6 +436,7 @@ npm run stillpoint -- review show <run> --db runs.db    # values, findings, the 
 npm run stillpoint -- approve <run> --offer <n> --by <name> --db runs.db
 npm run stillpoint -- correct <run> <field>=<value> --by <name> --contracts <module> --db runs.db
 npm run stillpoint -- reject <run> --reason "<why>" --by <name> --db runs.db
+npm run stillpoint -- approve-rest <run> --by <name> --db runs.db   # every undecided run in its chain
 ```
 
 An approval names the offer the person saw, so a newer offer needs a new review, and it records a
@@ -408,8 +444,13 @@ verdict, right or wrong, on each flag it clears (`--verdict check=right`). A cor
 as the person's own offer and validated like the agent's: an extracted value needs a citation
 (`--cite donorName=find_gift-1@donorName`), and each change can carry a note. A correction settles the
 run when nothing blocks it, or with `--override <reason>` despite a blocker, and the override is
-recorded. A reject closes the run unsettled. The CLI is a thin layer over the same review API in
-the library (`waiting`, `show`, `approve`, `correct`, `reject`), so an app can show its own queue.
+recorded. A reject closes the run unsettled. In a chain, `review show` lists the chain and what
+it waits on, and says when a run is back with its agent; a correction there needs every
+contract of the chain in `--contracts`, and rejecting a run rejects the runs downstream of it.
+`approve-rest` approves every undecided run in the chain, each on its own run, and refuses,
+saying why, while any still has a flag, a blocker or a gap, or waits for its agent. The CLI is a
+thin layer over the same review API in the library (`waiting`, `show`, `approve`, `correct`,
+`reject`, `approveRest`), so an app can show its own queue.
 
 On a judged run, a person can give their own answers to the judgment's questions
 (`--answer readsWarm=true register=formal`, with `--contracts` naming the contract's module), and
@@ -450,9 +491,25 @@ readings that suggest where a contract might change, each linked to its runs; no
 contract by itself. For a judged contract it also gives what the judgment cost, in all and per
 run, and how many calls the cache answered.
 
+## Irreversible acts
+
+An act does something that can't be taken back, such as sending payment requests. It is
+declared as code, a name, a Zod payload and `perform`, and only the act runner calls it:
+
+```sh
+npm run stillpoint -- act approve <run> --act send_payment_requests --acts <module> --payload requests.json --input <netting> --by <name> --db runs.db
+npm run stillpoint -- act show <run> --db runs.db
+```
+
+A person approves the act on a run once it and every run the payload draws on (`--input`) have
+settled, bound to a hash of the exact payload. `createActRunner({ ledger, now }).perform(act, { runId, approvalSeq, payload })` then
+runs it once: a payload that differs in any way, an unsettled input or a used approval is
+refused, and nothing is called. Every attempt is recorded with its receipt or error, and a
+failed one needs a new approval.
+
 ## Examples
 
-Four contracts, from fully checkable to mostly judgment. Each README names the rules its contract
+Six contracts, from fully checkable to mostly judgment, two of them built on others' work. Each README names the rules its contract
 implements and nothing more; the examples illustrate the library and don't cover their domains.
 
 | Example                                            | Checks can see                                                                      | No check can see                          |
@@ -461,6 +518,8 @@ implements and nothing more; the examples illustrate the library and don't cover
 | [Donor thank-you letter](examples/donor-letter/)   | The donor, the amount, and the goods-or-services statement                          | Whether the tone suits the donor          |
 | [Invoice from a purchase order](examples/invoice/) | Delivered lines against the estimate, the subtotal and total, billing within the PO | A line billed twice, and the freight rule |
 | [Meeting action items](examples/meeting-actions/)  | Owners attended, due dates follow the meeting, quotes are in the transcript         | Whether every action item was caught      |
+| [Settle up across trips](examples/settle-up/)      | Every value: net balances and transfers follow from the trips' balances             | Nothing                                   |
+| [Payment requests](examples/payment-requests/)     | One request per settled transfer, copied from it; each note names payee and amount  | Whether a note reads well                 |
 
 ## Evals
 
@@ -474,18 +533,21 @@ implements and nothing more; the examples illustrate the library and don't cover
 - **Coverage reports.** [`evals/coverage/`](evals/coverage/) holds each contract's fields by
   checks as proven, and its unchecked fields. The offer tool's JSON Schema for each example is in
   [`evals/schemas/`](evals/schemas/). CI fails if either drifts from its committed copy.
+- **Qualification.** The expense split's generated evals are replayed offline through the plain
+  splitter, and the result is committed in [`evals/qualify/report.md`](evals/qualify/report.md),
+  which CI rebuilds.
 
 ## Outcomes
 
 What's measured, each number with the command that reproduces it.
 
-- **Golden offers.** 92 hand-written offers across the four examples, each held to its exact
+- **Golden offers.** 118 hand-written offers across the six examples, each held to its exact
   findings, outcome and route: 29 for the donor letter, 16 for the expense split, 24 for the
-  invoice and 23 for the meeting actions. Each example's offers settle, go to review and block.
+  invoice, 23 for the meeting actions, 14 for settle-up and 12 for payment requests. Each example's offers settle, go to review and block.
   The counts are in each contract's coverage report under [`evals/coverage/`](evals/coverage/),
   which `npx vitest run evals` checks.
-- **Proven coverage.** Break-one-field proves every `covers` claim on all four examples, and the
-  same reports list the fields no check covers: none, on any of the four.
+- **Proven coverage.** Break-one-field proves every `covers` claim on all six examples, and the
+  same reports list the fields no check covers: none, on any of the six.
 - **Scripted outcomes.** `npx vitest run test/e2e` drives the real server over stdio with a
   scripted MCP client, one server hosting all four examples. It replays every golden offer and
   gets the route it should at assist: blocked, review, or review for a person who then approves
@@ -498,6 +560,12 @@ What's measured, each number with the command that reproduces it.
   auto: a clean run settles, flagged and `as_is` runs wait, the twentieth clean run waits as a
   spot check, a run settled with no person refuses review, and after a demotion a clean run
   waits again.
+- **The example chain.** `npx vitest run test/e2e/chain.test.ts` fans two trips' expense splits
+  into one settle-up, in process and over MCP with the CLI: at assist the chain gets one review, a
+  correction to a trip refills the netting, which goes back to its fulfiller, approve-the-rest
+  settles all three in one append, and payment requests wait for the netting to settle. Their
+  send act is refused on a changed payload and on a used approval, and sends one request per
+  transfer under the person's approval. A clean chain at auto settles unread.
 
 ### Agent evals
 
@@ -686,6 +754,16 @@ count in both versions' cases. Each case shows why that isn't yet enough:
   runs move, since they never called the delivery lookup version 2 added. Its five corrections made
   against withdrawn labels are shown and not counted. Gemini 4 Neon's version 1 population has
   no case to read: all 10 of its runs were left unfinished.
+
+### Plain code in place of the agent
+
+`npx vitest run evals/qualify` replays every generated eval of the expense split, version 1,
+offline through the plain splitter, with no key: the 60 labeled cases in the committed agent-eval
+ledgers, all settled. It reproduced 60 of 60, so it qualifies and starts at assist as a swap. The
+balances match exactly; the transfers have many right answers, so they count when the checks
+raise nothing at them. Held value for value, the transfers would miss on 33 of the 60; as an
+unordered set, they equal the accepted ones in 60 of 60, which is reported, not required. The
+numbers are in [`evals/qualify/report.md`](evals/qualify/report.md).
 
 ## Development
 
