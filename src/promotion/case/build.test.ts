@@ -885,3 +885,48 @@ describe("buildCase: coverage, the table and the instant", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 });
+
+describe("buildCase: a fulfiller's qualification", () => {
+  const qualification = (at: string, misses: { runId: string; fields: string[] }[] = []) => ({
+    type: "qualified" as const,
+    population: P1,
+    at,
+    by: KNOWN,
+    contract: { name: "order_note", version: 1 },
+    fulfiller: { name: "plain", version: 1, configHash: "cfg-1" },
+    cases: { count: 4, hash: hashJson(["run-001.4"]) },
+    reproduced: 4 - misses.length,
+    misses: misses.map((miss) => ({ ...miss, reviewSeq: 4 })),
+  });
+
+  it("shows the latest replay as of the instant, and whether it qualifies", async () => {
+    const ledger = new MemoryLedger();
+    await ledger.qualify(qualification(at(1), [{ runId: "run-002", fields: ["note"] }]));
+    await ledger.qualify(qualification(at(20)));
+
+    const early = await buildCase(ledger, P1, options([v1], { at: at(5) }));
+    expect(early.qualification).toEqual({
+      at: at(1),
+      by: "known-values",
+      cases: 4,
+      reproduced: 3,
+      qualifies: false,
+      misses: [{ runId: "run-002", reviewSeq: 4, fields: ["note"] }],
+    });
+    expect(formatCase(early)).toContain(
+      `Not qualified by replay: reproduced 3 of 4 generated evals, so it may not fill the contract (${at(1)}, by known-values)`,
+    );
+    expect(formatCase(early)).toContain("  missed run-002 review 4: differs at note");
+
+    const later = await buildCase(ledger, P1, options([v1], { at: at(30) }));
+    expect(later.qualification).toMatchObject({ reproduced: 4, qualifies: true, misses: [] });
+    expect(formatCase(later)).toContain(
+      `Qualified by replay: reproduced all 4 generated evals (${at(20)}, by known-values)`,
+    );
+  });
+
+  it("leaves a population no replay qualified as its case always read", async () => {
+    const shown = await buildCase(new MemoryLedger(), P1, options([v1]));
+    expect(shown).not.toHaveProperty("qualification");
+  });
+});

@@ -11,6 +11,7 @@ import {
   type LabeledCase,
   majorOf,
   populationKey,
+  qualifies,
   type ReadonlyLedger,
   type Reviewer,
   type StoredEvent,
@@ -274,6 +275,9 @@ export const buildCase: BuildCase = async (ledger, population, options) => {
   const decisions = (await ledger.decisions({ population })).filter(
     (decision) => Date.parse(decision.at) <= atMs,
   );
+  const qualified = (await ledger.qualifications({ population }))
+    .filter((made) => Date.parse(made.at) <= atMs)
+    .at(-1);
 
   return {
     population,
@@ -283,6 +287,21 @@ export const buildCase: BuildCase = async (ledger, population, options) => {
     readAt: options.at,
     agreement,
     carryover,
+    ...(qualified && {
+      qualification: {
+        at: qualified.at,
+        by: qualified.by.name,
+        cases: qualified.cases.count,
+        reproduced: qualified.reproduced,
+        qualifies: qualifies(qualified),
+        misses: qualified.misses.map(({ runId, reviewSeq, fields, error }) => ({
+          runId,
+          reviewSeq,
+          fields: [...fields],
+          ...(error === undefined ? {} : { error }),
+        })),
+      },
+    }),
     moved: movedRuns(replayed),
     unread: {
       unchecked: [...covered.unchecked],

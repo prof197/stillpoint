@@ -15,6 +15,7 @@ export function formatCase(shown: PromotionCase): string[] {
     "",
     ...shown.agreement.map((row) => lead(row)),
     shown.carryover.line,
+    ...qualificationLines(shown.qualification),
     "",
   ];
 
@@ -191,4 +192,20 @@ function percent(rate: number): string {
 
 function plural(count: number, noun: string): string {
   return count === 1 ? noun : `${noun}s`;
+}
+
+/** The replay a fulfiller qualified on, or failed to, under the lead it qualifies. */
+function qualificationLines(qualification: PromotionCase["qualification"]): string[] {
+  if (qualification === undefined) return [];
+  const { cases, reproduced, at, by } = qualification;
+  const head = qualification.qualifies
+    ? `Qualified by replay: reproduced all ${cases} generated evals (${at}, by ${by})`
+    : `Not qualified by replay: reproduced ${reproduced} of ${cases} generated evals, so it may not fill the contract (${at}, by ${by})`;
+  return [
+    head,
+    ...qualification.misses.map(
+      (miss) =>
+        `  missed ${miss.runId} review ${miss.reviewSeq}: ${miss.error ?? `differs at ${miss.fields.join(", ")}`}`,
+    ),
+  ];
 }

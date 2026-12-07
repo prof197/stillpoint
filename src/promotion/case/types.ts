@@ -26,6 +26,12 @@ export interface PromotionCase {
   readonly agreement: readonly AgreementRow[];
   /** How many of those runs are live and how many replayed, and why replayed runs count. */
   readonly carryover: Carryover;
+  /**
+   * The latest replay of the generated evals through this population's fulfiller, as of the
+   * instant: how many accepted values it reproduced, and whether that lets it fill the contract.
+   * Absent when none was run, so a population that never needed one reads as it always did.
+   */
+  readonly qualification?: CaseQualification;
   /** Runs replay judged differently under this version than under the one they ran under. */
   readonly moved: readonly MovedRun[];
   /** What auto would settle without anyone reading it. */
@@ -53,6 +59,23 @@ export interface PromotionCase {
   readonly rates: readonly FieldRate[];
   /** The decisions already made on this population, oldest first. */
   readonly decisions: readonly PastDecision[];
+}
+
+/** A fulfiller's replay of the generated evals, as the case shows it. */
+export interface CaseQualification {
+  readonly at: string;
+  /** Who ran it: a person's name, or an automated actor's. */
+  readonly by: string;
+  readonly cases: number;
+  readonly reproduced: number;
+  /** Every case replayed reproduced, so the fulfiller may fill the contract. */
+  readonly qualifies: boolean;
+  readonly misses: readonly {
+    readonly runId: string;
+    readonly reviewSeq: number;
+    readonly fields: readonly string[];
+    readonly error?: string;
+  }[];
 }
 
 /** A run the case points at. */
