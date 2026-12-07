@@ -281,34 +281,111 @@ notice.
       ([`evals/agent/spend.jsonl`](../evals/agent/spend.jsonl)).
 ## M4: Promotion
 
-- [ ] Runs are grouped into populations by contract version and by client name, major version
+- [x] Runs are grouped into populations by contract version and by client name, major version
       and label; a new contract version or major client version starts a new population at
       assist
-- [ ] `promote show` builds the case from the ledger: coverage, then agreement on the runs with
+
+      Evidence: `npm test`: `src/cli/rungs.test.ts` "a promotion holds for its population alone:
+      a new contract version or client major starts at assist", "counts a 0.x client's minor
+      version as its major" and "starts a fulfiller's new version or configuration at assist"
+      pass.
+- [x] `promote show` builds the case from the ledger: coverage, then agreement on the runs with
       no findings with a Beta lower bound and the rule-of-three table, then recency and the
       corrections
-- [ ] A case for a client we don't control carries the call-out and shows the previous major
+
+      Evidence: `npm test`: `src/promotion/case/bound.test.ts` passes 7 tests, among them
+      "matches the reference values" and "takes 149 clean runs, all agreed, to claim 98%";
+      `src/promotion/case/build.test.ts` "counts each reviewer kind on its own row, never pooled,
+      naming the approvers", "names the fields nothing checks and the checks on the rest",
+      "reads the ledger as it stood at the instant given" and "formats the case in the order
+      it's read" pass; `src/cli/case.test.ts` "prints the case read now, then the hash a
+      decision names" passes, and `test/e2e/promotion.test.ts` "shows the case read now and
+      promotes on its hash, and only on that hash" runs it on a ledger a real server wrote.
+- [x] A case for a client we don't control carries the call-out and shows the previous major
       version's evidence beside its own, never pooled, and marks minor-version changes
-- [ ] `promote`, `keep` and `demote` record a named person, their reason and the case they saw;
+
+      Evidence: `npm test`: `src/promotion/case/build.test.ts` "carries the call-out, marks minor
+      versions and shows the previous major beside" passes.
+- [x] `promote`, `keep` and `demote` record a named person, their reason and the case they saw;
       no rung changes without one
-- [ ] At auto, runs with no findings settle without review, and anything flagged, blocked or
+
+      Evidence: `npm test`: `src/promotion/decide.test.ts` passes 13 tests, among them "records
+      the named person, their reason and the case they read, and moves the rung" and its
+      refusals ("when the hash named isn't the case's now", "when another decision is recorded
+      between reading the rung and deciding"); `src/cli/rungs.test.ts` "leaves every population
+      at assist through any runs, reviews and settlements" passes; the ledger conformance suite
+      holds both ledgers to the decision rules; `test/e2e/promotion.test.ts` "demotes on a fresh
+      case, after which a clean run waits for a person again" reads the two decisions back from
+      SQLite.
+- [x] At auto, runs with no findings settle without review, and anything flagged, blocked or
       submitted `as_is` still waits for a person
-- [ ] At auto, a per-contract share of clean runs (1 in 20 by default) still goes to review as a
+
+      Evidence: `npm test`: `src/loop/loop.test.ts` "settles a clean run at auto, info findings
+      and all" and "still sends flagged, as is and exhausted runs to a person, and doesn't count
+      them" pass; `test/e2e/promotion.test.ts` "settles clean runs at auto, while flagged and
+      as_is runs still wait" passes through the server over stdio.
+- [x] At auto, a per-contract share of clean runs (1 in 20 by default) still goes to review as a
       spot check; settlement is final, with no late corrections
-- [ ] The model-based test covers rungs: no run at assist settles without a person, and no rung
+
+      Evidence: `npm test`: `src/loop/loop.test.ts` "sends every 20th clean run to a person, with
+      its reason explained, and settles the rest", "takes each contract's own share", "picks one
+      spot check when two runs of a population submit at once" and "is final: a run that settled
+      on its own takes no review" pass; `test/e2e/promotion.test.ts` "sends one clean run in 20
+      at auto to a person as a spot check" and "holds settlement final at auto: a run settled
+      with no person can't be approved or rejected" pass.
+- [x] The model-based test covers rungs: no run at assist settles without a person, and no rung
       changes without a recorded decision
-- [ ] Stats give the readings, each linked to its runs and none changing a contract by itself: a
+
+      Evidence: `npm test`: `src/loop/model.test.ts` "never breaks the rules, at either rung"
+      passes over 300 sequences, with promote, keep and demote among its commands; each of 13
+      deliberate bugs, among them a run settling at assist and a rung read from the first
+      decision instead of the last, was put in alone and caught.
+- [x] Stats give the readings, each linked to its runs and none changing a contract by itself: a
       field corrected often with no check covering it, corrections citing facts the lookups
       lack, a flag reviewers mostly mark wrong, a blocker people often override, and rising
       corrections in spot checks at auto
-- [ ] On the committed eval ledgers, each example's case shows why it does or doesn't support
-      promotion, with no outcome assumed in advance
-- [ ] A bump keeps its evidence through replay when what the agent sees is unchanged; otherwise
-      the previous version's evidence shows beside the new one, never pooled
-- [ ] The promotion case names every unscored or unchecked field, so whoever promotes knows what
-      auto will settle unread
-- [ ] A release, with promotion in DESIGN.md and OUTCOMES
 
+      Evidence: `npm test`: `src/stats/readings/readings.test.ts` passes 23 tests, one that
+      fires and one that doesn't for each reading, each checking the runs it links; "never
+      reaches a ledger's append or decide, from readings or from stats" and "runs on a view
+      whose methods are only the read ones" pass, and "puts each population's readings in its
+      stats and its block, each with its runs" shows them in `stats`.
+- [x] On the committed eval ledgers, each example's case shows why it does or doesn't support
+      promotion, with no outcome assumed in advance
+
+      Evidence: `npm run promotion` exits 0 locally and in CI run 47713053772, building all 30
+      populations' cases into the committed [report](../evals/promotion/report.md), each with
+      what it shows for and against promotion; `npm run evals`:
+      `evals/promotion/promotion.test.ts` passes 6 tests. Every clean run was approved
+      unchanged, and every case shows what holds it back: no person's review, 6 to 10 clean
+      runs (a bound of 60.7% to 74.1%), and on all but invoice version 2, fields auto would
+      settle unread. The correction made against the withdrawn invoice label is shown and not
+      counted.
+- [x] A bump keeps its evidence through replay when what the agent sees is unchanged; otherwise
+      the previous version's evidence shows beside the new one, never pooled
+
+      Evidence: `npm test`: `src/schema/agent-view.test.ts` "stays the same across a bump that
+      changes only the version or the checks" and "changes with a field, a field's description,
+      a lookup or the input" pass; `src/promotion/case/build.test.ts` "replays an earlier
+      version's runs after a check-only change and lists the moved", "shows a version whose
+      agent view changed beside, never pooled, with replay's moved count" and "explains a view
+      it can't work out, and carries nothing over" pass. On the eval ledgers, invoice version
+      2's cases show version 1 beside, with 38 of its 50 reviewed runs moved.
+- [x] The promotion case names every unscored or unchecked field, so whoever promotes knows what
+      auto will settle unread
+
+      Evidence: `npm test`: `src/promotion/case/build.test.ts` "names the fields nothing checks
+      and the checks on the rest" and "marks withdrawn corrections and counts their fields as
+      unjudged on that run" pass; in the [report](../evals/promotion/report.md), each case
+      lists what auto would settle unread: `letter`, `transfers`, `items.task` and
+      `items.quote` unjudged by the automated reviewer, and invoice version 1's withdrawn
+      fields.
+- [x] A release, with promotion in DESIGN.md and OUTCOMES
+
+      Evidence: DESIGN.md's Promotion section and README's Promotion section and "Promotion cases
+      on the eval ledgers" under Outcomes; `package.json` and `STILLPOINT_VERSION` are 0.3.0,
+      which `test/version.test.ts` holds equal; `git tag v0.3.0` marks this commit, pushed with
+      it (`git ls-remote --tags origin v0.3.0`).
 ## M5: Judgment
 
 - [ ] A contract can declare one judgment: questions with typed answers (yes/no or a short list
