@@ -23,6 +23,14 @@ export interface Ledger {
    * second time, or settles a run that has already settled. Nothing is written when it rejects.
    */
   append(event: LedgerEvent): Promise<StoredEvent>;
+  /**
+   * Appends several events, to one run or to several, all or none, and resolves to them as
+   * stored, in order. A chain settles together, so a refusal part way must leave none of its
+   * settlements behind. Each event is held to `append`'s rules as the events before it in the
+   * batch leave the ledger; on the first refusal it rejects with that LedgerRefusal, naming the
+   * event's run, and nothing is written.
+   */
+  appendAll(events: readonly LedgerEvent[]): Promise<readonly StoredEvent[]>;
   /** One run's history, in the order it was appended; empty for an unknown run. */
   events(runId: string): Promise<readonly StoredEvent[]>;
   /** Every run's start, in the order runs started, optionally for one population. */
@@ -48,7 +56,7 @@ export interface Ledger {
 }
 
 /** The reading half of a ledger: everything but appending events and recording decisions. */
-export type ReadonlyLedger = Omit<Ledger, "append" | "decide">;
+export type ReadonlyLedger = Omit<Ledger, "append" | "appendAll" | "decide">;
 
 /**
  * A view of a ledger that can only read. What reads the ledger to suggest a change, such as the

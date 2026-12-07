@@ -22,27 +22,48 @@ export class MemoryLedger implements Ledger {
   readonly #decisions: StoredDecision[] = [];
 
   async append(event: LedgerEvent): Promise<StoredEvent> {
-    const parsed = ledgerEventSchema.safeParse(event);
-    if (!parsed.success) {
-      throw new LedgerRefusal("invalid_event", `Not a ledger event: ${parsed.error.message}`);
-    }
-    const next = parsed.data;
-    const history = this.#byRun.get(next.runId);
-    if (next.type === "run_started") {
-      if (history !== undefined) {
-        throw new LedgerRefusal("run_exists", `Run "${next.runId}" has already started`);
+    const [stored] = await this.appendAll([event]);
+    return stored as StoredEvent;
+  }
+
+  async appendAll(events: readonly LedgerEvent[]): Promise<readonly StoredEvent[]> {
+    // Every event is judged against the ledger as the ones before it in the batch would leave
+    // it, and only then is any of them kept, so a refusal writes nothing.
+    const lengths = new Map<string, number>();
+    const settled = new Set<string>();
+    const stored: StoredEvent[] = [];
+    for (const event of events) {
+      const parsed = ledgerEventSchema.safeParse(event);
+      if (!parsed.success) {
+        throw new LedgerRefusal("invalid_event", `Not a ledger event: ${parsed.error.message}`);
       }
-    } else if (history === undefined) {
-      throw new LedgerRefusal("unknown_run", `Run "${next.runId}" hasn't started`);
-    } else if (next.type === "settled" && history.some((e) => e.type === "settled")) {
-      throw new LedgerRefusal("already_settled", `Run "${next.runId}" has already settled`);
+      const next = parsed.data;
+      const history = this.#byRun.get(next.runId);
+      const length = lengths.get(next.runId) ?? history?.length ?? 0;
+      if (next.type === "run_started") {
+        if (length > 0) {
+          throw new LedgerRefusal("run_exists", `Run "${next.runId}" has already started`);
+        }
+      } else if (length === 0) {
+        throw new LedgerRefusal("unknown_run", `Run "${next.runId}" hasn't started`);
+      } else if (
+        next.type === "settled" &&
+        (settled.has(next.runId) || history?.some((e) => e.type === "settled"))
+      ) {
+        throw new LedgerRefusal("already_settled", `Run "${next.runId}" has already settled`);
+      }
+      if (next.type === "settled") settled.add(next.runId);
+      lengths.set(next.runId, length + 1);
+      stored.push(deepFreeze({ ...next, seq: length + 1 }) as StoredEvent);
     }
-    const stored = deepFreeze({ ...next, seq: (history?.length ?? 0) + 1 }) as StoredEvent;
-    if (history === undefined) {
-      this.#byRun.set(next.runId, [stored]);
-      this.#starts.push(stored as StoredEventOf<"run_started">);
-    } else {
-      history.push(stored);
+    for (const event of stored) {
+      const history = this.#byRun.get(event.runId);
+      if (history === undefined) {
+        this.#byRun.set(event.runId, [event]);
+        this.#starts.push(event as StoredEventOf<"run_started">);
+      } else {
+        history.push(event);
+      }
     }
     return stored;
   }

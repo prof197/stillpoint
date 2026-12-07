@@ -80,11 +80,17 @@ export class SqliteLedger implements Ledger {
   }
 
   async append(event: LedgerEvent): Promise<StoredEvent> {
-    const parsed = ledgerEventSchema.safeParse(event);
-    if (!parsed.success) {
-      throw new LedgerRefusal("invalid_event", `Not a ledger event: ${parsed.error.message}`);
-    }
-    const next = parsed.data;
+    return this.#insertEvent(parseEvent(event));
+  }
+
+  async appendAll(events: readonly LedgerEvent[]): Promise<readonly StoredEvent[]> {
+    // Parsed before the transaction, so a malformed event never takes the write lock; inside
+    // it, the database's own rules refuse, and a refusal rolls back every insert before it.
+    const parsed = events.map(parseEvent);
+    return this.#driver.transaction(() => parsed.map((event) => this.#insertEvent(event)));
+  }
+
+  #insertEvent(next: LedgerEvent): StoredEvent {
     const population = next.type === "run_started" ? next.population : null;
     let row: Row | undefined;
     try {
@@ -162,6 +168,14 @@ export class SqliteLedger implements Ledger {
   async rungOf(population: string): Promise<Rung> {
     return (await this.decisions({ population })).at(-1)?.to ?? "assist";
   }
+}
+
+function parseEvent(event: LedgerEvent): LedgerEvent {
+  const parsed = ledgerEventSchema.safeParse(event);
+  if (!parsed.success) {
+    throw new LedgerRefusal("invalid_event", `Not a ledger event: ${parsed.error.message}`);
+  }
+  return parsed.data;
 }
 
 /** Parses a stored decision on the way out, as events are. */

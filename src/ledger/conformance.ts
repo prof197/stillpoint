@@ -11,7 +11,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
   describe(`${name} conforms to Ledger`, () => {
     it("numbers each run's events from 1 and reads them back as appended", async () => {
       const ledger = make();
-      const appended = await appendAll(ledger, sampleRun("run-001"));
+      const appended = await appendEach(ledger, sampleRun("run-001"));
       expect(appended.map((e) => e.seq)).toEqual([1, 2, 3, 4, 5, 6]);
       expect(await ledger.events("run-001")).toEqual(
         sampleRun("run-001").map((event, i) => ({ ...event, seq: i + 1 })),
@@ -120,7 +120,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
 
     it("settles a run once", async () => {
       const ledger = make();
-      await appendAll(ledger, sampleRun("run-001"));
+      await appendEach(ledger, sampleRun("run-001"));
       await expectRefusal(ledger.append(settle("run-001")), "already_settled");
       expect((await ledger.events("run-001")).filter((e) => e.type === "settled")).toHaveLength(1);
     });
@@ -128,16 +128,70 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
     it("keeps a judgment's answers, its findings on a submit, and a person's answers", async () => {
       const ledger = make();
       const events = judgedRun("run-001");
-      await appendAll(ledger, events);
+      await appendEach(ledger, events);
       expect(await ledger.events("run-001")).toEqual(
         events.map((event, i) => ({ ...event, seq: i + 1 })),
       );
     });
 
+    it("appends events across runs all at once, each numbered within its run", async () => {
+      const ledger = make();
+      await appendEach(ledger, [start("run-001"), start("run-002")]);
+      const chain = ["run-001", "run-002"];
+      const stored = await ledger.appendAll([
+        agentOffer("run-001", { total: 1 }),
+        start("run-003"),
+        agentOffer("run-003", { total: 3 }),
+        { ...settle("run-001"), via: { type: "submitted", seq: 2 }, offerSeq: 2, chain },
+        { ...settle("run-002"), via: { type: "submitted", seq: 1 }, offerSeq: 1, chain },
+      ]);
+      expect(stored.map(({ runId, seq, type }) => [runId, seq, type])).toEqual([
+        ["run-001", 2, "offer_made"],
+        ["run-003", 1, "run_started"],
+        ["run-003", 2, "offer_made"],
+        ["run-001", 3, "settled"],
+        ["run-002", 2, "settled"],
+      ]);
+      expect(await ledger.events("run-002")).toEqual([{ ...start("run-002"), seq: 1 }, stored[4]]);
+      expect((await ledger.runs()).map((run) => run.runId)).toEqual([
+        "run-001",
+        "run-002",
+        "run-003",
+      ]);
+    });
+
+    it.each([
+      ["a second settlement in the batch", "already_settled"],
+      ["a run that hasn't started", "unknown_run"],
+      ["a malformed event", "invalid_event"],
+    ] as const)("writes nothing when one event is refused: %s", async (what, code) => {
+      const ledger = make();
+      await appendEach(ledger, [start("run-001"), start("run-002")]);
+      const refused: LedgerEvent =
+        what === "a second settlement in the batch"
+          ? settle("run-002")
+          : what === "a run that hasn't started"
+            ? agentOffer("run-404", { total: 1 })
+            : ({ ...settle("run-002"), values: undefined } as unknown as LedgerEvent);
+      await expectRefusal(
+        ledger.appendAll([
+          start("run-003"),
+          agentOffer("run-001", { total: 1 }),
+          settle("run-002"),
+          refused,
+        ]),
+        code,
+      );
+      expect(await ledger.events("run-001")).toHaveLength(1);
+      expect(await ledger.events("run-002")).toHaveLength(1);
+      expect(await ledger.events("run-003")).toEqual([]);
+      expect(await ledger.runs()).toHaveLength(2);
+    });
+
     it("keeps a downstream run's upstream links, its refills and a chain's settlement", async () => {
       const ledger = make();
       const events = chainedRun("run-002");
-      await appendAll(ledger, [start("run-001"), ...events]);
+      await appendEach(ledger, [start("run-001"), ...events]);
       expect(await ledger.events("run-002")).toEqual(
         events.map((event, i) => ({ ...event, seq: i + 1 })),
       );
@@ -146,7 +200,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
     it("refuses a refill made by anyone but a reviewer", async () => {
       const ledger = make();
       const [first, refill] = chainedRun("run-002");
-      await appendAll(ledger, [first] as LedgerEvent[]);
+      await appendEach(ledger, [first] as LedgerEvent[]);
       await expectRefusal(
         ledger.append({ ...(refill as LedgerEvent), by: agent } as LedgerEvent),
         "invalid_event",
@@ -157,7 +211,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
     it("refuses a judgment answered by anyone but an automated actor", async () => {
       const ledger = make();
       const [first, second, judged] = judgedRun("run-001");
-      await appendAll(ledger, [first, second] as LedgerEvent[]);
+      await appendEach(ledger, [first, second] as LedgerEvent[]);
       for (const by of [agent, { kind: "person", name: "reviewer-one" }]) {
         await expectRefusal(ledger.append({ ...judged, by } as LedgerEvent), "invalid_event");
       }
@@ -194,7 +248,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
 
     it("writes no case for a run no person reviewed", async () => {
       const ledger = make();
-      await appendAll(ledger, [
+      await appendEach(ledger, [
         start("run-001"),
         agentOffer("run-001", { total: 3000 }),
         { ...settle("run-001"), by: agent, offerSeq: 2, via: { type: "submitted", seq: 2 } },
@@ -204,7 +258,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
 
     it("writes an approval as a case", async () => {
       const ledger = make();
-      await appendAll(ledger, sampleRun("run-001"));
+      await appendEach(ledger, sampleRun("run-001"));
       expect(await ledger.cases()).toEqual([
         {
           runId: "run-001",
@@ -238,7 +292,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
 
     it("writes a settled correction with its changes, notes, verdicts and override", async () => {
       const ledger = make();
-      await appendAll(ledger, correctedRun("run-001"));
+      await appendEach(ledger, correctedRun("run-001"));
       const [labeled, ...rest] = await ledger.cases();
       expect(rest).toEqual([]);
       expect(labeled).toEqual({
@@ -271,7 +325,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
     it("labels an automated review as automated, never as a person", async () => {
       const ledger = make();
       const automated = { kind: "automated", name: "known-values" } as const;
-      await appendAll(ledger, [
+      await appendEach(ledger, [
         start("run-001"),
         agentOffer("run-001", { total: 3000 }),
         {
@@ -301,7 +355,7 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
 
     it("writes every review of a run, settled or not, in the order it was made", async () => {
       const ledger = make();
-      await appendAll(ledger, [
+      await appendEach(ledger, [
         start("run-001"),
         agentOffer("run-001", { total: 3000 }),
         personOffer("run-001", { total: 2500 }),
@@ -343,10 +397,10 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
 
     it("lists cases by population, in the order runs started", async () => {
       const ledger = make();
-      await appendAll(ledger, correctedRun("run-b"));
-      await appendAll(ledger, correctedRun("run-a", "other@1"));
+      await appendEach(ledger, correctedRun("run-b"));
+      await appendEach(ledger, correctedRun("run-a", "other@1"));
       await ledger.append(start("run-c"));
-      await appendAll(ledger, sampleRun("run-d"));
+      await appendEach(ledger, sampleRun("run-d"));
       expect((await ledger.cases()).map((c) => c.runId)).toEqual(["run-b", "run-a", "run-d"]);
       expect((await ledger.cases({ population: "toy@1" })).map((c) => c.runId)).toEqual([
         "run-b",
@@ -367,7 +421,7 @@ async function expectRefusal(append: Promise<unknown>, code: LedgerRefusalCode):
 }
 
 /** Appends events one at a time, in order, as a run would. */
-async function appendAll(ledger: Ledger, events: readonly LedgerEvent[]) {
+async function appendEach(ledger: Ledger, events: readonly LedgerEvent[]) {
   const stored = [];
   for (const event of events) stored.push(await ledger.append(event));
   return stored;
