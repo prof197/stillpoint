@@ -617,5 +617,7 @@ describe("the loop under random calls", () => {
     for (const [outcome, count] of Object.entries(reached)) {
       expect(count, outcome).toBeGreaterThan(0);
     }
-  });
+    // 300 sequences take a few seconds alone, and twice that or more beside the rest of the
+    // suite; the default five would fail a slow machine on time rather than on the rules.
+  }, 60_000);
 });
