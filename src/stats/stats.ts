@@ -7,7 +7,15 @@ import {
   type StoredEvent,
   type StoredEventOf,
 } from "../ledger/index.ts";
+import {
+  type AnswersLookup,
+  answersFromEvents,
+  chainAnswers,
+  labelAgreement,
+  reviewAgreement,
+} from "./agreement.ts";
 import { type ChangeTally, emptyTally, frozenTally, tallyChange } from "./change.ts";
+import type { BlindLabels } from "./labels.ts";
 import { readingsOf } from "./readings/readings.ts";
 import { correctedRate, spotChecksOf } from "./readings/spot.ts";
 import type { Readings, ReadingThresholds } from "./readings/types.ts";
@@ -17,6 +25,7 @@ import {
   type FieldStats,
   type FindingCount,
   type FlagVerdicts,
+  type JudgmentCost,
   type OutcomeMix,
   type PopulationSource,
   type PopulationStats,
@@ -34,6 +43,17 @@ export interface StatsOptions {
   readonly population?: string;
   /** Overrides for some readings' thresholds; the rest keep their defaults. */
   readonly thresholds?: Partial<ReadingThresholds>;
+  /**
+   * The judgment's answers by request key, beyond those the read runs' judged events hold, such
+   * as a committed cache: what blind labels, and reviews whose submit recorded no answers, are
+   * compared with.
+   */
+  readonly answers?: AnswersLookup;
+  /**
+   * People's blind answers on samples of recorded work, each compared with the model's answers
+   * for the keys it labels. Each file's contract version must be among the contracts given.
+   */
+  readonly blindLabels?: readonly BlindLabels[];
 }
 
 type Start = StoredEventOf<"run_started">;
@@ -67,24 +87,36 @@ export async function statsOf(ledger: Ledger, options: StatsOptions): Promise<St
       .map((decision) => decision.population),
   );
 
+  const groups = await Promise.all(
+    [...Map.groupBy(starts, (start) => start.population)].map(async ([population, runStarts]) => ({
+      population,
+      runStarts,
+      runs: await Promise.all(
+        runStarts.map(async (start): Promise<RunFacts> => {
+          const events = await ledger.events(start.runId);
+          return {
+            start,
+            events,
+            agentOffers: events.filter(
+              (event): event is OfferMade =>
+                event.type === "offer_made" && event.by.kind === "agent",
+            ),
+            settled: events.find(
+              (event): event is StoredEventOf<"settled"> => event.type === "settled",
+            ),
+            cases: casesByRun.get(start.runId) ?? [],
+          };
+        }),
+      ),
+    })),
+  );
+  const answers = chainAnswers(
+    answersFromEvents(groups.flatMap((group) => group.runs.flatMap((run) => run.events))),
+    ...(options.answers === undefined ? [] : [options.answers]),
+  );
+
   const populations: PopulationStats[] = [];
-  for (const [population, runStarts] of Map.groupBy(starts, (start) => start.population)) {
-    const runs = await Promise.all(
-      runStarts.map(async (start): Promise<RunFacts> => {
-        const events = await ledger.events(start.runId);
-        return {
-          start,
-          events,
-          agentOffers: events.filter(
-            (event): event is OfferMade => event.type === "offer_made" && event.by.kind === "agent",
-          ),
-          settled: events.find(
-            (event): event is StoredEventOf<"settled"> => event.type === "settled",
-          ),
-          cases: casesByRun.get(start.runId) ?? [],
-        };
-      }),
-    );
+  for (const { population, runStarts, runs } of groups) {
     const contract = options.contracts?.find(
       (candidate) =>
         candidate.name === runStarts[0]?.contract.name &&
@@ -97,10 +129,31 @@ export async function statsOf(ledger: Ledger, options: StatsOptions): Promise<St
         everAtAuto: everAtAuto.has(population),
         readings: { found: found?.found ?? [], unread: found?.unread ?? [] },
         atMs,
+        answers,
       }),
     );
   }
-  return { at: options.at, populations, versionCurves: versionCurves(populations) };
+  const blindLabels = (options.blindLabels ?? []).map((labels) => {
+    const contract = options.contracts?.find(
+      (candidate) =>
+        candidate.name === labels.contract.name && candidate.version === labels.contract.version,
+    );
+    if (contract === undefined) {
+      throw new Error(
+        `Blind labels by ${labels.labeledBy} answer ${labels.contract.name}@${labels.contract.version}'s questions; give that contract to compare them`,
+      );
+    }
+    return {
+      contract: { ...labels.contract },
+      agreement: labelAgreement(contract, labels, answers),
+    };
+  });
+  return {
+    at: options.at,
+    populations,
+    versionCurves: versionCurves(populations),
+    blindLabels,
+  };
 }
 
 interface PopulationContext {
@@ -109,13 +162,14 @@ interface PopulationContext {
   readonly everAtAuto: boolean;
   readonly readings: Readings;
   readonly atMs: number;
+  readonly answers: AnswersLookup;
 }
 
 function populationStats(
   population: string,
   runs: readonly RunFacts[],
   contract: AnyContract | undefined,
-  { rung, everAtAuto, readings, atMs }: PopulationContext,
+  { rung, everAtAuto, readings, atMs, answers }: PopulationContext,
 ): PopulationStats {
   const first = runs[0]?.start;
   if (first === undefined) throw new Error(`Population "${population}" has no runs`);
@@ -163,9 +217,18 @@ function populationStats(
           ),
         )
       : "not_applicable",
+    judgmentCost: judgmentCostOf(runs),
+    answerAgreement:
+      contract === undefined
+        ? []
+        : reviewAgreement(
+            contract,
+            runs.map((run) => run.events),
+            answers,
+          ),
     readings,
     callout: source.kind === "client" ? CLIENT_CALLOUT : undefined,
-    warnings: warningsOf(runs, source),
+    warnings: warningsOf(runs, source, contract),
   };
 }
 
@@ -194,8 +257,21 @@ function sourceOf(runs: readonly RunFacts[]): PopulationSource {
   return { kind: "direct", ...label };
 }
 
-function warningsOf(runs: readonly RunFacts[], source: PopulationSource): string[] {
+function warningsOf(
+  runs: readonly RunFacts[],
+  source: PopulationSource,
+  contract: AnyContract | undefined,
+): string[] {
   const warnings: string[] = [];
+  const answered = runs.some((run) =>
+    run.events.some((event) => event.type === "reviewed" && event.answers !== undefined),
+  );
+  if (answered && contract === undefined) {
+    const first = runs[0]?.start.contract;
+    warnings.push(
+      `Reviews here answer judgment questions, but ${first === undefined ? "the contract" : `${first.name}@${first.version}`} wasn't given, so their agreement with the model can't be worked out: it compares each answer by its question's kind.`,
+    );
+  }
   const stillpoints = distinct(runs.map((run) => run.start.stillpoint));
   if (stillpoints.length > 1) {
     warnings.push(
@@ -208,6 +284,33 @@ function warningsOf(runs: readonly RunFacts[], source: PopulationSource): string
     );
   }
   return warnings;
+}
+
+/** The population's judged events added up: calls, cache hits, failures and their cost. */
+function judgmentCostOf(runs: readonly RunFacts[]): JudgmentCost {
+  let calls = 0;
+  let cached = 0;
+  let failed = 0;
+  let judgedRuns = 0;
+  let totalUsd = 0;
+  for (const run of runs) {
+    const judged = run.events.filter((event) => event.type === "judged");
+    if (judged.length > 0) judgedRuns += 1;
+    for (const event of judged) {
+      calls += 1;
+      if (event.result.ok && event.result.cached) cached += 1;
+      if (!event.result.ok) failed += 1;
+      totalUsd += event.costUsd;
+    }
+  }
+  return {
+    calls,
+    cached,
+    failed,
+    judgedRuns,
+    totalUsd,
+    perRunUsd: runs.length === 0 ? 0 : totalUsd / runs.length,
+  };
 }
 
 /**

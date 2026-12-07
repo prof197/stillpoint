@@ -1,7 +1,10 @@
+import type { AnswerAgreement, AnswerSource } from "./agreement.ts";
 import type { Reading, ReadingKind, Readings } from "./readings/types.ts";
 import type {
+  BlindLabelStats,
   ChangeKinds,
   FieldStats,
+  JudgmentCost,
   PopulationSource,
   PopulationStats,
   Rate,
@@ -22,6 +25,7 @@ export function formatStats(report: StatsReport): string[] {
   for (const population of report.populations) lines.push("", ...formatPopulation(population));
   const curves = report.versionCurves.filter((curve) => curve.versions.length > 1);
   if (curves.length > 0) lines.push("", ...formatCurves(curves));
+  if (report.blindLabels.length > 0) lines.push("", ...formatBlindLabels(report.blindLabels));
   return lines;
 }
 
@@ -81,7 +85,64 @@ function formatPopulation(stats: PopulationStats): string[] {
     lines.push(`    ${checkId}  right ${right}, wrong ${wrong}`);
   }
 
+  // Only a judged contract has a judgment to report; others keep their block as it was.
+  if (stats.judgmentCost.calls > 0 || stats.answerAgreement.length > 0) {
+    lines.push("", ...formatJudgment(stats.judgmentCost, stats.answerAgreement));
+  }
   lines.push("", ...formatReadings(stats.readings));
+  return lines;
+}
+
+/** The judgment's cost, then each question's agreement with reviewers' answers. */
+function formatJudgment(cost: JudgmentCost, agreement: readonly AnswerAgreement[]): string[] {
+  const lines = ["  Judgment"];
+  if (cost.calls === 0) lines.push("    cost                    no calls");
+  else {
+    lines.push(
+      `    cost                    ${usd(cost.totalUsd)} in all, ${usd(cost.perRunUsd)} per run`,
+      `    calls                   ${cost.calls} in ${plural(cost.judgedRuns, "run")}: ${cost.cached} from a cache, ${cost.failed} failed`,
+    );
+  }
+  for (const row of agreement) lines.push(...formatAgreement(row, "    "));
+  return lines;
+}
+
+const AGREEMENT_FROM = {
+  person: "answers in a person's reviews",
+  automated: "answers in automated reviews",
+  blind_labels: "blind labels",
+} as const;
+
+/** One row of answers compared with the model, question by question. */
+export function formatAgreement(row: AnswerAgreement, indent: string): string[] {
+  const by = row.labeledBy === undefined ? "" : ` by ${row.labeledBy} at ${row.labeledAt ?? ""}`;
+  const lines = [`${indent}Agreement with the model, ${AGREEMENT_FROM[row.from]}${by}`];
+  const width = Math.max(0, ...row.questions.map((question) => question.question.length));
+  for (const question of row.questions) {
+    lines.push(
+      `${indent}  ${question.question.padEnd(width)}  agreed ${formatRate(question.agreed)}`,
+    );
+  }
+  if (row.unmatched.length > 0) {
+    lines.push(
+      `${indent}  unmatched, no model answers recorded: ${row.unmatched.map(describeAnswerSource).join(", ")}`,
+    );
+  }
+  return lines;
+}
+
+function describeAnswerSource(source: AnswerSource): string {
+  return source.kind === "review" ? `${source.runId}.${source.reviewSeq}` : shortKey(source.key);
+}
+
+function formatBlindLabels(files: readonly BlindLabelStats[]): string[] {
+  const lines = ["Blind labels, never pooled with reviews"];
+  for (const file of files) {
+    lines.push(
+      `  ${file.contract.name}@${file.contract.version}`,
+      ...formatAgreement(file.agreement, "    "),
+    );
+  }
   return lines;
 }
 
@@ -184,6 +245,16 @@ function formatCurves(curves: readonly VersionCurve[]): string[] {
 
 function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+/** Dollars to four places: a judgment call can cost a fraction of a cent. */
+function usd(value: number): string {
+  return `$${value.toFixed(4)}`;
+}
+
+/** A request key's first twelve characters, as a case hash is shown. */
+function shortKey(key: string): string {
+  return key.slice(0, 12);
 }
 
 function round(value: number): string {

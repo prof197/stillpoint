@@ -1,4 +1,5 @@
 import type { Rung } from "../ledger/index.ts";
+import type { AnswerAgreement } from "./agreement.ts";
 import type { Readings } from "./readings/types.ts";
 
 /**
@@ -110,6 +111,25 @@ export interface FlagVerdicts {
   readonly wrong: number;
 }
 
+/**
+ * What the population's judgment cost, from its judged events: one per call to the model or the
+ * cache standing in for it. A call answered from a cache costs nothing, and a failed call costs
+ * what it spent before failing.
+ */
+export interface JudgmentCost {
+  /** Judged events: calls to the judgment source, answered or not. */
+  readonly calls: number;
+  /** Of those, the calls answered from a cache. */
+  readonly cached: number;
+  /** Of those, the calls that gave no answers. */
+  readonly failed: number;
+  /** Runs with at least one judged event. */
+  readonly judgedRuns: number;
+  readonly totalUsd: number;
+  /** The total over every run in the population, judged or not: what a run costs here. */
+  readonly perRunUsd: number;
+}
+
 export interface PopulationStats {
   readonly population: string;
   readonly contract: { readonly name: string; readonly version: number };
@@ -138,6 +158,14 @@ export interface PopulationStats {
    * as zero corrections: no spot check is not a clean spot check.
    */
   readonly spotChecks: Rate | "not_applicable";
+  /** What the judgment cost; all zero for a contract without one. */
+  readonly judgmentCost: JudgmentCost;
+  /**
+   * How often each judgment question's answer agreed with the answers reviewers gave, people's
+   * and automated reviewers' apart. Empty without the contract, which says how to compare each
+   * question's answers, or when it has no judgment.
+   */
+  readonly answerAgreement: readonly AnswerAgreement[];
   /**
    * Where the ledger suggests a person might change the contract, each with its runs. Only
    * suggestions: nothing acts on them.
@@ -161,11 +189,22 @@ export interface VersionCurve {
   readonly versions: readonly { readonly version: number; readonly corrected: Rate }[];
 }
 
+/**
+ * One file of blind labels compared with the model: a contract version's, not a population's,
+ * since a label answers a request whoever filled the work.
+ */
+export interface BlindLabelStats {
+  readonly contract: { readonly name: string; readonly version: number };
+  readonly agreement: AnswerAgreement;
+}
+
 export interface StatsReport {
   /** The instant stats were read, ISO 8601: what abandonment is worked out against. */
   readonly at: string;
   readonly populations: readonly PopulationStats[];
   readonly versionCurves: readonly VersionCurve[];
+  /** Each file of blind labels given, compared with the model's answers. */
+  readonly blindLabels: readonly BlindLabelStats[];
 }
 
 /** Reviews per point on a field's convergence curve. */
