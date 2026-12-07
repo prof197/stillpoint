@@ -125,7 +125,12 @@ export function summarizeReason(reason: Reason): string {
       return `missing ${reason.fields.join(", ")}`;
     case "flag":
     case "blocker":
+    case "revise":
       return `${reason.kind} ${reason.finding.checkId} at ${reason.finding.path.join(", ")}`;
+    case "revised":
+      return `revised against ${reason.findings.map((f) => f.checkId).join(", ")}`;
+    case "judgment_failed":
+      return "judgment failed";
     case "exhausted":
       return `exhausted after ${reason.blockedSubmits} of ${reason.limit} blocked submits`;
     case "spot_check":
@@ -144,7 +149,14 @@ export function describeReason(reason: Reason): string {
       return `missing: ${reason.fields.join(", ")}`;
     case "flag":
     case "blocker":
+    case "revise":
       return `${summarizeReason(reason)}: ${reason.finding.message}`;
+    case "revised":
+      return `revised: the agent revised against ${reason.findings
+        .map((f) => `${f.checkId} at ${f.path.join(", ")}`)
+        .join("; ")}, so a person sees what fired and what changed`;
+    case "judgment_failed":
+      return `judgment failed: ${reason.error}`;
     case "exhausted":
       return `exhausted: suspended after ${reason.blockedSubmits} blocked submits, the limit is ${reason.limit}`;
     case "spot_check":

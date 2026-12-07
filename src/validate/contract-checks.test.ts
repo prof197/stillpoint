@@ -205,11 +205,12 @@ describe("contract checks", () => {
   });
 
   describe("gates", () => {
-    const gate = (id: string, fire: boolean): ToyCheck => ({
-      ...(fire ? fires(id, "blocker") : quiet(id)),
-      severity: "blocker",
-      gate: true,
-    });
+    const gate = (id: string, fire: boolean): ToyCheck =>
+      ({
+        ...(fire ? fires(id, "blocker") : quiet(id)),
+        severity: "blocker",
+        gate: true,
+      }) as ToyCheck;
 
     it("stop the checks after a gate that reports a finding", () => {
       expect(

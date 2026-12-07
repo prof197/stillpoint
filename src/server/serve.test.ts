@@ -22,6 +22,7 @@ const started: StartedRun = {
   fields: [{ name: "title", kind: "extracted" }],
   checks: [],
   unchecked: ["title"],
+  judged: [],
   blockedSubmitLimit: 3,
 };
 

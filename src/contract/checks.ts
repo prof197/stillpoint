@@ -5,7 +5,7 @@ import type { Source } from "./sources.ts";
 /** A blocker stops settlement, a flag sends the work to a person, info is only recorded. */
 export type Severity = "blocker" | "flag" | "info";
 
-/** Who wrote the check: stillpoint itself, the contract's author, or (later) a judgment. */
+/** Who wrote the check: stillpoint itself, the contract's author, or the contract's judgment. */
 export type CheckKind = "builtin" | "contract" | "judgment";
 
 /**
@@ -25,6 +25,11 @@ export interface RecordedFinding {
   readonly severity: Severity;
   readonly path: readonly string[];
   readonly message: string;
+  // Explicitly undefined as well as absent, so a finding parsed by Zod is a RecordedFinding.
+  /** For a judgment finding, the questions it rests on. */
+  readonly questions?: readonly string[] | undefined;
+  /** Set when the agent may revise against this flag: it goes back to the agent like a blocker. */
+  readonly revise?: true | undefined;
 }
 
 /** One recorded call to a lookup, with its arguments and result as their schemas parse them. */
@@ -56,14 +61,32 @@ interface CheckBase<F extends Fields, I, L extends readonly AnyLookup[]> {
   run(values: Values<F>, context: CheckContext<I, L>): readonly Finding[];
 }
 
-/** Only a blocker can gate: when it fires, the checks after it don't run. */
+/**
+ * Only a blocker can gate: when it fires, the checks after it don't run. Only a flag can let the
+ * agent revise against it: off by default, a flag ends the agent's turn in review; with
+ * `revise`, it goes back to the agent like a blocker, within the run's try limit, and a run that
+ * revised against it always goes to a person. A blocker always goes back, and info never does.
+ */
 export type Check<
   F extends Fields = Fields,
   I = unknown,
   L extends readonly AnyLookup[] = readonly AnyLookup[],
 > =
-  | (CheckBase<F, I, L> & { readonly severity: "blocker"; readonly gate?: boolean })
-  | (CheckBase<F, I, L> & { readonly severity: "flag" | "info"; readonly gate?: never });
+  | (CheckBase<F, I, L> & {
+      readonly severity: "blocker";
+      readonly gate?: boolean;
+      readonly revise?: never;
+    })
+  | (CheckBase<F, I, L> & {
+      readonly severity: "flag";
+      readonly gate?: never;
+      readonly revise?: boolean;
+    })
+  | (CheckBase<F, I, L> & {
+      readonly severity: "info";
+      readonly gate?: never;
+      readonly revise?: never;
+    });
 
 /**
  * The checks stillpoint runs on every contract, by id. Contract checks can't reuse these ids.

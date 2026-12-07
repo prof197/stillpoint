@@ -1,6 +1,7 @@
-import type { z } from "zod";
+import { z } from "zod";
 import { BUILTIN_CHECK_IDS, type Check, type CheckContext, type Recorded } from "./checks.ts";
 import type { Fields } from "./fields.ts";
+import { JUDGMENT_CHECK_ID, type Judgment, type Questions } from "./judgment.ts";
 import { type AnyLookup, NAME_PATTERN } from "./lookup.ts";
 import type { RunContext } from "./sources.ts";
 
@@ -11,6 +12,7 @@ export interface ContractDefinition<
   I extends z.ZodType,
   F extends Fields,
   L extends readonly AnyLookup[],
+  Q extends Questions<F> = Questions<F>,
 > {
   /** Lower snake case; tool names carry it, so one server can host several contracts. */
   readonly name: N;
@@ -32,6 +34,13 @@ export interface ContractDefinition<
   readonly fields: F;
   /** Contract checks, run in this order on complete offers only. */
   readonly checks: readonly Check<F, z.output<I>, L>[];
+  /**
+   * At most one judgment, run last, only at a submit where nothing blocked, and never on a
+   * person's correction. Its questions and its model are rules like the checks: changing either
+   * bumps the version. F isn't inferred from it, so a contract spread into another with new
+   * fields still types its fields from the new list.
+   */
+  readonly judgment?: Judgment<NoInfer<F>, Q>;
 }
 
 export interface Contract<
@@ -39,7 +48,8 @@ export interface Contract<
   I extends z.ZodType = z.ZodType,
   F extends Fields = Fields,
   L extends readonly AnyLookup[] = readonly AnyLookup[],
-> extends ContractDefinition<N, I, F, L> {
+  Q extends Questions<F> = Questions<F>,
+> extends ContractDefinition<N, I, F, L, Q> {
   readonly lookups: L;
 }
 
@@ -51,9 +61,15 @@ export function defineContract<
   I extends z.ZodType,
   F extends Fields,
   const L extends readonly AnyLookup[] = readonly [],
->(definition: ContractDefinition<N, I, F, L>): Contract<N, I, F, L> {
+  // No questions unless a judgment names some, so a contract without one can be spread into
+  // another with different fields.
+  const Q extends Questions<F> = Readonly<Record<never, never>>,
+>(definition: ContractDefinition<N, I, F, L, Q>): Contract<N, I, F, L, Q> {
   const lookups = (definition.lookups ?? []) as L;
-  assertWellFormed(definition, lookups);
+  assertWellFormed(
+    definition as unknown as ContractDefinition<string, z.ZodType, Fields, readonly AnyLookup[]>,
+    lookups,
+  );
   const contract = { ...definition, lookups };
   Object.defineProperty(contract, BRAND, { value: true });
   return Object.freeze(contract);
@@ -112,6 +128,13 @@ function assertWellFormed(
     if (check.gate !== undefined && severity !== "blocker") {
       fail(`check "${id}" is a ${severity}, and only a blocker can gate.`);
     }
+    if (id === JUDGMENT_CHECK_ID) fail(`check id "${id}" is reserved for the judgment.`);
+    if (check.revise !== undefined && severity !== "flag") {
+      fail(`check "${id}" is a ${severity}, and only a flag can let the agent revise against it.`);
+    }
+    if (check.revise !== undefined && typeof check.revise !== "boolean") {
+      fail(`check "${id}" must set revise to true or false.`);
+    }
     if (check.covers.length === 0) fail(`check "${id}" covers no field.`);
     for (const field of check.covers) {
       if (!Object.hasOwn(definition.fields, field)) {
@@ -119,6 +142,39 @@ function assertWellFormed(
       }
     }
   }
+
+  const judgment = definition.judgment;
+  if (judgment === undefined) return;
+  const { provider, id: model } = judgment.model ?? {};
+  if (
+    typeof provider !== "string" ||
+    provider === "" ||
+    typeof model !== "string" ||
+    model === ""
+  ) {
+    fail("its judgment must pin a model: a provider and a model id.");
+  }
+  const questions = Object.entries(judgment.questions ?? {});
+  if (questions.length === 0) fail("its judgment asks no question.");
+  for (const [id, question] of questions) {
+    if (!FIELD_NAME_PATTERN.test(id)) fail(`judgment question "${id}" must be an identifier.`);
+    if (typeof question.ask !== "string" || question.ask.trim() === "") {
+      fail(`judgment question "${id}" must ask something.`);
+    }
+    if (!(question.answer instanceof z.ZodBoolean || question.answer instanceof z.ZodEnum)) {
+      fail(`judgment question "${id}" must be answered yes or no, or from a list of choices.`);
+    }
+    if (question.revise !== undefined && typeof question.revise !== "boolean") {
+      fail(`judgment question "${id}" must set revise to true or false.`);
+    }
+    if (question.covers.length === 0) fail(`judgment question "${id}" covers no field.`);
+    for (const field of question.covers) {
+      if (!Object.hasOwn(definition.fields, field)) {
+        fail(`judgment question "${id}" covers "${field}", which is not a field.`);
+      }
+    }
+  }
+  if (typeof judgment.judge !== "function") fail("its judgment needs a judge.");
 }
 
 /**

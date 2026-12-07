@@ -48,6 +48,7 @@ export const fakeValidate: Validate = (contract, offer, run) => {
         : "valid",
     findings,
     missing,
+    judged: [],
     unchecked,
   });
   if (findings.length > 0 || missing.length > 0) return done();

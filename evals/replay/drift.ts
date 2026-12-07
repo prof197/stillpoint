@@ -1,5 +1,6 @@
 import {
   type AnyContract,
+  recordFinding,
   type Source,
   type StoredEvent,
   type StoredEventOf,
@@ -74,7 +75,7 @@ function judgeOffer(
     });
     return {
       outcome: validation.outcome,
-      findings: validation.findings.map((finding) => ({ ...finding, path: [...finding.path] })),
+      findings: validation.findings.map(recordFinding),
       missing: [...validation.missing],
     };
   } catch (error) {

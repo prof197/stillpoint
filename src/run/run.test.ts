@@ -8,7 +8,7 @@ import {
   lookup,
   type Source,
 } from "../contract/index.ts";
-import type { Draft, Reason } from "../ledger/index.ts";
+import { type Draft, type Reason, recordFinding } from "../ledger/index.ts";
 import {
   EMPTY_DRAFT,
   explainReason,
@@ -145,6 +145,7 @@ function fakeApi(
           gate: check.gate ?? false,
         })),
         unchecked: [...coverage(contract).unchecked],
+        judged: [],
         blockedSubmitLimit: limit,
       };
     },
@@ -185,7 +186,7 @@ function fakeApi(
         offerSeq: r.offerSeq,
         outcome: validation.outcome,
         complete: validation.missing.length === 0,
-        findings: [...validation.findings].map((f) => ({ ...f, path: [...f.path] })),
+        findings: validation.findings.map(recordFinding),
         missing: [...validation.missing],
       };
       return r.last;
@@ -195,7 +196,13 @@ function fakeApi(
       const r = open(runId);
       const last = r.last ?? { findings: [], missing: Object.keys(contract.fields) };
       const route = routeOf(
-        { outcome: "valid", findings: last.findings, missing: last.missing, unchecked: [] },
+        {
+          outcome: "valid",
+          findings: last.findings,
+          missing: last.missing,
+          unchecked: [],
+          judged: [],
+        },
         mode,
       );
       const reasons: Reason[] = [

@@ -16,7 +16,13 @@ describe("the quickstart", () => {
   });
 
   it("accepts the second", () => {
-    expect(secondTry).toEqual({ outcome: "valid", findings: [], missing: [], unchecked: [] });
+    expect(secondTry).toEqual({
+      outcome: "valid",
+      findings: [],
+      missing: [],
+      unchecked: [],
+      judged: [],
+    });
   });
 
   it("produces the offer tool's schema and reports no unchecked field", () => {

@@ -14,12 +14,13 @@ describe("the Validate type", () => {
     expectTypeOf<Validate>().returns.toEqualTypeOf<Validation>();
   });
 
-  it("reports the outcome, the findings, the missing fields and the unchecked ones", () => {
+  it("reports the outcome, the findings, the missing, unchecked and judged fields", () => {
     expectTypeOf<Validation>().toEqualTypeOf<{
       readonly outcome: "valid" | "invalid" | "incomplete";
       readonly findings: readonly RecordedFinding[];
       readonly missing: readonly string[];
       readonly unchecked: readonly string[];
+      readonly judged: readonly string[];
     }>();
   });
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type AnyContract, citationSchema } from "../contract/index.ts";
+import { type AnyContract, citationSchema, type JudgmentSource } from "../contract/index.ts";
 import {
   automatedSchema,
   type draftSchema,
@@ -47,6 +47,8 @@ export const startedRunSchema = z.strictObject({
     }),
   ),
   unchecked: z.array(z.string()),
+  /** Fields the contract's judgment reads: a model judges them at submit, after the checks. */
+  judged: z.array(z.string()),
   blockedSubmitLimit: z.number().int().positive(),
 });
 export type StartedRun = z.output<typeof startedRunSchema>;
@@ -86,6 +88,9 @@ const [
   blockerReason,
   missingReason,
   flagReason,
+  reviseReason,
+  revisedReason,
+  judgmentFailedReason,
   asIsReason,
   assistReason,
   exhaustedReason,
@@ -102,6 +107,9 @@ export const explainedReasonSchema = z.discriminatedUnion("kind", [
   blockerReason.extend(said),
   missingReason.extend(said),
   flagReason.extend(said),
+  reviseReason.extend(said),
+  revisedReason.extend(said),
+  judgmentFailedReason.extend(said),
   asIsReason.extend(said),
   assistReason.extend(said),
   exhaustedReason.extend(said),
@@ -167,8 +175,16 @@ export interface RunApi {
 export const verdictSchema = z.strictObject({
   checkId: z.string().min(1),
   path: z.array(z.string().min(1)).min(1),
+  /** For a judgment flag, the questions it rests on, since several can share a path. */
+  questions: z.array(z.string().min(1)).min(1).optional(),
   verdict: z.enum(["right", "wrong"]),
 });
+
+/**
+ * The reviewer's own answers to the judgment's questions, by question id, each parsed by its
+ * question's schema. Agreement with the model is measured on these, one question at a time.
+ */
+export const reviewAnswersSchema = z.record(z.string().min(1), json);
 
 /**
  * Who reviews: a person, by name, or an automated reviewer, recorded as automated so its label
@@ -181,6 +197,7 @@ export const approveInputSchema = z.strictObject({
   /** The offer the person saw; an approval covers that version of the draft only. */
   offerSeq: z.number().int().positive(),
   verdicts: z.array(verdictSchema).default([]),
+  answers: reviewAnswersSchema.optional(),
   /** Fields the reviewer didn't judge: an automated reviewer names those it has no value for. */
   unjudged: z.array(z.string().min(1)).optional(),
 });
@@ -194,6 +211,7 @@ export const correctInputSchema = z.strictObject({
   verdicts: z.array(verdictSchema).default([]),
   /** Settles despite a blocker, with the reason recorded in the case. */
   override: z.strictObject({ reason: z.string().min(1) }).optional(),
+  answers: reviewAnswersSchema.optional(),
   /** Fields the reviewer didn't judge: an automated reviewer names those it has no value for. */
   unjudged: z.array(z.string().min(1)).optional(),
 });
@@ -251,6 +269,11 @@ export interface LoopOptions {
    * 20 by default.
    */
   readonly spotCheckEvery?: Readonly<Record<string, number>>;
+  /**
+   * Where a submit gets the judgment's answers, for contracts that have a judgment: a call to
+   * the pinned model, or a cache of earlier answers. Required when any contract has one.
+   */
+  readonly judgment?: JudgmentSource;
 }
 
 export type RunErrorCode =
@@ -276,7 +299,10 @@ export type RunErrorCode =
    * an override if one stands, can settle it.
    */
   | "blocked_draft"
-  /** A review's input doesn't parse, or names a flag or field the reviewed draft doesn't have. */
+  /**
+   * A review's input doesn't parse, or names a flag, field or question the reviewed draft
+   * doesn't have.
+   */
   | "invalid_review";
 
 /**

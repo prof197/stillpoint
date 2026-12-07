@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hashJson } from "../contract/index.ts";
-import type { Decision, LedgerEvent, LedgerEventOf } from "./events.ts";
+import type { Decision, LedgerEvent, LedgerEventOf, StoredFinding } from "./events.ts";
 import { type Ledger, LedgerRefusal, type LedgerRefusalCode } from "./ledger.ts";
 
 /**
@@ -123,6 +123,25 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
       await appendAll(ledger, sampleRun("run-001"));
       await expectRefusal(ledger.append(settle("run-001")), "already_settled");
       expect((await ledger.events("run-001")).filter((e) => e.type === "settled")).toHaveLength(1);
+    });
+
+    it("keeps a judgment's answers, its findings on a submit, and a person's answers", async () => {
+      const ledger = make();
+      const events = judgedRun("run-001");
+      await appendAll(ledger, events);
+      expect(await ledger.events("run-001")).toEqual(
+        events.map((event, i) => ({ ...event, seq: i + 1 })),
+      );
+    });
+
+    it("refuses a judgment answered by anyone but an automated actor", async () => {
+      const ledger = make();
+      const [first, second, judged] = judgedRun("run-001");
+      await appendAll(ledger, [first, second] as LedgerEvent[]);
+      for (const by of [agent, { kind: "person", name: "reviewer-one" }]) {
+        await expectRefusal(ledger.append({ ...judged, by } as LedgerEvent), "invalid_event");
+      }
+      expect(await ledger.events("run-001")).toHaveLength(2);
     });
 
     it("refuses a malformed event and writes nothing", async () => {
@@ -482,6 +501,85 @@ function settle(runId: string): LedgerEventOf<"settled"> {
 }
 
 /** A whole run: start, a failed lookup, an offer, a refused offer, approval, settlement. */
+/** A run whose submit was judged: answers once, then a failed call, then a person's review. */
+function judgedRun(runId: string): LedgerEvent[] {
+  const model = { provider: "anthropic", id: "model-a" };
+  const by = { kind: "automated", name: "anthropic/model-a" } as const;
+  const key = "a".repeat(64);
+  const flag: StoredFinding = {
+    checkId: "judgment",
+    checkKind: "judgment",
+    severity: "flag",
+    path: ["total"],
+    message: "The total reads oddly.",
+    questions: ["totalFits"],
+    revise: true,
+  };
+  return [
+    start(runId),
+    agentOffer(runId, { total: 3000 }),
+    {
+      type: "judged",
+      runId,
+      at: "2026-08-01T09:02:00Z",
+      by,
+      offerSeq: 2,
+      model,
+      key,
+      result: { ok: true, answers: { totalFits: false }, cached: false },
+      costUsd: 0.01,
+    },
+    {
+      type: "submitted",
+      runId,
+      at: "2026-08-01T09:02:01Z",
+      by: agent,
+      mode: "complete",
+      offerSeq: 2,
+      result: "blocked",
+      reasons: [{ kind: "revise", finding: flag }],
+      judgment: { judgedSeq: 3, findings: [flag] },
+    },
+    {
+      type: "judged",
+      runId,
+      at: "2026-08-01T09:03:00Z",
+      by,
+      offerSeq: 2,
+      model,
+      key,
+      result: { ok: false, error: "The model's reply didn't parse." },
+      costUsd: 0.01,
+    },
+    {
+      type: "submitted",
+      runId,
+      at: "2026-08-01T09:03:01Z",
+      by: agent,
+      mode: "complete",
+      offerSeq: 2,
+      result: "review",
+      reasons: [
+        { kind: "revised", findings: [flag] },
+        { kind: "judgment_failed", error: "The model's reply didn't parse." },
+      ],
+    },
+    {
+      type: "reviewed",
+      runId,
+      at: "2026-08-01T09:04:00Z",
+      by: { kind: "person", name: "reviewer-one" },
+      action: "approve",
+      offerSeq: 2,
+      verdicts: [
+        { checkId: "judgment", path: ["total"], questions: ["totalFits"], verdict: "wrong" },
+      ],
+      changes: [],
+      answers: { totalFits: true },
+    },
+  ];
+}
+
 function sampleRun(runId: string): LedgerEvent[] {
   const draft = { values: { total: 3000 }, citations: { total: [{ source: "expenses" }] } };
   return [

@@ -8,6 +8,7 @@ describe("routeOf", () => {
     findings,
     missing,
     unchecked: [],
+    judged: [],
   });
   const finding = (severity: "blocker" | "flag" | "info") => ({
     checkId: "c",

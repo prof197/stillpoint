@@ -66,6 +66,7 @@ const started: StartedRun = {
   ],
   checks: [],
   unchecked: ["total", "summary"],
+  judged: [],
   blockedSubmitLimit: 3,
 };
 const looked: LookupCallResult = {

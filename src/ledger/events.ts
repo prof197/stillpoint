@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { citationSchema, hashJson } from "../contract/index.ts";
+import { citationSchema, hashJson, type RecordedFinding } from "../contract/index.ts";
 
 /**
  * The ledger's records. A run's history is a list of events, appended in order and never
@@ -14,9 +14,9 @@ const hash = z.string().regex(/^[0-9a-f]{64}$/, "a SHA-256 hash in hex");
 
 /**
  * Who acted: the agent filling the contract, a named person reviewing it, or a named automated
- * reviewer, such as the agent evals' reviewer that settles runs against known right values. An
- * automated review is a label of its own and never passes as a person's: stats and promotion
- * can tell them apart.
+ * actor: a reviewer such as the agent evals' reviewer that settles runs against known right
+ * values, or a judgment's model, named `<provider>/<id>`. An automated review is a label of its
+ * own and never passes as a person's: stats and promotion can tell them apart.
  */
 export const personSchema = z.strictObject({ kind: z.literal("person"), name: z.string().min(1) });
 export const automatedSchema = z.strictObject({
@@ -40,7 +40,24 @@ export const recordedFindingSchema = z.strictObject({
   severity: z.enum(["blocker", "flag", "info"]),
   path: z.array(z.string().min(1)).min(1),
   message: z.string(),
+  /** For a judgment finding, the questions it rests on. */
+  questions: z.array(z.string().min(1)).min(1).optional(),
+  /** Set when the agent may revise against this flag. */
+  revise: z.literal(true).optional(),
 });
+
+export type StoredFinding = z.output<typeof recordedFindingSchema>;
+
+/** A finding as the ledger stores it: its own copy of the paths and questions. */
+export function recordFinding(finding: RecordedFinding): StoredFinding {
+  const { questions, revise, ...rest } = finding;
+  return {
+    ...rest,
+    path: [...finding.path],
+    ...(questions === undefined ? {} : { questions: [...questions] }),
+    ...(revise === undefined ? {} : { revise }),
+  };
+}
 
 export const citationsSchema = z.record(z.string(), z.array(citationSchema));
 
@@ -56,6 +73,15 @@ export const reasonSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("blocker"), finding: recordedFindingSchema }),
   z.strictObject({ kind: z.literal("missing"), fields: z.array(z.string()).min(1) }),
   z.strictObject({ kind: z.literal("flag"), finding: recordedFindingSchema }),
+  /** A flag the agent may revise against, sent back to it like a blocker. */
+  z.strictObject({ kind: z.literal("revise"), finding: recordedFindingSchema }),
+  /**
+   * The run revised against these flags at earlier submits. However clean it is now, a person
+   * sees what fired and what changed, at any rung.
+   */
+  z.strictObject({ kind: z.literal("revised"), findings: z.array(recordedFindingSchema).min(1) }),
+  /** The judgment's answers couldn't be had, so a person judges in the model's place. */
+  z.strictObject({ kind: z.literal("judgment_failed"), error: z.string().min(1) }),
   z.strictObject({ kind: z.literal("as_is") }),
   z.strictObject({ kind: z.literal("assist") }),
   z.strictObject({
@@ -170,6 +196,32 @@ export const offerMadeSchema = z.strictObject({
   }),
 });
 
+/**
+ * The answers a judgment's model gave about one offer's draft, recorded before the judge reads
+ * them, or why there are none. `key` names them in a cache: equal keys mean the same questions
+ * put to the same model about the same work, so a replay reads them here and calls nothing.
+ * The cost is what this call spent, zero when the answers came from a cache.
+ */
+export const judgedSchema = z.strictObject({
+  ...base,
+  // The model, named `<provider>/<id>`: a judgment answers as an automated actor, never as the
+  // agent or a person.
+  by: automatedSchema,
+  type: z.literal("judged"),
+  offerSeq: z.number().int().positive(),
+  model: z.strictObject({ provider: z.string().min(1), id: z.string().min(1) }),
+  key: hash,
+  result: z.discriminatedUnion("ok", [
+    z.strictObject({
+      ok: z.literal(true),
+      answers: z.record(z.string(), json),
+      cached: z.boolean(),
+    }),
+    z.strictObject({ ok: z.literal(false), error: z.string().min(1) }),
+  ]),
+  costUsd: z.number().nonnegative(),
+});
+
 export const submittedSchema = z.strictObject({
   ...base,
   type: z.literal("submitted"),
@@ -178,6 +230,16 @@ export const submittedSchema = z.strictObject({
   offerSeq: z.number().int().positive().optional(),
   result: z.enum(["blocked", "review", "settled"]),
   reasons: z.array(reasonSchema),
+  /**
+   * The judgment's findings on that draft, info included, and the answers they came from. Absent
+   * when the contract has no judgment or the submit never reached it.
+   */
+  judgment: z
+    .strictObject({
+      judgedSeq: z.number().int().positive(),
+      findings: z.array(recordedFindingSchema),
+    })
+    .optional(),
 });
 
 export const reviewedSchema = z.strictObject({
@@ -194,9 +256,16 @@ export const reviewedSchema = z.strictObject({
     z.strictObject({
       checkId: z.string().min(1),
       path: z.array(z.string().min(1)).min(1),
+      /** For a judgment flag, the questions it rests on, since several can share a path. */
+      questions: z.array(z.string().min(1)).min(1).optional(),
       verdict: z.enum(["right", "wrong"]),
     }),
   ),
+  /**
+   * The person's own answers to the judgment's questions, by question id, given when they
+   * review a judged run. Agreement with the model is measured one question at a time on these.
+   */
+  answers: z.record(z.string(), json).optional(),
   /** Each corrected field's value before and after, with an optional note. */
   changes: z.array(
     z.strictObject({
@@ -234,6 +303,7 @@ export const ledgerEventSchema = z.discriminatedUnion("type", [
   lookupCalledSchema,
   offerMadeSchema,
   offerRefusedSchema,
+  judgedSchema,
   submittedSchema,
   reviewedSchema,
   settledSchema,

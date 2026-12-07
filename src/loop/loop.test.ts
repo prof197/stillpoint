@@ -181,6 +181,7 @@ describe("startRun", () => {
         { id: "customer_is_short", severity: "info", covers: ["customer"], gate: false },
       ],
       unchecked: ["tags"],
+      judged: [],
       blockedSubmitLimit: 3,
     });
     expect(await ledger.events("run-001")).toEqual([
@@ -270,6 +271,23 @@ describe("startRun", () => {
         createLoop({ ...base, contracts: [contract], idleLimitHours: { toy_order: hours } }),
       ).toThrow(/positive number of hours/);
     }
+  });
+
+  it("refuses a contract with a judgment unless it has a source to answer it", () => {
+    const base = { ledger: new MemoryLedger(), now: () => "", newRunId: () => "" };
+    const judged = defineContract({
+      ...contract,
+      judgment: {
+        model: { provider: "anthropic", id: "model-a" },
+        questions: {
+          tagsFit: { ask: "Do the tags fit the order?", covers: ["tags"], answer: z.boolean() },
+        },
+        judge: () => [],
+      },
+    });
+    expect(() => createLoop({ ...base, contracts: [judged] })).toThrow(/needs a judgment source/);
+    const unanswered = async () => ({ ok: false, error: "No model here", costUsd: 0 }) as const;
+    expect(() => createLoop({ ...base, contracts: [judged], judgment: unanswered })).not.toThrow();
   });
 });
 

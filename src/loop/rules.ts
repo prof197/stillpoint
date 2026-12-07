@@ -37,7 +37,7 @@ export function decideSubmit(
   validation: RecordedValidation,
   { mode, rung, blockedSubmits, limit, spotCheck }: SubmitContext,
 ): SubmitDecision {
-  const route = routeOf({ ...validation, unchecked: [] }, mode);
+  const route = routeOf({ ...validation, unchecked: [], judged: [] }, mode);
   const missing: Reason[] =
     validation.missing.length > 0 ? [{ kind: "missing", fields: [...validation.missing] }] : [];
   if (route === "blocked") {

@@ -83,6 +83,7 @@ describe("validate", () => {
       findings: [],
       missing: [],
       unchecked: [],
+      judged: [],
     });
   });
 
@@ -104,6 +105,7 @@ describe("validate", () => {
       findings: [expect.objectContaining({ checkId: "schema", path: ["total"] })],
       missing: ["customer", "memo"],
       unchecked: ["memo"],
+      judged: [],
     });
   });
 
@@ -190,6 +192,7 @@ describe("coverage", () => {
         summary: [],
       },
       unchecked: ["tasks", "summary"],
+      judged: [],
     });
   });
 

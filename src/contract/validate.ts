@@ -20,12 +20,18 @@ export interface Validation {
   readonly findings: readonly RecordedFinding[];
   /** Fields the offer leaves out. Contract checks run only when this is empty. */
   readonly missing: readonly string[];
-  /** Fields no check covers; coverage isn't completeness, but these have none at all. */
+  /**
+   * Fields no check covers and no judgment question reads; coverage isn't completeness, but
+   * these have none at all.
+   */
   readonly unchecked: readonly string[];
+  /** Fields a judgment question reads, judged apart from whether code checks them too. */
+  readonly judged: readonly string[];
 }
 
 /**
- * Runs the fixed stages over one offer: schema, built-in checks, then contract checks in order
- * with gates. Pure: the same contract, offer and run give the same validation.
+ * Runs the fixed stages over one offer: schema, built-in checks, contract checks in order with
+ * gates, then the judgment over its recorded answers. Pure: the same contract, offer and run
+ * give the same validation.
  */
 export type Validate = (contract: AnyContract, offer: Offer, run: RunContext) => Validation;

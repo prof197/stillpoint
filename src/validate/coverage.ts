@@ -1,14 +1,16 @@
-import { type AnyContract, BUILTIN_CHECKS, type Field } from "../contract/index.ts";
+import { type AnyContract, BUILTIN_CHECKS, type Field, judgedFields } from "../contract/index.ts";
 
 export interface Coverage {
   /** For each field, in contract order, the ids of the checks covering it, built-ins first. */
   readonly fields: Readonly<Record<string, readonly string[]>>;
-  /** Fields no check covers, in contract order. */
+  /** Fields neither a check covers nor a judgment question reads, in contract order. */
   readonly unchecked: readonly string[];
+  /** Fields a judgment question reads, in contract order, whether or not a check covers them. */
+  readonly judged: readonly string[];
 }
 
 /**
- * Which checks cover each field, as declared. Of the built-ins only extracted_matches_source
+ * Which checks cover each field, as declared, and which fields the judgment reads. Of the built-ins only extracted_matches_source
  * counts: it compares the value with its source, while the citation checks only ask that
  * something is cited and so say nothing about whether the value is right.
  */
@@ -20,9 +22,13 @@ export function coverage(contract: AnyContract): Coverage {
       ...contract.checks.filter((check) => check.covers.includes(name)).map((check) => check.id),
     ],
   ]);
+  const judged = judgedFields(contract);
   return {
     fields: Object.fromEntries(fields),
-    unchecked: fields.filter(([, ids]) => ids.length === 0).map(([name]) => name),
+    unchecked: fields
+      .filter(([name, ids]) => ids.length === 0 && !judged.includes(name))
+      .map(([name]) => name),
+    judged,
   };
 }
 

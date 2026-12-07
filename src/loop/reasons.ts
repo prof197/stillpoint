@@ -14,6 +14,12 @@ function sentenceFor(reason: Reason): string {
       return `No value yet for ${reason.fields.join(", ")}.`;
     case "flag":
       return `${reason.finding.checkId} flagged ${path(reason)} for a person to look at: ${reason.finding.message}`;
+    case "revise":
+      return `${reason.finding.checkId} flagged ${path(reason)}, and you may revise it: ${reason.finding.message} Offer a revision and submit again; a person will see what was flagged and what you changed.`;
+    case "revised":
+      return `The run was revised against ${reason.findings.length === 1 ? "a flag" : `${reason.findings.length} flags`} at an earlier submit, so a person sees what was flagged and what changed before it settles. There's nothing more to fix.`;
+    case "judgment_failed":
+      return "The model that judges this contract's work couldn't answer, so a person judges it instead. Nothing in the offer caused it, and there's nothing to fix.";
     case "as_is":
       return "Submitted as_is, so a person reviews the run whatever the checks found.";
     case "assist":
@@ -26,6 +32,6 @@ function sentenceFor(reason: Reason): string {
 }
 
 /** A finding can sit at several dotted paths, as one check covering two fields does. */
-function path(reason: Extract<Reason, { kind: "blocker" | "flag" }>): string {
+function path(reason: Extract<Reason, { kind: "blocker" | "flag" | "revise" }>): string {
   return reason.finding.path.join(", ");
 }

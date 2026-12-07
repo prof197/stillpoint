@@ -14,6 +14,7 @@ import {
   type LedgerEventOf,
   populationKey,
   type Reviewer,
+  recordFinding,
   type StoredEventOf,
 } from "../ledger/index.ts";
 import { agentViewHash } from "../schema/index.ts";
@@ -581,6 +582,13 @@ function contractsByName(options: LoopOptions): ReadonlyMap<string, AnyContract>
       throw new Error(`Two contracts are named "${contract.name}"; one loop can host only one`);
     }
     byName.set(contract.name, contract);
+    // Without a source a judged contract's runs could never be judged, and settling them
+    // unjudged would pass off the checks alone as the contract's whole rules.
+    if (contract.judgment !== undefined && options.judgment === undefined) {
+      throw new Error(
+        `Contract "${contract.name}" has a judgment, so the loop needs a judgment source to answer it`,
+      );
+    }
   }
   for (const [name, limit] of Object.entries(options.blockedSubmitLimit ?? {})) {
     if (!byName.has(name)) throw new Error(`A blocked-submit limit names no contract: "${name}"`);
@@ -655,6 +663,7 @@ function startedRun(contract: AnyContract, runId: string, limit: number): Starte
       gate: check.gate === true,
     })),
     unchecked: [...coverage(contract).unchecked],
+    judged: [...coverage(contract).judged],
     blockedSubmitLimit: limit,
   };
 }
@@ -708,7 +717,7 @@ function nextSourceId(sources: readonly Source[], lookup: string): string {
 function recordValidation(validation: Validation): RecordedValidation {
   return {
     outcome: validation.outcome,
-    findings: validation.findings.map((finding) => ({ ...finding, path: [...finding.path] })),
+    findings: validation.findings.map(recordFinding),
     missing: [...validation.missing],
   };
 }
@@ -719,7 +728,7 @@ function offerResult(offer: StoredEventOf<"offer_made">): OfferResult {
     offerSeq: offer.seq,
     outcome,
     complete: missing.length === 0,
-    findings: findings.map((finding) => ({ ...finding, path: [...finding.path] })),
+    findings: findings.map(recordFinding),
     missing: [...missing],
   };
 }

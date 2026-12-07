@@ -15,6 +15,7 @@ import {
   populationKey,
   type Reason,
   type Reviewer,
+  recordFinding,
 } from "../../ledger/index.ts";
 import { agentViewHash } from "../../schema/index.ts";
 import { CLIENT_CALLOUT } from "../../stats/index.ts";
@@ -183,7 +184,7 @@ async function record(ledger: MemoryLedger, spec: RunSpec): Promise<void> {
       { id: "get_order-1", kind: "lookup", lookup: "get_order", args: input, content: ORDER },
     ],
   });
-  const findings = validation.findings.map((finding) => ({ ...finding, path: [...finding.path] }));
+  const findings = validation.findings.map(recordFinding);
   await append({
     type: "offer_made",
     runId,

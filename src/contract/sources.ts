@@ -37,4 +37,10 @@ export interface RunContext<I = unknown> {
   /** ISO 8601. Checks read this, never the clock, so replay gives the same findings. */
   readonly startedAt: string;
   readonly sources: readonly Source[];
+  /**
+   * The judgment's answers for this draft, recorded before validation reads them. Given only at
+   * a submit with nothing blocking, never on a person's correction; without them the judgment
+   * stage doesn't run.
+   */
+  readonly answers?: Readonly<Record<string, unknown>> | undefined;
 }
