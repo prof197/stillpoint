@@ -68,6 +68,9 @@ export async function resolveUpstream(
   }
 
   const links: UpstreamLink[] = [];
+  // A run that can never fill the input is reported ahead of one that can't fill it yet, however
+  // they're ordered: starting again later can't help while one of them never will.
+  let waiting: RunError | undefined;
   for (const dependency of dependencies) {
     const given = byKey[dependency.key];
     if (given === undefined) {
@@ -87,12 +90,18 @@ export async function resolveUpstream(
       fail("invalid_upstream", `"${dependency.key}" names one run twice`);
     }
     for (const [index, runId] of ids.entries()) {
-      links.push({
-        ...(await readUpstream(dependency, runId, await events(runId))),
-        sourceId: upstreamSourceId(dependency.key, index),
-      });
+      try {
+        links.push({
+          ...(await readUpstream(dependency, runId, await events(runId))),
+          sourceId: upstreamSourceId(dependency.key, index),
+        });
+      } catch (error) {
+        if (!(error instanceof RunError && error.code === "upstream_waiting")) throw error;
+        waiting ??= error;
+      }
     }
   }
+  if (waiting !== undefined) throw waiting;
 
   const filled = fillInput(own as Record<string, unknown>, links, (key) =>
     dependencies.some((dependency) => dependency.key === key && dependency.many),

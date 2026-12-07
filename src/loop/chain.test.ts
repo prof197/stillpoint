@@ -111,6 +111,8 @@ describe("starting a run from upstream runs", () => {
     ).toBe("invalid_upstream");
     await loop.reject(a, { by: "reviewer-one", reason: "Wrong part." });
     expect(await start({ parts: [a] })).toBe("invalid_upstream");
+    // One run that never will outweighs one that can't yet, whichever is named first.
+    expect(await start({ parts: [open, a] })).toBe("invalid_upstream");
   });
 
   it("refuses an upstream run exhausted with a blocker standing", async () => {
