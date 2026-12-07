@@ -2,7 +2,9 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  ActRefusal,
   buildCase,
+  createActRunner,
   createLoop,
   defineFulfiller,
   type FulfillContext,
@@ -22,6 +24,7 @@ import {
 import { afterAll, describe, expect, it } from "vitest";
 import { contract as split } from "../../examples/expense-split/contract.ts";
 import { splitter } from "../../examples/expense-split/fulfiller.ts";
+import { outbox, sendPaymentRequests } from "../../examples/payment-requests/act.ts";
 import { contract as requests } from "../../examples/payment-requests/contract.ts";
 import { contract as settle } from "../../examples/settle-up/contract.ts";
 import { netBalances } from "../../examples/settle-up/net.ts";
@@ -29,6 +32,7 @@ import { ROOT, runCli, serveOverStdio } from "./processes.ts";
 
 // The example chain end to end: two trips' expense splits fan into one settle_up, reviewed and
 // settled as one chain, and payment_requests waits for the netting to settle before it starts.
+// Its settled requests are sent by an act, only under a person's approval of their exact payload.
 
 const REVIEWER = "reviewer-one";
 type Balances = Record<string, number>;
@@ -241,6 +245,52 @@ describe("the example chain, in process", () => {
     const offered = await loop.offer(started.runId, requestsOffer(transfers));
     expect(offered.findings).toEqual([]);
     expect((await loop.submit(started.runId, "complete")).result).toBe("review");
+
+    // The requests are sent only once a person approves the exact payload, after they settle.
+    outbox.length = 0;
+    const acts = createActRunner({ ledger, now: () => "2026-06-02T09:00:00.000Z" });
+    const draft = requestsOffer(transfers).values;
+    const inputs = [net.runId, first, second];
+    const early = await acts
+      .approve(sendPaymentRequests, { runId: started.runId, inputs, payload: draft, by: REVIEWER })
+      .catch((e: unknown) => e);
+    expect(early).toBeInstanceOf(ActRefusal);
+    expect((early as ActRefusal).code).toBe("inputs_unsettled");
+
+    await loop.approve(started.runId, { by: REVIEWER, offerSeq: offered.offerSeq });
+    const settled = settledOf(await ledger.events(started.runId));
+    const payload = {
+      requests: (settled?.type === "settled" ? settled.values.requests : []) as unknown[],
+    };
+    const approval = await acts.approve(sendPaymentRequests, {
+      runId: started.runId,
+      inputs,
+      payload,
+      by: REVIEWER,
+    });
+    const send = (body: unknown) =>
+      acts.perform(sendPaymentRequests, {
+        runId: started.runId,
+        approvalSeq: approval.seq,
+        payload: body as typeof payload,
+      });
+    const changed = { requests: payload.requests.slice(1) };
+    expect(((await send(changed).catch((e: unknown) => e)) as ActRefusal).code).toBe(
+      "payload_changed",
+    );
+    expect(outbox).toEqual([]);
+
+    expect(await send(payload)).toEqual({
+      ok: true,
+      receipt: { sent: transfers.map((_, i) => `request-00${i + 1}`) },
+    });
+    expect(outbox.map(({ payee, cents }) => ({ payee, cents }))).toEqual(
+      transfers.map(({ to, cents }) => ({ payee: to, cents })),
+    );
+    expect(((await send(payload).catch((e: unknown) => e)) as ActRefusal).code).toBe(
+      "approval_used",
+    );
+    expect(outbox).toHaveLength(transfers.length);
   });
 
   it("settles a clean chain at auto unread, and starts payment_requests at once", async () => {
