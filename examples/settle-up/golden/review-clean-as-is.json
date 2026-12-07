@@ -1,0 +1,51 @@
+{
+  "description": "A right answer submitted as is still goes to a person.",
+  "fixture": "trips-004-006",
+  "submit": "as_is",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 6000,
+        "bravo": -10000,
+        "charlie": 4000
+      },
+      "transfers": [
+        {
+          "from": "bravo",
+          "to": "alpha",
+          "cents": 6000
+        },
+        {
+          "from": "bravo",
+          "to": "charlie",
+          "cents": 4000
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "upstream-trips-1",
+          "at": "balances"
+        },
+        {
+          "source": "upstream-trips-2",
+          "at": "balances"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "upstream-trips-1"
+        },
+        {
+          "source": "upstream-trips-2"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": []
+  }
+}

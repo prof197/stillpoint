@@ -1,0 +1,66 @@
+{
+  "description": "Balances cite a third trip this run was never given, beside the two it was.",
+  "fixture": "trips-001-002",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 33141,
+        "bravo": -16692,
+        "charlie": -22591,
+        "delta": 6142
+      },
+      "transfers": [
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 22591
+        },
+        {
+          "from": "bravo",
+          "to": "alpha",
+          "cents": 10550
+        },
+        {
+          "from": "bravo",
+          "to": "delta",
+          "cents": 6142
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "upstream-trips-1",
+          "at": "balances"
+        },
+        {
+          "source": "upstream-trips-2",
+          "at": "balances"
+        },
+        {
+          "source": "upstream-trips-3",
+          "at": "balances"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "upstream-trips-1"
+        },
+        {
+          "source": "upstream-trips-2"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "cites_recorded_source",
+        "path": ["balances"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

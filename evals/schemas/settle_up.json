@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "values": {
+      "type": "object",
+      "properties": {
+        "balances": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "description": "Each person on any of the trips, by id, with the sum of their balances across the trips, in cents."
+        },
+        "transfers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The person who pays."
+              },
+              "to": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The person who is paid."
+              },
+              "cents": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "cents"
+            ]
+          },
+          "description": "The payments that bring every net balance to zero."
+        }
+      },
+      "additionalProperties": false
+    },
+    "citations": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The sourceId a lookup returned, or a supplied source's id."
+            },
+            "at": {
+              "description": "Where in the source the value comes from, as a dotted path that starts inside the lookup's result: \"donorName\" or \"lines.2.quantity\", not \"result.donorName\".",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "source"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "required": [
+    "values"
+  ],
+  "additionalProperties": false
+}

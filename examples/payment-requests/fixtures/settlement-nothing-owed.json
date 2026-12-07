@@ -1,0 +1,20 @@
+{
+  "description": "A netting in which nobody owes anybody.",
+  "input": {
+    "settlement": {
+      "transfers": []
+    }
+  },
+  "startedAt": "2026-06-01T10:00:00Z",
+  "lookups": [],
+  "upstream": [
+    {
+      "source": "upstream-settlement-1",
+      "dependency": "settlement",
+      "runId": "settle-run-003",
+      "content": {
+        "transfers": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "description": "Delta nets to zero and keeps a balance of 0; no transfer names delta.",
+  "fixture": "trips-004-005",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 1316,
+        "bravo": 1667,
+        "charlie": -2983,
+        "delta": 0
+      },
+      "transfers": [
+        {
+          "from": "charlie",
+          "to": "bravo",
+          "cents": 1667
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 1316
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "upstream-trips-1",
+          "at": "balances"
+        },
+        {
+          "source": "upstream-trips-2",
+          "at": "balances"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "upstream-trips-1"
+        },
+        {
+          "source": "upstream-trips-2"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}

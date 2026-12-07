@@ -1,0 +1,42 @@
+{
+  "description": "The netting of one trip: two transfers to one person.",
+  "input": {
+    "settlement": {
+      "transfers": [
+        {
+          "from": "bravo",
+          "to": "alpha",
+          "cents": 12000
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 19500
+        }
+      ]
+    }
+  },
+  "startedAt": "2026-06-01T10:00:00Z",
+  "lookups": [],
+  "upstream": [
+    {
+      "source": "upstream-settlement-1",
+      "dependency": "settlement",
+      "runId": "settle-run-002",
+      "content": {
+        "transfers": [
+          {
+            "from": "bravo",
+            "to": "alpha",
+            "cents": 12000
+          },
+          {
+            "from": "charlie",
+            "to": "alpha",
+            "cents": 19500
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "description": "A note that gives 12000 cents as $12000.00.",
+  "fixture": "settlement-one-trip",
+  "offer": {
+    "values": {
+      "requests": [
+        {
+          "payer": "bravo",
+          "payee": "alpha",
+          "cents": 12000,
+          "note": "Your share of the trips: please pay alpha $12000.00."
+        },
+        {
+          "payer": "charlie",
+          "payee": "alpha",
+          "cents": 19500,
+          "note": "Your share of the trips: please pay alpha $195.00."
+        }
+      ]
+    },
+    "citations": {
+      "requests.0.payer": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.0.from"
+        }
+      ],
+      "requests.0.payee": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.0.to"
+        }
+      ],
+      "requests.0.cents": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.0.cents"
+        }
+      ],
+      "requests.0.note": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.0"
+        }
+      ],
+      "requests.1.payer": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.1.from"
+        }
+      ],
+      "requests.1.payee": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.1.to"
+        }
+      ],
+      "requests.1.cents": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.1.cents"
+        }
+      ],
+      "requests.1.note": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.1"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "note_names_payee_and_amount",
+        "path": ["requests.0.note"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

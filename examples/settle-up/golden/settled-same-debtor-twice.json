@@ -1,0 +1,50 @@
+{
+  "description": "Bravo owes on both trips; the debts add up into one balance.",
+  "fixture": "trips-004-006",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 6000,
+        "bravo": -10000,
+        "charlie": 4000
+      },
+      "transfers": [
+        {
+          "from": "bravo",
+          "to": "alpha",
+          "cents": 6000
+        },
+        {
+          "from": "bravo",
+          "to": "charlie",
+          "cents": 4000
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "upstream-trips-1",
+          "at": "balances"
+        },
+        {
+          "source": "upstream-trips-2",
+          "at": "balances"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "upstream-trips-1"
+        },
+        {
+          "source": "upstream-trips-2"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}

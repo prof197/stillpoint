@@ -1,0 +1,15 @@
+{
+  "description": "No transfers, so no requests.",
+  "fixture": "settlement-nothing-owed",
+  "offer": {
+    "values": {
+      "requests": []
+    },
+    "citations": {}
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}

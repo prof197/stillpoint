@@ -1,0 +1,67 @@
+{
+  "description": "Alpha's net is a cent short, and bravo's a cent over, so the balances still sum to zero.",
+  "fixture": "trips-001-002",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 33140,
+        "bravo": -16691,
+        "charlie": -22591,
+        "delta": 6142
+      },
+      "transfers": [
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 22591
+        },
+        {
+          "from": "bravo",
+          "to": "alpha",
+          "cents": 10550
+        },
+        {
+          "from": "bravo",
+          "to": "delta",
+          "cents": 6142
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "upstream-trips-1",
+          "at": "balances"
+        },
+        {
+          "source": "upstream-trips-2",
+          "at": "balances"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "upstream-trips-1"
+        },
+        {
+          "source": "upstream-trips-2"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "balance_is_sum_of_trips",
+        "path": ["balances.alpha"],
+        "severity": "blocker"
+      },
+      {
+        "checkId": "balance_is_sum_of_trips",
+        "path": ["balances.bravo"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

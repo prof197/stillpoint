@@ -1,0 +1,47 @@
+{
+  "description": "Two trips with the same pair in debt on both.",
+  "input": {
+    "trips": [
+      {
+        "balances": {
+          "alpha": 5000,
+          "bravo": -5000
+        }
+      },
+      {
+        "balances": {
+          "alpha": 1000,
+          "bravo": -5000,
+          "charlie": 4000
+        }
+      }
+    ]
+  },
+  "startedAt": "2026-06-01T09:00:00Z",
+  "lookups": [],
+  "upstream": [
+    {
+      "source": "upstream-trips-1",
+      "dependency": "trips",
+      "runId": "split-run-004",
+      "content": {
+        "balances": {
+          "alpha": 5000,
+          "bravo": -5000
+        }
+      }
+    },
+    {
+      "source": "upstream-trips-2",
+      "dependency": "trips",
+      "runId": "split-run-006",
+      "content": {
+        "balances": {
+          "alpha": 1000,
+          "bravo": -5000,
+          "charlie": 4000
+        }
+      }
+    }
+  ]
+}

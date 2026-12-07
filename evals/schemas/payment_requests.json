@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "values": {
+      "type": "object",
+      "properties": {
+        "requests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "payer": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The transfer's payer: who is asked to pay."
+              },
+              "payee": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The transfer's recipient: who is paid."
+              },
+              "cents": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The transfer's amount, in cents."
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A short note to the payer that names the payee and the amount in dollars, such as $120.00."
+              }
+            },
+            "required": [
+              "payer",
+              "payee",
+              "cents",
+              "note"
+            ]
+          },
+          "description": "One request for each transfer of the settlement, in any order."
+        }
+      },
+      "additionalProperties": false
+    },
+    "citations": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The sourceId a lookup returned, or a supplied source's id."
+            },
+            "at": {
+              "description": "Where in the source the value comes from, as a dotted path that starts inside the lookup's result: \"donorName\" or \"lines.2.quantity\", not \"result.donorName\".",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "source"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  },
+  "required": [
+    "values"
+  ],
+  "additionalProperties": false
+}

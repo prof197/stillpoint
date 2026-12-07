@@ -33,6 +33,16 @@
       "fingerprint": "99e0f8cda9f67c202974ac2f813a66c7589a54c0712c3fcd91499519c8c5f364",
       "sourceHash": "37b8de14cca966d10fb1642c87e6140ef68f455dbfbe0124cb7b153061cb4e18",
       "version": 2
+    },
+    "payment_requests": {
+      "fingerprint": "41a3e84a06c2878fee07f367db1c3b37d68f72a6b4f5bb3ffd79477e408d6cc1",
+      "sourceHash": "dc79c7c7688026a8948fc351c340f5a7b301f14ad50c8c661acf34a6267ab358",
+      "version": 1
+    },
+    "settle_up": {
+      "fingerprint": "341fc2e39058391d4175e81955150fe887866619fb94dd28368d1a11bf643786",
+      "sourceHash": "154f3dfcba76d47b933358698b0937ed382ed712b890b2efccbf3f38f053abe6",
+      "version": 1
     }
   },
   "fulfillers": {

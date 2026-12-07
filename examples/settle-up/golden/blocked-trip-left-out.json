@@ -1,0 +1,71 @@
+{
+  "description": "Only the first trip's balances: the second trip's amounts and its one new person are missing.",
+  "fixture": "trips-001-002",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 31500,
+        "bravo": -12000,
+        "charlie": -19500
+      },
+      "transfers": [
+        {
+          "from": "bravo",
+          "to": "alpha",
+          "cents": 12000
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 19500
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "upstream-trips-1",
+          "at": "balances"
+        },
+        {
+          "source": "upstream-trips-2",
+          "at": "balances"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "upstream-trips-1"
+        },
+        {
+          "source": "upstream-trips-2"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "balance_is_sum_of_trips",
+        "path": ["balances.alpha"],
+        "severity": "blocker"
+      },
+      {
+        "checkId": "balance_is_sum_of_trips",
+        "path": ["balances.bravo"],
+        "severity": "blocker"
+      },
+      {
+        "checkId": "balance_is_sum_of_trips",
+        "path": ["balances.charlie"],
+        "severity": "blocker"
+      },
+      {
+        "checkId": "balance_is_sum_of_trips",
+        "path": ["balances.delta"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

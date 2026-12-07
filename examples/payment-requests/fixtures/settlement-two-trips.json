@@ -1,0 +1,52 @@
+{
+  "description": "The netting of two trips: three transfers.",
+  "input": {
+    "settlement": {
+      "transfers": [
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 22591
+        },
+        {
+          "from": "bravo",
+          "to": "alpha",
+          "cents": 10550
+        },
+        {
+          "from": "bravo",
+          "to": "delta",
+          "cents": 6142
+        }
+      ]
+    }
+  },
+  "startedAt": "2026-06-01T10:00:00Z",
+  "lookups": [],
+  "upstream": [
+    {
+      "source": "upstream-settlement-1",
+      "dependency": "settlement",
+      "runId": "settle-run-001",
+      "content": {
+        "transfers": [
+          {
+            "from": "charlie",
+            "to": "alpha",
+            "cents": 22591
+          },
+          {
+            "from": "bravo",
+            "to": "alpha",
+            "cents": 10550
+          },
+          {
+            "from": "bravo",
+            "to": "delta",
+            "cents": 6142
+          }
+        ]
+      }
+    }
+  ]
+}

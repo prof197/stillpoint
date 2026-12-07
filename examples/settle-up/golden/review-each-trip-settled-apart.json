@@ -1,0 +1,72 @@
+{
+  "description": "Each trip's own transfers, carried over unnetted: they settle everyone, but take five transfers for four people.",
+  "fixture": "trips-001-002",
+  "offer": {
+    "values": {
+      "balances": {
+        "alpha": 33141,
+        "bravo": -16692,
+        "charlie": -22591,
+        "delta": 6142
+      },
+      "transfers": [
+        {
+          "from": "bravo",
+          "to": "alpha",
+          "cents": 12000
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 19500
+        },
+        {
+          "from": "bravo",
+          "to": "delta",
+          "cents": 4692
+        },
+        {
+          "from": "charlie",
+          "to": "alpha",
+          "cents": 1641
+        },
+        {
+          "from": "charlie",
+          "to": "delta",
+          "cents": 1450
+        }
+      ]
+    },
+    "citations": {
+      "balances": [
+        {
+          "source": "upstream-trips-1",
+          "at": "balances"
+        },
+        {
+          "source": "upstream-trips-2",
+          "at": "balances"
+        }
+      ],
+      "transfers": [
+        {
+          "source": "upstream-trips-1"
+        },
+        {
+          "source": "upstream-trips-2"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": [
+      {
+        "checkId": "minimal_transfers",
+        "path": ["transfers"],
+        "severity": "flag"
+      }
+    ]
+  }
+}

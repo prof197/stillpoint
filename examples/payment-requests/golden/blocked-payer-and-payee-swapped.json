@@ -1,0 +1,118 @@
+{
+  "description": "Alpha is asked to pay charlie, the transfer the other way round, citing each name where it is.",
+  "fixture": "settlement-two-trips",
+  "offer": {
+    "values": {
+      "requests": [
+        {
+          "payer": "alpha",
+          "payee": "charlie",
+          "cents": 22591,
+          "note": "Your share of the trips: please pay charlie $225.91."
+        },
+        {
+          "payer": "bravo",
+          "payee": "alpha",
+          "cents": 10550,
+          "note": "Your share of the trips: please pay alpha $105.50."
+        },
+        {
+          "payer": "bravo",
+          "payee": "delta",
+          "cents": 6142,
+          "note": "Your share of the trips: please pay delta $61.42."
+        }
+      ]
+    },
+    "citations": {
+      "requests.0.payer": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.0.to"
+        }
+      ],
+      "requests.0.payee": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.0.from"
+        }
+      ],
+      "requests.0.cents": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.0.cents"
+        }
+      ],
+      "requests.0.note": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.0"
+        }
+      ],
+      "requests.1.payer": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.1.from"
+        }
+      ],
+      "requests.1.payee": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.1.to"
+        }
+      ],
+      "requests.1.cents": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.1.cents"
+        }
+      ],
+      "requests.1.note": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.1"
+        }
+      ],
+      "requests.2.payer": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.2.from"
+        }
+      ],
+      "requests.2.payee": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.2.to"
+        }
+      ],
+      "requests.2.cents": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.2.cents"
+        }
+      ],
+      "requests.2.note": [
+        {
+          "source": "upstream-settlement-1",
+          "at": "transfers.2"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "one_request_per_transfer",
+        "path": ["requests"],
+        "severity": "blocker"
+      },
+      {
+        "checkId": "one_request_per_transfer",
+        "path": ["requests.0"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

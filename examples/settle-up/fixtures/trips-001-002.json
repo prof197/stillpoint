@@ -1,0 +1,51 @@
+{
+  "description": "Two trips with three people in common and one on the second only.",
+  "input": {
+    "trips": [
+      {
+        "balances": {
+          "alpha": 31500,
+          "bravo": -12000,
+          "charlie": -19500
+        }
+      },
+      {
+        "balances": {
+          "alpha": 1641,
+          "bravo": -4692,
+          "charlie": -3091,
+          "delta": 6142
+        }
+      }
+    ]
+  },
+  "startedAt": "2026-06-01T09:00:00Z",
+  "lookups": [],
+  "upstream": [
+    {
+      "source": "upstream-trips-1",
+      "dependency": "trips",
+      "runId": "split-run-001",
+      "content": {
+        "balances": {
+          "alpha": 31500,
+          "bravo": -12000,
+          "charlie": -19500
+        }
+      }
+    },
+    {
+      "source": "upstream-trips-2",
+      "dependency": "trips",
+      "runId": "split-run-002",
+      "content": {
+        "balances": {
+          "alpha": 1641,
+          "bravo": -4692,
+          "charlie": -3091,
+          "delta": 6142
+        }
+      }
+    }
+  ]
+}
