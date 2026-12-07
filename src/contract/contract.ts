@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { BUILTIN_CHECK_IDS, type Check, type CheckContext, type Recorded } from "./checks.ts";
+import type { Dependencies } from "./dependencies.ts";
 import type { Fields } from "./fields.ts";
 import { answerKindOf, JUDGMENT_CHECK_ID, type Judgment, type Questions } from "./judgment.ts";
 import { type AnyLookup, NAME_PATTERN } from "./lookup.ts";
@@ -30,6 +31,13 @@ export interface ContractDefinition<
   readonly description: string;
   /** The run's input, validated when a run starts. */
   readonly input: I;
+  /**
+   * Other contracts' work this one builds on, by the input key each fills: the input must be an
+   * object with that key, and its schema there takes the upstream fields' values (a list of
+   * them when the dependency takes `many` runs). A downstream run names its upstream runs, and
+   * stillpoint fills those keys from them and records each as a source the run can cite.
+   */
+  readonly dependsOn?: Dependencies<z.output<I>>;
   readonly lookups?: L;
   readonly fields: F;
   /** Contract checks, run in this order on complete offers only. */
@@ -109,6 +117,8 @@ function assertWellFormed(
     }
   }
 
+  assertDependencies(definition, fail);
+
   const lookupNames = new Set<string>();
   for (const { name } of lookups) {
     if (lookupNames.has(name)) fail(`lookup "${name}" is declared twice.`);
@@ -175,6 +185,51 @@ function assertWellFormed(
     }
   }
   if (typeof judgment.judge !== "function") fail("its judgment needs a judge.");
+}
+
+function assertDependencies(
+  definition: ContractDefinition<string, z.ZodType, Fields, readonly AnyLookup[]>,
+  fail: (problem: string) => never,
+): void {
+  const dependsOn: unknown = definition.dependsOn;
+  if (dependsOn === undefined) return;
+  if (typeof dependsOn !== "object" || dependsOn === null) {
+    fail("its dependencies must be an object, by input key.");
+  }
+  const entries = Object.entries(dependsOn as Record<string, unknown>);
+  if (entries.length === 0) return;
+  // A Zod object exposes its keys as `shape`; any other input has no key to fill.
+  const shape = (definition.input as { shape?: unknown }).shape;
+  if (typeof shape !== "object" || shape === null) {
+    fail("its input must be an object, so its dependencies have keys to fill.");
+  }
+  for (const [key, value] of entries) {
+    if (!Object.hasOwn(shape as object, key)) {
+      fail(`dependency "${key}" fills no key of its input.`);
+    }
+    const dependency = value as Record<string, unknown> | undefined;
+    if (dependency === undefined) continue;
+    if (typeof dependency.contract !== "string" || !NAME_PATTERN.test(dependency.contract)) {
+      fail(`dependency "${key}" must name a contract, in lower snake case.`);
+    }
+    const fields = dependency.fields;
+    if (!Array.isArray(fields) || fields.length === 0) {
+      fail(`dependency "${key}" reads no field.`);
+    }
+    const seen = new Set<string>();
+    for (const field of fields as unknown[]) {
+      if (typeof field !== "string" || !FIELD_NAME_PATTERN.test(field)) {
+        fail(`dependency "${key}" reads "${String(field)}", which isn't a field name.`);
+      }
+      if (seen.has(field)) fail(`dependency "${key}" reads "${field}" twice.`);
+      seen.add(field);
+    }
+    for (const flag of ["many", "requirePriorSettlement"] as const) {
+      if (dependency[flag] !== undefined && typeof dependency[flag] !== "boolean") {
+        fail(`dependency "${key}" must set ${flag} to true or false.`);
+      }
+    }
+  }
 }
 
 /**

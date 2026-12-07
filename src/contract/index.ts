@@ -19,6 +19,12 @@ export {
   isContract,
 } from "./contract.ts";
 export {
+  type Dependencies,
+  type Dependency,
+  dependenciesOf,
+  type ResolvedDependency,
+} from "./dependencies.ts";
+export {
   derived,
   describeField,
   extracted,
