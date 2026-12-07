@@ -28,8 +28,8 @@
   ],
   "scripts": {
     "typecheck": "tsc",
-    "lint": "biome check --error-on-warnings .",
-    "format": "biome check --write .",
+    "lint": "biome check --error-on-warnings . < /dev/null",
+    "format": "biome check --write . < /dev/null",
     "test": "vitest run --project unit",
     "check": "npm run typecheck && npm run lint && npm run fingerprints -- --since HEAD && npm run test && npm run evals",
     "guard": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/text-guard.ts --files --commits",
