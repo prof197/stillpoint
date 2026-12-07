@@ -291,6 +291,46 @@ describe("startRun", () => {
   });
 });
 
+describe("startRun with a swap fulfiller", () => {
+  const plain = { name: "plain", version: 1, configHash: "cfg-1" };
+  const population = "toy_order@2 fulfiller=plain@1#cfg-1";
+  const qualified = (reproduced: number) => ({
+    type: "qualified" as const,
+    population,
+    at: "2026-02-01T09:00:00Z",
+    by: { kind: "automated" as const, name: "replay" },
+    contract: { name: "toy_order", version: 2 },
+    fulfiller: plain,
+    cases: { count: 2, hash: hashJson(["run-900.4", "run-901.4"]) },
+    reproduced,
+    misses: reproduced === 2 ? [] : [{ runId: "run-901", reviewSeq: 4, fields: ["total"] }],
+  });
+
+  it("refuses the run until the fulfiller's latest replay reproduced every case", async () => {
+    const { ledger, loop } = setup();
+    const start = () =>
+      loop.startRun("toy_order", { orderId: "order-001" }, { fulfiller: { ...plain, swap: true } });
+    expect(await rejection(start())).toBe("unqualified");
+    await ledger.qualify(qualified(1));
+    await expect(start()).rejects.toThrow(/reproduced 1 of 2 generated evals/);
+    expect(await ledger.runs()).toEqual([]);
+
+    await ledger.qualify(qualified(2));
+    const { runId } = await start();
+    const [first] = await ledger.events(runId);
+    expect(first).toMatchObject({ population, fulfiller: plain });
+    expect(first).not.toHaveProperty("fulfiller.swap");
+    expect(await ledger.rungOf(population)).toBe("assist");
+  });
+
+  it("starts a fulfiller that isn't a swap without asking", async () => {
+    const { loop } = setup();
+    await expect(
+      loop.startRun("toy_order", { orderId: "order-001" }, { fulfiller: plain }),
+    ).resolves.toMatchObject({ runId: "run-001" });
+  });
+});
+
 describe("lookup", () => {
   it("records each result whole as a numbered source and returns it", async () => {
     const { ledger, loop } = setup();

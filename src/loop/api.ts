@@ -183,6 +183,12 @@ export interface RunApi {
         readonly name: string;
         readonly version: number;
         readonly configHash: string;
+        /**
+         * The fulfiller takes over work people have reviewed, such as plain code or a cheaper
+         * model in place of an agent: its run starts only once its population's latest
+         * qualification reproduced every generated eval. Not part of its identity.
+         */
+        readonly swap?: boolean;
       };
       /**
        * The upstream runs to fill the input from, by dependency: one run id, or several for a
@@ -354,7 +360,12 @@ export type RunErrorCode =
    * An upstream run named can't fill the input yet: it hasn't submitted, or it must settle
    * first and hasn't. Starting again once it has will work.
    */
-  | "upstream_waiting";
+  | "upstream_waiting"
+  /**
+   * A fulfiller declared as a swap hasn't qualified for this contract version: no replay of the
+   * generated evals is recorded for its population, or the latest one missed a case.
+   */
+  | "unqualified";
 
 /**
  * A call the run can't take. The MCP tools return it to the agent as a tool error, and the CLI

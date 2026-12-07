@@ -15,6 +15,7 @@ import {
   type Draft,
   type LedgerEventOf,
   populationKey,
+  qualifies,
   type Reviewer,
   recordFinding,
   type StoredEventOf,
@@ -301,9 +302,29 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
       const identity = {
         ...(runOptions.client === undefined ? {} : { client: { ...runOptions.client } }),
         ...(runOptions.label === undefined ? {} : { label: runOptions.label }),
-        ...(runOptions.fulfiller === undefined ? {} : { fulfiller: { ...runOptions.fulfiller } }),
+        ...(runOptions.fulfiller === undefined
+          ? {}
+          : {
+              fulfiller: {
+                name: runOptions.fulfiller.name,
+                version: runOptions.fulfiller.version,
+                configHash: runOptions.fulfiller.configHash,
+              },
+            }),
       };
       const contractRef = { name: contract.name, version: contract.version };
+      const population = populationKey({ contract: contractRef, ...identity });
+      if (runOptions.fulfiller?.swap === true) {
+        const latest = (await ledger.qualifications({ population })).at(-1);
+        if (latest === undefined || !qualifies(latest)) {
+          fail(
+            "unqualified",
+            latest === undefined
+              ? `${population} hasn't replayed the generated evals, so it can't fill ${contract.name} yet`
+              : `${population} reproduced ${latest.reproduced} of ${latest.cases.count} generated evals at its latest replay, so it can't fill ${contract.name} yet`,
+          );
+        }
+      }
       const runId = newRunId();
       // The input is recorded as sent and parsed again whenever checks need it, so a schema that
       // transforms still gives checks the same value on replay.
@@ -316,7 +337,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
         stillpoint: STILLPOINT_VERSION,
         input: raw.data,
         ...identity,
-        population: populationKey({ contract: contractRef, ...identity }),
+        population,
         blockedSubmitLimit: limit,
         idleLimitHours: options.idleLimitHours?.[name] ?? DEFAULT_IDLE_LIMIT_HOURS,
         agentView: agentViews.get(name) ?? agentViewHash(contract),
