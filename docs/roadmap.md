@@ -1,6 +1,6 @@
 # Roadmap
 
-stillpoint is built in six milestones. Each ends with a review against its boxes, and every
+stillpoint is built in seven milestones. Each ends with a review against its boxes, and every
 milestone from M2 on ends with a release. A box is ticked only with its evidence: the command
 that shows it and that command's result. Boxes marked "Build only" hold the build to its own
 rules and aren't features.
@@ -498,6 +498,17 @@ notice.
 - [ ] The expense split compiles down to plain code that reproduces every generated eval
 - [ ] An irreversible act runs only with an approval bound to a hash of its exact payload, never
       before its inputs settle, and removing either guard makes a test fail
+- [ ] A release
+
+## M7: Judgment questions
+
+- [ ] A judgment question can take a scale answer, such as 1 to 5, with a written description for
+      each level; agreement with a person counts answers within a stated tolerance
+- [ ] Every judgment question carries written criteria, and a choice question's options are
+      mutually exclusive
+- [ ] A reading flags a judgment question whose answers never vary
+- [ ] The donor letter's questions are rewritten: `thanksThisGift` becomes a code check or is
+      dropped, and `register` gets mutually exclusive options
 - [ ] A release
 
 ## Before the public release

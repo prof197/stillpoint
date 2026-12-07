@@ -12,7 +12,7 @@ stop.
 
 ## Status
 
-stillpoint is being built in six milestones ([roadmap](docs/roadmap.md)). The first five are
+stillpoint is being built in seven milestones ([roadmap](docs/roadmap.md)). The first five are
 here: contracts and validation, four example contracts with the check evals that prove their
 checks, the MCP tools and a server, the run wrapper, the ledger, review from the CLI or a
 library API, stats and their readings, evals generated from reviewed cases and from live agent
