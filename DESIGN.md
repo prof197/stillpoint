@@ -242,6 +242,10 @@ mostly mark wrong, a blocker people often override, and rising corrections in sp
 auto. They read people's reviews only, and they read through a view of the ledger that can't
 record anything, so a reading can suggest a change to a contract but never make one.
 
+Each reading fires at a count and a share, and those are defaults to tune, not findings: they
+were chosen before any population had people's reviews to read, and the library's `statsOf`
+and `readingsOf` take others in their place.
+
 ## Two ways in
 
 **MCP.** The contract tools mount onto any MCP server with `mountContractTools`, and
@@ -313,7 +317,8 @@ through a scripted MCP client and scripted fulfillers, with no model.
   evidence over; it waits for the next live runs, which start over anyway.
 - **Spot checks across processes.** Two loops writing one SQLite ledger can each read the same
   count of clean runs and both skip a spot check. Closing that needs a conditional append in the
-  ledger interface; within one process, submits already take turns.
+  ledger interface; within one process, submits already take turns. It has to land before a
+  hosted deployment runs several servers on one ledger.
 - **Judgment.** A model's answers to a contract's questions, run last, able to flag but never to
   block. Its shape is settled before it is built; the check context is kept easy to extend so
   recorded answers can join it.
