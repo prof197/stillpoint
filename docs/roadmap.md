@@ -388,29 +388,100 @@ notice.
       it (`git ls-remote --tags origin v0.3.0`).
 ## M5: Judgment
 
-- [ ] A contract can declare one judgment: questions with typed answers (yes/no or a short list
+- [x] A contract can declare one judgment: questions with typed answers (yes/no or a short list
       of choices), one call to a model the contract pins, and a judge that turns the answers
       into findings
-- [ ] The judge sees the answers and the judged values together, so it can score them or read
+
+      Evidence: `npm test`: `src/contract/judgment.test.ts` passes 12 tests, among them "types
+      the judge's answers by each question's schema", "recognizes yes or no and a list of
+      choices, and nothing else yet" and "shows the model the questions, the judged values and
+      the sources they cite"; `src/judgment/live.test.ts` "asks for the answers as structured
+      output, one call, without the key" passes.
+- [x] The judge sees the answers and the judged values together, so it can score them or read
       them one by one, and a threshold can depend on the work; it returns flag or info findings
       and can't return a blocker
-- [ ] Judgment runs only at a submit with no blockers, and never on a person's correction
-- [ ] A flag or judgment question can let the agent revise against it; a run that did always
-      goes to a person, and the model-based test checks it
-- [ ] Answers are cached by the questions, the model and a hash of the values read, so replay
-      and CI never call a model; each judge is tested with fixed answers
-- [ ] Recorded runs get their judgment answers once, in a live run under the cap, and the cached
-      answers are committed so replay can judge them; a run without answers isn't counted
-- [ ] Info findings are recorded and shown but never route a run, so a new judgment can run in
-      shadow until its agreement with people is known
-- [ ] The promotion case lists judged fields apart from code-checked and unchecked ones
-- [ ] Labeled cases show how often each question's answer agreed with the person, and a
-      question people often overrule is flagged for rewording or dropping
-- [ ] The donor letter gains its judgment, with no slack for large gifts, and its case lists the
-      letter as judged, apart from code-checked
-- [ ] Each run records what its judgment cost, and `stats` reports it per population
-- [ ] A release
 
+      Evidence: `npm test`: `src/validate/judgment-stage.test.ts` "records each finding under
+      the judgment, naming its questions" and "turns a judge that reports a blocker into a flag,
+      never a blocker" pass; `examples/donor-letter/contract.test.ts` "counts a gift of exactly
+      $1,000.00 as large, and $999.99 as small" and "records a casual register as info, beside
+      any flag" pass.
+- [x] Judgment runs only at a submit with no blockers, and never on a person's correction
+
+      Evidence: `npm test`: `src/loop/judged.test.ts` "never judges over a blocker or a gap, and
+      never calls the model for them", "doesn't judge an incomplete draft submitted as is" and
+      "never judges a correction" pass; `src/validate/judgment-stage.test.ts` "doesn't judge an
+      offer a blocker stopped or one missing a field" passes.
+- [x] A flag or judgment question can let the agent revise against it; a run that did always
+      goes to a person, and the model-based test checks it
+
+      Evidence: `npm test`: `src/loop/rules.test.ts` "sends a revisable judgment flag back the
+      same way" and "sends a flag the agent may not revise against to a person" pass;
+      `src/loop/judged.test.ts` "goes back to the agent on a revisable judgment flag, then to a
+      person at auto" passes; `src/loop/model.test.ts` "never breaks the rules, at either rung,
+      judged or not" passes over 300 sequences, holding every run that revised to the `revised`
+      reason and a person.
+- [x] Answers are cached by the questions, the model and a hash of the values read, so replay
+      and CI never call a model; each judge is tested with fixed answers
+
+      Evidence: `npm test`: `src/contract/judgment.test.ts` "keeps its key across a version, and
+      changes it with the model, a question or a value" and `src/judgment/caches.test.ts`
+      "answers a hit from the cache, at no cost and without a call" pass; `test/setup.ts` fails
+      any test that reaches the network, and `test/e2e/judgment.test.ts` answers the judged
+      golden offers from their own answers; each judge is tested with fixed answers in
+      `examples/donor- letter/contract.test.ts`. CI run 47834445176 passed with no key.
+- [x] Recorded runs get their judgment answers once, in a live run under the cap, and the cached
+      answers are committed so replay can judge them; a run without answers isn't counted
+
+      Evidence: commit 563c14f committed `evals/judgment/answers.jsonl`, answering the 60
+      recorded donor- letter runs live for $0.1212 under the cap, as `evals/agent/spend.jsonl`
+      records; `npm run judgments` reports "60 cached, 0 to answer"; `npm test`:
+      `src/promotion/case/judgment.test.ts` "judges earlier runs again with recorded answers,
+      and doesn't count those without" and `npm run evals`: `evals/promotion/promotion.test.ts`
+      "doesn't count earlier runs no answers were given for, and says so" pass.
+- [x] Info findings are recorded and shown but never route a run, so a new judgment can run in
+      shadow until its agreement with people is known
+
+      Evidence: `npm test`: `src/loop/rules.test.ts` "never routes on info, from a check or the
+      judgment" and `src/loop/judged.test.ts` "settles a clean judged run at auto when the
+      judgment finds only info" pass.
+- [x] The promotion case lists judged fields apart from code-checked and unchecked ones
+
+      Evidence: `npm test`: `src/promotion/case/judgment.test.ts` "lists judged fields apart
+      from code- checked and unchecked ones" passes; each donor_thank_you@2 case in the
+      [report](../evals/promotion/report.md) shows "judged by the model, not by a check: letter
+      (thanksThisGift, readsWarm, register)".
+- [x] Labeled cases show how often each question's answer agreed with the person, and a
+      question people often overrule is flagged for rewording or dropping
+
+      Evidence: `npm test`: `src/stats/judgment.test.ts` "compares each answer one question at a
+      time, people and automated apart", "calls agreement unmeasured, not zero, while no review
+      has answered" and "flags a question people overrule at least as often as the default
+      threshold" pass; `src/promotion/case/judgment.test.ts` "shows each question's agreement,
+      reviews and blind labels on rows of their own" passes; `test/e2e/review-cli.test.ts`
+      "takes a person's answers to a judged run only with its contract" records a reviewer's
+      answers from the CLI.
+- [x] The donor letter gains its judgment, with no slack for large gifts, and its case lists the
+      letter as judged, apart from code-checked
+
+      Evidence: `npm test`: `examples/donor-letter/contract.test.ts` "pins its model and asks
+      three questions about the letter, none revisable", "counts a gift of exactly $1,000.00 as
+      large, and $999.99 as small" and "settles a large gift's letter with no miss" pass;
+      [`evals/coverage/donor_thank_you.md`](../evals/coverage/donor_thank_you.md) lists `letter`
+      as judged; `npm run promotion` builds the 12 donor_thank_you@2 cases, each listing the
+      letter as judged, apart from code-checked.
+- [x] Each run records what its judgment cost, and `stats` reports it per population
+
+      Evidence: `npm test`: `src/loop/judged.test.ts` "records the error and its cost, and sends
+      the run to a person even at auto" and `src/stats/judgment.test.ts` "adds up each
+      population's judged events: calls, cache hits, failures and cost" pass; each of the 59
+      judged live runs in `evals/agent/ledgers/donor_thank_you/` records its call's `costUsd`.
+- [x] A release
+
+      Evidence: DESIGN.md's Judgment section, README's Judgment section and "Judgment on the
+      donor letter" under Outcomes; `package.json` and `STILLPOINT_VERSION` are 0.4.0, which
+      `test/version.test.ts` holds equal; `git tag v0.4.0` marks this commit, pushed with it
+      (`git ls-remote --tags origin v0.4.0`).
 ## M6: Dependencies, fulfiller swaps and approved acts
 
 - [ ] Contracts declare dependencies, and an offer on a contract whose dependencies haven't
