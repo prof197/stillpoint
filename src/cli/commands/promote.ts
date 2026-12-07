@@ -70,8 +70,8 @@ function decision(
     .requiredOption("--case <hash>", "The hash of the case you read, as promote show prints it.")
     .requiredOption("--contracts <modules...>", CONTRACTS)
     // The case is built again to check its hash, so it must read the answers promote show read.
-    .option("--answers <path>", `${ANSWERS_HELP} Give what promote show was given.`)
-    .option("--labels <files...>", `${LABELS_HELP} Give what promote show was given.`)
+    .option("--answers <path>", `${ANSWERS_HELP} Give what promote show was given, if anything.`)
+    .option("--labels <files...>", `${LABELS_HELP} Give what promote show was given, if anything.`)
     .option("--db <path>", "The ledger file.", "stillpoint.db")
     .action(
       (

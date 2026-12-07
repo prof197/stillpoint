@@ -29,8 +29,38 @@ function problemsOf(read: () => unknown): readonly string[] {
 }
 
 describe("--answers and --labels", () => {
-  it("read nothing when neither is given", () => {
-    expect(readJudgedFiles({})).toEqual({});
+  it("read nothing when neither is given and no default file exists", () => {
+    const path = files({});
+    const defaults = { answers: path("stillpoint-answers.jsonl"), labels: path("labels.json") };
+    expect(readJudgedFiles({}, defaults)).toEqual({});
+  });
+
+  it("read the default files when no flag names others", () => {
+    const entry = {
+      key: KEY,
+      model: { provider: "anthropic", id: "model-a" },
+      answers: { warm: true },
+      costUsd: 0,
+      at: "2026-03-02T09:00:00Z",
+    };
+    const label = {
+      labeledBy: "Reviewer One",
+      at: "2026-03-02T09:00:00Z",
+      contract: { name: "toy_order", version: 1 },
+      labels: [{ key: KEY, answers: { warm: false } }],
+    };
+    const path = files({
+      "stillpoint-answers.jsonl": `${JSON.stringify(entry)}\n`,
+      "labels.json": JSON.stringify(label),
+    });
+    const defaults = { answers: path("stillpoint-answers.jsonl"), labels: path("labels.json") };
+    const read = readJudgedFiles({}, defaults);
+    expect(read.answers?.(KEY)).toEqual({ warm: true });
+    expect(read.blindLabels?.map((file) => file.labeledBy)).toEqual(["Reviewer One"]);
+    // A named file replaces the default rather than joining it, and a missing one is refused.
+    expect(problemsOf(() => readJudgedFiles({ labels: [path("other.json")] }, defaults))).toEqual([
+      `--labels ${path("other.json")}: no such file`,
+    ]);
   });
 
   it("refuse a named file that's missing, rather than read it as empty", () => {

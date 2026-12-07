@@ -3,10 +3,12 @@ import { readCacheFile } from "../judgment/index.ts";
 import { type AnswersLookup, type BlindLabels, blindLabelsSchema } from "../stats/index.ts";
 import { CommandFailure } from "./handlers.ts";
 
-export const ANSWERS_HELP =
-  "A judgment answer cache (JSONL), for runs whose answers the ledger doesn't hold.";
-export const LABELS_HELP =
-  "People's blind answer files, each shown as its own agreement row, never pooled with reviews.";
+/** The answer cache serve keeps, and the blind label file read when no other is named. */
+export const DEFAULT_ANSWERS = "stillpoint-answers.jsonl";
+export const DEFAULT_LABELS = "stillpoint-labels.json";
+
+export const ANSWERS_HELP = `A judgment answer cache (JSONL), for runs whose answers the ledger doesn't hold. Default: ${DEFAULT_ANSWERS}, when it exists.`;
+export const LABELS_HELP = `People's blind answer files, each shown as its own agreement row, never pooled with reviews. Default: ${DEFAULT_LABELS}, when it exists.`;
 
 /** What `--answers` and `--labels` name: a judgment answer cache and people's blind label files. */
 export interface JudgedFiles {
@@ -21,16 +23,27 @@ export interface JudgedInputs {
 }
 
 /**
- * Reads the files the flags name. A named file that's missing is refused rather than read as
- * empty: a mistyped path would otherwise leave runs unanswered and a case quietly different.
+ * Reads the files the flags name, or the default files when a flag isn't given, so promote show
+ * and a decision read the same inputs without anyone passing them. A named file that's missing
+ * is refused rather than read as empty: a mistyped path would otherwise leave runs unanswered
+ * and a case quietly different. A missing default is read as none, since most projects keep no
+ * blind labels, and many no judgment.
  */
-export function readJudgedFiles({ answers, labels = [] }: JudgedFiles): JudgedInputs {
+export function readJudgedFiles(
+  named: JudgedFiles,
+  defaults: { readonly answers: string; readonly labels: string } = {
+    answers: DEFAULT_ANSWERS,
+    labels: DEFAULT_LABELS,
+  },
+): JudgedInputs {
   const problems: string[] = [];
   const missing = (path: string, flag: string) => {
     if (existsSync(path)) return false;
     problems.push(`${flag} ${path}: no such file`);
     return true;
   };
+  const answers = named.answers ?? (existsSync(defaults.answers) ? defaults.answers : undefined);
+  const labels = named.labels ?? (existsSync(defaults.labels) ? [defaults.labels] : []);
 
   let lookup: AnswersLookup | undefined;
   if (answers !== undefined && !missing(answers, "--answers")) {

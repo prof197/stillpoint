@@ -1,5 +1,6 @@
 import type { Command } from "commander";
 import type { Handlers } from "../handlers.ts";
+import { DEFAULT_ANSWERS } from "../judged.ts";
 
 export function registerServe(program: Command, handlers: Handlers): void {
   program
@@ -11,7 +12,7 @@ export function registerServe(program: Command, handlers: Handlers): void {
     .option(
       "--answers <path>",
       "The judgment answer cache, for contracts with a judgment.",
-      "stillpoint-answers.jsonl",
+      DEFAULT_ANSWERS,
     )
     .option(
       "--live-judgment",
