@@ -647,9 +647,16 @@ version 2, 9 of them draw the flag and stop counting as clean. The backfill, the
 their judgment calls brought the spend log to $4.9618 of the $40 cap, as
 `npm run agent-evals -- --dry-run` reports.
 
-How far the model's answers can be trusted isn't measured yet. The automated reviewer gives no
-answers to the questions and no person has reviewed these runs, so every judged case reports its
-agreement as unmeasured until real reviews answer.
+A scoring bug, fixed after the run: the table first ignored judgment flags. Scoring judged each
+run by its checks alone, so the table showed no flag at the letter. Runs are now scored with the
+answers their ledgers recorded, and replay moved exactly the 11 flagged runs, each still good,
+with its flag counted at an unscored field.
+
+The judge is an Anthropic model for every letter, including those Claude models wrote, Claude
+Sonnet 5.5's own among them. A model may favor writing like its own, and nothing here measures
+whether it does. The check on that is agreement with people, and it isn't measured yet: the
+automated reviewer gives no answers to the questions and no person has reviewed these runs, so
+every judged case reports its agreement as unmeasured until real reviews answer.
 
 ### Promotion cases on the eval ledgers
 
