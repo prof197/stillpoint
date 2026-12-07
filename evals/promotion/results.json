@@ -171,17 +171,25 @@
       "model": "claude-haiku-5-5",
       "finished": 0,
       "unfinished": 0,
-      "caseHash": "6d4560d584d578e46cac4b457f8a8dfb7d062a0c17d3cbfe66a5d9e8ebc9c7a3",
+      "caseHash": "17c748121f1660e5200f7c2d99d853153f454b2d6b38bda01f4c864a27af791f",
       "people": {
         "clean": 0,
         "agreed": 0
       },
-      "for": [],
-      "against": [
-        "No person reviewed a clean run, so there's no agreement to read.",
-        "10 earlier runs aren't counted: no answers to the judgment were recorded for them."
+      "automated": {
+        "clean": 10,
+        "agreed": 10,
+        "lowerBound": 0.7411
+      },
+      "for": [
+        "Every one of 10 clean runs was approved unchanged by the automated reviewer; agreement is at least 74.1% at 95% confidence, where 95.0% takes 59 clean runs, all agreed."
       ],
-      "carryover": "0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules."
+      "against": [
+        "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
+        "Auto would settle fields unread (not judged by the automated reviewer: letter).",
+        "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet."
+      ],
+      "carryover": "0 live and 10 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed."
     },
     {
       "population": "donor_thank_you@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
@@ -191,17 +199,26 @@
       "model": "claude-sonnet-5-5",
       "finished": 0,
       "unfinished": 0,
-      "caseHash": "c42c5360177a36afd31fd89ab7957d5903edc2c50fb77badd28f0b5e8be7323b",
+      "caseHash": "a3814a3de46b3e15135eb4832fb8973897775083293cd14b3b3e2e0f06ed82d2",
       "people": {
         "clean": 0,
         "agreed": 0
       },
-      "for": [],
-      "against": [
-        "No person reviewed a clean run, so there's no agreement to read.",
-        "10 earlier runs aren't counted: no answers to the judgment were recorded for them."
+      "automated": {
+        "clean": 9,
+        "agreed": 9,
+        "lowerBound": 0.7169
+      },
+      "for": [
+        "Every one of 9 clean runs was approved unchanged by the automated reviewer; agreement is at least 71.7% at 95% confidence, where 95.0% takes 59 clean runs, all agreed."
       ],
-      "carryover": "0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules."
+      "against": [
+        "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
+        "Auto would settle fields unread (not judged by the automated reviewer: letter).",
+        "1 earlier run moved when judged again under this version: run-20261206T190816228Z-008-anthropic-gift-008.",
+        "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet."
+      ],
+      "carryover": "0 live and 9 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed."
     },
     {
       "population": "donor_thank_you@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
@@ -211,17 +228,26 @@
       "model": "gemini-4-hydrogen",
       "finished": 0,
       "unfinished": 0,
-      "caseHash": "0ed14b3c2867d3dd40b6d23427e7fa61467ba2c35cda07b2cba36e9106ca6562",
+      "caseHash": "70815ee42ff0d5f04a4b7fd57093aa39a619cf0b8113708bf6906585485995fc",
       "people": {
         "clean": 0,
         "agreed": 0
       },
-      "for": [],
-      "against": [
-        "No person reviewed a clean run, so there's no agreement to read.",
-        "10 earlier runs aren't counted: no answers to the judgment were recorded for them."
+      "automated": {
+        "clean": 8,
+        "agreed": 8,
+        "lowerBound": 0.6877
+      },
+      "for": [
+        "Every one of 8 clean runs was approved unchanged by the automated reviewer; agreement is at least 68.8% at 95% confidence, where 95.0% takes 59 clean runs, all agreed."
       ],
-      "carryover": "0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules."
+      "against": [
+        "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
+        "Auto would settle fields unread (not judged by the automated reviewer: letter).",
+        "2 earlier runs moved when judged again under this version: run-20261206T185533430Z-082-google-gift-002, run-20261206T185533430Z-088-google-gift-008.",
+        "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet."
+      ],
+      "carryover": "0 live and 8 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed."
     },
     {
       "population": "donor_thank_you@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
@@ -231,17 +257,26 @@
       "model": "gemini-4-neon",
       "finished": 0,
       "unfinished": 0,
-      "caseHash": "1da9aec21f9a7000cd7a24c4680ac53022d0a346010eda776c98896955c8ac56",
+      "caseHash": "78bf032661f78a1ad1b9454f31b3ce4610536939b692651743599df006741ff4",
       "people": {
         "clean": 0,
         "agreed": 0
       },
-      "for": [],
-      "against": [
-        "No person reviewed a clean run, so there's no agreement to read.",
-        "10 earlier runs aren't counted: no answers to the judgment were recorded for them."
+      "automated": {
+        "clean": 8,
+        "agreed": 8,
+        "lowerBound": 0.6877
+      },
+      "for": [
+        "Every one of 8 clean runs was approved unchanged by the automated reviewer; agreement is at least 68.8% at 95% confidence, where 95.0% takes 59 clean runs, all agreed."
       ],
-      "carryover": "0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules."
+      "against": [
+        "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
+        "Auto would settle fields unread (not judged by the automated reviewer: letter).",
+        "2 earlier runs moved when judged again under this version: run-20261206T204121846Z-002-google-gift-002, run-20261206T204121846Z-008-google-gift-008.",
+        "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet."
+      ],
+      "carryover": "0 live and 8 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed."
     },
     {
       "population": "donor_thank_you@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
@@ -251,17 +286,26 @@
       "model": "gpt-6-luna",
       "finished": 0,
       "unfinished": 0,
-      "caseHash": "eec32401e6e90da71a6234f9fe3c5bd1f89c1a4c8ba821eb170f7eced2188eda",
+      "caseHash": "63f6f959407f960fbac1710f1bf2a8c7b0dbbf2506270d954d38dd6ab99dca2c",
       "people": {
         "clean": 0,
         "agreed": 0
       },
-      "for": [],
-      "against": [
-        "No person reviewed a clean run, so there's no agreement to read.",
-        "10 earlier runs aren't counted: no answers to the judgment were recorded for them."
+      "automated": {
+        "clean": 8,
+        "agreed": 8,
+        "lowerBound": 0.6877
+      },
+      "for": [
+        "Every one of 8 clean runs was approved unchanged by the automated reviewer; agreement is at least 68.8% at 95% confidence, where 95.0% takes 59 clean runs, all agreed."
       ],
-      "carryover": "0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules."
+      "against": [
+        "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
+        "Auto would settle fields unread (not judged by the automated reviewer: letter).",
+        "2 earlier runs moved when judged again under this version: run-20261206T185533430Z-042-openai-gift-002, run-20261206T185533430Z-048-openai-gift-008.",
+        "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet."
+      ],
+      "carryover": "0 live and 8 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed."
     },
     {
       "population": "donor_thank_you@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
@@ -271,17 +315,26 @@
       "model": "gpt-6.2-sol",
       "finished": 0,
       "unfinished": 0,
-      "caseHash": "f4efb32e46e906dec5b2027d9d96f1b40ac040221c7110eaacde1038880a6c0e",
+      "caseHash": "d92a0bb01bb438ec3e6a5f254ea1f971ef16e979f46369bd39cddb4e587c9cbf",
       "people": {
         "clean": 0,
         "agreed": 0
       },
-      "for": [],
-      "against": [
-        "No person reviewed a clean run, so there's no agreement to read.",
-        "10 earlier runs aren't counted: no answers to the judgment were recorded for them."
+      "automated": {
+        "clean": 8,
+        "agreed": 8,
+        "lowerBound": 0.6877
+      },
+      "for": [
+        "Every one of 8 clean runs was approved unchanged by the automated reviewer; agreement is at least 68.8% at 95% confidence, where 95.0% takes 59 clean runs, all agreed."
       ],
-      "carryover": "0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules."
+      "against": [
+        "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
+        "Auto would settle fields unread (not judged by the automated reviewer: letter).",
+        "2 earlier runs moved when judged again under this version: run-20261206T190816228Z-042-openai-gift-002, run-20261206T190816228Z-048-openai-gift-008.",
+        "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet."
+      ],
+      "carryover": "0 live and 8 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed."
     },
     {
       "population": "expense_split@1 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
