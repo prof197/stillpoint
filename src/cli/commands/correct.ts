@@ -14,7 +14,7 @@ export function registerCorrect(program: Command, handlers: Handlers): void {
     .requiredOption("--by <name>", "Who is correcting.")
     .requiredOption(
       "--contracts <modules...>",
-      "Modules that export the run's contract, to check your values by its rules.",
+      "Modules that export the run's contract, to check your values by its rules, and the contracts of any run in its chain that reads a field you change, to fill it again.",
     )
     .option(`--cite ${CITE_SYNTAX}`, CITE_HELP, [])
     .option("--note <field=text...>", "A note on why a field changed.", [])

@@ -36,6 +36,7 @@ describe("the stillpoint command", () => {
     expect(names).toEqual([
       "review",
       "approve",
+      "approve-rest",
       "correct",
       "reject",
       "serve",
@@ -274,6 +275,13 @@ describe("the stillpoint command", () => {
         },
       ],
     ]);
+  });
+
+  it("approves the rest of a run's chain by the person named", async () => {
+    expect((await parse(["approve-rest", "run-001", "--by", "r", "--db", "x.db"])).calls).toEqual([
+      ["approveRest", { runId: "run-001", by: "r", db: "x.db" }],
+    ]);
+    expect((await parse(["approve-rest", "run-001"])).errors).toMatch(/--by/);
   });
 
   it("requires a reason to reject, and serves contract modules", async () => {

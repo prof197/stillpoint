@@ -32,6 +32,17 @@ export function formatWaiting(runs: readonly RunView[]): string[] {
       );
     }
   }
+  // Each chain once, with what it waits on: runs in a chain settle only together.
+  const chains = new Map<string, RunView>();
+  for (const run of runs) {
+    const key = run.chain?.join(" ");
+    if (key !== undefined && !chains.has(key)) chains.set(key, run);
+  }
+  if (chains.size > 0) lines.push("", "Chains, each reviewed together and settled together");
+  for (const run of chains.values()) {
+    lines.push(`  ${run.chain?.join(", ")}`);
+    for (const wait of run.chainWaits ?? []) lines.push(`    ${wait.message}`);
+  }
   return lines;
 }
 
@@ -80,7 +91,7 @@ export function formatRun(detail: RunDetail): string[] {
   if (offer !== undefined) {
     lines.push("", "Findings");
     const findings = findingsOn(history, offer.seq);
-    const { missing } = offer.validation;
+    const { missing } = validationOf(history, offer);
     if (findings.length === 0) lines.push("  none");
     for (const finding of findings) lines.push(`  ${describeFinding(finding)}`);
     if (missing.length > 0) lines.push(`  missing  ${missing.join(", ")}`);
@@ -102,6 +113,9 @@ export function formatRun(detail: RunDetail): string[] {
   if (view.reasons.length === 0) lines.push("  none recorded");
   for (const reason of view.reasons) lines.push(`  ${describeReason(reason)}`);
 
+  lines.push(...formatChain(view));
+
+  const refilled = view.reasons.some((reason) => reason.kind === "refilled");
   if (view.status === "review" && offerSeq !== undefined) {
     lines.push(
       "",
@@ -112,7 +126,38 @@ export function formatRun(detail: RunDetail): string[] {
         "Give your own answer to each judgment question with --answer <question>=<value>.",
       );
     }
+  } else if (refilled) {
+    // The stale draft can't be approved; correcting it is the one way not to wait for the agent.
+    lines.push(
+      "",
+      `To correct it in its agent's place: stillpoint correct ${view.runId} <field=value...> --by <name> --contracts <modules...>`,
+    );
   }
+  if (view.chainWaits?.some((wait) => wait.on === "decision")) {
+    lines.push(
+      `To approve every run in the chain still undecided, once you've read each: stillpoint approve-rest ${view.runId} --by <name>`,
+    );
+  }
+  return lines;
+}
+
+/**
+ * A run's chain: the runs reviewed and settled with it, and what the chain still waits on. A
+ * refilled run's line says it's back with its agent, so nobody waits on a person who can't act.
+ */
+function formatChain(view: RunView): string[] {
+  if (view.chain === undefined) return [];
+  const lines = [
+    "",
+    "Chain",
+    `  ${view.chain.join(", ")}: reviewed together, and settled together in one step`,
+  ];
+  if (view.chainWaits === undefined) {
+    if (view.status !== "settled") lines.push("  nothing else holds it");
+    return lines;
+  }
+  lines.push("  waits on:");
+  for (const wait of view.chainWaits) lines.push(`    ${wait.message}`);
   return lines;
 }
 
@@ -126,11 +171,27 @@ export function findingsOn(
 ): StoredFinding[] {
   const offer = offerAt(history, offerSeq);
   if (offer === undefined) return [];
+  const validation = validationOf(history, offer);
   const judged = history.findLast(
     (event): event is StoredEventOf<"submitted"> =>
       event.type === "submitted" && event.offerSeq === offer.seq && event.judgment !== undefined,
   );
-  return [...offer.validation.findings, ...(judged?.judgment?.findings ?? [])];
+  return [...validation.findings, ...(judged?.judgment?.findings ?? [])];
+}
+
+/**
+ * An offer's validation as it stands: as judged when offered, or as judged again when a refill
+ * after it filled the run's input again, which is what a review of it now goes by.
+ */
+function validationOf(history: readonly StoredEvent[], offer: StoredEventOf<"offer_made">) {
+  const refill = history.findLast(
+    (event): event is StoredEventOf<"upstream_changed"> => event.type === "upstream_changed",
+  );
+  return refill !== undefined &&
+    refill.seq > offer.seq &&
+    refill.revalidated?.offerSeq === offer.seq
+    ? refill.revalidated.validation
+    : offer.validation;
 }
 
 function describeFinding(finding: StoredFinding): string {

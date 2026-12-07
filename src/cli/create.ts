@@ -107,6 +107,20 @@ export function createHandlers(options: HandlerOptions): Handlers {
       print(reportReview(runId, by, await review.reject(runId, { by, reason }), "reject"));
     },
 
+    async approveRest({ db, runId, by }) {
+      const review = await openReview(db, []);
+      const result = await review.approveRest(runId, { by });
+      const approved = result.approved ?? [];
+      const lines = [
+        approved.length === 0
+          ? "Approved no run."
+          : `Approved ${approved.join(", ")} by ${by}, each on its own run.`,
+      ];
+      if (result.status === "settled") lines.push(`${runId} settled with its chain.`);
+      else lines.push(...chainWaitLines(runId, result));
+      print(lines);
+    },
+
     async serve({ modules, db, label, answers, liveJudgment }) {
       if (serve === undefined) throw new CommandFailure(["stillpoint serve isn't available here"]);
       const contracts = await loadContracts(modules, importModule);
@@ -184,6 +198,18 @@ function reportReview(
     return lines;
   }
   if (result.status === "rejected" && action === "reject") return [`${runId} rejected by ${by}.`];
+  // Nothing of the run's own stands: its decision is recorded, and the chain settles later.
+  if (
+    result.chainWaits !== undefined &&
+    result.blockers.length === 0 &&
+    result.missing.length === 0 &&
+    action !== "reject"
+  ) {
+    return [
+      `${runId} ${action === "approve" ? "approved" : "corrected"} by ${by}.`,
+      ...chainWaitLines(runId, result),
+    ];
+  }
 
   const problems = [`${runId} isn't settled: it is ${result.status}.`];
   for (const blocker of result.blockers) {
@@ -198,4 +224,14 @@ function reportReview(
     );
   }
   throw new CommandFailure(problems);
+}
+
+/** What a run's chain still waits on before it settles together, one line each. */
+function chainWaitLines(runId: string, result: ReviewResult): string[] {
+  const waits = result.chainWaits ?? [];
+  if (waits.length === 0) return [`${runId} is ${result.status}.`];
+  return [
+    `${runId} settles with its chain, which waits on:`,
+    ...waits.map((wait) => `  ${wait.message}`),
+  ];
 }

@@ -36,6 +36,12 @@ export interface Handlers {
     readonly by: string;
     readonly reason: string;
   }): Promise<void>;
+  /** Approves every undecided run in the run's chain, each on its own run. */
+  approveRest(args: {
+    readonly db: string;
+    readonly runId: string;
+    readonly by: string;
+  }): Promise<void>;
   serve(args: {
     readonly modules: readonly string[];
     readonly db: string;
@@ -132,6 +138,7 @@ export const UNBUILT: Handlers = {
   approve: unbuilt("approve"),
   correct: unbuilt("correct"),
   reject: unbuilt("reject"),
+  approveRest: unbuilt("approve-rest"),
   serve: unbuilt("serve"),
   check: unbuilt("check"),
   stats: unbuilt("stats"),
