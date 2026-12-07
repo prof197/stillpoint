@@ -51,6 +51,11 @@ function runCheck(
     severity,
     path: [...path],
     message,
+    // Only the check's own finding goes back to the agent; a fault is the check's bug, not the
+    // agent's to revise.
+    ...(severity === "flag" && check.severity === "flag" && check.revise === true
+      ? { revise: true as const }
+      : {}),
   });
   const fault = (message: string) => record("blocker", check.covers, message);
   const covers = new Set<string>(check.covers);

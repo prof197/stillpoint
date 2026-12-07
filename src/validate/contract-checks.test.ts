@@ -204,6 +204,25 @@ describe("contract checks", () => {
     expect(findings[1]?.message).toMatch(/returned undefined/);
   });
 
+  it("marks a flag's findings revisable only when the check lets the agent revise", () => {
+    const revisable = { ...fires("tone", "flag"), revise: true } as ToyCheck;
+    const findings = contractChecks(
+      toy([revisable, fires("plain", "flag"), fires("stop", "blocker")]),
+      values,
+      run,
+    );
+    expect(findings.map((f) => [f.checkId, f.revise])).toEqual([
+      ["tone", true],
+      ["plain", undefined],
+      ["stop", undefined],
+    ]);
+    const broken = { ...revisable, run: () => undefined } as unknown as ToyCheck;
+    expect(contractChecks(toy([broken]), values, run)[0]).toMatchObject({
+      severity: "blocker",
+    });
+    expect(contractChecks(toy([broken]), values, run)[0]?.revise).toBeUndefined();
+  });
+
   describe("gates", () => {
     const gate = (id: string, fire: boolean): ToyCheck =>
       ({
