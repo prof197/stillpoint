@@ -5,7 +5,8 @@ import { Budget, SPEND_FILE } from "./budget.ts";
 import { EVAL_CONTRACTS, readInputs } from "./contracts.ts";
 import { dryRun } from "./dry-run.ts";
 import { ADAPTERS, liveAgent, liveBudget, readModels, tierSchema } from "./fulfillers.ts";
-import { runHarness } from "./harness.ts";
+import { assertJudged, runHarness } from "./harness.ts";
+import type { LiveJudgment } from "./judgment.ts";
 import { PRICES_FILE, priceKey, readPrices } from "./prices.ts";
 import { describeError } from "./redact.ts";
 import { LEDGERS_DIR, type Provider, providerSchema, RESULTS_FILE } from "./results.ts";
@@ -27,6 +28,14 @@ import { LEDGERS_DIR, type Provider, providerSchema, RESULTS_FILE } from "./resu
  *                                         the committed prices.json
  */
 
+/**
+ * The source a live run's judged contracts are answered by. None is wired yet, so a live run
+ * that includes a judged contract, the donor letter, refuses before calling anything rather
+ * than settle its runs on the checks alone. Set it to the judgment layer's source, built over
+ * the budget it's given.
+ */
+export const LIVE_JUDGMENT: LiveJudgment | undefined = undefined;
+
 const USAGE =
   "usage: main.ts --dry-run|--live [--tier mid|cheap (needed for --live)] [--providers a,b] [--contracts x,y] [--inputs a,b] [--out <dir> (live only)] [--prices <file> (dry run only)]";
 
@@ -35,6 +44,8 @@ export async function main(
   out: (line: string) => void,
   /** The committed price table; tests point it at a fixture. */
   pricesFile: string = fileURLToPath(PRICES_FILE),
+  /** Where a live run's judged contracts get their answers. */
+  liveJudgment: LiveJudgment | undefined = LIVE_JUDGMENT,
 ): Promise<number> {
   const { values } = parseArgs({
     args: [...argv],
@@ -140,16 +151,26 @@ export async function main(
     return 1;
   }
 
+  const inputs = allInputs.filter((input) => wanted(input.id));
+  const judgment = liveJudgment?.(liveBudget);
+  try {
+    assertJudged(inputs, judgment);
+  } catch (error) {
+    out(`${error instanceof Error ? error.message : String(error)}; nothing was called.`);
+    return 1;
+  }
+
   const started = new Date();
   const session = `run-${started.toISOString().replace(/[-:.]/g, "")}`;
   const results = await runHarness({
-    inputs: allInputs.filter((input) => wanted(input.id)),
+    inputs,
     agents: providers.map((provider: Provider) => ({
       provider,
       model: models[tier][provider].model,
       fulfiller: liveAgent(provider, tier, models),
     })),
     budget: liveBudget,
+    ...(judgment !== undefined && { judgment }),
     now: () => new Date().toISOString(),
     session,
     ledgersDir: values.out === undefined ? fileURLToPath(LEDGERS_DIR) : join(values.out, "ledgers"),

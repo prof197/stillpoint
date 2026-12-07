@@ -1,8 +1,10 @@
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { inputTokenBound } from "./budget.ts";
+import { evalContract, readInputs } from "./contracts.ts";
+import { JUDGMENT_OUTPUT, judgmentRequestBytes } from "./dry-run.ts";
 import { readModels } from "./fulfillers.ts";
-import { main } from "./main.ts";
+import { LIVE_JUDGMENT, main } from "./main.ts";
 import { costOf, readPrices } from "./prices.ts";
 
 const FIXTURE_PRICES = fileURLToPath(new URL("./fixtures/prices.json", import.meta.url));
@@ -100,6 +102,57 @@ describe("--dry-run", () => {
     expect(wrong).toEqual({ code: 2, output: 'No input "mtg-001" in expense_split.' });
   });
 
+  it("prices the judgment's calls on their own lines, beside the agents' cost", async () => {
+    const { output } = await cli("--dry-run", "--prices", FIXTURE_PRICES, "--tier", "mid");
+    const price = readPrices(FIXTURE_PRICES).models["anthropic/claude-sonnet-5-5"];
+    if (price === undefined) throw new Error("The fixture has no price");
+    const entry = evalContract("donor_thank_you");
+    const bytes = await judgmentRequestBytes(entry, readInputs(entry));
+    const expectedPerRun = costOf(price, {
+      input: Math.ceil(bytes.typical / 4),
+      output: JUDGMENT_OUTPUT.expectedTokens,
+    });
+    const worstPerRun =
+      3 * costOf(price, { input: inputTokenBound(bytes.bound), output: JUDGMENT_OUTPUT.maxTokens });
+
+    // Ten inputs under each of three providers, each run judged at most once per submit.
+    const row = output.split("\n").find((line) => line.startsWith("donor_thank_you "));
+    expect(row?.split(/ {2,}/)).toEqual([
+      "donor_thank_you",
+      "anthropic/claude-sonnet-5-5",
+      "mid",
+      "30",
+      "1 to 3",
+      `${bytes.typical.toLocaleString("en-US")} B`,
+      `$${expectedPerRun.toFixed(4)}`,
+      `$${(expectedPerRun * 30).toFixed(2)}`,
+      `$${worstPerRun.toFixed(2)}`,
+      `$${(worstPerRun * 30).toFixed(2)}`,
+    ]);
+    expect(output).toMatch(
+      new RegExp(
+        `^ {2}The agents: expected \\$\\d+\\.\\d\\d, worst case \\$\\d+\\.\\d\\d\\. The judgment: expected \\$${(expectedPerRun * 30).toFixed(2)}, worst case \\$${(worstPerRun * 30).toFixed(2)}\\.$`,
+        "m",
+      ),
+    );
+    expect(output).toContain("Judgment assumes, per run of a judged contract");
+    expect(output).toContain("donor_thank_you: letter at 2,000 characters");
+  });
+
+  it("adds no judgment for contracts without one", async () => {
+    const args = ["--dry-run", "--prices", FIXTURE_PRICES, "--tier", "mid"];
+    const { output } = await cli(...args, "--contracts", "expense_split,invoice_from_po");
+    expect(output).not.toMatch(/judgment/i);
+  });
+
+  it("says when a judgment's model has no price", async () => {
+    const args = ["--dry-run", "--providers", "google", "--tier", "cheap"];
+    const { output } = await cli(...args, "--contracts", "donor_thank_you");
+    expect(output).toContain("No price for google/gemini-4-hydrogen: --live refuses it");
+    expect(output).toContain("No price for anthropic/claude-sonnet-5-5: --live refuses it");
+    expect(output).toMatch(/^Total, cheap tier: 10 runs, expected \$0\.00 for the priced models/m);
+  });
+
   it("keeps --out for live runs", async () => {
     expect(await cli("--dry-run", "--out", "anywhere")).toEqual({
       code: 2,
@@ -130,6 +183,18 @@ describe("--live", () => {
     expect(code).toBe(1);
     expect(output).toBe("No price for openai/gpt-6.2-sol in prices.json; nothing was called.");
     expect(output).not.toContain("test-key");
+  });
+
+  it("refuses a judged contract while no judgment source is wired, calling nothing", async () => {
+    expect(LIVE_JUDGMENT).toBeUndefined();
+    for (const key of KEYS) vi.stubEnv(key, "test-key-0123456789abcdef");
+    const lines: string[] = [];
+    const argv = ["--live", "--tier", "mid", "--contracts", "donor_thank_you"];
+    const code = await main(argv, (line) => lines.push(line), FIXTURE_PRICES);
+    expect(code).toBe(1);
+    expect(lines).toEqual([
+      "donor_thank_you has a judgment, and the harness has no judgment source to answer it; nothing was called.",
+    ]);
   });
 
   it("takes its prices only from the committed table", async () => {

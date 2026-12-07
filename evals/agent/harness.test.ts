@@ -1,6 +1,12 @@
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type AgentEvalInput, createLoop, MemoryLedger, run } from "stillpoint";
+import {
+  type AgentEvalInput,
+  createLoop,
+  type JudgmentSource,
+  MemoryLedger,
+  run,
+} from "stillpoint";
 import { afterEach, describe, expect, it } from "vitest";
 import { splitter } from "../../examples/expense-split/fulfiller.ts";
 import { replay } from "../replay/replay.ts";
@@ -14,6 +20,7 @@ import {
   CONTRACTS,
   FAKE_KEY,
   type Move,
+  passingJudgment,
   provenOffer,
   scriptedFetch,
   TEST_MODELS,
@@ -57,7 +64,12 @@ async function transfersFor(input: AgentEvalInput) {
   return values.transfers;
 }
 
-async function harness(inputs: readonly AgentEvalInput[], moves: readonly Move[], spentUsd = 0) {
+async function harness(
+  inputs: readonly AgentEvalInput[],
+  moves: readonly Move[],
+  spentUsd = 0,
+  judgment?: JudgmentSource,
+) {
   const temp = tempDir();
   remove = temp.remove;
   const budget = testBudget(temp.dir);
@@ -86,6 +98,7 @@ async function harness(inputs: readonly AgentEvalInput[], moves: readonly Move[]
     session: "run-test",
     ledgersDir,
     resultsFile,
+    ...(judgment !== undefined && { judgment }),
     log: (line) => logged.push(line),
   });
   return { dir: temp.dir, fake, budget, results, ledgersDir, resultsFile, logged };
@@ -170,6 +183,52 @@ describe("runHarness", () => {
     );
     expect(ledger).toContain('"kind":"automated","name":"known-values"');
     expect(writtenText(dir)).not.toContain(FAKE_KEY);
+  });
+
+  it("refuses a judged contract's inputs without a judgment source, before any run", async () => {
+    const donor = inputOf("donor_thank_you", "gift-001");
+    const expense = inputOf("expense_split", "trip-001");
+    const temp = tempDir();
+    remove = temp.remove;
+    const fake = scriptedFetch("anthropic", []);
+    const budget = testBudget(temp.dir);
+    await expect(
+      runHarness({
+        inputs: [expense, donor],
+        agents: [
+          {
+            provider: "anthropic",
+            model: "claude-test",
+            fulfiller: anthropicFulfiller(TEST_MODELS.anthropic, testDeps(fake, budget)),
+          },
+        ],
+        budget,
+        now: () => "2026-12-01T09:00:00Z",
+        session: "run-test",
+        ledgersDir: join(temp.dir, "ledgers"),
+        resultsFile: join(temp.dir, "results.json"),
+      }),
+    ).rejects.toThrow(
+      "donor_thank_you has a judgment, and the harness has no judgment source to answer it",
+    );
+    expect(fake.sent).toEqual([]);
+    expect(existsSync(join(temp.dir, "results.json"))).toBe(false);
+  });
+
+  it("runs, reviews and scores a judged contract's input with the source it's given", async () => {
+    const donor = inputOf("donor_thank_you", "gift-001");
+    const letter =
+      "Dear Alpha Sample,\n\nThank you for your gift of $500.00 to the Example Fund. You received no goods or services in return.";
+    const { results, fake } = await harness(
+      [donor],
+      await honest(donor, { letter } as never),
+      0,
+      passingJudgment,
+    );
+    expect(fake.left()).toBe(0);
+    expect(results.runs.map((result) => [result.inputId, result.outcome])).toEqual([
+      ["gift-001", expect.objectContaining({ kind: "scored", cell: "good", unscored: ["letter"] })],
+    ]);
   });
 
   it("retries a run a provider error left unfinished once, as a fresh run, keeping both", async () => {

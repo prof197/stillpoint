@@ -5,6 +5,7 @@ import {
   type AnyFulfiller,
   casesOf,
   createLoop,
+  type JudgmentSource,
   type LabeledCase,
   MemoryLedger,
   RunAttemptError,
@@ -53,7 +54,28 @@ export interface HarnessOptions {
   readonly ledgersDir: string;
   /** Merged with any results already there, by run id. */
   readonly resultsFile: string;
+  /**
+   * Where the loop gets a judged contract's answers. Without one, an input of a judged contract
+   * is refused before any run starts, rather than run and scored on its checks alone.
+   */
+  readonly judgment?: JudgmentSource;
   readonly log?: (line: string) => void;
+}
+
+/** Refuses inputs of a judged contract when the harness has no source to answer it. */
+export function assertJudged(
+  inputs: readonly AgentEvalInput[],
+  judgment: JudgmentSource | undefined,
+): void {
+  if (judgment !== undefined) return;
+  const judged = [...new Set(inputs.map((input) => input.contract))].filter(
+    (name) => evalContract(name).contract.judgment !== undefined,
+  );
+  if (judged.length > 0) {
+    throw new Error(
+      `${judged.join(", ")} ${judged.length === 1 ? "has a judgment" : "have judgments"}, and the harness has no judgment source to answer ${judged.length === 1 ? "it" : "them"}`,
+    );
+  }
 }
 
 /** Why a run stopped short, as its result records it, or undefined if the agent is to blame. */
@@ -68,6 +90,7 @@ export function unfinishedReason(cause: unknown): string | undefined {
 
 export async function runHarness(options: HarnessOptions): Promise<Results> {
   const { budget, log = () => {} } = options;
+  assertJudged(options.inputs, options.judgment);
   const ledgers = new Map<string, MemoryLedger>();
   const results: RunResult[] = [];
   let sequence = 0;
@@ -110,7 +133,7 @@ export async function runHarness(options: HarnessOptions): Promise<Results> {
       };
 
       const first = newRunId();
-      const result = await runOne(ledger, entry, agent, input, first, options.now);
+      const result = await runOne(ledger, entry, agent, input, first, options);
       if (result.retryable !== true || result.outcome.kind !== "unfinished") {
         record(first, result);
         continue;
@@ -123,7 +146,7 @@ export async function runHarness(options: HarnessOptions): Promise<Results> {
         ...result,
         outcome: { kind: "unfinished", reason: `${result.outcome.reason}; retried as ${retry}` },
       });
-      record(retry, await runOne(ledger, entry, agent, input, retry, options.now));
+      record(retry, await runOne(ledger, entry, agent, input, retry, options));
     }
   }
 
@@ -146,10 +169,16 @@ async function runOne(
   agent: AgentUnderTest,
   input: AgentEvalInput,
   runId: string,
-  now: () => string,
+  { now, judgment }: Pick<HarnessOptions, "now" | "judgment">,
 ): Promise<OneRun> {
   const { contract } = entry;
-  const loop = createLoop({ ledger, contracts: [contract], now, newRunId: () => runId });
+  const loop = createLoop({
+    ledger,
+    contracts: [contract],
+    ...(judgment !== undefined && { judgment }),
+    now,
+    newRunId: () => runId,
+  });
   const population = async () => (await loop.getRun(runId)).population;
   try {
     await run(contract, input.input, agent.fulfiller, { api: loop });

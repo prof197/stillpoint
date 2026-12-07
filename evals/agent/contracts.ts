@@ -10,7 +10,7 @@ import {
   readCaseFiles,
 } from "stillpoint";
 import { z } from "zod";
-import { contract as donorLetter } from "../../examples/donor-letter/contract.ts";
+import { contract as donorLetter, PAGE_CHARACTERS } from "../../examples/donor-letter/contract.ts";
 import { contract as expenseSplit } from "../../examples/expense-split/contract.ts";
 import { contract as invoice } from "../../examples/invoice/contract.ts";
 import { contract as meetingActions } from "../../examples/meeting-actions/contract.ts";
@@ -35,13 +35,24 @@ export interface EvalContract {
    * since an item's wording is free and only where it comes from says which item it is.
    */
   readonly match?: NonNullable<AgentEvalInput["match"]>;
+  /**
+   * For a contract with a judgment, the characters each judged field is expected to hold at
+   * most, which bounds a judgment request for the dry run's estimate: the donor letter's one
+   * page, past which its own check flags it.
+   */
+  readonly judgedSizes?: Readonly<Record<string, number>>;
 }
 
 const EXAMPLES_DIR = fileURLToPath(new URL("../../examples/", import.meta.url));
 
 /** Every contract the harness knows, by contract name, in name order. */
 export const EVAL_CONTRACTS: readonly EvalContract[] = [
-  { contract: donorLetter, folder: "donor-letter", freeFields: ["letter"] },
+  {
+    contract: donorLetter,
+    folder: "donor-letter",
+    freeFields: ["letter"],
+    judgedSizes: { letter: PAGE_CHARACTERS },
+  },
   { contract: expenseSplit, folder: "expense-split", freeFields: ["transfers"] },
   {
     contract: invoice,
