@@ -18,6 +18,14 @@ import {
 
 const json = z.json();
 
+/** One upstream run a downstream run's input is filled from, as the agent cites it. */
+const upstreamViewSchema = z.strictObject({
+  dependency: z.string(),
+  runId: z.string(),
+  sourceId: z.string(),
+  values: z.record(z.string(), json),
+});
+
 /** What `start_run` tells the agent: the fields, the checks, and what no check covers. */
 export const startedRunSchema = z.strictObject({
   runId: z.string().min(1),
@@ -54,16 +62,7 @@ export const startedRunSchema = z.strictObject({
    * The upstream runs the input was filled from: for each, the dependency it fills, the values
    * it gave and the source id to cite them by, with `at` a path inside those values.
    */
-  upstream: z
-    .array(
-      z.strictObject({
-        dependency: z.string(),
-        runId: z.string(),
-        sourceId: z.string(),
-        values: z.record(z.string(), json),
-      }),
-    )
-    .optional(),
+  upstream: z.array(upstreamViewSchema).optional(),
 });
 export type StartedRun = z.output<typeof startedRunSchema>;
 
@@ -110,6 +109,7 @@ const [
   exhaustedReason,
   spotCheckReason,
   chainReason,
+  refilledReason,
 ] = reasonSchema.options;
 const said = { message: z.string().min(1) };
 
@@ -130,6 +130,7 @@ export const explainedReasonSchema = z.discriminatedUnion("kind", [
   exhaustedReason.extend(said),
   spotCheckReason.extend(said),
   chainReason.extend(said),
+  refilledReason.extend(said),
 ]);
 export type ExplainedReason = z.output<typeof explainedReasonSchema>;
 
@@ -154,6 +155,17 @@ export type SubmitResult = z.output<typeof submitResultSchema>;
 export const runStatusSchema = z.enum(["open", "review", "settled", "rejected"]);
 export type RunStatus = z.output<typeof runStatusSchema>;
 
+/**
+ * One run a chain still waits on before it settles, and for what: its agent's offer and submit,
+ * a person's decision, or a blocker a person must correct or override.
+ */
+export const chainWaitSchema = z.strictObject({
+  runId: z.string().min(1),
+  on: z.enum(["agent", "decision", "blocker"]),
+  message: z.string().min(1),
+});
+export type ChainWait = z.output<typeof chainWaitSchema>;
+
 /** What `get_run` returns: the status, the latest submit's reasons, and any settled values. */
 export const runViewSchema = z.strictObject({
   runId: z.string().min(1),
@@ -168,6 +180,16 @@ export const runViewSchema = z.strictObject({
    * one and settle together. Absent for a run in no chain.
    */
   chain: z.array(z.string().min(1)).min(2).optional(),
+  /** The runs of this run's chain it still waits on, this one included; absent when none. */
+  chainWaits: z.array(chainWaitSchema).min(1).optional(),
+  /**
+   * For a run filled from upstream runs: its input and upstream values as they stand, which a
+   * refill changes, and its blocked-submit limit, so an agent sent back by a refill can offer
+   * again from what get_run returns.
+   */
+  input: json.optional(),
+  upstream: z.array(upstreamViewSchema).optional(),
+  blockedSubmitLimit: z.number().int().positive().optional(),
 });
 export type RunView = z.output<typeof runViewSchema>;
 
@@ -258,6 +280,8 @@ export const rejectInputSchema = z.strictObject({
   reason: z.string().min(1),
 });
 
+export const approveRestInputSchema = z.strictObject({ by: reviewerInputSchema });
+
 /** What a review did: the run's new status, its settled values, and any blocker that stood. */
 export const reviewResultSchema = z.strictObject({
   status: runStatusSchema,
@@ -265,6 +289,13 @@ export const reviewResultSchema = z.strictObject({
   blockers: z.array(recordedFindingSchema).default([]),
   /** Fields the draft still lacks; like a blocker, a gap keeps a correction from settling. */
   missing: z.array(z.string()).default([]),
+  /**
+   * For a run in a chain the review left unsettled, though nothing of its own stands: what the
+   * chain still waits on before it settles together.
+   */
+  chainWaits: z.array(chainWaitSchema).min(1).optional(),
+  /** For approve-the-rest, every run it approved, in the order they started. */
+  approved: z.array(z.string().min(1)).optional(),
 });
 export type ReviewResult = z.output<typeof reviewResultSchema>;
 
@@ -285,6 +316,11 @@ export interface RunDetail {
  * chain that waits for a person has a decision covering its latest draft, and none has a blocker
  * standing, the chain settles in one append. Rejecting a run also rejects every run downstream
  * of it in the chain, since their inputs came from it; the rest settle without them.
+ *
+ * A refilled run goes back to its agent, open, for a new offer, and the chain waits for its
+ * submit; a person may instead correct it, or reject it, directly. Nothing approves the draft a
+ * refill left stale. A run whose clean submit at auto was held only for its chain needs no
+ * decision of its own and settles with the chain on that submit.
  */
 export interface ReviewApi {
   /** Runs waiting for a person, optionally for one population, oldest first. */
@@ -293,6 +329,15 @@ export interface ReviewApi {
   approve(runId: string, input: z.input<typeof approveInputSchema>): Promise<ReviewResult>;
   correct(runId: string, input: z.input<typeof correctInputSchema>): Promise<ReviewResult>;
   reject(runId: string, input: z.input<typeof rejectInputSchema>): Promise<ReviewResult>;
+  /**
+   * Approves, in one call and each on its own run, the latest draft of every run in this run's
+   * chain still waiting for a person's decision, then settles the chain if nothing else holds
+   * it. It decides nothing a person should look at one run at a time, so it refuses with
+   * `invalid_review`, recording nothing, while any run it would approve carries a flag (which
+   * needs a verdict), a blocker or a gap, or while a run waits for its agent, a refilled one
+   * included, or has a correction with a blocker standing; the refusal lists each.
+   */
+  approveRest(runId: string, input: z.input<typeof approveRestInputSchema>): Promise<ReviewResult>;
 }
 
 /** What a loop runs on. The clock and the run ids are passed in, so tests and replay repeat. */

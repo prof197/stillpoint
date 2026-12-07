@@ -29,7 +29,9 @@ function sentenceFor(reason: Reason): string {
     case "spot_check":
       return `A person checks one in every ${reason.every} clean runs in this population, to see the checks still catch what they should. This is one; nothing in the offer caused it, and there's nothing to fix.`;
     case "chain":
-      return `This run is linked to ${reason.runs.length === 1 ? "a run" : "runs"} that need a person (${reason.runs.join(", ")}), so a person reviews them together and they settle together. Nothing in the offer caused it, and there's nothing to fix.`;
+      return `This run is linked to ${reason.runs.length === 1 ? "a run" : "runs"} not ready to settle (${reason.runs.join(", ")}), waiting for a person or for their agent, so it waits for them and they settle together. Nothing in the offer caused it, and there's nothing to fix.`;
+    case "refilled":
+      return `A person corrected ${reason.fields.join(", ")} in upstream ${reason.runs.length === 1 ? "run" : "runs"} ${reason.runs.join(", ")}, which this run's input reads, so the input was filled again and your latest offer may no longer fit it. The run is open for you again: get_run gives the new input and upstream values, cited by the same source ids; offer again where they change your work, then submit. The runs linked to it wait for your submit.`;
   }
 }
 

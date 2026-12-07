@@ -45,6 +45,11 @@ export class FakeReview implements ReviewApi {
     this.calls.push(["reject", runId, input]);
     return this.result;
   }
+
+  async approveRest(runId: string, input: unknown): Promise<ReviewResult> {
+    this.calls.push(["approveRest", runId, input]);
+    return this.result;
+  }
 }
 
 const AT = "2026-01-05T09:00:00+00:00";

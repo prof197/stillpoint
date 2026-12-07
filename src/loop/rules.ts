@@ -113,13 +113,20 @@ export function decideSubmit(
 }
 
 /**
- * A clean submit at auto: one that settled the run by itself, or one sent to a person only as a
- * spot check. Neither can happen at assist, where every submit carries the assist reason, nor
- * on a run that revised against a flag, where every later submit carries the revised reason, so
- * the submits alone say which were clean at auto, with no need to replay the decisions.
+ * A clean submit at auto: one that settled the run by itself, one sent to a person only as a
+ * spot check, or one held only to settle with its chain. None can happen at assist, where every
+ * submit carries the assist reason, nor on a run that revised against a flag, where every later
+ * submit carries the revised reason, so the submits alone say which were clean at auto, with no
+ * need to replay the decisions.
  */
 export function isCleanSubmitAtAuto(event: StoredEventOf<"submitted">): boolean {
-  return event.result === "settled" || event.reasons.some((reason) => reason.kind === "spot_check");
+  return (
+    event.result === "settled" ||
+    event.reasons.some((reason) => reason.kind === "spot_check") ||
+    (event.result === "review" &&
+      event.reasons.length > 0 &&
+      event.reasons.every((reason) => reason.kind === "chain"))
+  );
 }
 
 /** A flag the agent may revise against goes back to it like a blocker. */

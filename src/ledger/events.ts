@@ -96,6 +96,17 @@ export const reasonSchema = z.discriminatedUnion("kind", [
    * person: the chain gets one review, and its runs settle together.
    */
   z.strictObject({ kind: z.literal("chain"), runs: z.array(z.string().min(1)).min(1) }),
+  /**
+   * A person corrected fields of upstream runs this run's input reads, so the input was filled
+   * again and the run went back to its agent for a new offer; its chain waits for it. Never
+   * recorded on a submit: a run's view gives it from the `upstream_changed` event while the run
+   * waits for its agent.
+   */
+  z.strictObject({
+    kind: z.literal("refilled"),
+    runs: z.array(z.string().min(1)).min(1),
+    fields: z.array(z.string().min(1)).min(1),
+  }),
 ]);
 export type Reason = z.output<typeof reasonSchema>;
 

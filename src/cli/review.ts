@@ -227,6 +227,8 @@ export function summarizeReason(reason: Reason): string {
       return `spot check, 1 in ${reason.every}`;
     case "chain":
       return `chained to ${reason.runs.join(", ")}`;
+    case "refilled":
+      return `back with its agent: ${reason.fields.join(", ")} corrected in ${reason.runs.join(", ")}`;
   }
 }
 
@@ -254,7 +256,9 @@ export function describeReason(reason: Reason): string {
     case "spot_check":
       return `spot check: one in every ${reason.every} clean runs at auto still waits for a person`;
     case "chain":
-      return `chain: linked to ${reason.runs.join(", ")}, which need a person, so the runs are reviewed together and settle together`;
+      return `chain: linked to ${reason.runs.join(", ")}, not ready to settle, so the runs are reviewed together and settle together`;
+    case "refilled":
+      return `refilled: a person corrected ${reason.fields.join(", ")} in upstream ${reason.runs.join(", ")}, which this run's input reads, so its draft is stale; it went back to its agent for a new offer and its chain waits for that submit, unless you correct it directly`;
   }
 }
 

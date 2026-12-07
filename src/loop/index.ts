@@ -1,5 +1,8 @@
 export {
   approveInputSchema,
+  approveRestInputSchema,
+  type ChainWait,
+  chainWaitSchema,
   correctInputSchema,
   DEFAULT_BLOCKED_SUBMIT_LIMIT,
   DEFAULT_IDLE_LIMIT_HOURS,
@@ -32,7 +35,7 @@ export {
   submitResultSchema,
   verdictSchema,
 } from "./api.ts";
-export { createLoop } from "./loop.ts";
+export { createLoop, startedRun } from "./loop.ts";
 export { EMPTY_DRAFT, mergeOffer } from "./merge.ts";
 export { explainReason } from "./reasons.ts";
 export { routeOf, type SubmitMode } from "./route.ts";

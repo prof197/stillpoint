@@ -33,6 +33,8 @@ export interface RunState {
    */
   readonly revised: readonly StoredFinding[];
   readonly settled: StoredEventOf<"settled"> | undefined;
+  /** The latest refill: an upstream correction that filled the input again; none for most runs. */
+  readonly refill: StoredEventOf<"upstream_changed"> | undefined;
 }
 
 /** Folds a run's events; undefined when the run never started. */
@@ -49,6 +51,7 @@ export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
   let blockedSubmits = 0;
   const revised = new Map<string, StoredFinding>();
   let settled: StoredEventOf<"settled"> | undefined;
+  let refill: StoredEventOf<"upstream_changed"> | undefined;
 
   for (const event of events) {
     switch (event.type) {
@@ -79,7 +82,9 @@ export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
         if (event.result === "review") status = "review";
         break;
       case "reviewed":
-        if (event.action === "reject") status = "rejected";
+        // A decision on a run in a chain leaves it waiting for the rest of the chain, and a
+        // correction of a refilled run takes it from its agent back to the person.
+        status = event.action === "reject" ? "rejected" : "review";
         break;
       case "settled":
         settled = event;
@@ -89,6 +94,9 @@ export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
         sources.splice(0, upstream.length, ...event.upstream.map(upstreamSource));
         upstream = event.upstream;
         input = event.input;
+        refill = event;
+        // Its offer no longer fits its input, so the run goes back to its agent for a new one.
+        if (status === "review") status = "open";
         break;
       case "run_started":
       case "offer_refused":
@@ -110,10 +118,11 @@ export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
     blockedSubmits,
     revised: [...revised.values()],
     settled,
+    refill,
   };
 }
 
-function upstreamSource(link: UpstreamLink): Source {
+export function upstreamSource(link: UpstreamLink): Source {
   return {
     id: link.sourceId,
     kind: "upstream",
@@ -142,4 +151,47 @@ export function isBlockedSubmit(event: StoredEventOf<"submitted">): boolean {
 /** The latest offer, by the agent or by a person correcting the draft. */
 export function latestOffer(state: RunState): StoredEventOf<"offer_made"> | undefined {
   return state.offers.at(-1);
+}
+
+/**
+ * The latest offer's validation as it stands: as it was recorded, or as a refill judged it
+ * again under the run's new input.
+ */
+export function currentValidation(
+  state: RunState,
+  offer: StoredEventOf<"offer_made">,
+): StoredEventOf<"offer_made">["validation"] {
+  const { refill } = state;
+  if (
+    refill !== undefined &&
+    refill.seq > offer.seq &&
+    refill.revalidated?.offerSeq === offer.seq
+  ) {
+    return refill.revalidated.validation;
+  }
+  return offer.validation;
+}
+
+/**
+ * The sources an offer's draft stands judged against: those recorded by the offer, or, once a
+ * refill judged it again, those as the refill left them.
+ */
+export function judgedSources(
+  state: RunState,
+  offer: StoredEventOf<"offer_made">,
+): readonly Source[] {
+  const { refill } = state;
+  return sourcesAt(state, refill !== undefined && refill.seq > offer.seq ? refill.seq : offer.seq);
+}
+
+/**
+ * Whether the run went back to its agent after a refill and hasn't been submitted or decided
+ * since: its latest draft is stale, so nothing may settle it.
+ */
+export function isStale(state: RunState): boolean {
+  const { refill } = state;
+  if (refill === undefined || state.status !== "open") return false;
+  return !state.events.some(
+    (event) => event.seq > refill.seq && (event.type === "submitted" || event.type === "reviewed"),
+  );
 }
