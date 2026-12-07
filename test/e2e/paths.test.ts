@@ -4,6 +4,7 @@ import {
   createLoop,
   createServer,
   type FulfillContext,
+  type JudgmentSource,
   MemoryLedger,
   type OfferInput,
   RunAttemptError,
@@ -22,6 +23,7 @@ import {
   offerFor,
   toolOf,
 } from "./goldens.ts";
+import { goldenJudgment } from "./judgment.ts";
 
 // One agent's behavior, played through the MCP tools and through the run wrapper: a lookup with
 // malformed arguments, the lookups the fixture needs, an offer with a value its field's schema
@@ -39,11 +41,12 @@ const LOOKUP = "get_expenses";
 const MALFORMED_ARGS = { tripId: 7 };
 const NOT_AN_OFFER = { values: {}, notes: "see the receipts" };
 
-function loopOn(ledger: MemoryLedger) {
+function loopOn(ledger: MemoryLedger, on: Example = example, judgment?: JudgmentSource) {
   let runs = 0;
   return createLoop({
     ledger,
-    contracts: [example.contract],
+    contracts: [on.contract],
+    ...(judgment === undefined ? {} : { judgment }),
     now: () => "2026-01-01T09:00:00Z",
     newRunId: () => `run-${String(++runs).padStart(3, "0")}`,
   });
@@ -133,5 +136,73 @@ describe("the same agent behavior, over MCP and through the run wrapper", () => 
     ]);
     const offered = tools.events.find((event) => event.type === "offer_made");
     expect(offered?.validation.findings.map((finding) => finding.checkId)).toContain("schema");
+  });
+});
+
+// A judged run, played both ways: the lookups, an offer the judgment flags, and a submit. The
+// judged event and the judgment the submit records must match, so a run's judgment doesn't
+// depend on which path its agent took.
+describe("a judged run, over MCP and through the run wrapper", () => {
+  const donor: Example = (() => {
+    const found = examples.find((e) => e.name === "donor-letter");
+    if (found === undefined) throw new Error("no donor-letter example");
+    return found;
+  })();
+  const flagged = goldenNamed(donor, "review-one-miss-at-a-thousand");
+  const donorFixture = fixtureOf(donor, flagged);
+
+  async function judgedOverTools() {
+    const ledger = new MemoryLedger();
+    const loop = loopOn(ledger, donor, await goldenJudgment([donor]));
+    const server = createServer(loop, [donor.contract]);
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverSide);
+    const client = new Client({ name: "scripted-agent", version: "1.0.0" });
+    await client.connect(clientSide);
+    const call = async (tool: string, args: Record<string, unknown>) =>
+      (await client.callTool({ name: toolOf(donor, tool), arguments: args })).structuredContent;
+    const { runId } = (await call("start_run", { input: donorFixture.input })) as { runId: string };
+    const ids = await lookUp(
+      donorFixture,
+      async (lookup, args) => (await call(lookup, { runId, args })) as never,
+    );
+    await call("offer", { runId, ...offerFor(flagged, donorFixture, ids) });
+    await call("submit", { runId, mode: "complete" });
+    await client.close();
+    return ledger.events(runId);
+  }
+
+  async function judgedThroughWrapper() {
+    const ledger = new MemoryLedger();
+    const fulfiller = scriptedFulfiller({
+      name: "same_agent",
+      config: {},
+      steps: [
+        async ({ lookup }: FulfillContext): Promise<OfferInput> =>
+          offerFor(flagged, donorFixture, await lookUp(donorFixture, lookup)),
+      ],
+    });
+    const outcome = await run(donor.contract, donorFixture.input as never, fulfiller, {
+      api: loopOn(ledger, donor, await goldenJudgment([donor])),
+    });
+    return ledger.events(outcome.runId);
+  }
+
+  it("records the same judgment and routes the run alike", async () => {
+    const tools = await judgedOverTools();
+    const wrapper = await judgedThroughWrapper();
+    expect(tools.map((event) => event.type)).toEqual([
+      "run_started",
+      "lookup_called",
+      "offer_made",
+      "judged",
+      "submitted",
+    ]);
+    expect(comparable(tools)).toEqual(comparable(wrapper));
+    const submitted = tools.find((event) => event.type === "submitted");
+    expect(submitted).toMatchObject({
+      result: "review",
+      judgment: { findings: [{ checkId: "judgment", severity: "flag", path: ["letter"] }] },
+    });
   });
 });
