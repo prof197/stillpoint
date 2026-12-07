@@ -9,6 +9,7 @@ export {
   type FulfillerIdentity,
   isFulfiller,
 } from "./fulfiller.ts";
+export { type QualifyOptions, qualify } from "./qualify.ts";
 export {
   NO_RECORDED_ANSWERS,
   type Replay,
