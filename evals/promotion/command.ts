@@ -1,15 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import {
-  type AnswersLookup,
-  type AnyContract,
-  type BlindLabels,
-  blindLabelsSchema,
-  formatCase,
-  readCacheFile,
-} from "stillpoint";
+import { type AnswersLookup, type AnyContract, formatCase, readCacheFile } from "stillpoint";
 import { LEDGERS_DIR, RESULTS_FILE, resultsSchema } from "../agent/results.ts";
 import { loadContracts, readJson } from "../load.ts";
 import { type PromotionCases, promotionCases, promotionReportSchema } from "./cases.ts";
@@ -25,14 +17,10 @@ export interface PromotionFiles {
   readonly contracts: readonly AnyContract[];
   /** Answers by request key beyond the ledgers' own, such as the committed cache. */
   readonly answers?: AnswersLookup;
-  /** People's blind answers to judgment questions. */
-  readonly blindLabels?: readonly BlindLabels[];
 }
 
 /** The judgment answers the committed runs were given once, live, so CI judges them with no key. */
 export const ANSWERS_FILE = new URL("../judgment/answers.jsonl", import.meta.url);
-/** People's blind label files, one JSON document each. */
-export const LABELS_DIR = new URL("../judgment/labels/", import.meta.url);
 
 export async function committedPromotionFiles(): Promise<PromotionFiles> {
   const cached = readCacheFile(fileURLToPath(ANSWERS_FILE));
@@ -42,18 +30,9 @@ export async function committedPromotionFiles(): Promise<PromotionFiles> {
     reportFile: fileURLToPath(new URL("./results.json", import.meta.url)),
     markdownFile: fileURLToPath(new URL("./report.md", import.meta.url)),
     contracts: await loadContracts(new URL("../../examples/", import.meta.url)),
+    // No blind labels: on the eval ledgers, agreement waits for real reviews to answer.
     answers: (key) => cached.get(key)?.answers,
-    blindLabels: await readBlindLabels(fileURLToPath(LABELS_DIR)),
   };
-}
-
-/** Every label file in a folder, in name order; none when the folder doesn't exist yet. */
-export async function readBlindLabels(dir: string): Promise<BlindLabels[]> {
-  if (!existsSync(dir)) return [];
-  const names = readdirSync(dir)
-    .filter((name) => name.endsWith(".json"))
-    .sort();
-  return Promise.all(names.map((name) => readJson(join(dir, name), blindLabelsSchema)));
 }
 
 /**
@@ -77,7 +56,6 @@ export async function promotionCommand(
     ledgersDir: files.ledgersDir,
     contracts: files.contracts,
     ...(files.answers === undefined ? {} : { answers: files.answers }),
-    ...(files.blindLabels === undefined ? {} : { blindLabels: files.blindLabels }),
   });
   const markdown = formatted(renderPromotion(built), files.markdownFile, "report.md");
   const json = formatted(

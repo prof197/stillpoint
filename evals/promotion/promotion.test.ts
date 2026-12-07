@@ -244,6 +244,10 @@ describe("the promotion cases with a judgment added", () => {
       const summary = report.populations.find((p) => p.population === shown.population);
       expect(summary?.finished).toBe(0);
       expect(summary?.against.join(" ")).not.toContain("left unfinished by provider errors");
+      // The automated reviewer gives no answers, so nothing measures the judgment yet.
+      expect(summary?.against).toContain(
+        "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.",
+      );
     }
   });
 
@@ -290,6 +294,7 @@ describe("the promotion cases with a judgment added", () => {
       },
     ]);
     const summary = report.populations.find((p) => p.population === shown?.population);
+    expect(summary?.against.join(" ")).not.toContain("unmeasured");
     expect(summary?.against).toContain(
       "Riley Example's blind labels agreed with the model's per question: fewest 1/4; overruled often enough to reword or drop: fewest.",
     );

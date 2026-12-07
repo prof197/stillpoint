@@ -280,6 +280,16 @@ function readJudgment(shown: PromotionCase, pros: string[], cons: string[]): voi
       `${count(unanswered, "earlier run isn't", "earlier runs aren't")} counted: no answers to the judgment were recorded for ${unanswered === 1 ? "it" : "them"}.`,
     );
   }
+  const measured = judgment.agreement.some((row) =>
+    row.questions.some((question) => question.agreed.of > 0),
+  );
+  if (!measured) {
+    // Until someone answers, how far the model's answers can be trusted isn't known; saying
+    // nothing would let a judged field read as settled.
+    cons.push(
+      "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.",
+    );
+  }
   for (const row of judgment.agreement) {
     const compared = row.questions.filter((question) => question.agreed.of > 0);
     if (compared.length === 0) continue;
