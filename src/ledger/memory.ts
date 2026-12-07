@@ -4,9 +4,12 @@ import {
   decisionSchema,
   type LedgerEvent,
   ledgerEventSchema,
+  type Qualification,
+  qualificationSchema,
   type StoredDecision,
   type StoredEvent,
   type StoredEventOf,
+  type StoredQualification,
 } from "./events.ts";
 import { deepFreeze } from "./freeze.ts";
 import { type Ledger, LedgerRefusal, type Rung } from "./ledger.ts";
@@ -20,6 +23,7 @@ export class MemoryLedger implements Ledger {
   readonly #byRun = new Map<string, StoredEvent[]>();
   readonly #starts: StoredEventOf<"run_started">[] = [];
   readonly #decisions: StoredDecision[] = [];
+  readonly #qualifications: StoredQualification[] = [];
 
   async append(event: LedgerEvent): Promise<StoredEvent> {
     const [stored] = await this.appendAll([event]);
@@ -114,5 +118,24 @@ export class MemoryLedger implements Ledger {
 
   async rungOf(population: string): Promise<Rung> {
     return (await this.decisions({ population })).at(-1)?.to ?? "assist";
+  }
+
+  async qualify(qualification: Qualification): Promise<StoredQualification> {
+    const parsed = qualificationSchema.safeParse(qualification);
+    if (!parsed.success) {
+      throw new LedgerRefusal("invalid_event", `Not a qualification: ${parsed.error.message}`);
+    }
+    const made = await this.qualifications({ population: parsed.data.population });
+    const stored = deepFreeze({ ...parsed.data, seq: made.length + 1 }) as StoredQualification;
+    this.#qualifications.push(stored);
+    return stored;
+  }
+
+  async qualifications(
+    filter: { readonly population?: string } = {},
+  ): Promise<readonly StoredQualification[]> {
+    return this.#qualifications.filter(
+      (made) => filter.population === undefined || made.population === filter.population,
+    );
   }
 }

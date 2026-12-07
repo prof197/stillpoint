@@ -257,3 +257,38 @@ describe("the decisions table, written with raw SQL", () => {
     expect(decisions()).toEqual([]);
   });
 });
+
+describe("the qualifications table, written with raw SQL", () => {
+  let raw: Driver;
+
+  beforeEach(() => {
+    track(openDatabase(path));
+    raw = track(openBetterSqlite3(path));
+  });
+
+  function qualify(population: string, seq: number, verb = "INSERT") {
+    raw
+      .prepare(`${verb} INTO qualifications (population, seq, body) VALUES (?, ?, ?)`)
+      .run(population, seq, JSON.stringify({ population }));
+  }
+
+  function qualifications(): readonly unknown[] {
+    return raw.prepare("SELECT id, population, seq FROM qualifications").all();
+  }
+
+  it("refuses to update, delete or replace a qualification, or skip a number", () => {
+    qualify("toy@1", 1);
+    const before = qualifications();
+    for (const sql of ["UPDATE qualifications SET seq = 2", "DELETE FROM qualifications"]) {
+      expect(() => raw.prepare(sql).run(), sql).toThrow(/append_only/);
+    }
+    expect(() => qualify("toy@1", 1, "INSERT OR REPLACE")).toThrow(/seq_out_of_order/);
+    expect(() => qualify("toy@1", 3)).toThrow(/seq_out_of_order/);
+    expect(() =>
+      raw
+        .prepare("INSERT INTO qualifications (population, seq, body) VALUES (?, ?, ?)")
+        .run("other@1", 1, JSON.stringify({ population: "toy@1" })),
+    ).toThrow(ConstraintError);
+    expect(qualifications()).toEqual(before);
+  });
+});

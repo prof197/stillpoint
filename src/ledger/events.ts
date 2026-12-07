@@ -432,6 +432,77 @@ export const storedDecisionSchema = z.intersection(
 );
 export type StoredDecision = Decision & { readonly seq: number };
 
+/**
+ * A fulfiller's qualification for one contract version: the generated evals replayed offline
+ * through it, each case's recorded lookups served again, and how many of the accepted values it
+ * reproduced. A cheaper fulfiller fills a contract only once it has reproduced every case; its
+ * population then starts at assist like any other, with this result in its promotion case.
+ * Kept per population, as decisions are, and never changed: a later replay is a new record.
+ */
+export const qualificationSchema = z
+  .strictObject({
+    type: z.literal("qualified"),
+    /** The population the fulfiller's runs of this contract version fall in. */
+    population: z.string().min(1),
+    at,
+    /** Who ran the replay: a person, or an automated actor such as CI. */
+    by: reviewerSchema,
+    contract: z.strictObject({ name: z.string().min(1), version: z.number().int().positive() }),
+    fulfiller: z.strictObject({
+      name: z.string().min(1),
+      version: z.number().int().positive(),
+      configHash: z.string().min(1),
+    }),
+    /**
+     * The labeled cases replayed: how many, and a hash of which (each run id and review seq), so
+     * the record names the eval set it was earned on.
+     */
+    cases: z.strictObject({ count: z.number().int().positive(), hash }),
+    reproduced: z.number().int().nonnegative(),
+    /** Each case it didn't reproduce: the fields that differed, or why it gave no values. */
+    misses: z.array(
+      z.strictObject({
+        runId: z.string().min(1),
+        reviewSeq: z.number().int().positive(),
+        fields: z.array(z.string().min(1)),
+        error: z.string().min(1).optional(),
+      }),
+    ),
+  })
+  .superRefine((qualification, ctx) => {
+    if (qualification.reproduced + qualification.misses.length !== qualification.cases.count) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reproduced"],
+        message: "with the misses, must account for every case replayed",
+      });
+    }
+    qualification.misses.forEach((miss, i) => {
+      if (miss.fields.length === 0 && miss.error === undefined) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["misses", i],
+          message: "names the fields that differed, or the error that left none",
+        });
+      }
+    });
+  });
+export type Qualification = z.output<typeof qualificationSchema>;
+
+/** A qualification as stored: numbered from 1 within its population, in the order recorded. */
+export const storedQualificationSchema = z.intersection(
+  qualificationSchema,
+  z.object({ seq: z.number().int().positive() }),
+);
+export type StoredQualification = Qualification & { readonly seq: number };
+
+/** Whether a qualification lets its fulfiller fill the contract: every case reproduced. */
+export function qualifies(qualification: Qualification): boolean {
+  return (
+    qualification.misses.length === 0 && qualification.reproduced === qualification.cases.count
+  );
+}
+
 /** An event as stored: numbered from 1 within its run, in the order it was appended. */
 export const storedEventSchema = z.intersection(
   ledgerEventSchema,

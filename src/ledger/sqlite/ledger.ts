@@ -4,11 +4,15 @@ import {
   decisionSchema,
   type LedgerEvent,
   ledgerEventSchema,
+  type Qualification,
+  qualificationSchema,
   type StoredDecision,
   type StoredEvent,
   type StoredEventOf,
+  type StoredQualification,
   storedDecisionSchema,
   storedEventSchema,
+  storedQualificationSchema,
 } from "../events.ts";
 import { deepFreeze } from "../freeze.ts";
 import { type Ledger, LedgerRefusal, type LedgerRefusalCode, type Rung } from "../ledger.ts";
@@ -32,6 +36,9 @@ export class SqliteLedger implements Ledger {
   readonly #decide: Statement;
   readonly #decisions: Statement;
   readonly #decisionsOf: Statement;
+  readonly #qualify: Statement;
+  readonly #qualifications: Statement;
+  readonly #qualificationsOf: Statement;
 
   private constructor(driver: Driver) {
     this.#driver = driver;
@@ -66,6 +73,15 @@ export class SqliteLedger implements Ledger {
     this.#decisions = driver.prepare("SELECT seq, body FROM decisions ORDER BY id");
     this.#decisionsOf = driver.prepare(
       "SELECT seq, body FROM decisions WHERE population = ? ORDER BY seq",
+    );
+    this.#qualify = driver.prepare(
+      `INSERT INTO qualifications (population, seq, body)
+       SELECT ?, coalesce(max(seq), 0) + 1, ? FROM qualifications WHERE population = ?
+       RETURNING seq`,
+    );
+    this.#qualifications = driver.prepare("SELECT seq, body FROM qualifications ORDER BY id");
+    this.#qualificationsOf = driver.prepare(
+      "SELECT seq, body FROM qualifications WHERE population = ? ORDER BY seq",
     );
   }
 
@@ -167,6 +183,32 @@ export class SqliteLedger implements Ledger {
 
   async rungOf(population: string): Promise<Rung> {
     return (await this.decisions({ population })).at(-1)?.to ?? "assist";
+  }
+
+  async qualify(qualification: Qualification): Promise<StoredQualification> {
+    const parsed = qualificationSchema.safeParse(qualification);
+    if (!parsed.success) {
+      throw new LedgerRefusal("invalid_event", `Not a qualification: ${parsed.error.message}`);
+    }
+    const next = parsed.data;
+    const row = this.#qualify.get(next.population, JSON.stringify(next), next.population);
+    return deepFreeze({ ...next, seq: Number(row?.seq) }) as StoredQualification;
+  }
+
+  async qualifications(
+    filter: { readonly population?: string } = {},
+  ): Promise<readonly StoredQualification[]> {
+    const rows =
+      filter.population === undefined
+        ? this.#qualifications.all()
+        : this.#qualificationsOf.all(filter.population);
+    return rows.map((row) => {
+      const made = storedQualificationSchema.parse({
+        ...JSON.parse(String(row.body)),
+        seq: row.seq,
+      });
+      return deepFreeze(made) as StoredQualification;
+    });
   }
 }
 

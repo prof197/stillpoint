@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { hashJson } from "../contract/index.ts";
-import type { Decision, LedgerEvent, LedgerEventOf, StoredFinding } from "./events.ts";
+import {
+  type Decision,
+  type LedgerEvent,
+  type LedgerEventOf,
+  type Qualification,
+  qualifies,
+  type StoredFinding,
+} from "./events.ts";
 import { type Ledger, LedgerRefusal, type LedgerRefusalCode } from "./ledger.ts";
 
 /**
@@ -105,6 +112,43 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
         (read?.case.content as { agreed: number }).agreed = 0;
       }).toThrow();
       expect(await ledger.rungOf("toy@1")).toBe("auto");
+    });
+
+    it("keeps each population's qualifications, numbered within it, in the order recorded", async () => {
+      const ledger = make();
+      const other = { ...qualification(), population: "toy@1 fulfiller=other@1#cfg-2" };
+      const missed = {
+        ...qualification(),
+        reproduced: 2,
+        misses: [{ runId: "run-003", reviewSeq: 4, fields: ["total"] }],
+      };
+      await ledger.qualify(missed);
+      await ledger.qualify(other);
+      await ledger.qualify(qualification());
+      expect(
+        (await ledger.qualifications()).map(({ population, seq }) => [population, seq]),
+      ).toEqual([
+        [qualification().population, 1],
+        [other.population, 1],
+        [qualification().population, 2],
+      ]);
+      const own = await ledger.qualifications({ population: qualification().population });
+      expect(own.map(qualifies)).toEqual([false, true]);
+      expect(own[0]).toEqual({ ...missed, seq: 1 });
+    });
+
+    it("refuses a qualification whose counts don't add up, and writes nothing", async () => {
+      const ledger = make();
+      await expectRefusal(ledger.qualify({ ...qualification(), reproduced: 2 }), "invalid_event");
+      await expectRefusal(
+        ledger.qualify({
+          ...qualification(),
+          reproduced: 2,
+          misses: [{ runId: "run-003", reviewSeq: 4, fields: [] }],
+        }),
+        "invalid_event",
+      );
+      expect(await ledger.qualifications()).toEqual([]);
     });
 
     it("refuses an event for a run that hasn't started", async () => {
@@ -698,6 +742,20 @@ function chainedRun(runId: string): LedgerEvent[] {
       reason: "Synthetic: nothing to settle.",
     },
   ];
+}
+
+function qualification(): Qualification {
+  return {
+    type: "qualified",
+    population: "toy@1 fulfiller=plain@1#cfg-1",
+    at: "2026-08-02T09:00:00Z",
+    by: { kind: "automated", name: "replay" },
+    contract: { name: "toy", version: 1 },
+    fulfiller: { name: "plain", version: 1, configHash: "cfg-1" },
+    cases: { count: 3, hash: hashJson(["run-001.4", "run-002.4", "run-003.4"]) },
+    reproduced: 3,
+    misses: [],
+  };
 }
 
 function sampleRun(runId: string): LedgerEvent[] {

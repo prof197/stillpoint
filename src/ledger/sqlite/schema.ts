@@ -122,7 +122,44 @@ END;
 `,
 };
 
-export const MIGRATIONS: readonly Migration[] = [events, decisions];
+// Qualifications never move a rung, so nothing about one depends on another: the table only
+// numbers them within their population and refuses any change.
+const qualifications: Migration = {
+  version: 3,
+  name: "qualifications",
+  sql: `
+CREATE TABLE qualifications (
+  id INTEGER PRIMARY KEY CHECK (id > 0),
+  population TEXT NOT NULL,
+  seq INTEGER NOT NULL CHECK (seq > 0),
+  body TEXT NOT NULL CHECK (json_valid(body)),
+  UNIQUE (population, seq),
+  CHECK (json_extract(body, '$.population') IS population)
+) STRICT;
+
+CREATE TRIGGER qualifications_append_only BEFORE INSERT ON qualifications
+BEGIN
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}id_taken')
+    WHERE EXISTS (SELECT 1 FROM qualifications WHERE id = NEW.id);
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}seq_out_of_order')
+    WHERE NEW.seq IS NOT (
+      SELECT coalesce(max(seq), 0) + 1 FROM qualifications WHERE population = NEW.population
+    );
+END;
+
+CREATE TRIGGER qualifications_no_update BEFORE UPDATE ON qualifications
+BEGIN
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}append_only');
+END;
+
+CREATE TRIGGER qualifications_no_delete BEFORE DELETE ON qualifications
+BEGIN
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}append_only');
+END;
+`,
+};
+
+export const MIGRATIONS: readonly Migration[] = [events, decisions, qualifications];
 
 // The record of migrations is history too, guarded like the events.
 const MIGRATIONS_TABLE = `

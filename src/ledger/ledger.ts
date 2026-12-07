@@ -2,10 +2,12 @@ import type { LabeledCase } from "./cases.ts";
 import type {
   Decision,
   LedgerEvent,
+  Qualification,
   Rung,
   StoredDecision,
   StoredEvent,
   StoredEventOf,
+  StoredQualification,
 } from "./events.ts";
 
 export type { Rung } from "./events.ts";
@@ -53,10 +55,19 @@ export interface Ledger {
   decisions(filter?: { readonly population?: string }): Promise<readonly StoredDecision[]>;
   /** The rung a population is at: where its latest decision left it, and assist before any. */
   rungOf(population: string): Promise<Rung>;
+  /**
+   * Records a fulfiller's replay of the generated evals for its population, numbered within it.
+   * Rejects with LedgerRefusal when the record is malformed, and writes nothing.
+   */
+  qualify(qualification: Qualification): Promise<StoredQualification>;
+  /** Every qualification, in the order recorded, optionally for one population. */
+  qualifications(filter?: {
+    readonly population?: string;
+  }): Promise<readonly StoredQualification[]>;
 }
 
 /** The reading half of a ledger: everything but appending events and recording decisions. */
-export type ReadonlyLedger = Omit<Ledger, "append" | "appendAll" | "decide">;
+export type ReadonlyLedger = Omit<Ledger, "append" | "appendAll" | "decide" | "qualify">;
 
 /**
  * A view of a ledger that can only read. What reads the ledger to suggest a change, such as the
@@ -70,6 +81,7 @@ export function readOnly(ledger: ReadonlyLedger): ReadonlyLedger {
     cases: (filter?: { readonly population?: string }) => ledger.cases(filter),
     decisions: (filter?: { readonly population?: string }) => ledger.decisions(filter),
     rungOf: (population: string) => ledger.rungOf(population),
+    qualifications: (filter?: { readonly population?: string }) => ledger.qualifications(filter),
   });
 }
 

@@ -566,7 +566,7 @@ describe("rising corrections in spot checks at auto", () => {
 });
 
 describe("readings only read", () => {
-  const READS = ["cases", "decisions", "events", "rungOf", "runs"];
+  const READS = ["cases", "decisions", "events", "qualifications", "rungOf", "runs"];
 
   function busyRuns(): Run[] {
     return [
@@ -578,8 +578,9 @@ describe("readings only read", () => {
   it("runs on a view whose methods are only the read ones", async () => {
     const view = readOnly(await ledgerOf(busyRuns()));
     expect(Object.keys(view).sort()).toEqual(READS);
-    expect("append" in view).toBe(false);
-    expect("decide" in view).toBe(false);
+    for (const write of ["append", "appendAll", "decide", "qualify"]) {
+      expect(write in view, write).toBe(false);
+    }
     expect(Object.isFrozen(view)).toBe(true);
     const report = await readingsOf(view, { at: AT, contracts: [contract] });
     expect(report.populations[0]?.found.map((r) => r.kind)).toEqual([
@@ -629,6 +630,7 @@ describe("readings only read", () => {
       cases: (filter) => ledger.cases(filter),
       decisions: (filter) => ledger.decisions(filter),
       rungOf: (population) => ledger.rungOf(population),
+      qualifications: (filter) => ledger.qualifications(filter),
     };
     const report = await readingsOf(reads, { at: AT, contracts: [contract] });
     expect(report.populations).toHaveLength(1);
