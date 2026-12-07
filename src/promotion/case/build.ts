@@ -3,6 +3,7 @@ import {
   type AnyContract,
   BUILTIN_CHECKS,
   canonicalJson,
+  describeAnswer,
   type Validation,
 } from "../../contract/index.ts";
 import {
@@ -12,10 +13,21 @@ import {
   populationKey,
   type ReadonlyLedger,
   type Reviewer,
+  type StoredEvent,
   type StoredEventOf,
 } from "../../ledger/index.ts";
 import { agentViewHash } from "../../schema/index.ts";
-import { CLIENT_CALLOUT, CURVE_WINDOW, type PopulationSource } from "../../stats/index.ts";
+import {
+  type AnswersLookup,
+  answersFromEvents,
+  CLIENT_CALLOUT,
+  CURVE_WINDOW,
+  chainAnswers,
+  DEFAULT_READING_THRESHOLDS,
+  labelAgreement,
+  type PopulationSource,
+  reviewAgreement,
+} from "../../stats/index.ts";
 import { coverage } from "../../validate/index.ts";
 import { cleanRunsFor, lowerBound } from "./bound.ts";
 import type {
@@ -24,6 +36,7 @@ import type {
   BuildCase,
   Carryover,
   CaseCoverage,
+  CaseJudgment,
   CaseOptions,
   Correction,
   Disagreement,
@@ -49,6 +62,8 @@ interface Stop {
   /** Of that version's reviewed runs, those this version judges differently. */
   readonly moved: number;
   readonly runs: number;
+  /** Of them, those this version's judgment has no answers for, so it can't judge them again. */
+  readonly unanswered: number;
 }
 
 /** The agreement levels the rule-of-three table shows. */
@@ -57,6 +72,8 @@ const LEVELS = [0.9, 0.95, 0.98, 0.99] as const;
 /** One run as the case reads it, at the instant the case is read. */
 interface RunRecord {
   readonly start: Start;
+  /** The run's events recorded at or before the instant the case is read at. */
+  readonly events: readonly StoredEvent[];
   readonly evidence: Evidence;
   /** Every review of the run, in order. */
   readonly reviews: readonly LabeledCase[];
@@ -77,16 +94,25 @@ interface RunRecord {
   readonly cleanNow: boolean;
   /** The case's version's validation of the reviewed offer, for a run judged again. */
   readonly judged: Validation | undefined;
+  /**
+   * The run revised against a flag before its review: it went to a person whatever it looked
+   * like after, so it never counts as clean.
+   */
+  readonly revised: boolean;
+  /** Judged again, the case's judgment found no answers for it, so it can't be judged now. */
+  readonly unanswered: boolean;
 }
 
 /**
- * What makes a run clean: it was reviewed, and the submit its review followed went to review or
- * settled for no reason but the rung (`assist`) or a spot check (`spot_check`): no blocker, no
- * flag, no missing field, not sent as is and not exhausted. Those are the runs auto would have
- * settled unread, the only runs a promotion changes, so agreement counts only them.
+ * What makes a run clean: it was reviewed, it never revised against a flag, and the submit its
+ * review followed went to review or settled for no reason but the rung (`assist`) or a spot
+ * check (`spot_check`): no blocker, no flag (a judgment's included), no failed judgment, no
+ * missing field, not sent as is, not exhausted and not revised. Those are the runs auto would
+ * have settled unread, the only runs a promotion changes, so agreement counts only them.
  */
-function cleanByRecord(submit: Submitted | undefined): boolean {
+function cleanByRecord(submit: Submitted | undefined, revised: boolean): boolean {
   return (
+    !revised &&
     submit !== undefined &&
     submit.result !== "blocked" &&
     submit.reasons.every((reason) => reason.kind === "assist" || reason.kind === "spot_check")
@@ -96,12 +122,18 @@ function cleanByRecord(submit: Submitted | undefined): boolean {
 /**
  * A run of an earlier version judged again under this one is clean when its reviewed offer,
  * judged now against the context it recorded, would have settled on its own: no blocker, no
- * flag and no missing field, and it was submitted complete rather than as is. That's the route
- * a clean submit takes, so the two definitions agree. A run that can't be judged under this
- * version counts as drawing findings: nothing shows auto would have settled it.
+ * flag (a judgment's included) and no missing field, it was submitted complete rather than as
+ * is, and it never revised against a flag. That's the route a clean submit takes, so the two
+ * definitions agree. A run that can't be judged under this version counts as drawing findings:
+ * nothing shows auto would have settled it.
  */
-function cleanByJudging(validation: Validation | undefined, submit: Submitted | undefined) {
+function cleanByJudging(
+  validation: Validation | undefined,
+  submit: Submitted | undefined,
+  revised: boolean,
+) {
   return (
+    !revised &&
     validation !== undefined &&
     submit?.mode === "complete" &&
     validation.missing.length === 0 &&
@@ -109,13 +141,31 @@ function cleanByJudging(validation: Validation | undefined, submit: Submitted | 
   );
 }
 
-function judged(contract: AnyContract, review: LabeledCase): Validation | undefined {
+function judged(
+  contract: AnyContract,
+  review: LabeledCase,
+  answers: AnswersLookup,
+): { validation: Validation | undefined; unanswered: boolean } {
   try {
-    return judgeCase(contract, review);
+    const { unanswered, ...validation } = judgeCase(contract, review, { answers });
+    return { validation, unanswered };
   } catch {
     // An input the version's schema no longer parses: the run can't be judged under it.
-    return undefined;
+    return { validation: undefined, unanswered: false };
   }
+}
+
+/**
+ * Whether the run revised against a flag before the review: a submit sent a flag back to the
+ * agent (`revise`), or a later one carried the flags it revised against (`revised`).
+ */
+function revisedBefore(events: readonly StoredEvent[], reviewSeq: number): boolean {
+  return events.some(
+    (event) =>
+      event.type === "submitted" &&
+      event.seq < reviewSeq &&
+      event.reasons.some((reason) => reason.kind === "revise" || reason.kind === "revised"),
+  );
 }
 
 /** Builds a population's promotion case from the ledger at one instant. */
@@ -135,15 +185,28 @@ export const buildCase: BuildCase = async (ledger, population, options) => {
   const live = await read(population);
   const fieldOrder = Object.keys(contract.fields);
   const thisView = agentViewHash(contract);
+  const answers = chainAnswers(
+    await recordedAnswers(ledger, name, atMs),
+    ...(options.answers === undefined ? [] : [options.answers]),
+  );
   const judgeAgain = (run: RunRecord) => {
-    const validation = run.review === undefined ? undefined : judged(contract, run.review);
-    return { judged: validation, cleanNow: cleanByJudging(validation, run.submit) };
+    const again =
+      run.review === undefined
+        ? { validation: undefined, unanswered: false }
+        : judged(contract, run.review, answers);
+    return {
+      judged: again.validation,
+      unanswered: again.unanswered,
+      cleanNow: !again.unanswered && cleanByJudging(again.validation, run.submit, run.revised),
+    };
   };
 
   // Walk back through earlier versions while the agent saw the same contract: their reviewed
   // runs are judged again under this version. The first version whose view changed goes beside;
   // one whose view can't be worked out stops the walk and is explained.
   const replayed: RunRecord[] = [];
+  // Earlier runs this version's judgment has no answers for: not counted, but said.
+  let unanswered = 0;
   const from: { version: number; population: string }[] = [];
   const beside: Beside[] = [];
   let stop: Stop | undefined;
@@ -157,15 +220,25 @@ export const buildCase: BuildCase = async (ledger, population, options) => {
     if (view === "same") {
       from.unshift({ version: earlier, population: key });
       for (const run of reviewed) {
-        replayed.push({ ...run, evidence: "replayed", ...judgeAgain(run) });
+        const again = judgeAgain(run);
+        if (again.unanswered) unanswered += 1;
+        else replayed.push({ ...run, evidence: "replayed", ...again });
       }
       continue;
     }
-    const moved =
-      view === "changed"
-        ? reviewed.filter((run) => run.cleanThen !== judgeAgain(run).cleanNow).length
-        : 0;
-    stop = { version: earlier, view, moved, runs: reviewed.length };
+    const judgedAgain =
+      view === "changed" ? reviewed.map((run) => ({ run, ...judgeAgain(run) })) : [];
+    // A run with no answers can't be judged now, so it's neither moved nor kept.
+    const moved = judgedAgain.filter(
+      (again) => !again.unanswered && again.run.cleanThen !== again.cleanNow,
+    ).length;
+    stop = {
+      version: earlier,
+      view,
+      moved,
+      runs: reviewed.length,
+      unanswered: judgedAgain.filter((again) => again.unanswered).length,
+    };
     if (view === "changed") {
       beside.push({
         population: key,
@@ -189,12 +262,14 @@ export const buildCase: BuildCase = async (ledger, population, options) => {
   }
 
   const covered = coverage(contract);
+  const judging = contract.judgment !== undefined;
   const carryover: Carryover = {
     from,
     agentView: counts ? "same" : (stop?.view ?? "no_earlier_version"),
     counts,
     replayed: replayed.length,
-    line: carryoverLine(agreement, from, version, stop),
+    ...(judging ? { unanswered } : {}),
+    line: carryoverLine(agreement, from, version, stop, unanswered),
   };
   const decisions = (await ledger.decisions({ population })).filter(
     (decision) => Date.parse(decision.at) <= atMs,
@@ -214,6 +289,9 @@ export const buildCase: BuildCase = async (ledger, population, options) => {
       unjudged: agreement.map((row) => ({ reviewer: row.reviewer, fields: row.unjudged })),
     },
     coverage: caseCoverage(contract, covered),
+    ...(judging
+      ? { judgment: caseJudgment(contract, evidence, answers, options.blindLabels ?? []) }
+      : {}),
     ruleOfThree: LEVELS.map(
       (level): RuleOfThreeRow => ({ agreement: level, cleanRuns: cleanRunsFor(level) }),
     ),
@@ -279,9 +357,11 @@ async function readRuns(
         events.findLast(
           (event): event is Submitted => event.type === "submitted" && event.seq < review.reviewSeq,
         );
-      const cleanThen = review !== undefined && cleanByRecord(submit);
+      const revised = review !== undefined && revisedBefore(events, review.reviewSeq);
+      const cleanThen = review !== undefined && cleanByRecord(submit, revised);
       return {
         start,
+        events,
         evidence: "live",
         reviews,
         review,
@@ -293,6 +373,8 @@ async function readRuns(
         cleanThen,
         cleanNow: cleanThen,
         judged: undefined,
+        revised,
+        unanswered: false,
         submit,
       };
     }),
@@ -422,7 +504,84 @@ function movedRuns(replayed: readonly RunRecord[]): MovedRun[] {
     }));
 }
 
-/** Each field's covering checks with their severities, and the fields nothing checks. */
+/**
+ * The answers the ledger's judged events recorded at or before the instant, by request key, for
+ * every run of the contract under any version: a key names the same request whichever run put
+ * it, so one run's answers judge another's identical work.
+ */
+async function recordedAnswers(
+  ledger: ReadonlyLedger,
+  name: string,
+  atMs: number,
+): Promise<ReturnType<typeof answersFromEvents>> {
+  const starts = (await ledger.runs()).filter(
+    (start) => start.contract.name === name && Date.parse(start.at) <= atMs,
+  );
+  const events = await Promise.all(starts.map((start) => ledger.events(start.runId)));
+  return answersFromEvents(events.flat().filter((event) => Date.parse(event.at) <= atMs));
+}
+
+/**
+ * The judgment, its questions as a person reads them, and each question's agreement with
+ * people's answers: in the evidence's reviews and in each file of blind labels for this
+ * version, row by row. A question is named as overruled by the overruled-question reading's
+ * default threshold, so the case and stats agree on what "often" is.
+ */
+function caseJudgment(
+  contract: AnyContract,
+  evidence: readonly RunRecord[],
+  answers: AnswersLookup,
+  blindLabels: NonNullable<CaseOptions["blindLabels"]>,
+): CaseJudgment {
+  const judgment = contract.judgment;
+  if (judgment === undefined) throw new Error(`${contract.name} has no judgment`);
+  const agreement = [
+    ...reviewAgreement(
+      contract,
+      evidence.map((run) => run.events),
+      answers,
+    ),
+    ...blindLabels
+      .filter(
+        (labels) =>
+          labels.contract.name === contract.name && labels.contract.version === contract.version,
+      )
+      .map((labels) => labelAgreement(contract, labels, answers)),
+  ];
+  const { minCount, minShare } = DEFAULT_READING_THRESHOLDS.overruledQuestion;
+  return {
+    model: { ...judgment.model },
+    questions: Object.entries(judgment.questions).map(([id, question]) => ({
+      id,
+      ask: question.ask,
+      answers: describeAnswer(question.answer),
+      covers: [...question.covers],
+    })),
+    agreement,
+    overruled: agreement
+      .filter((row) => row.from !== "automated")
+      .flatMap((row) =>
+        row.questions.flatMap((question): CaseJudgment["overruled"] => {
+          const count = question.overruled.length;
+          const of = question.agreed.of;
+          if (of === 0 || count < minCount || count / of < minShare) return [];
+          return [
+            {
+              question: question.question,
+              from: row.from === "blind_labels" ? "blind_labels" : "reviews",
+              ...(row.labeledBy === undefined ? {} : { labeledBy: row.labeledBy }),
+              overruled: { count, of },
+            },
+          ];
+        }),
+      ),
+  };
+}
+
+/**
+ * Each field's covering checks with their severities, the fields a judgment question reads,
+ * apart, and the fields nothing checks or reads.
+ */
 function caseCoverage(contract: AnyContract, covered: ReturnType<typeof coverage>): CaseCoverage {
   const severityOf = (id: string) =>
     id === BUILTIN_CHECKS.extractedMatchesSource.id
@@ -436,6 +595,16 @@ function caseCoverage(contract: AnyContract, covered: ReturnType<typeof coverage
         checks: ids.map((id) => ({ id, severity: severityOf(id) })),
       })),
     unchecked: [...covered.unchecked],
+    ...(contract.judgment === undefined
+      ? {}
+      : {
+          judged: covered.judged.map((field) => ({
+            field,
+            questions: Object.entries(contract.judgment?.questions ?? {})
+              .filter(([, question]) => question.covers.includes(field))
+              .map(([id]) => id),
+          })),
+        }),
   };
 }
 
@@ -548,6 +717,7 @@ function carryoverLine(
   from: readonly { version: number }[],
   version: number,
   stop: Stop | undefined,
+  unanswered: number,
 ): string {
   const live = agreement.reduce((sum, row) => sum + row.live, 0);
   const replayed = agreement.reduce((sum, row) => sum + row.replayed, 0);
@@ -571,6 +741,16 @@ function carryoverLine(
   } else if (stop?.view === "unknown") {
     parts.push(
       `Version ${stop.version}'s runs don't count: they recorded no agent view and version ${stop.version}'s contract wasn't given, so whether the agent saw the same contract can't be told; give that version's contract to judge them again.`,
+    );
+  }
+  if (unanswered > 0) {
+    parts.push(
+      `${unanswered} earlier reviewed ${plural(unanswered, "run")} ${unanswered === 1 ? "isn't" : "aren't"} counted: no answers to version ${version}'s judgment were recorded for ${unanswered === 1 ? "it" : "them"}, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.`,
+    );
+  }
+  if (stop?.view === "changed" && stop.unanswered > 0) {
+    parts.push(
+      `Of version ${stop.version}'s runs, ${stop.unanswered} had no answers to version ${version}'s judgment, so replay couldn't say whether ${stop.unanswered === 1 ? "it" : "they"} moved.`,
     );
   }
   return parts.join(" ");

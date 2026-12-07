@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import type { AnyContract } from "../../contract/index.ts";
 import type { ReadonlyLedger, Reviewer, Rung } from "../../ledger/index.ts";
-import type { PopulationSource } from "../../stats/index.ts";
+import type { AnswerAgreement, BlindLabels, PopulationSource, Rate } from "../../stats/index.ts";
 
 type Json = z.core.util.JSONType;
 
@@ -31,6 +31,11 @@ export interface PromotionCase {
   /** What auto would settle without anyone reading it. */
   readonly unread: Unread;
   readonly coverage: CaseCoverage;
+  /**
+   * The contract's judgment and how often its answers agreed with people's, question by
+   * question. Absent for a contract without a judgment, whose case reads as it always did.
+   */
+  readonly judgment?: CaseJudgment;
   /** How many clean runs, all agreed, it takes to show each level of agreement. */
   readonly ruleOfThree: readonly RuleOfThreeRow[];
   readonly recency: Recency;
@@ -65,8 +70,10 @@ export type Evidence = "live" | "replayed";
 /**
  * Agreement among one kind of reviewer. A clean run is a reviewed run whose submit had no
  * blocker, no flag and no gap, and wasn't sent as is: a run auto would have settled. Only those
- * count, because auto changes nothing else. A replayed run is clean when it's clean under this
- * version.
+ * count, because auto changes nothing else. A judgment's flags and a judgment that failed hold a
+ * run back as a check's flag does, and a run that revised against a flag never counts as clean,
+ * since it goes to a person at any rung; info findings alone leave a run clean, since info never
+ * routes. A replayed run is clean when it's clean under this version.
  */
 export interface AgreementRow {
   readonly reviewer: Reviewer["kind"];
@@ -112,6 +119,12 @@ export interface Carryover {
   readonly counts: boolean;
   /** Earlier runs judged again under this version. */
   readonly replayed: number;
+  /**
+   * For a contract with a judgment: earlier runs that couldn't be judged again, because no
+   * answers were recorded for the request this version's judgment puts about them, in the
+   * ledger or in the answers given. They aren't counted, and the line says so.
+   */
+  readonly unanswered?: number;
   /** The line under the lead: live and replayed runs, and why replayed runs count or don't. */
   readonly line: string;
 }
@@ -151,7 +164,43 @@ export interface CaseCoverage {
       readonly severity: "blocker" | "flag" | "info";
     }[];
   }[];
+  /** Fields neither a check covers nor a judgment question reads. */
   readonly unchecked: readonly string[];
+  /**
+   * Each field a judgment question reads, with those questions, listed apart from the code
+   * checks: a model's answer isn't a check's proof. Absent for a contract without a judgment.
+   */
+  readonly judged?: readonly {
+    readonly field: string;
+    readonly questions: readonly string[];
+  }[];
+}
+
+/** The judgment a contract declares, and how its answers fared against people's. */
+export interface CaseJudgment {
+  readonly model: { readonly provider: string; readonly id: string };
+  readonly questions: readonly {
+    readonly id: string;
+    readonly ask: string;
+    /** The answers it takes, as a person reads them: `yes / no`, `formal / warm / casual`. */
+    readonly answers: string;
+    readonly covers: readonly string[];
+  }[];
+  /**
+   * Agreement with the model per question: answers in people's reviews, in automated reviews
+   * when any gave some, and each file of blind labels for this version, each a row of its own.
+   */
+  readonly agreement: readonly AnswerAgreement[];
+  /**
+   * Questions people's answers overrule at least as often as the overruled-question reading's
+   * default threshold, from reviews or from one file of blind labels, never the two pooled.
+   */
+  readonly overruled: readonly {
+    readonly question: string;
+    readonly from: "reviews" | "blind_labels";
+    readonly labeledBy?: string;
+    readonly overruled: Rate;
+  }[];
 }
 
 export interface RuleOfThreeRow {
@@ -246,6 +295,11 @@ export interface CaseOptions {
    * A replayed run whose judgment finds no answers isn't counted.
    */
   readonly answers?: (key: string) => Readonly<Record<string, unknown>> | undefined;
+  /**
+   * People's blind answers on samples of recorded work; the files for the case's contract
+   * version are shown as their own agreement rows, never pooled with reviews.
+   */
+  readonly blindLabels?: readonly BlindLabels[];
 }
 
 export interface Withdrawn {

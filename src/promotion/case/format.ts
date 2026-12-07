@@ -1,3 +1,4 @@
+import { formatAgreement, formatRate } from "../../stats/index.ts";
 import { CONFIDENCE } from "./bound.ts";
 import type { AgreementRow, PromotionCase } from "./types.ts";
 
@@ -56,9 +57,35 @@ export function formatCase(shown: PromotionCase): string[] {
       `  ${field}: ${checks.map((check) => `${check.id} (${check.severity})`).join(", ")}`,
     );
   }
+  if (shown.coverage.judged !== undefined) {
+    lines.push(
+      `  judged by the model, not by a check: ${shown.coverage.judged.length === 0 ? "none" : shown.coverage.judged.map(({ field, questions }) => `${field} (${questions.join(", ")})`).join(", ")}`,
+    );
+  }
   lines.push(
     `  checked by nothing: ${shown.coverage.unchecked.length === 0 ? "none" : shown.coverage.unchecked.join(", ")}`,
   );
+
+  const { judgment } = shown;
+  if (judgment !== undefined) {
+    lines.push("", `Judgment by ${judgment.model.provider}/${judgment.model.id}`);
+    for (const question of judgment.questions) {
+      lines.push(
+        `  ${question.id}: ${question.ask} (${question.answers}; reads ${question.covers.join(", ")})`,
+      );
+    }
+    for (const row of judgment.agreement) lines.push(...formatAgreement(row, "  "));
+    if (judgment.overruled.length === 0) lines.push("  overruled often: none");
+    for (const entry of judgment.overruled) {
+      const whose =
+        entry.from === "reviews"
+          ? "people's reviews"
+          : `${entry.labeledBy ?? "a person"}'s blind labels`;
+      lines.push(
+        `  ${entry.question}: overruled by ${whose} in ${formatRate(entry.overruled)} answers; reword it or drop it`,
+      );
+    }
+  }
 
   lines.push(
     "",

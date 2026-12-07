@@ -6,6 +6,7 @@ export type {
   BuildCase,
   Carryover,
   CaseCoverage,
+  CaseJudgment,
   CaseOptions,
   CaseRun,
   Correction,
