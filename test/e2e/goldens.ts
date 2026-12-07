@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import {
+  dependenciesOf,
   type Fixture,
   type GoldenOffer,
   lookupCallResultSchema,
@@ -17,7 +18,11 @@ export type { Example, GoldenCase };
 
 export const EXAMPLES_DIR = join(ROOT, "examples");
 
-export const examples: readonly Example[] = await loadExamples(EXAMPLES_DIR);
+// A chained example's runs start from upstream runs and cite their sources, which a golden
+// replayed from its fixture alone can't have; the chain test starts those upstream runs first.
+export const examples: readonly Example[] = (await loadExamples(EXAMPLES_DIR)).filter(
+  (example) => dependenciesOf(example.contract).length === 0,
+);
 
 /** Every example's contract module, as `serve` and `correct --contracts` take them. */
 export function contractModule(example: Example): string {
