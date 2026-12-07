@@ -1,5 +1,6 @@
 import {
   type AnyContract,
+  answersFromEvents,
   cachedSource,
   casesOf,
   JUDGMENT_PRICES,
@@ -50,7 +51,9 @@ function sourcesOf(labeled: LabeledCase): Source[] {
  * The judgment requests the recorded runs' cases need under `contract`, deduplicated by key in
  * the order first asked. `judgeCase` decides which cases need one, exactly as replay will: a
  * complete agent offer nothing blocked. Its own key is checked against the request built here,
- * so the backfill can never answer a request replay won't ask.
+ * so the backfill can never answer a request replay won't ask. A case whose run already
+ * recorded answers for that key, judged live at its submit, needs none: replay reads them from
+ * the run.
  */
 export function requestsOf(
   contract: AnyContract,
@@ -60,6 +63,7 @@ export function requestsOf(
   const byKey = new Map<string, Asked>();
   if (contract.judgment === undefined) return { asked, requests: [] };
   for (const events of runs) {
+    const recorded = answersFromEvents(events);
     for (const labeled of casesOf(events)) {
       if (labeled.contract.name !== contract.name) continue;
       let key: string | undefined;
@@ -69,7 +73,7 @@ export function requestsOf(
           return undefined;
         },
       });
-      if (key === undefined) continue;
+      if (key === undefined || recorded.has(key)) continue;
       const request = judgmentRequest(
         contract,
         { values: labeled.agentValues, citations: labeled.agentCitations },

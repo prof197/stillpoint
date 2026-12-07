@@ -8,6 +8,7 @@ import {
   defineContract,
   inputTokenBound,
   JUDGMENT_PRICES,
+  type JudgmentSource,
   judgeCase,
   judgmentWorstCase,
   MemoryLedger,
@@ -67,8 +68,18 @@ const PLAYS: readonly Play[] = [
   { runId: "run-006", giftId: "gift-002", approve: false },
 ];
 
-/** Each play filled through the loop and reviewed, as the agent-eval harness leaves runs. */
-async function playRuns(plays: readonly Play[] = PLAYS): Promise<(readonly StoredEvent[])[]> {
+/**
+ * Each play filled through the loop and reviewed, as the agent-eval harness leaves runs. By
+ * default no judgment call is answered, as for runs recorded before their contract had one.
+ */
+async function playRuns(
+  plays: readonly Play[] = PLAYS,
+  judgment: JudgmentSource = async () => ({
+    ok: false,
+    error: "Not answered in these tests",
+    costUsd: 0,
+  }),
+): Promise<(readonly StoredEvent[])[]> {
   const ledger = new MemoryLedger();
   const runIds = plays.map((play) => play.runId);
   const api = createLoop({
@@ -76,7 +87,7 @@ async function playRuns(plays: readonly Play[] = PLAYS): Promise<(readonly Store
     contracts: [contract],
     now: () => AT,
     newRunId: () => runIds.shift() ?? "run-extra",
-    judgment: async () => ({ ok: false, error: "Not answered in these tests", costUsd: 0 }),
+    judgment,
   });
   for (const play of plays) {
     const { runId } = await api.startRun(contract.name, { giftId: play.giftId });
@@ -155,6 +166,18 @@ describe("the backfill's requests", () => {
       },
       { kind: "supplied", content: "The donor asked for a short note." },
     ]);
+  });
+
+  it("leave out a case its run judged live, whose answers replay reads from the run", async () => {
+    const answered: JudgmentSource = async () => ({
+      ok: true,
+      answers: { warm: true, register: "plain" },
+      cached: false,
+      costUsd: 0,
+    });
+    const runs = await playRuns(PLAYS, answered);
+    expect(keysJudgeCaseAsks(runs)).toHaveLength(3);
+    expect(requestsOf(contract, runs)).toEqual({ asked: [], requests: [] });
   });
 
   it("are none for a contract without a judgment", async () => {
