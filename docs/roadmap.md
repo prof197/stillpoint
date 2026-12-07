@@ -484,18 +484,20 @@ notice.
       (`git ls-remote --tags origin v0.4.0`).
 ## M6: Dependencies, fulfiller swaps and approved acts
 
-- [ ] Contracts declare dependencies, and an offer on a contract whose dependencies haven't
-      settled is refused
-- [ ] A downstream run names its upstream run, and stillpoint fills that part of its input from
-      the upstream settlement
+- [ ] Contracts declare dependencies; a dependency may set `requirePriorSettlement`, which
+      defaults to false
+- [ ] A downstream run names one or more upstream runs. Without `requirePriorSettlement` it
+      starts from their offers once they have no blockers, and the linked runs form one chain:
+      one review if any run needs a person, each correction on the run that owns the field, one
+      settlement for the chain. With it, the downstream run waits for each upstream settlement
 - [ ] Downstream evidence counts only runs whose upstream fields were accepted unchanged
 - [ ] A labeled case replays offline: its recorded lookup results are served again, so any
       fulfiller sees the same inputs
 - [ ] A cheaper fulfiller fills a contract only after it reproduces the accepted values on the
       generated evals; it then starts at assist, with its replay result in its promotion case
 - [ ] The expense split compiles down to plain code that reproduces every generated eval
-- [ ] An irreversible act runs only with an approval bound to a hash of its exact payload, and
-      removing that guard makes a test fail
+- [ ] An irreversible act runs only with an approval bound to a hash of its exact payload, never
+      before its inputs settle, and removing either guard makes a test fail
 - [ ] A release
 
 ## Before the public release
