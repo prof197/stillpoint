@@ -118,6 +118,29 @@ describe("the stillpoint command", () => {
     expect(calls).toEqual([
       ["stats", { contracts: ["a.ts", "b.ts"], population: "toy@1", json: true, db: "x.db" }],
     ]);
+    const judged = ["--answers", "answers.jsonl", "--labels", "one.json", "two.json"];
+    expect((await parse(["stats", ...judged])).calls).toEqual([
+      [
+        "stats",
+        {
+          contracts: [],
+          json: false,
+          answers: "answers.jsonl",
+          labels: ["one.json", "two.json"],
+          db: "stillpoint.db",
+        },
+      ],
+    ]);
+    const show = ["promote", "show", "toy@1", "--contracts", "a.ts", ...judged];
+    expect((await parse(show)).calls[0]?.[1]).toMatchObject({
+      answers: "answers.jsonl",
+      labels: ["one.json", "two.json"],
+    });
+    const keep = ["keep", "toy@1", "--by", "x", "--reason", "y", "--case", "abc", "--contracts"];
+    expect((await parse([...keep, "a.ts", ...judged])).calls[0]?.[1]).toMatchObject({
+      answers: "answers.jsonl",
+      labels: ["one.json", "two.json"],
+    });
   });
 
   it("parses evals export, backlog and file", async () => {

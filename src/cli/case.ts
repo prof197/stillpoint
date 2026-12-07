@@ -3,6 +3,7 @@ import { importFromPath } from "./check.ts";
 import { loadContractVersions } from "./contracts.ts";
 import type { HandlerOptions } from "./create.ts";
 import { CommandFailure, type Handlers } from "./handlers.ts";
+import { readJudgedFiles } from "./judged.ts";
 
 /**
  * The `promote show` command's handler. It opens the ledger and reads the clock through the
@@ -11,7 +12,7 @@ import { CommandFailure, type Handlers } from "./handlers.ts";
 export function caseHandlers(options: HandlerOptions): Pick<Handlers, "promoteShow"> {
   const { openLedger, now, output, importModule = importFromPath } = options;
   return {
-    async promoteShow({ db, contracts, population, json }) {
+    async promoteShow({ db, contracts, population, json, answers, labels }) {
       if (openLedger === undefined || now === undefined) {
         const lacking = [
           ...(openLedger === undefined ? ["a ledger to open"] : []),
@@ -29,9 +30,11 @@ export function caseHandlers(options: HandlerOptions): Pick<Handlers, "promoteSh
           `${population} is filled by ${head}, which ${contracts.join(", ")} don't export (they export ${given.join(", ")})`,
         ]);
       }
+      const judged = readJudgedFiles({ answers, labels });
       const shown = await buildCase(await openLedger(db), population, {
         contracts: loaded,
         at: now(),
+        ...judged,
       });
       const hash = caseHash(shown);
       const lines = json

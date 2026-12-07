@@ -1,5 +1,6 @@
 import type { Command } from "commander";
 import type { Handlers } from "../handlers.ts";
+import { ANSWERS_HELP, LABELS_HELP } from "../judged.ts";
 
 const POPULATION = "The population's key, as stats and review list print it.";
 const CONTRACTS = "Modules that export the contracts, every kept version of each.";
@@ -19,9 +20,20 @@ export function registerPromote(program: Command, handlers: Handlers): void {
     .argument("<population>", POPULATION)
     .requiredOption("--contracts <modules...>", CONTRACTS)
     .option("--json", "Print the case as JSON.", false)
+    .option("--answers <path>", ANSWERS_HELP)
+    .option("--labels <files...>", LABELS_HELP)
     .option("--db <path>", "The ledger file.", "stillpoint.db")
-    .action((population: string, options: { contracts: string[]; json: boolean; db: string }) =>
-      handlers.promoteShow({ population, ...options }),
+    .action(
+      (
+        population: string,
+        options: {
+          contracts: string[];
+          json: boolean;
+          answers?: string;
+          labels?: string[];
+          db: string;
+        },
+      ) => handlers.promoteShow({ population, ...options }),
     );
 
   // `promote <population>` runs this default subcommand, so `promote show` stays a subcommand.
@@ -57,11 +69,22 @@ function decision(
     .requiredOption("--reason <text>", "Why.")
     .requiredOption("--case <hash>", "The hash of the case you read, as promote show prints it.")
     .requiredOption("--contracts <modules...>", CONTRACTS)
+    // The case is built again to check its hash, so it must read the answers promote show read.
+    .option("--answers <path>", `${ANSWERS_HELP} Give what promote show was given.`)
+    .option("--labels <files...>", `${LABELS_HELP} Give what promote show was given.`)
     .option("--db <path>", "The ledger file.", "stillpoint.db")
     .action(
       (
         population: string,
-        options: { by: string; reason: string; case: string; contracts: string[]; db: string },
+        options: {
+          by: string;
+          reason: string;
+          case: string;
+          contracts: string[];
+          answers?: string;
+          labels?: string[];
+          db: string;
+        },
       ) =>
         handlers.decide({
           db: options.db,
@@ -71,6 +94,8 @@ function decision(
           by: options.by,
           reason: options.reason,
           caseHash: options.case,
+          ...(options.answers === undefined ? {} : { answers: options.answers }),
+          ...(options.labels === undefined ? {} : { labels: options.labels }),
         }),
     );
 }

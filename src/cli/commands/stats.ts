@@ -1,5 +1,6 @@
 import type { Command } from "commander";
 import type { Handlers } from "../handlers.ts";
+import { ANSWERS_HELP, LABELS_HELP } from "../judged.ts";
 
 export function registerStats(program: Command, handlers: Handlers): void {
   program
@@ -12,8 +13,17 @@ export function registerStats(program: Command, handlers: Handlers): void {
     )
     .option("--population <key>", "Only this population.")
     .option("--json", "Print the report as JSON.", false)
+    .option("--answers <path>", ANSWERS_HELP)
+    .option("--labels <files...>", LABELS_HELP)
     .option("--db <path>", "The ledger file.", "stillpoint.db")
-    .action((options: { contracts: string[]; population?: string; json: boolean; db: string }) =>
-      handlers.stats(options),
+    .action(
+      (options: {
+        contracts: string[];
+        population?: string;
+        json: boolean;
+        answers?: string;
+        labels?: string[];
+        db: string;
+      }) => handlers.stats(options),
     );
 }

@@ -1,10 +1,18 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { defineContract, derived, extracted, lookup } from "../contract/index.ts";
 import { type Ledger, MemoryLedger, type ReadonlyLedger } from "../ledger/index.ts";
 import { createLoop } from "../loop/index.ts";
-import { type BuildCase, caseHash, type PromotionCase } from "../promotion/index.ts";
+import {
+  type BuildCase,
+  type CaseOptions,
+  caseHash,
+  type PromotionCase,
+} from "../promotion/index.ts";
 import { createHandlers, type HandlerOptions } from "./create.ts";
 import { FakeReview } from "./fake-review.ts";
 import { CommandFailure, type Handlers } from "./handlers.ts";
@@ -125,9 +133,10 @@ const shownHash = async (ledger: ReadonlyLedger, population: string) =>
 function setup(
   ledger: Ledger = new MemoryLedger(),
   without: readonly ("openLedger" | "now")[] = [],
-): { handlers: Handlers; lines: string[]; built: string[] } {
+): { handlers: Handlers; lines: string[]; built: string[]; given: CaseOptions[] } {
   const lines: string[] = [];
   const built: string[] = [];
+  const given: CaseOptions[] = [];
   const options: HandlerOptions = {
     openReview: () => new FakeReview(),
     ...(without.includes("openLedger") ? {} : { openLedger: async () => ledger }),
@@ -137,11 +146,12 @@ function setup(
   };
   const build: BuildCase = (view, population, caseOptions) => {
     built.push(`${population} with ${caseOptions.contracts.map((c) => c.name).join(", ")}`);
+    given.push(caseOptions);
     return fakeBuild(view, population, caseOptions);
   };
   // The handler under test, with the fake builder, over everything else createHandlers gives.
   const handlers = { ...createHandlers(options), ...rungHandlers(options, build) };
-  return { handlers, lines, built };
+  return { handlers, lines, built, given };
 }
 
 const decision = (
@@ -229,6 +239,40 @@ describe("promote, keep and demote", () => {
     expect(await ledger.decisions()).toEqual([]);
     expect(await ledger.rungOf(POPULATION)).toBe("assist");
     expect(lines).toEqual([]);
+  });
+
+  it("builds the case again with the answers and labels promote show was given", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "stillpoint-rungs-"));
+    try {
+      const key = "a".repeat(64);
+      const answers = join(dir, "answers.jsonl");
+      const entry = {
+        key,
+        model: { provider: "anthropic", id: "model-a" },
+        answers: { warm: true },
+        costUsd: 0.01,
+        at: NOW,
+      };
+      writeFileSync(answers, `${JSON.stringify(entry)}\n`);
+      const labels = join(dir, "labels.json");
+      const label = {
+        labeledBy: "Reviewer One",
+        at: NOW,
+        contract: { name: "toy_order", version: 1 },
+        labels: [{ key, answers: { warm: false } }],
+      };
+      writeFileSync(labels, JSON.stringify(label));
+
+      const ledger = new MemoryLedger();
+      const { handlers, given } = setup(ledger);
+      const hash = await shownHash(ledger, POPULATION);
+      await handlers.decide({ ...decision(POPULATION, "keep", hash), answers, labels: [labels] });
+      expect(given[0]?.answers?.(key)).toEqual({ warm: true });
+      expect(given[0]?.answers?.("b".repeat(64))).toBeUndefined();
+      expect(given[0]?.blindLabels).toEqual([label]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("refuses an action the rung doesn't allow, with the reason", async () => {

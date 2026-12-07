@@ -10,6 +10,7 @@ import { importFromPath } from "./check.ts";
 import { loadContractVersions } from "./contracts.ts";
 import type { HandlerOptions } from "./create.ts";
 import { CommandFailure, type Handlers } from "./handlers.ts";
+import { readJudgedFiles } from "./judged.ts";
 
 const DONE: Record<DecisionAction, string> = {
   promote: "Promoted",
@@ -28,7 +29,8 @@ export function rungHandlers(
 ): Pick<Handlers, "decide"> {
   const { openLedger, now, output, importModule = importFromPath } = options;
   return {
-    async decide({ db, contracts: modules, population, action, by, reason, caseHash }) {
+    async decide(args) {
+      const { db, contracts: modules, population, action, by, reason, caseHash } = args;
       if (openLedger === undefined || now === undefined) {
         const lacking = [
           ...(openLedger === undefined ? ["a ledger to open"] : []),
@@ -39,10 +41,12 @@ export function rungHandlers(
         ]);
       }
       const contracts = await loadContractVersions(modules, importModule);
+      const { answers, labels } = args;
+      const judged = readJudgedFiles({ answers, labels });
       const ledger = await openLedger(db);
       const at = now();
       // The builder gets a view that can't record, so building a case can never move a rung.
-      const shown = await build(readOnly(ledger), population, { contracts, at });
+      const shown = await build(readOnly(ledger), population, { contracts, at, ...judged });
       let stored: Awaited<ReturnType<typeof decide>>;
       try {
         stored = await decide(ledger, shown, { population, action, by, reason, caseHash }, at);

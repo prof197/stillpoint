@@ -62,6 +62,9 @@ export interface Handlers {
     readonly contracts: readonly string[];
     readonly population?: string;
     readonly json: boolean;
+    /** A judgment answer cache and blind label files, read beside the ledger's own answers. */
+    readonly answers?: string;
+    readonly labels?: readonly string[];
   }): Promise<void>;
   /** Writes every labeled case to its contract's cases folder, keeping each filing. */
   evalsExport(args: { readonly db: string; readonly contracts: readonly string[] }): Promise<void>;
@@ -83,6 +86,9 @@ export interface Handlers {
     readonly contracts: readonly string[];
     readonly population: string;
     readonly json: boolean;
+    /** A judgment answer cache and blind label files, read beside the ledger's own answers. */
+    readonly answers?: string;
+    readonly labels?: readonly string[];
   }): Promise<void>;
   /** Records a person's promote, keep or demote, on the case they read. */
   decide(args: {
@@ -93,6 +99,9 @@ export interface Handlers {
     readonly by: string;
     readonly reason: string;
     readonly caseHash: string;
+    /** A judgment answer cache and blind label files, read beside the ledger's own answers. */
+    readonly answers?: string;
+    readonly labels?: readonly string[];
   }): Promise<void>;
 }
 
