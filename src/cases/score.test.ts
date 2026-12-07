@@ -104,6 +104,53 @@ describe("judging a case again", () => {
     const other = { ...caseOf({}), contract: { name: "toy_other", version: 1 } };
     expect(() => judgeCase(contract, other)).toThrow(/fills toy_other, not toy_quote/);
   });
+
+  describe("with a judgment", () => {
+    const judged = defineContract({
+      ...contract,
+      judgment: {
+        model: { provider: "anthropic", id: "model-a" },
+        questions: {
+          noteFits: { ask: "Does the note fit?", covers: ["note"], answer: z.boolean() },
+        },
+        judge: (answers) =>
+          answers.noteFits
+            ? []
+            : [{ severity: "flag", questions: ["noteFits"], path: "note", message: "Odd note." }],
+      },
+    });
+    const clean = caseOf({ customer: "Customer 1", total: 300, note: "For Customer 1" });
+
+    it("judges with the answers recorded for the request's key", () => {
+      const keys: string[] = [];
+      const validation = judgeCase(judged, clean, {
+        answers: (key) => {
+          keys.push(key);
+          return { noteFits: false };
+        },
+      });
+      expect(keys).toHaveLength(1);
+      expect(keys[0]).toMatch(/^[0-9a-f]{64}$/);
+      expect(validation.unanswered).toBe(false);
+      expect(validation.findings.map((f) => [f.checkId, f.questions])).toEqual([
+        ["judgment", ["noteFits"]],
+      ]);
+    });
+
+    it("marks a case unanswered when its judgment found no answers", () => {
+      const validation = judgeCase(judged, clean, { answers: () => undefined });
+      expect(validation.unanswered).toBe(true);
+      expect(validation.findings).toEqual([]);
+      expect(judgeCase(judged, clean).unanswered).toBe(true);
+    });
+
+    it("needs no answers for an offer a blocker stopped", () => {
+      const blocked = caseOf({ customer: "Customer 1", total: 301, note: "For Customer 1" });
+      const validation = judgeCase(judged, blocked);
+      expect(validation.unanswered).toBe(false);
+      expect(validation.outcome).toBe("invalid");
+    });
+  });
 });
 
 describe("the four cells", () => {

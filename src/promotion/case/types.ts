@@ -240,6 +240,12 @@ export interface CaseOptions {
   readonly withdrawn?: (runId: string) => Withdrawn | undefined;
   /** Fields a review didn't judge, for reviews recorded before reviews could name them. */
   readonly unjudged?: (runId: string) => readonly string[] | undefined;
+  /**
+   * The judgment's answers by request key, beyond those the ledger's own judged events hold:
+   * the committed cache of answers for runs recorded before their contract had a judgment.
+   * A replayed run whose judgment finds no answers isn't counted.
+   */
+  readonly answers?: (key: string) => Readonly<Record<string, unknown>> | undefined;
 }
 
 export interface Withdrawn {

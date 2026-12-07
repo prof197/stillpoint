@@ -19,6 +19,8 @@ export { inputFromCase } from "./inputs.ts";
 export {
   type CaseScore,
   type Cell,
+  type JudgeCaseOptions,
+  type JudgedCase,
   judgeCase,
   type ScoreOptions,
   scoreCase,

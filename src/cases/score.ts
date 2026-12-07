@@ -3,6 +3,7 @@ import {
   type Citation,
   type Citations,
   canonicalJson,
+  judgmentRequest,
   type RecordedFinding,
   type Source,
   type Validation,
@@ -27,26 +28,54 @@ function sourcesOf(labeled: LabeledCase): Source[] {
 }
 
 /**
- * A case's offer judged again by the contract as it stands now, against the context the case
- * recorded: its input, its start, its lookup results and the text the agent supplied. The same
- * case under the same checks always gives the same validation, so a change in the result means
- * a check changed.
+ * Where judging a case again finds its judgment's answers: those recorded for a request's key,
+ * from the ledger's judged events or a committed cache. Replay never calls a model.
  */
-export function judgeCase(contract: AnyContract, labeled: LabeledCase): Validation {
+export interface JudgeCaseOptions {
+  readonly answers?: (key: string) => Readonly<Record<string, unknown>> | undefined;
+}
+
+/**
+ * A case judged again: its validation, and whether a judgment it needed had no answers. An
+ * unanswered case was judged by its checks alone, so it says nothing about the contract's
+ * whole rules and isn't counted.
+ */
+export interface JudgedCase extends Validation {
+  readonly unanswered: boolean;
+}
+
+/**
+ * A case's offer judged again by the contract as it stands now, against the context the case
+ * recorded: its input, its start, its lookup results and the text the agent supplied, and the
+ * answers recorded for its judgment, if it has one. The same case under the same checks and
+ * answers always gives the same validation, so a change in the result means a check changed.
+ */
+export function judgeCase(
+  contract: AnyContract,
+  labeled: LabeledCase,
+  options: JudgeCaseOptions = {},
+): JudgedCase {
   if (labeled.contract.name !== contract.name) {
     throw new Error(
       `Case ${labeled.runId}.${labeled.reviewSeq} fills ${labeled.contract.name}, not ${contract.name}`,
     );
   }
-  return validate(
-    contract,
-    { values: labeled.agentValues, citations: labeled.agentCitations },
-    {
-      input: contract.input.parse(labeled.input),
-      startedAt: labeled.startedAt,
-      sources: sourcesOf(labeled),
-    },
-  );
+  const offer = { values: labeled.agentValues, citations: labeled.agentCitations };
+  const run = {
+    input: contract.input.parse(labeled.input),
+    startedAt: labeled.startedAt,
+    sources: sourcesOf(labeled),
+  };
+  const checked = validate(contract, offer, run);
+  // The judgment reads only a complete offer nothing blocked, as it does at a submit.
+  const judging =
+    contract.judgment !== undefined &&
+    checked.missing.length === 0 &&
+    !checked.findings.some((finding) => finding.severity === "blocker");
+  if (!judging) return { ...checked, unanswered: false };
+  const answers = options.answers?.(judgmentRequest(contract, offer, run).key);
+  if (answers === undefined) return { ...checked, unanswered: true };
+  return { ...validate(contract, offer, { ...run, answers }), unanswered: false };
 }
 
 /**
