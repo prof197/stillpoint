@@ -1,3 +1,5 @@
+export { type ApprovedAct, actsOf, isAct } from "./record.ts";
+export { createActRunner } from "./runner.ts";
 export {
   type Act,
   type ActApproval,
