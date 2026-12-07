@@ -373,6 +373,16 @@ describe("serve", () => {
     });
     await handlers.serve({ modules: ["invoice.ts"], db: "runs.db", label: "trial" });
     expect(served).toEqual([{ db: "runs.db", contracts: [invoice], label: "trial" }]);
+    served.length = 0;
+    await handlers.serve({
+      modules: ["invoice.ts"],
+      db: "runs.db",
+      answers: "answers.jsonl",
+      liveJudgment: true,
+    });
+    expect(served).toEqual([
+      { db: "runs.db", contracts: [invoice], answers: "answers.jsonl", liveJudgment: true },
+    ]);
   });
 
   it("refuses two contracts with one name, and a module it can't import", async () => {

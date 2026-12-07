@@ -21,6 +21,9 @@ export interface HandlerOptions {
     readonly db: string;
     readonly contracts: readonly AnyContract[];
     readonly label?: string;
+    /** The judgment answer cache, and whether a miss may call the pinned model. */
+    readonly answers?: string;
+    readonly liveJudgment?: boolean;
   }) => Promise<void>;
   /** Opens the ledger at `db` to read, for the commands that read it whole. */
   readonly openLedger?: (db: string) => Promise<Ledger>;
@@ -95,10 +98,16 @@ export function createHandlers(options: HandlerOptions): Handlers {
       print(reportReview(runId, by, await review.reject(runId, { by, reason }), "reject"));
     },
 
-    async serve({ modules, db, label }) {
+    async serve({ modules, db, label, answers, liveJudgment }) {
       if (serve === undefined) throw new CommandFailure(["stillpoint serve isn't available here"]);
       const contracts = await loadContracts(modules, importModule);
-      await serve({ db, contracts, ...(label === undefined ? {} : { label }) });
+      await serve({
+        db,
+        contracts,
+        ...(label === undefined ? {} : { label }),
+        ...(answers === undefined ? {} : { answers }),
+        ...(liveJudgment === undefined ? {} : { liveJudgment }),
+      });
     },
 
     async check({ modules, lock, write, rehash, since }) {
