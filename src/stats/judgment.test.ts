@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { defineContract, derived, judgmentRequest } from "../contract/index.ts";
 import { type LedgerEvent, MemoryLedger, populationKey, type Reviewer } from "../ledger/index.ts";
-import { labelAgreement, reviewAgreement } from "./agreement.ts";
-import { formatStats } from "./format.ts";
+import { type AnswerAgreement, labelAgreement, reviewAgreement } from "./agreement.ts";
+import { formatAgreement, formatStats } from "./format.ts";
 import { type BlindLabels, blindLabelsSchema } from "./labels.ts";
 import { readingsOf } from "./readings/readings.ts";
 import { DEFAULT_READING_THRESHOLDS } from "./readings/types.ts";
@@ -258,6 +258,14 @@ describe("agreement with the model's answers", () => {
     expect(lines).toContain("      thanks  agreed 3 of 3 (100%)");
     expect(lines).toContain("      tone    agreed 1 of 2 (50%)");
     expect(lines).toContain("    Agreement with the model, answers in automated reviews");
+  });
+
+  it("calls agreement unmeasured, not zero, while no review has answered", () => {
+    const [row] = reviewAgreement(contract, [], () => undefined);
+    expect(row?.questions.every((question) => question.agreed.of === 0)).toBe(true);
+    expect(formatAgreement(row as AnswerAgreement, "  ")).toEqual([
+      "  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet",
+    ]);
   });
 
   it("an answer the question doesn't take agrees with nothing", () => {

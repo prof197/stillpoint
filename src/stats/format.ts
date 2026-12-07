@@ -116,7 +116,14 @@ const AGREEMENT_FROM = {
 /** One row of answers compared with the model, question by question. */
 export function formatAgreement(row: AnswerAgreement, indent: string): string[] {
   const by = row.labeledBy === undefined ? "" : ` by ${row.labeledBy} at ${row.labeledAt ?? ""}`;
-  const lines = [`${indent}Agreement with the model, ${AGREEMENT_FROM[row.from]}${by}`];
+  const head = `${indent}Agreement with the model, ${AGREEMENT_FROM[row.from]}${by}`;
+  // "agreed none" on every question reads like a measured zero; with nothing compared, the
+  // agreement isn't low, it's unknown, and a judged field shouldn't look vetted or failed.
+  const compared = row.questions.some((question) => question.agreed.of > 0);
+  if (!compared && row.unmatched.length === 0) {
+    return [`${head}: unmeasured, with no answers to compare yet`];
+  }
+  const lines = [head];
   const width = Math.max(0, ...row.questions.map((question) => question.question.length));
   for (const question of row.questions) {
     lines.push(
