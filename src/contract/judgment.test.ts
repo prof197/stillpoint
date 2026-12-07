@@ -1,8 +1,11 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { z } from "zod";
 import {
+  answerKindOf,
+  answersAgree,
   defineContract,
   derived,
+  describeAnswer,
   extracted,
   judgedFields,
   judgmentRequest,
@@ -195,5 +198,31 @@ describe("judgmentRequest", () => {
   it("refuses a contract with no judgment", () => {
     const { judgment: _, ...plain } = base;
     expect(() => judgmentRequest(defineContract(plain), draft, run)).toThrow(/no judgment/);
+  });
+});
+
+describe("answer kinds", () => {
+  const choice = z.enum(["formal", "warm", "casual"]);
+
+  it("recognizes yes or no and a list of choices, and nothing else yet", () => {
+    expect(answerKindOf(z.boolean())).toBe("yes_no");
+    expect(answerKindOf(choice)).toBe("choice");
+    for (const other of [z.string(), z.number().int().min(1).max(5), z.literal(true), undefined]) {
+      expect(answerKindOf(other)).toBeUndefined();
+    }
+  });
+
+  it("names the answers a person may give", () => {
+    expect(describeAnswer(z.boolean())).toBe("yes / no");
+    expect(describeAnswer(choice)).toBe("formal / warm / casual");
+  });
+
+  it("agrees on equal answers the question takes, and never on one it doesn't", () => {
+    expect(answersAgree(z.boolean(), false, false)).toBe(true);
+    expect(answersAgree(z.boolean(), true, false)).toBe(false);
+    expect(answersAgree(choice, "warm", "warm")).toBe(true);
+    expect(answersAgree(choice, "warm", "formal")).toBe(false);
+    expect(answersAgree(choice, "chilly", "chilly")).toBe(false);
+    expect(answersAgree(z.boolean(), "yes", "yes")).toBe(false);
   });
 });

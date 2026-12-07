@@ -47,8 +47,12 @@ export {
 } from "./golden.ts";
 export { canonicalJson, hashJson } from "./hash.ts";
 export {
+  type AnswerKind,
   type AnswerSchema,
   type Answers,
+  answerKindOf,
+  answersAgree,
+  describeAnswer,
   JUDGMENT_CHECK_ID,
   type JudgedSource,
   type Judgment,

@@ -1,7 +1,7 @@
-import { z } from "zod";
+import type { z } from "zod";
 import { BUILTIN_CHECK_IDS, type Check, type CheckContext, type Recorded } from "./checks.ts";
 import type { Fields } from "./fields.ts";
-import { JUDGMENT_CHECK_ID, type Judgment, type Questions } from "./judgment.ts";
+import { answerKindOf, JUDGMENT_CHECK_ID, type Judgment, type Questions } from "./judgment.ts";
 import { type AnyLookup, NAME_PATTERN } from "./lookup.ts";
 import type { RunContext } from "./sources.ts";
 
@@ -161,7 +161,7 @@ function assertWellFormed(
     if (typeof question.ask !== "string" || question.ask.trim() === "") {
       fail(`judgment question "${id}" must ask something.`);
     }
-    if (!(question.answer instanceof z.ZodBoolean || question.answer instanceof z.ZodEnum)) {
+    if (answerKindOf(question.answer) === undefined) {
       fail(`judgment question "${id}" must be answered yes or no, or from a list of choices.`);
     }
     if (question.revise !== undefined && typeof question.revise !== "boolean") {

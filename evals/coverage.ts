@@ -1,5 +1,11 @@
-import { type AnyContract, BUILTIN_CHECKS, type Field, judgedFields, type Route } from "stillpoint";
-import { z } from "zod";
+import {
+  type AnyContract,
+  BUILTIN_CHECKS,
+  describeAnswer,
+  type Field,
+  judgedFields,
+  type Route,
+} from "stillpoint";
 import type { BreakOneFieldResult } from "./break-one-field.ts";
 
 const EXTRACTED_MATCHES_SOURCE = BUILTIN_CHECKS.extractedMatchesSource.id;
@@ -88,10 +94,7 @@ function judgmentSection(contract: AnyContract): string[] {
     `Answered by \`${judgment.model.provider}/${judgment.model.id}\`. Judged fields: ${judged.map((name) => `\`${name}\``).join(", ")}.`,
     "",
     ...Object.entries(judgment.questions).map(([id, question]) => {
-      const answer =
-        question.answer instanceof z.ZodEnum
-          ? (question.answer.options as readonly unknown[]).map(String).join(" / ")
-          : "yes / no";
+      const answer = describeAnswer(question.answer);
       const revise = question.revise === true ? ", the agent may revise" : "";
       const covers = question.covers.map((name: string) => `\`${name}\``).join(", ");
       return `- \`${id}\` (${answer}, reads ${covers}${revise}): ${question.ask}`;

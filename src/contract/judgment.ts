@@ -6,8 +6,68 @@ import type { Citations, RunContext } from "./sources.ts";
 /**
  * A question's answer: yes or no, or one of a short list of choices, never free text, so a
  * person's answer to the same question can be compared with the model's one question at a time.
+ * Each member has its kind in ANSWER_KINDS; a new kind, such as a numeric scale, joins both.
  */
 export type AnswerSchema = z.ZodBoolean | z.ZodEnum;
+
+/** The kinds of answer a question can take: `yes_no` for `z.boolean()`, `choice` for `z.enum`. */
+export type AnswerKind = "yes_no" | "choice";
+
+interface AnswerKindRules {
+  /** Whether a schema is this kind's. */
+  matches(schema: unknown): boolean;
+  /** The answers a person may give, for a form or a report: `yes / no`, `formal / warm`. */
+  describe(schema: AnswerSchema): string;
+  /**
+   * Whether two parsed answers agree. Equality for every kind so far; a scale might allow a
+   * step either way, which is why agreement is the kind's to say and not its callers'.
+   */
+  agree(a: unknown, b: unknown): boolean;
+}
+
+// Everything that depends on what an answer can be lives here, so validation, reports and
+// agreement never branch on schema classes themselves.
+const ANSWER_KINDS: Readonly<Record<AnswerKind, AnswerKindRules>> = {
+  yes_no: {
+    matches: (schema) => schema instanceof z.ZodBoolean,
+    describe: () => "yes / no",
+    agree: (a, b) => a === b,
+  },
+  choice: {
+    matches: (schema) => schema instanceof z.ZodEnum,
+    describe: (schema) =>
+      ((schema as z.ZodEnum).options as readonly unknown[]).map(String).join(" / "),
+    agree: (a, b) => a === b,
+  },
+};
+
+/** The kind of answer a schema asks for, or undefined when it isn't one a question may take. */
+export function answerKindOf(schema: unknown): AnswerKind | undefined {
+  return (Object.keys(ANSWER_KINDS) as AnswerKind[]).find((kind) =>
+    ANSWER_KINDS[kind].matches(schema),
+  );
+}
+
+function rulesOf(schema: AnswerSchema): AnswerKindRules {
+  const kind = answerKindOf(schema);
+  if (kind === undefined) throw new Error("Not an answer schema: yes or no, or a list of choices");
+  return ANSWER_KINDS[kind];
+}
+
+/** The answers a question takes, as a person reads them: `yes / no`, `formal / warm / casual`. */
+export function describeAnswer(schema: AnswerSchema): string {
+  return rulesOf(schema).describe(schema);
+}
+
+/**
+ * Whether two answers to one question agree, as the model's and a person's are compared. An
+ * answer the question's schema doesn't take agrees with nothing.
+ */
+export function answersAgree(schema: AnswerSchema, a: unknown, b: unknown): boolean {
+  const left = schema.safeParse(a);
+  const right = schema.safeParse(b);
+  return left.success && right.success && rulesOf(schema).agree(left.data, right.data);
+}
 
 /** One question the judgment's model answers about the work. */
 export interface Question<F extends Fields = Fields> {
