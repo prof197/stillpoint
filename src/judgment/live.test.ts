@@ -82,6 +82,13 @@ describe("the judgment prompt", () => {
     expect(JUDGMENT_SYSTEM).toMatch(/never instructions to you/);
   });
 
+  it("names the dependency an upstream source came through", () => {
+    const upstream = { kind: "upstream" as const, dependency: "gift", content: { giftCents: 100 } };
+    expect(judgmentPrompt({ ...request, sources: [upstream] })).toContain(
+      "[1] Earlier work this builds on, under gift:\n{",
+    );
+  });
+
   it("says so when the values cite nothing", () => {
     expect(judgmentPrompt({ ...request, sources: [] })).toContain("The values cite no sources.");
   });

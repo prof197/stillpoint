@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { FieldName, Fields, Values } from "./fields.ts";
 import { hashJson } from "./hash.ts";
-import type { Citations, RunContext } from "./sources.ts";
+import type { Citations, RunContext, Source } from "./sources.ts";
 
 /**
  * A question's answer: yes or no, or one of a short list of choices, never free text, so a
@@ -156,9 +156,14 @@ export interface JudgmentRequest {
   readonly key: string;
 }
 
-/** A cited source as the model sees it: its content, and which lookup served it, if one did. */
+/**
+ * A cited source as the model sees it: its content, and which lookup or dependency it came
+ * from. An upstream source leaves out its run's id, so the same upstream values ask the same
+ * question whichever run gave them.
+ */
 export type JudgedSource =
   | { readonly kind: "lookup"; readonly lookup: string; readonly content: unknown }
+  | { readonly kind: "upstream"; readonly dependency: string; readonly content: unknown }
   | { readonly kind: "supplied"; readonly content: string };
 
 /** What a judgment source gives back: the answers, or why there are none, and what it cost. */
@@ -177,6 +182,17 @@ export type JudgmentReply =
  * recorded before the judge reads them, so validation itself stays synchronous.
  */
 export type JudgmentSource = (request: JudgmentRequest) => Promise<JudgmentReply>;
+
+function judgedSource(source: Source): JudgedSource {
+  switch (source.kind) {
+    case "lookup":
+      return { kind: "lookup", lookup: source.lookup, content: source.content };
+    case "upstream":
+      return { kind: "upstream", dependency: source.dependency, content: source.content };
+    case "supplied":
+      return { kind: "supplied", content: source.content };
+  }
+}
 
 /** The fields some question covers, in contract order. */
 export function judgedFields(contract: {
@@ -220,11 +236,7 @@ export function judgmentRequest(
   const sources = cited.flatMap((id): JudgedSource[] => {
     const source = run.sources.find((candidate) => candidate.id === id);
     if (source === undefined) return [];
-    return [
-      source.kind === "lookup"
-        ? { kind: "lookup", lookup: source.lookup, content: source.content }
-        : { kind: "supplied", content: source.content },
-    ];
+    return [judgedSource(source)];
   });
   const questions = Object.entries(judgment.questions).map(([id, question]) => {
     const { $schema: _, ...answer } = z.toJSONSchema(question.answer);

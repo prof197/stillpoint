@@ -33,7 +33,9 @@ export function judgmentPrompt(request: JudgmentRequest): string {
         "",
         source.kind === "lookup"
           ? `[${index + 1}] Returned by the lookup ${source.lookup}:`
-          : `[${index + 1}] Text supplied with the work:`,
+          : source.kind === "upstream"
+            ? `[${index + 1}] Earlier work this builds on, under ${source.dependency}:`
+            : `[${index + 1}] Text supplied with the work:`,
         typeof source.content === "string"
           ? source.content
           : JSON.stringify(source.content, null, 2),

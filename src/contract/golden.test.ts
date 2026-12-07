@@ -68,6 +68,22 @@ describe("runFromFixture", () => {
   it("refuses a source id used twice", async () => {
     const supplied = [{ source: "s1", content: "clash" }];
     await expect(runFromFixture(contract, { ...fixture, supplied })).rejects.toThrow(/used twice/);
+    const upstream = [{ source: "s2", dependency: "thing", runId: "run-001", content: {} }];
+    await expect(runFromFixture(contract, { ...fixture, upstream })).rejects.toThrow(/used twice/);
+  });
+
+  it("records each upstream source with its dependency, run and values", async () => {
+    const upstream = [
+      { source: "u1", dependency: "thing", runId: "run-001", content: { label: "thing t0" } },
+    ];
+    const { sources } = await runFromFixture(contract, { ...fixture, upstream });
+    expect(sources.at(-1)).toEqual({
+      id: "u1",
+      kind: "upstream",
+      dependency: "thing",
+      runId: "run-001",
+      content: { label: "thing t0" },
+    });
   });
 });
 
@@ -76,9 +92,10 @@ describe("fixtureSchema", () => {
     expect(() => fixtureSchema.parse({ ...fixture, startedAt: "2026-03-01" })).toThrow();
   });
 
-  it("defaults supplied sources to none", () => {
+  it("defaults supplied and upstream sources to none", () => {
     const { supplied: _, ...rest } = fixture;
     expect(fixtureSchema.parse(rest).supplied).toEqual([]);
+    expect(fixtureSchema.parse(rest).upstream).toEqual([]);
   });
 });
 

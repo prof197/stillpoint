@@ -1,7 +1,8 @@
 /**
  * Something that happened and can be cited. A lookup source was served and recorded by
- * stillpoint, so the agent can't alter it; a supplied source is text the agent passed in, kept
- * and citable but only as the agent's word.
+ * stillpoint, so the agent can't alter it; so was an upstream source, the values an upstream
+ * run gave for the fields a dependency reads. A supplied source is text the agent passed in,
+ * kept and citable but only as the agent's word.
  */
 export type Source =
   | {
@@ -9,6 +10,15 @@ export type Source =
       readonly kind: "lookup";
       readonly lookup: string;
       readonly args: unknown;
+      readonly content: unknown;
+    }
+  | {
+      readonly id: string;
+      readonly kind: "upstream";
+      /** The dependency, by the input key it fills. */
+      readonly dependency: string;
+      readonly runId: string;
+      /** The upstream values of the fields the dependency reads, by field name. */
       readonly content: unknown;
     }
   | { readonly id: string; readonly kind: "supplied"; readonly content: string };

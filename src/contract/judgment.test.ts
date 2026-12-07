@@ -195,6 +195,19 @@ describe("judgmentRequest", () => {
     expect(new Set([key, ...changed]).size).toBe(4);
   });
 
+  it("shows an upstream source by its dependency, and keys it alike whichever run gave it", () => {
+    const upstreamFrom = (runId: string): Pick<RunContext, "sources"> => ({
+      sources: [
+        { id: "u1", kind: "upstream", dependency: "gift", runId, content: { n: 1 } },
+        ...run.sources,
+      ],
+    });
+    const cited = { ...draft, citations: { ...draft.citations, note: [{ source: "u1" }] } };
+    const request = judgmentRequest(contract, cited, upstreamFrom("run-001"));
+    expect(request.sources).toEqual([{ kind: "upstream", dependency: "gift", content: { n: 1 } }]);
+    expect(judgmentRequest(contract, cited, upstreamFrom("run-002")).key).toBe(request.key);
+  });
+
   it("refuses a contract with no judgment", () => {
     const { judgment: _, ...plain } = base;
     expect(() => judgmentRequest(defineContract(plain), draft, run)).toThrow(/no judgment/);

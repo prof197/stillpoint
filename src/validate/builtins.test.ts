@@ -278,6 +278,24 @@ describe("extracted_matches_source", () => {
     expect(findings[0]?.message).toMatch(/supplied/);
   });
 
+  it("takes an upstream run's values as recorded, as it takes a lookup's", () => {
+    const upstream: Source = {
+      id: "upstream-order-1",
+      kind: "upstream",
+      dependency: "order",
+      runId: "run-001",
+      content: { vendor: "Example Vendor One", total: 1200 },
+    };
+    const run = (cited: Citations, vendor = "Example Vendor One") =>
+      builtinChecks(contract, { ...values, vendor }, { ...citations, ...cited }, [
+        ...sources,
+        upstream,
+      ]).filter((finding) => finding.path[0] === "vendor");
+    const cited = { vendor: [{ source: "upstream-order-1", at: "vendor" }] };
+    expect(run(cited)).toEqual([]);
+    expect(run(cited, "Example Vendor Two")).toEqual([extractedAt("vendor")]);
+  });
+
   it("judges every citation of a value, one finding per failing citation", () => {
     const findings = run({
       values: { items: [{ sku: "SKU-9", quantity: 3, task: "Unload" }, values.items[1]] },

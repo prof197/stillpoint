@@ -21,7 +21,8 @@ export const citationSchema = z.strictObject({
 /**
  * One run's context as a fixture: its input, its start, and the lookup calls it made. Results
  * aren't stored; they come from running each lookup over the example's synthetic data, so the
- * data has one copy.
+ * data has one copy. A contract with dependencies lists the upstream sources its input was
+ * filled from, each with its values as the upstream run gave them; the input holds them too.
  */
 export const fixtureSchema = z.strictObject({
   description: z.string().min(1),
@@ -31,6 +32,16 @@ export const fixtureSchema = z.strictObject({
     z.strictObject({ source: z.string().min(1), lookup: z.string().min(1), args: z.unknown() }),
   ),
   supplied: z.array(z.strictObject({ source: z.string().min(1), content: z.string() })).default([]),
+  upstream: z
+    .array(
+      z.strictObject({
+        source: z.string().min(1),
+        dependency: z.string().min(1),
+        runId: z.string().min(1),
+        content: z.unknown(),
+      }),
+    )
+    .default([]),
 });
 export type Fixture = z.output<typeof fixtureSchema>;
 
@@ -93,6 +104,10 @@ export async function runFromFixture(contract: AnyContract, fixture: Fixture): P
   for (const text of fixture.supplied) {
     claim(text.source);
     sources.push({ id: text.source, kind: "supplied", content: text.content });
+  }
+  for (const { source, dependency, runId, content } of fixture.upstream) {
+    claim(source);
+    sources.push({ id: source, kind: "upstream", dependency, runId, content });
   }
   return { input: contract.input.parse(fixture.input), startedAt: fixture.startedAt, sources };
 }

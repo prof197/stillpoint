@@ -71,12 +71,12 @@ export function extractedMatchesSource(
       // A citation that names nothing is already a cites_recorded_source blocker.
       if (!resolved.ok) return [];
       const where = describeCitation(citation);
-      if (resolved.source.kind !== "lookup") {
+      if (resolved.source.kind === "supplied") {
         return [
           finding(
             check,
             path,
-            `Cites ${where}, which the agent supplied; extracted values must come from recorded lookups`,
+            `Cites ${where}, which the agent supplied; extracted values must come from recorded lookups or upstream runs`,
           ),
         ];
       }
