@@ -34,8 +34,11 @@ export interface QualificationResult {
   readonly qualification: StoredQualification;
   /** The same replay with no field free: the cases each field would have missed. */
   readonly exactMisses: Readonly<Record<string, number>>;
-  /** Of the cases missed on `transfers` held exactly, those with the same transfers reordered. */
-  readonly reordered: number;
+  /**
+   * Settled cases whose replayed transfers equal the accepted ones as an unordered set. Reported
+   * beside the qualification, never required by it: another valid set of transfers qualifies too.
+   */
+  readonly transfersAsSet: number;
   /** The ledger rebuilt from the committed runs, with the qualification recorded in it. */
   readonly ledger: MemoryLedger;
 }
@@ -73,17 +76,22 @@ export async function qualifyExpenseSplit(): Promise<QualificationResult> {
   for (const miss of exact.misses) {
     for (const field of miss.fields) exactMisses[field] = (exactMisses[field] ?? 0) + 1;
   }
-  // Of the cases whose transfers differ value for value, those where plain code gives the very
-  // same transfers in another order.
-  let reordered = 0;
-  for (const miss of exact.misses.filter(({ fields }) => fields.includes("transfers"))) {
+  // A case the exact replay reproduced, or missed on other fields only, has the very transfers
+  // accepted; one it missed on transfers is replayed again and compared as a set.
+  let transfersAsSet = qualification.cases.count - exact.misses.length;
+  for (const miss of exact.misses) {
+    if (miss.error !== undefined) continue;
+    if (!miss.fields.includes("transfers")) {
+      transfersAsSet += 1;
+      continue;
+    }
     const labeled = all.find(
       ({ runId, reviewSeq }) => runId === miss.runId && reviewSeq === miss.reviewSeq,
     );
     if (labeled === undefined) continue;
     const replay = await replayCase(contract, labeled, splitter);
     if (asSet(replay.draft?.values.transfers) === asSet(labeled.acceptedValues?.transfers)) {
-      reordered += 1;
+      transfersAsSet += 1;
     }
   }
   return {
@@ -95,7 +103,7 @@ export async function qualifyExpenseSplit(): Promise<QualificationResult> {
     free: entry.freeFields,
     qualification,
     exactMisses,
-    reordered,
+    transfersAsSet,
     ledger,
   };
 }
@@ -124,7 +132,6 @@ export function qualificationReport(result: QualificationResult): string {
   const exact = Object.entries(result.exactMisses)
     .sort(([a], [b]) => byCodePoint(a, b))
     .map(([field, count]) => `\`${field}\` on ${count}`);
-  const transfersMissed = result.exactMisses.transfers ?? 0;
   const lines = [
     `# Qualification: ${contract.name}`,
     "",
@@ -136,7 +143,9 @@ export function qualificationReport(result: QualificationResult): string {
     "",
     `The ledgers hold ${result.runs} runs; ${result.reviewed} reached a review, and the rest never did, so they have no case. Of the ${result.cases} cases, ${result.settled} settled; a rejected case has no accepted values and doesn't count.`,
     "",
-    `Every field is held to its accepted value exactly, except those the agent evals leave unscored because they have many right answers: ${listOf(result.free)}. A free field counts as reproduced when it is given and no blocker or flag stands at it, from the checks or a judgment. Held exactly, the replay would miss ${exact.length === 0 ? "no case" : exact.join(" and ")} of ${q.cases.count}; on ${result.reordered} of the ${transfersMissed} missed on \`transfers\`, plain code gives the same transfers as the accepted ones, in another order.`,
+    `Every field is held to its accepted value exactly, except those the agent evals leave unscored because they have many right answers: ${listOf(result.free)}. A free field counts as reproduced when it is given and no blocker or flag stands at it, from the checks or a judgment. Held exactly, the replay would miss ${exact.length === 0 ? "no case" : exact.join(" and ")} of ${q.cases.count}.`,
+    "",
+    `The input doesn't determine the transfers, so qualifying doesn't require the accepted ones: a fulfiller that picks another valid set still qualifies. Reported beside it, not required: transfers also equal the accepted ones as an unordered set in ${result.transfersAsSet} of ${q.cases.count}.`,
     "",
     `Recorded for \`${population}\` by ${q.by.kind} \`${q.by.name}\` at ${q.at}, over the case set hashed \`${q.cases.hash}\`.`,
     "",
