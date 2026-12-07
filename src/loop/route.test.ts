@@ -28,6 +28,13 @@ describe("routeOf", () => {
     ["a missing field submitted complete", validation([], ["f"]), "complete", "blocked"],
     ["a missing field submitted as is", validation([], ["f"]), "as_is", "review"],
     ["a flag and a blocker", validation([finding("flag"), finding("blocker")]), "as_is", "blocked"],
+    ["a revisable flag", validation([{ ...finding("flag"), revise: true }]), "complete", "blocked"],
+    [
+      "a revisable flag as is",
+      validation([{ ...finding("flag"), revise: true }]),
+      "as_is",
+      "blocked",
+    ],
   ] as const)("routes %s", (_name, v, mode, route) => {
     expect(routeOf(v, mode)).toBe(route);
   });

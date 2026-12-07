@@ -3,6 +3,8 @@ import {
   type AnyContract,
   describeField,
   hashJson,
+  type JudgmentRequest,
+  judgmentRequest,
   type RunContext,
   type Source,
   STILLPOINT_VERSION,
@@ -16,6 +18,7 @@ import {
   type Reviewer,
   recordFinding,
   type StoredEventOf,
+  type StoredFinding,
 } from "../ledger/index.ts";
 import { agentViewHash } from "../schema/index.ts";
 import { coverage, validate } from "../validate/index.ts";
@@ -44,14 +47,35 @@ import {
 } from "./api.ts";
 import { EMPTY_DRAFT, mergeOffer } from "./merge.ts";
 import { explainReason } from "./reasons.ts";
-import { decideSubmit, isCleanSubmitAtAuto } from "./rules.ts";
-import { foldRun, latestOffer, type RunState } from "./state.ts";
+import { decideSubmit, isCleanSubmitAtAuto, type SubmitJudgment } from "./rules.ts";
+import { foldRun, latestOffer, type RunState, sourcesAt } from "./state.ts";
 
 const json = z.json();
 type Json = z.output<typeof json>;
 type RecordedValidation = LedgerEventOf<"offer_made">["validation"];
 
 const AGENT: Actor = { kind: "agent" };
+
+type JudgedResult = Pick<StoredEventOf<"judged">, "result" | "costUsd">;
+
+const costSchema = z.number().nonnegative();
+
+/** A judgment source is the developer's code, so its reply is held to its type before it's kept. */
+const judgmentReplySchema = z.discriminatedUnion("ok", [
+  z.object({
+    ok: z.literal(true),
+    answers: z.record(z.string(), json),
+    cached: z.boolean(),
+    costUsd: costSchema,
+  }),
+  z.object({ ok: z.literal(false), error: z.string(), costUsd: costSchema }),
+]);
+
+function failed(error: string, costUsd: number): JudgedResult {
+  // The ledger keeps no empty error, and a source that said nothing useful still failed.
+  const message = error.trim() === "" ? "The judgment source failed without saying why" : error;
+  return { result: { ok: false, error: message }, costUsd };
+}
 
 /**
  * The loop: runs, lookups, offers, submits and reviews over one ledger. Every call reads the
@@ -180,6 +204,90 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
     });
   }
 
+  /**
+   * The judgment of the offer a submit judges, when the contract has one and the offer's draft
+   * is complete with nothing blocking it. The answers are recorded in a judged event before the
+   * judge reads them, so replay reads the same answers and calls nothing. A run asks once per
+   * request key: a submit after a blocked one, on work the judged fields didn't change, reads
+   * the answers already recorded. A failed call is recorded too, and asked again next time.
+   */
+  async function judgeAtSubmit(
+    contract: AnyContract,
+    state: RunState,
+    offer: StoredEventOf<"offer_made">,
+  ): Promise<{
+    readonly judgment: SubmitJudgment;
+    readonly recorded?: { readonly judgedSeq: number; readonly findings: StoredFinding[] };
+  }> {
+    const judgment = contract.judgment;
+    const { findings, missing } = offer.validation;
+    const blocked = findings.some((finding) => finding.severity === "blocker");
+    if (judgment === undefined || missing.length > 0 || blocked) return { judgment: undefined };
+    // The sources the offer was validated against, so a lookup made since can't change what
+    // the model is shown or what the checks read beside the answers.
+    const sources = sourcesAt(state, offer.seq);
+    const request = judgmentRequest(contract, offer.draft, { sources });
+    const earlier = state.events.findLast(
+      (event): event is StoredEventOf<"judged"> =>
+        event.type === "judged" && event.key === request.key && event.result.ok,
+    );
+    const judged =
+      earlier ??
+      ((await ledger.append({
+        type: "judged",
+        runId: state.start.runId,
+        at: now(),
+        by: { kind: "automated", name: `${judgment.model.provider}/${judgment.model.id}` },
+        offerSeq: offer.seq,
+        model: { provider: judgment.model.provider, id: judgment.model.id },
+        key: request.key,
+        ...(await ask(request)),
+      })) as StoredEventOf<"judged">);
+    if (!judged.result.ok) return { judgment: { ok: false, error: judged.result.error } };
+    const run: RunContext = {
+      input: contract.input.parse(state.start.input),
+      startedAt: state.start.at,
+      sources,
+      answers: judged.result.answers,
+    };
+    // Validated whole again so the judgment stage gets exactly what validation gives it; only
+    // its findings are new, since the rest were recorded with the offer.
+    const judgedFindings = recordValidation(validate(contract, offer.draft, run)).findings.filter(
+      (finding) => finding.checkKind === "judgment",
+    );
+    return {
+      judgment: { ok: true, findings: judgedFindings },
+      recorded: { judgedSeq: judged.seq, findings: judgedFindings },
+    };
+  }
+
+  /** Puts a request to the judgment source; anything but a well-formed reply is an error. */
+  async function ask(request: JudgmentRequest): Promise<JudgedResult> {
+    const source = options.judgment;
+    // createLoop refuses a judged contract without a source, so this is only for the types.
+    if (source === undefined) return failed("The loop has no judgment source", 0);
+    let reply: unknown;
+    try {
+      reply = await source(request);
+    } catch (error) {
+      return failed(error instanceof Error ? error.message : String(error), 0);
+    }
+    const parsed = judgmentReplySchema.safeParse(reply);
+    if (!parsed.success) {
+      const cost = costSchema.safeParse((reply as { costUsd?: unknown } | null)?.costUsd);
+      return failed(
+        `The judgment source's reply didn't parse: ${z.prettifyError(parsed.error)}`,
+        cost.success ? cost.data : 0,
+      );
+    }
+    const data = parsed.data;
+    if (!data.ok) return failed(data.error, data.costUsd);
+    return {
+      result: { ok: true, answers: data.answers, cached: data.cached },
+      costUsd: data.costUsd,
+    };
+  }
+
   return {
     async startRun(name, input, runOptions = {}): Promise<StartedRun> {
       const contract = contracts.get(name);
@@ -306,6 +414,13 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
           fail("invalid_mode", `Submit "complete" or "as_is", not ${String(mode)}`);
         const { state, contract } = await loadOpen(runId);
         const { population } = state.start;
+        const offer = latestOffer(state);
+        // Judged under the run's lock but before the population's, so a slow model holds up
+        // only its own run, never the other runs of its population.
+        const { judgment, recorded } =
+          offer === undefined
+            ? { judgment: undefined }
+            : await judgeAtSubmit(contract, state, offer);
         // Whether a clean run is the population's Nth hangs on the submits of its other runs,
         // so this run's lock isn't enough: two runs of one population submitting at once would
         // both count the same earlier submits, and either both be spot checked or, worse, both
@@ -313,13 +428,12 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
         // the count to appending the result. That holds within one loop; two loops appending to
         // one ledger can still collide, since the ledger has no conditional append to stop it.
         return exclusivePopulation(population, async () => {
-          const offer = latestOffer(state);
           // The draft's validation was recorded with its offer; with no offer yet, the empty
           // draft is judged now, and is missing every field.
           const validation = offer?.validation ?? judge(contract, state, EMPTY_DRAFT);
           const rung = await ledger.rungOf(population);
           const limit = state.start.blockedSubmitLimit;
-          const { result, reasons, blockedSubmits } = decideSubmit(validation, {
+          const { result, reasons, blockedSubmits } = decideSubmit(validation, judgment, {
             mode: parsedMode.data,
             rung,
             blockedSubmits: state.blockedSubmits,
@@ -329,6 +443,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
               every: state.start.spotCheckEvery ?? DEFAULT_SPOT_CHECK_EVERY,
               cleanBefore: rung === "auto" ? await cleanSubmitsAtAuto(population) : 0,
             },
+            revised: state.revised,
           });
           // A spot check of nothing would leave a person no offer to approve, so a clean empty
           // draft is refused whichever way the count falls.
@@ -349,6 +464,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
             ...(offer === undefined ? {} : { offerSeq: offer.seq }),
             result,
             reasons: [...reasons],
+            ...(recorded === undefined ? {} : { judgment: recorded }),
           });
           const outcome = {
             result,

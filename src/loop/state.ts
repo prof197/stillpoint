@@ -1,5 +1,5 @@
 import type { Source } from "../contract/index.ts";
-import type { StoredEvent, StoredEventOf } from "../ledger/index.ts";
+import type { StoredEvent, StoredEventOf, StoredFinding } from "../ledger/index.ts";
 import type { RunStatus } from "./api.ts";
 
 /**
@@ -17,6 +17,11 @@ export interface RunState {
   readonly lastSubmit: StoredEventOf<"submitted"> | undefined;
   /** Submits that were blocked, the one that exhausted the run included. */
   readonly blockedSubmits: number;
+  /**
+   * Every flag the run was sent back to revise against, from its submits' revise reasons, oldest
+   * first and each once.
+   */
+  readonly revised: readonly StoredFinding[];
   readonly settled: StoredEventOf<"settled"> | undefined;
 }
 
@@ -29,6 +34,7 @@ export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
   const offers: StoredEventOf<"offer_made">[] = [];
   let lastSubmit: StoredEventOf<"submitted"> | undefined;
   let blockedSubmits = 0;
+  const revised = new Map<string, StoredFinding>();
   let settled: StoredEventOf<"settled"> | undefined;
 
   for (const event of events) {
@@ -53,6 +59,10 @@ export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
       case "submitted":
         lastSubmit = event;
         if (isBlockedSubmit(event)) blockedSubmits += 1;
+        for (const reason of event.reasons) {
+          // The same flag firing at two submits is one thing for a person to look at.
+          if (reason.kind === "revise") revised.set(JSON.stringify(reason.finding), reason.finding);
+        }
         if (event.result === "review") status = "review";
         break;
       case "reviewed":
@@ -64,10 +74,29 @@ export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
         break;
       case "run_started":
       case "offer_refused":
+      case "judged":
         break;
     }
   }
-  return { events, start: first, status, sources, offers, lastSubmit, blockedSubmits, settled };
+  return {
+    events,
+    start: first,
+    status,
+    sources,
+    offers,
+    lastSubmit,
+    blockedSubmits,
+    revised: [...revised.values()],
+    settled,
+  };
+}
+
+/**
+ * The sources recorded up to an event, the ones an offer there was validated against: a lookup
+ * made after an offer doesn't change what the offer was judged on.
+ */
+export function sourcesAt(state: RunState, seq: number): readonly Source[] {
+  return foldRun(state.events.filter((event) => event.seq <= seq))?.sources ?? [];
 }
 
 /**
