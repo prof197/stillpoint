@@ -9,6 +9,12 @@ export {
   type FulfillerIdentity,
   isFulfiller,
 } from "./fulfiller.ts";
+export {
+  NO_RECORDED_ANSWERS,
+  type Replay,
+  type ReplayOptions,
+  replayCase,
+} from "./replay.ts";
 export { type ResumeOptions, resume } from "./resume.ts";
 export { RunAttemptError, type RunOptions, type RunOutcome, run } from "./run.ts";
 export { type ScriptedOptions, type ScriptStep, scriptedFulfiller } from "./scripted.ts";

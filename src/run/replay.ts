@@ -1,0 +1,167 @@
+import {
+  type AnyContract,
+  type AnyLookup,
+  canonicalJson,
+  defineContract,
+  isContract,
+  type JudgmentSource,
+  lookup,
+} from "../contract/index.ts";
+import {
+  type Draft,
+  type LabeledCase,
+  MemoryLedger,
+  type StoredEvent,
+  type StoredEventOf,
+  type StoredFinding,
+} from "../ledger/index.ts";
+import { createLoop } from "../loop/index.ts";
+import type { AnyFulfiller } from "./fulfiller.ts";
+import { RunAttemptError, run } from "./run.ts";
+
+export interface ReplayOptions {
+  /**
+   * The judgment's recorded answers by request key: from the ledger's judged events or a
+   * committed cache. A request with none fails the judgment, as a miss in a cache with live
+   * judgment off does; replay never calls a model.
+   */
+  readonly answers?: (key: string) => Readonly<Record<string, unknown>> | undefined;
+}
+
+/** A labeled case filled again by a fulfiller, offline, in a ledger of its own. */
+export interface Replay {
+  /** The replayed run's id; absent when the loop refused to start it. */
+  readonly runId?: string;
+  /** The replayed run's history, as its in-memory ledger holds it. */
+  readonly events: readonly StoredEvent[];
+  /** The fulfiller's draft at its last offer; undefined when it never offered. */
+  readonly draft: Draft | undefined;
+  /**
+   * The findings on that draft: its checks', recorded with the offer, and its judgment's, when
+   * the last submit judged it.
+   */
+  readonly findings: readonly StoredFinding[];
+  /** Whether the last submit judged that draft with answers, so its judgment findings stand. */
+  readonly judged: boolean;
+  /** Why the last submit had no judgment answers, when it needed them. */
+  readonly judgmentError?: string;
+  /** Why the run stopped before a submit settled it or sent it to review. */
+  readonly error?: string;
+}
+
+export const NO_RECORDED_ANSWERS =
+  "No recorded answers for this request, and replay never calls a model";
+
+/**
+ * Fills a labeled case again with any fulfiller, offline: the fulfiller gets the case's input,
+ * and each lookup serves the results the case recorded for the same lookup and arguments again,
+ * so every fulfiller sees what the agent saw. Arguments are parsed by the lookup's schema and
+ * compared as canonical JSON. Calls with the same arguments get the case's results in the order
+ * it made them, the last again once they run out, so a recorded failure fails again. A call the
+ * case never made fails like any failed lookup, and is recorded so. The run starts when the case
+ * did, so checks that read the start see the same instant.
+ *
+ * A case filled from upstream runs isn't replayed yet: the loop can't start a run from them, and
+ * a run started on the filled input alone would have no upstream sources to cite.
+ */
+export async function replayCase(
+  contract: AnyContract,
+  labeled: LabeledCase,
+  fulfiller: AnyFulfiller,
+  options: ReplayOptions = {},
+): Promise<Replay> {
+  if (!isContract(contract)) throw new Error("replayCase needs a contract made by defineContract.");
+  const named = `Case ${labeled.runId}.${labeled.reviewSeq}`;
+  if (labeled.contract.name !== contract.name || labeled.contract.version !== contract.version) {
+    throw new Error(
+      `${named} fills ${labeled.contract.name} version ${labeled.contract.version}, not ${contract.name} version ${contract.version}`,
+    );
+  }
+  if (labeled.upstream !== undefined) {
+    throw new Error(`${named} was filled from upstream runs, which replay can't start a run from`);
+  }
+
+  const ledger = new MemoryLedger();
+  const replayed = defineContract({
+    ...contract,
+    lookups: contract.lookups.map((declared) => servedAgain(declared, labeled)),
+  });
+  const api = createLoop({
+    ledger,
+    contracts: [replayed],
+    now: () => labeled.startedAt,
+    newRunId: () => `replay-${labeled.runId}-${labeled.reviewSeq}`,
+    ...(contract.judgment === undefined ? {} : { judgment: recordedAnswers(options) }),
+  });
+
+  let runId: string | undefined;
+  let error: string | undefined;
+  try {
+    runId = (await run(replayed, labeled.input, fulfiller, { api })).runId;
+  } catch (cause) {
+    if (cause instanceof RunAttemptError) runId = cause.runId;
+    const why = cause instanceof RunAttemptError ? cause.cause : cause;
+    error = why instanceof Error ? why.message : String(why);
+  }
+  const events = runId === undefined ? [] : await ledger.events(runId);
+  const offer = events.findLast(
+    (event): event is StoredEventOf<"offer_made"> => event.type === "offer_made",
+  );
+  const submit = events.findLast(
+    (event): event is StoredEventOf<"submitted"> => event.type === "submitted",
+  );
+  // A judgment finding belongs to the draft its submit judged, which is the last offer only if
+  // nothing was offered after that submit.
+  const judged = submit !== undefined && submit.offerSeq === offer?.seq ? submit : undefined;
+  const judgmentError = judged?.reasons.find((reason) => reason.kind === "judgment_failed");
+  return {
+    ...(runId === undefined ? {} : { runId }),
+    events,
+    draft: offer?.draft,
+    findings: [...(offer?.validation.findings ?? []), ...(judged?.judgment?.findings ?? [])],
+    judged: judged?.judgment !== undefined,
+    ...(judgmentError === undefined ? {} : { judgmentError: judgmentError.error }),
+    ...(error === undefined ? {} : { error }),
+  };
+}
+
+/** A lookup that serves the case's recorded results for its calls, and calls nothing. */
+function servedAgain(declared: AnyLookup, labeled: LabeledCase): AnyLookup {
+  const byArgs = new Map<string, LabeledCase["lookups"][number]["result"][]>();
+  for (const call of labeled.lookups) {
+    if (call.lookup !== declared.name) continue;
+    // Arguments that never parsed never reached the lookup, so there's no result to serve.
+    const parsed = declared.input.safeParse(call.args);
+    if (!parsed.success) continue;
+    const key = canonicalJson(parsed.data);
+    byArgs.set(key, [...(byArgs.get(key) ?? []), call.result]);
+  }
+  const served = new Map<string, number>();
+  return lookup({
+    ...declared,
+    run: (args: unknown) => {
+      const key = canonicalJson(args);
+      const results = byArgs.get(key);
+      if (results === undefined) {
+        throw new Error(
+          `The case never called ${declared.name} with ${key}, so replay has no result to serve`,
+        );
+      }
+      const index = Math.min(served.get(key) ?? 0, results.length - 1);
+      served.set(key, index + 1);
+      const result = results[index];
+      if (result === undefined) throw new Error(`No result recorded for ${declared.name}`);
+      if (!result.ok) throw new Error(result.error);
+      return result.content;
+    },
+  });
+}
+
+function recordedAnswers(options: ReplayOptions): JudgmentSource {
+  return async (request) => {
+    const answers = options.answers?.(request.key);
+    return answers === undefined
+      ? { ok: false, error: NO_RECORDED_ANSWERS, costUsd: 0 }
+      : { ok: true, answers, cached: true, costUsd: 0 };
+  };
+}
