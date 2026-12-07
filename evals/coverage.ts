@@ -1,4 +1,5 @@
-import { type AnyContract, BUILTIN_CHECKS, type Field, type Route } from "stillpoint";
+import { type AnyContract, BUILTIN_CHECKS, type Field, judgedFields, type Route } from "stillpoint";
+import { z } from "zod";
 import type { BreakOneFieldResult } from "./break-one-field.ts";
 
 const EXTRACTED_MATCHES_SOURCE = BUILTIN_CHECKS.extractedMatchesSource.id;
@@ -56,10 +57,13 @@ export function coverageReport(
       return `- \`${check.id}\`: ${check.severity}${gate}`;
     }),
     "",
+    ...judgmentSection(contract),
     "## Unchecked fields",
     "",
     unchecked.length === 0
-      ? "None: every field is covered by a contract check or the built-in `extracted_matches_source`."
+      ? contract.judgment === undefined
+        ? "None: every field is covered by a contract check or the built-in `extracted_matches_source`."
+        : "None: every field is covered by a contract check, the built-in `extracted_matches_source` or a judgment question."
       : unchecked.map((name) => `- \`${name}\``).join("\n"),
     "",
     "## Golden offers",
@@ -68,6 +72,32 @@ export function coverageReport(
       `${count("settled")} settle, ${count("review")} go to review and ${count("blocked")} are blocked.`,
     "",
   ].join("\n");
+}
+
+/**
+ * The judgment's questions and the fields they judge, apart from the checks: a judged field is
+ * read by a model, not proven by break-one-field, so it gets no column in the table.
+ */
+function judgmentSection(contract: AnyContract): string[] {
+  const judgment = contract.judgment;
+  if (judgment === undefined) return [];
+  const judged = judgedFields(contract);
+  return [
+    "## Judgment",
+    "",
+    `Answered by \`${judgment.model.provider}/${judgment.model.id}\`. Judged fields: ${judged.map((name) => `\`${name}\``).join(", ")}.`,
+    "",
+    ...Object.entries(judgment.questions).map(([id, question]) => {
+      const answer =
+        question.answer instanceof z.ZodEnum
+          ? (question.answer.options as readonly unknown[]).map(String).join(" / ")
+          : "yes / no";
+      const revise = question.revise === true ? ", the agent may revise" : "";
+      const covers = question.covers.map((name: string) => `\`${name}\``).join(", ");
+      return `- \`${id}\` (${answer}, reads ${covers}${revise}): ${question.ask}`;
+    }),
+    "",
+  ];
 }
 
 function kindOf(field: Field): string {

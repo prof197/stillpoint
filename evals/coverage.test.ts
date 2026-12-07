@@ -104,3 +104,44 @@ describe("coverageReport", () => {
     expect(again).toBe(report);
   });
 });
+
+describe("coverageReport with a judgment", () => {
+  const judged = defineContract({
+    ...contract,
+    judgment: {
+      model: { provider: "anthropic", id: "model-a" },
+      questions: {
+        memoFits: { ask: "Does the memo fit the lines?", covers: ["memo"], answer: z.boolean() },
+        memoTone: {
+          ask: "How does the memo read?",
+          covers: ["memo", "lines"],
+          answer: z.enum(["plain", "curt"]),
+          revise: true,
+        },
+      },
+      judge: () => [],
+    },
+  });
+
+  it("lists the model, its questions and the judged fields apart from the checks", () => {
+    const report = coverageReport(judged, { fires: fires({}) }, [], []);
+    expect(report).toContain(
+      [
+        "## Judgment",
+        "",
+        "Answered by `anthropic/model-a`. Judged fields: `lines`, `memo`.",
+        "",
+        "- `memoFits` (yes / no, reads `memo`): Does the memo fit the lines?",
+        "- `memoTone` (plain / curt, reads `memo`, `lines`, the agent may revise): How does the memo read?",
+        "",
+        "## Unchecked fields",
+        "",
+        "None: every field is covered by a contract check, the built-in `extracted_matches_source` or a judgment question.",
+      ].join("\n"),
+    );
+  });
+
+  it("leaves the section out for a contract with no judgment", () => {
+    expect(coverageReport(contract, { fires: fires({}) }, ["memo"], [])).not.toContain("Judgment");
+  });
+});

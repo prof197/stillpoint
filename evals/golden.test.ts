@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
-import type { GoldenOffer, Validate } from "stillpoint";
+import { defineContract, type GoldenOffer, type Validate } from "stillpoint";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { goldenSetProblems, runGolden, runGoldens } from "./golden.ts";
 import { type Example, loadExample } from "./load.ts";
 import { fakeValidate } from "./toy/fake-validate.ts";
@@ -19,6 +20,22 @@ const expecting = (expected: Partial<GoldenOffer["expected"]>) => (golden: Golde
 });
 
 describe("runGolden", () => {
+  it("gives the golden offer's answers to validation in the model's place, and none otherwise", async () => {
+    const seen: unknown[] = [];
+    const spy: Validate = (contract, offer, run) => {
+      seen.push(run.answers);
+      return fakeValidate(contract, offer, run);
+    };
+    const answers = { fitsTheOrder: true };
+    await runGolden(
+      toy,
+      caseOf("settled-small-order", (g) => ({ ...g, answers })),
+      spy,
+    );
+    await runGolden(toy, caseOf("settled-small-order"), spy);
+    expect(seen).toEqual([answers, undefined]);
+  });
+
   it("passes a golden offer whose validation matches, in any finding order", async () => {
     const reversed: Validate = (...args) => {
       const v = fakeValidate(...args);
@@ -156,6 +173,46 @@ describe("goldenSetProblems", () => {
       "order: check quantity_in_stock fires on no golden offer",
       "order: check total_is_quantity_times_price fires on no golden offer",
       "order: check large_order fires on no golden offer",
+    ]);
+  });
+
+  it("requires every judgment question to lead to a finding on some golden offer", async () => {
+    const judged: Example = {
+      ...toy,
+      contract: defineContract({
+        ...toy.contract,
+        judgment: {
+          model: { provider: "anthropic", id: "model-a" },
+          questions: {
+            sizeFits: { ask: "Does the size fit?", covers: ["quantity"], answer: z.boolean() },
+            priceFits: { ask: "Does the price fit?", covers: ["totalCents"], answer: z.boolean() },
+          },
+          judge: () => [],
+        },
+      }),
+    };
+    const results = await runGoldens(judged, fakeValidate);
+    const [first, ...rest] = results;
+    if (first === undefined) throw new Error("The toy has no golden offers.");
+    const flagged = {
+      ...first,
+      validation: {
+        ...first.validation,
+        findings: [
+          ...first.validation.findings,
+          {
+            checkId: "judgment",
+            checkKind: "judgment" as const,
+            severity: "flag" as const,
+            path: ["quantity"],
+            message: "Odd size.",
+            questions: ["sizeFits"],
+          },
+        ],
+      },
+    };
+    expect(goldenSetProblems(judged, [flagged, ...rest])).toEqual([
+      "order: judgment question priceFits leads to a finding on no golden offer",
     ]);
   });
 });

@@ -1,6 +1,7 @@
 import {
   BUILTIN_CHECK_IDS,
   type GoldenOffer,
+  JUDGMENT_CHECK_ID,
   type Offer,
   type RecordedFinding,
   type Route,
@@ -35,7 +36,9 @@ export async function runGolden(
   if (fixture === undefined) {
     throw new Error(`${example.name} / ${id}: no fixture "${golden.fixture}".`);
   }
-  const run = await runFromFixture(example.contract, fixture);
+  const fixtureRun = await runFromFixture(example.contract, fixture);
+  const run =
+    golden.answers === undefined ? fixtureRun : { ...fixtureRun, answers: golden.answers };
   const offer = offerOf(golden);
   const validation = validate(example.contract, offer, run);
   const problems = goldenProblems(example, golden, validation).map(
@@ -77,11 +80,15 @@ function goldenProblems(example: Example, golden: GoldenOffer, actual: Validatio
   const contractChecks = new Set(example.contract.checks.map((check) => check.id));
   for (const finding of actual.findings) {
     const builtin = BUILTIN_CHECK_IDS.has(finding.checkId);
-    const kind = builtin ? "builtin" : "contract";
+    const judged = finding.checkId === JUDGMENT_CHECK_ID;
+    const kind = builtin ? "builtin" : judged ? "judgment" : "contract";
     if (finding.checkKind !== kind) {
       problems.push(`finding ${findingKey(finding)} has kind ${finding.checkKind}, not ${kind}`);
     }
-    if (!builtin && !contractChecks.has(finding.checkId)) {
+    if (judged && example.contract.judgment === undefined) {
+      problems.push(`finding ${findingKey(finding)} comes from a judgment this contract lacks`);
+    }
+    if (!builtin && !judged && !contractChecks.has(finding.checkId)) {
       problems.push(`finding ${findingKey(finding)} names no check of this contract`);
     }
   }
@@ -132,6 +139,15 @@ export function goldenSetProblems(example: Example, results: readonly GoldenResu
   );
   for (const check of example.contract.checks) {
     if (!fired.has(check.id)) problems.push(`check ${check.id} fires on no golden offer`);
+  }
+  // Each question must be the reason for some finding, or its answers are never shown to matter.
+  const named = new Set(
+    results.flatMap((result) => result.validation.findings.flatMap((f) => f.questions ?? [])),
+  );
+  for (const question of Object.keys(example.contract.judgment?.questions ?? {})) {
+    if (!named.has(question)) {
+      problems.push(`judgment question ${question} leads to a finding on no golden offer`);
+    }
   }
   return problems.map((problem) => `${example.name}: ${problem}`);
 }

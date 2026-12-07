@@ -47,7 +47,9 @@ export const expectedFindingSchema = z.strictObject({
 /**
  * An offer with the exact validation it must get. The route is the one `submit` gives at a rung
  * where clean runs settle: blocked on any blocker, or a missing field submitted `complete`;
- * review on a flag or an `as_is` submit; settled otherwise.
+ * review on a flag or an `as_is` submit; settled otherwise. For a contract with a judgment,
+ * `answers` stand in for its model's, so the judge is tested without a call; without them the
+ * judgment doesn't run.
  */
 export const goldenOfferSchema = z.strictObject({
   description: z.string().min(1),
@@ -57,6 +59,7 @@ export const goldenOfferSchema = z.strictObject({
     citations: z.record(z.string(), z.array(citationSchema)).default({}),
   }),
   submit: z.enum(["complete", "as_is"]).default("complete"),
+  answers: z.record(z.string(), z.unknown()).optional(),
   expected: z.strictObject({
     outcome: z.enum(["valid", "invalid", "incomplete"]),
     route: routeSchema,
