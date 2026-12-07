@@ -8,6 +8,7 @@ export type {
   CaseCoverage,
   CaseJudgment,
   CaseOptions,
+  CaseQualification,
   CaseRun,
   Correction,
   Disagreement,
@@ -20,6 +21,8 @@ export type {
   Reject,
   RuleOfThreeRow,
   Unread,
+  UpstreamMiss,
+  UpstreamOut,
   Withdrawn,
 } from "./case/types.ts";
 export { decide, decisionInputSchema } from "./decide.ts";
