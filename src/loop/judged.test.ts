@@ -11,7 +11,7 @@ import {
   lookup,
 } from "../contract/index.ts";
 import { MemoryLedger, type StoredEvent, type StoredEventOf } from "../ledger/index.ts";
-import type { OfferInput } from "./api.ts";
+import { type OfferInput, RunError, type RunErrorCode } from "./api.ts";
 import { createLoop } from "./loop.ts";
 
 const ORDER = { customer: "Customer 1", total: 3000 };
@@ -168,6 +168,15 @@ async function setup(
 
 const of = <T extends StoredEvent["type"]>(events: readonly StoredEvent[], type: T) =>
   events.filter((e): e is StoredEventOf<T> => e.type === type);
+
+async function rejection(promise: Promise<unknown>): Promise<RunErrorCode> {
+  const error = await promise.then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  if (!(error instanceof RunError)) throw new Error(`Expected a RunError, got ${String(error)}`);
+  return error.code;
+}
 
 describe("judging at submit", () => {
   it("records the model's answers before the judge reads them, then the submit's findings", async () => {
@@ -420,7 +429,7 @@ describe("revising against a flag", () => {
   });
 });
 
-describe("correcting a judged run", () => {
+describe("reviewing a judged run", () => {
   async function inReview(answers: Partial<Answers>) {
     const { source, calls } = answering(ok(answers));
     const setUp = await setup(source);
@@ -443,5 +452,124 @@ describe("correcting a judged run", () => {
     const correction = of(events, "offer_made").at(-1);
     expect(correction?.by).toEqual({ kind: "person", name: "Reviewer One" });
     expect(correction?.validation.findings).toEqual([]);
+  });
+
+  it("records a reviewer's answers, parsed by their questions", async () => {
+    const { ledger, loop } = await inReview({ tone: "curt" });
+    await loop.approve("run-001", {
+      by: "Reviewer One",
+      offerSeq: 3,
+      answers: { tone: "formal", sincere: true },
+    });
+    const [reviewed] = of(await ledger.events("run-001"), "reviewed");
+    expect(reviewed?.answers).toEqual({ tone: "formal", sincere: true });
+  });
+
+  it("records a corrector's answers too", async () => {
+    const { ledger, loop } = await inReview({ tone: "curt" });
+    await loop.correct("run-001", {
+      by: "Reviewer One",
+      values: { letter: `${NAMED} With thanks.` },
+      citations: { letter: cite("customer") },
+      answers: { warm: true },
+    });
+    const [reviewed] = of(await ledger.events("run-001"), "reviewed");
+    expect(reviewed?.answers).toEqual({ warm: true });
+  });
+
+  it("refuses answers to a question the judgment doesn't ask, or that it doesn't take", async () => {
+    const { loop } = await inReview({ tone: "curt" });
+    const approve = (answers: Record<string, unknown>) =>
+      loop.approve("run-001", { by: "Reviewer One", offerSeq: 3, answers: answers as never });
+    expect(await rejection(approve({ polite: true }))).toBe("invalid_review");
+    expect(await rejection(approve({ tone: "loud" }))).toBe("invalid_review");
+    expect(await rejection(approve({ warm: "yes" }))).toBe("invalid_review");
+    const correct = loop.correct("run-001", {
+      by: "Reviewer One",
+      values: {},
+      answers: { polite: true },
+    });
+    expect(await rejection(correct)).toBe("invalid_review");
+  });
+
+  it("refuses answers on a contract with no judgment", async () => {
+    const { loop } = await setup(answering(ok()).source);
+    const { runId } = await loop.startRun("toy_plain", { orderId: "order-001" });
+    await loop.submit(runId, "as_is");
+    const approval = loop.approve(runId, {
+      by: "Reviewer One",
+      offerSeq: 1,
+      answers: { warm: true },
+    });
+    // No offer to approve comes first; a correction reaches the answers.
+    expect(await rejection(approval)).toBe("stale_approval");
+    const correction = loop.correct(runId, {
+      by: "Reviewer One",
+      values: { customer: ORDER.customer },
+      answers: { warm: true },
+    });
+    expect(await rejection(correction)).toBe("invalid_review");
+  });
+
+  it("takes a verdict on a judgment flag, recorded with the questions it rests on", async () => {
+    const { ledger, loop } = await inReview({ tone: "curt" });
+    await loop.approve("run-001", {
+      by: "Reviewer One",
+      offerSeq: 3,
+      verdicts: [{ checkId: "judgment", path: ["letter"], verdict: "wrong" }],
+    });
+    const [reviewed] = of(await ledger.events("run-001"), "reviewed");
+    expect(reviewed?.verdicts).toEqual([
+      { checkId: "judgment", path: ["letter"], questions: ["tone"], verdict: "wrong" },
+    ]);
+  });
+
+  it("needs the questions when two judgment flags share a path", async () => {
+    const { ledger, loop } = await inReview({ tone: "curt", sincere: false });
+    const verdict = (questions?: string[]) =>
+      loop.approve("run-001", {
+        by: "Reviewer One",
+        offerSeq: 3,
+        verdicts: [
+          {
+            checkId: "judgment",
+            path: ["letter"],
+            ...(questions === undefined ? {} : { questions }),
+            verdict: "right",
+          },
+        ],
+      });
+    expect(await rejection(verdict())).toBe("invalid_review");
+    expect(await rejection(verdict(["warm"]))).toBe("invalid_review");
+    await verdict(["sincere"]);
+    const [reviewed] = of(await ledger.events("run-001"), "reviewed");
+    expect(reviewed?.verdicts).toEqual([
+      { checkId: "judgment", path: ["letter"], questions: ["sincere"], verdict: "right" },
+    ]);
+  });
+
+  it("refuses two verdicts on one judgment flag", async () => {
+    const { loop } = await inReview({ tone: "curt" });
+    const once = { checkId: "judgment", path: ["letter"], verdict: "right" as const };
+    const twice = loop.approve("run-001", {
+      by: "Reviewer One",
+      offerSeq: 3,
+      verdicts: [once, { ...once, questions: ["tone"] }],
+    });
+    expect(await rejection(twice)).toBe("invalid_review");
+  });
+
+  it("takes a verdict on a judgment flag when correcting the offer it was on", async () => {
+    const { ledger, loop } = await inReview({ tone: "curt" });
+    await loop.correct("run-001", {
+      by: "Reviewer One",
+      values: { letter: `${NAMED} With thanks.` },
+      citations: { letter: cite("customer") },
+      verdicts: [{ checkId: "judgment", path: ["letter"], questions: ["tone"], verdict: "right" }],
+    });
+    const [reviewed] = of(await ledger.events("run-001"), "reviewed");
+    expect(reviewed?.verdicts).toEqual([
+      { checkId: "judgment", path: ["letter"], questions: ["tone"], verdict: "right" },
+    ]);
   });
 });

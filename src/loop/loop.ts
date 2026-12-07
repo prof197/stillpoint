@@ -513,7 +513,10 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
 
     approve(runId, input): Promise<ReviewResult> {
       return exclusive(runId, async () => {
-        const { by, offerSeq, verdicts, unjudged } = parseReview(approveInputSchema, input);
+        const { by, offerSeq, verdicts, answers, unjudged } = parseReview(
+          approveInputSchema,
+          input,
+        );
         const state = await loadInReview(runId);
         const offer = latestOffer(state);
         // An approval covers the draft the person saw; once a newer offer exists, it says
@@ -532,7 +535,10 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
             "An approval can't settle a draft with a blocker or a missing field; correct it, or correct it with an override",
           );
         }
-        checkVerdicts(verdicts, offer.validation);
+        const resolved = resolveVerdicts(verdicts, flagsOn(state, offer));
+        // The contract is needed only to check answers against its questions, so a plain
+        // approval reads the ledger alone.
+        const answered = hasAnswers(answers) ? checkAnswers(contractOf(state), answers) : undefined;
         const person = reviewerOf(by);
         const reviewed = await ledger.append({
           type: "reviewed",
@@ -541,7 +547,8 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
           by: person,
           action: "approve",
           offerSeq,
-          verdicts,
+          verdicts: resolved,
+          ...(answered === undefined ? {} : { answers: answered }),
           changes: [],
           ...(unjudged === undefined ? {} : { unjudged }),
         });
@@ -556,7 +563,13 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
         const state = await loadInReview(runId);
         const contract = contractOf(state);
         const before = latestOffer(state);
-        checkVerdicts(correction.verdicts, before?.validation);
+        const verdicts = resolveVerdicts(
+          correction.verdicts,
+          before === undefined ? [] : flagsOn(state, before),
+        );
+        const answered = hasAnswers(correction.answers)
+          ? checkAnswers(contract, correction.answers)
+          : undefined;
         for (const field of Object.keys(correction.notes)) {
           if (!Object.hasOwn(correction.values, field)) {
             fail("invalid_review", `A note on "${field}" needs a corrected value for it`);
@@ -565,7 +578,8 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
         const person = reviewerOf(correction.by);
         // The person's values are an offer like the agent's, so they are validated the same way
         // and the case records exactly what the person changed. Flags don't hold a correction:
-        // the person reading them is the review a flag asks for.
+        // the person reading them is the review a flag asks for. Nor does the judgment run: a
+        // person's values are their own judgment, and a model's answers can't overrule them.
         const offer = await appendOffer(
           contract,
           state,
@@ -582,7 +596,8 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
           by: person,
           action: "correct",
           offerSeq: offer.seq,
-          verdicts: correction.verdicts,
+          verdicts,
+          ...(answered === undefined ? {} : { answers: answered }),
           changes: Object.entries(correction.values).map(([field, after]) => {
             const note = correction.notes[field];
             return {
@@ -649,34 +664,115 @@ function standingBlockers(validation: RecordedValidation): {
 }
 
 /**
- * Verdicts become labels on eval cases, so each must name a flag the person actually saw on
- * the draft they reviewed, and name it once.
+ * The flags a person saw on an offer: its validation's, and the judgment's at the latest submit
+ * that judged it, which are recorded on that submit rather than with the offer.
  */
-function checkVerdicts(
-  verdicts: readonly { readonly checkId: string; readonly path: readonly string[] }[],
-  validation: RecordedValidation | undefined,
-): void {
-  const flags = new Set(
-    (validation?.findings ?? [])
-      .filter((finding) => finding.severity === "flag")
-      .map((finding) => flagKey(finding)),
+function flagsOn(state: RunState, offer: StoredEventOf<"offer_made">): StoredFinding[] {
+  const judged = state.events.findLast(
+    (event): event is StoredEventOf<"submitted"> =>
+      event.type === "submitted" && event.offerSeq === offer.seq && event.judgment !== undefined,
   );
-  const seen = new Set<string>();
-  for (const verdict of verdicts) {
-    const key = flagKey(verdict);
-    if (!flags.has(key)) {
-      fail(
-        "invalid_review",
-        `There is no flag from ${verdict.checkId} at ${verdict.path.join(", ")} to give a verdict on`,
-      );
-    }
-    if (seen.has(key)) fail("invalid_review", `${verdict.checkId} has two verdicts on one flag`);
-    seen.add(key);
-  }
+  return [...offer.validation.findings, ...(judged?.judgment?.findings ?? [])].filter(
+    (finding) => finding.severity === "flag",
+  );
 }
 
-function flagKey(flag: { readonly checkId: string; readonly path: readonly string[] }): string {
-  return JSON.stringify([flag.checkId, ...flag.path]);
+type VerdictInput = z.output<typeof approveInputSchema>["verdicts"][number];
+
+/**
+ * Verdicts become labels on eval cases, so each must name a flag the person actually saw on
+ * the draft they reviewed, and name it once. Judgment flags can share a path, so a verdict on
+ * one names its questions unless only one judgment flag sits there; the verdict is recorded
+ * with the questions of the flag it names, so it counts toward each one's agreement.
+ */
+function resolveVerdicts(
+  verdicts: readonly VerdictInput[],
+  flags: readonly StoredFinding[],
+): VerdictInput[] {
+  const seen = new Set<string>();
+  return verdicts.map((verdict) => {
+    const where = `${verdict.checkId} at ${verdict.path.join(", ")}`;
+    const atPath = flags.filter(
+      (flag) => flag.checkId === verdict.checkId && samePath(flag.path, verdict.path),
+    );
+    const named = verdict.questions;
+    const matches =
+      named === undefined
+        ? atPath
+        : atPath.filter((flag) => sameQuestions(flag.questions ?? [], named));
+    const [flag] = matches;
+    if (flag === undefined) {
+      const on = named === undefined ? "" : ` on ${named.join(", ")}`;
+      fail("invalid_review", `There is no flag from ${where}${on} to give a verdict on`);
+    }
+    if (matches.length > 1) {
+      const options = matches.map((m) => (m.questions ?? []).join(", ")).join("; ");
+      fail(
+        "invalid_review",
+        `${where} flagged more than once, on ${options}: name the questions the verdict is on`,
+      );
+    }
+    const key = JSON.stringify([flag.checkId, flag.path, [...(flag.questions ?? [])].sort()]);
+    if (seen.has(key)) fail("invalid_review", `${verdict.checkId} has two verdicts on one flag`);
+    seen.add(key);
+    return {
+      checkId: verdict.checkId,
+      path: [...verdict.path],
+      ...(flag.questions === undefined ? {} : { questions: [...flag.questions] }),
+      verdict: verdict.verdict,
+    };
+  });
+}
+
+function samePath(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((part, i) => part === b[i]);
+}
+
+function sameQuestions(a: readonly string[], b: readonly string[]): boolean {
+  const named = new Set(b);
+  return a.length === named.size && a.every((id) => named.has(id));
+}
+
+function hasAnswers(
+  answers: Readonly<Record<string, Json>> | undefined,
+): answers is Readonly<Record<string, Json>> {
+  return answers !== undefined && Object.keys(answers).length > 0;
+}
+
+/**
+ * A reviewer's answers, each parsed by its own question's schema, so agreement compares
+ * answers the question takes; a question the judgment doesn't ask, or a contract with no
+ * judgment, has nothing to answer.
+ */
+function checkAnswers(
+  contract: AnyContract,
+  answers: Readonly<Record<string, Json>>,
+): Record<string, Json> {
+  const questions = contract.judgment?.questions;
+  if (questions === undefined) {
+    fail("invalid_review", `${contract.name} has no judgment, so it has no questions to answer`);
+  }
+  const checked: Record<string, Json> = {};
+  for (const [id, answer] of Object.entries(answers)) {
+    const question = Object.hasOwn(questions, id) ? questions[id] : undefined;
+    if (question === undefined) {
+      fail(
+        "invalid_review",
+        `${contract.name}'s judgment asks no question "${id}"; it asks ${Object.keys(questions).join(", ")}`,
+      );
+    }
+    const parsed = question.answer.safeParse(answer);
+    if (!parsed.success) {
+      fail(
+        "invalid_review",
+        `The answer to "${id}" isn't one it takes: ${z.prettifyError(parsed.error)}`,
+      );
+    }
+    const asJson = json.safeParse(parsed.data);
+    if (!asJson.success) fail("invalid_review", `The answer to "${id}" doesn't parse to JSON`);
+    checked[id] = asJson.data;
+  }
+  return checked;
 }
 
 function runView(state: RunState): RunView {
