@@ -63,3 +63,16 @@ and settles up with the largest debtor paying the largest creditor, which never 
 transfers than people minus one. Its test fills two trips through the run wrapper: each offer
 has no findings, waits for a person because every population starts at assist, and settles on
 approval.
+
+## Taking over from the agent
+
+Started as a swap (`run(contract, input, splitter, { api, swap: true })`), the plain splitter
+fills the contract in an agent's place only once `qualify` has replayed the labeled cases
+offline through it, each lookup serving the result the case recorded, and it reproduced the
+accepted values of every one. The balances must match exactly. The transfers have many right
+answers, so they count when the checks raise nothing at them: the plain splitter lists the
+same payments as an agent might, in another order. [`swap.test.ts`](swap.test.ts) shows the
+swap refused before a replay and after one that misses a case a person settled against the
+receipts, then starting at assist once a replay reproduces every case, with that replay in its
+promotion case. The qualification eval replays every generated eval of this contract, and its
+result is in [`evals/qualify/report.md`](../../evals/qualify/report.md).
