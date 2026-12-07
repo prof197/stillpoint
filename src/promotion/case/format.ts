@@ -36,6 +36,25 @@ export function formatCase(shown: PromotionCase): string[] {
   }
   lines.push("");
 
+  if (shown.upstreamOut !== undefined) {
+    if (shown.upstreamOut.length === 0) {
+      lines.push("Left out for their upstream runs: none", "");
+    } else {
+      lines.push(
+        "Left out for their upstream runs, since their agent worked from values that never stood:",
+      );
+      for (const run of shown.upstreamOut) {
+        const why = run.upstream.map((miss) =>
+          miss.why === "changed"
+            ? `${miss.fields.join(", ")} of ${miss.runId} (${miss.dependency}) changed before settling`
+            : `${miss.runId} (${miss.dependency}) ${miss.why === "rejected" ? "was rejected" : "hasn't settled"}`,
+        );
+        lines.push(`  ${run.runId}: ${why.join("; ")}`);
+      }
+      lines.push("");
+    }
+  }
+
   const unjudged = shown.unread.unjudged.filter((entry) => entry.fields.length > 0);
   if (shown.unread.unchecked.length === 0 && unjudged.length === 0) {
     lines.push("Settled unread at auto: nothing; every field is checked and judged");

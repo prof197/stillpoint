@@ -34,6 +34,13 @@ export interface PromotionCase {
   readonly qualification?: CaseQualification;
   /** Runs replay judged differently under this version than under the one they ran under. */
   readonly moved: readonly MovedRun[];
+  /**
+   * Reviewed runs left out of agreement because a field they read from an upstream run didn't
+   * settle as it was given to them: their agent worked from values that never stood, so neither
+   * a person's approval nor their correction says how well it fills this contract. Absent for a
+   * contract without dependencies, whose case reads as it always did.
+   */
+  readonly upstreamOut?: readonly UpstreamOut[];
   /** What auto would settle without anyone reading it. */
   readonly unread: Unread;
   readonly coverage: CaseCoverage;
@@ -76,6 +83,25 @@ export interface CaseQualification {
     readonly fields: readonly string[];
     readonly error?: string;
   }[];
+}
+
+/** A downstream run left out of agreement, with each upstream run that kept it out. */
+export interface UpstreamOut extends CaseRun {
+  readonly evidence: Evidence;
+  readonly upstream: readonly UpstreamMiss[];
+}
+
+/**
+ * Why an upstream run keeps a downstream run out: the fields it gave were changed before they
+ * settled, by a person's correction or by its agent's offer after a refill; it was rejected; or,
+ * at the instant the case is read, it hasn't settled yet.
+ */
+export interface UpstreamMiss {
+  readonly runId: string;
+  readonly dependency: string;
+  readonly why: "changed" | "rejected" | "unsettled";
+  /** For `changed`, the fields read that settled other than they were given. */
+  readonly fields: readonly string[];
 }
 
 /** A run the case points at. */

@@ -3,6 +3,7 @@ import {
   type AnyContract,
   BUILTIN_CHECKS,
   canonicalJson,
+  dependenciesOf,
   describeAnswer,
   type Validation,
 } from "../../contract/index.ts";
@@ -16,6 +17,7 @@ import {
   type Reviewer,
   type StoredEvent,
   type StoredEventOf,
+  type UpstreamLink,
 } from "../../ledger/index.ts";
 import { agentViewHash } from "../../schema/index.ts";
 import {
@@ -48,6 +50,8 @@ import type {
   Recency,
   Reject,
   RuleOfThreeRow,
+  UpstreamMiss,
+  UpstreamOut,
 } from "./types.ts";
 
 export { formatCase } from "./format.ts";
@@ -102,12 +106,18 @@ interface RunRecord {
   readonly revised: boolean;
   /** Judged again, the case's judgment found no answers for it, so it can't be judged now. */
   readonly unanswered: boolean;
+  /**
+   * The upstream runs whose fields this run read didn't settle as given: the run is left out of
+   * agreement. None for a run with no upstream runs, or whose upstream fields stood.
+   */
+  readonly upstreamMisses: readonly UpstreamMiss[];
 }
 
 /**
  * What makes a run clean: it was reviewed, it never revised against a flag, and the submit its
- * review followed went to review or settled for no reason but the rung (`assist`) or a spot
- * check (`spot_check`): no blocker, no flag (a judgment's included), no failed judgment, no
+ * review followed went to review or settled for no reason but the rung (`assist`), a spot
+ * check (`spot_check`) or its chain (`chain`, a clean run at auto held for runs linked to it): no
+ * blocker, no flag (a judgment's included), no failed judgment, no
  * missing field, not sent as is, not exhausted and not revised. Those are the runs auto would
  * have settled unread, the only runs a promotion changes, so agreement counts only them.
  */
@@ -116,7 +126,10 @@ function cleanByRecord(submit: Submitted | undefined, revised: boolean): boolean
     !revised &&
     submit !== undefined &&
     submit.result !== "blocked" &&
-    submit.reasons.every((reason) => reason.kind === "assist" || reason.kind === "spot_check")
+    submit.reasons.every(
+      (reason) =>
+        reason.kind === "assist" || reason.kind === "spot_check" || reason.kind === "chain",
+    )
   );
 }
 
@@ -279,6 +292,7 @@ export const buildCase: BuildCase = async (ledger, population, options) => {
     .filter((made) => Date.parse(made.at) <= atMs)
     .at(-1);
 
+  const dependent = dependenciesOf(contract).length > 0;
   return {
     population,
     contract: { name, version },
@@ -303,6 +317,7 @@ export const buildCase: BuildCase = async (ledger, population, options) => {
       },
     }),
     moved: movedRuns(replayed),
+    ...(dependent ? { upstreamOut: upstreamOutOf(evidence) } : {}),
     unread: {
       unchecked: [...covered.unchecked],
       unjudged: agreement.map((row) => ({ reviewer: row.reviewer, fields: row.unjudged })),
@@ -378,6 +393,8 @@ async function readRuns(
         );
       const revised = review !== undefined && revisedBefore(events, review.reviewSeq);
       const cleanThen = review !== undefined && cleanByRecord(submit, revised);
+      const upstreamMisses =
+        review === undefined ? [] : await missesOf(ledger, start.upstream ?? [], atMs);
       return {
         start,
         events,
@@ -395,9 +412,56 @@ async function readRuns(
         revised,
         unanswered: false,
         submit,
+        upstreamMisses,
       };
     }),
   );
+}
+
+/**
+ * Each upstream link whose read fields didn't settle as the run was given them, as of the
+ * instant: compared with the upstream run's settled values, so a correction made and then
+ * reverted counts as standing, since what settled is what the agent worked from.
+ */
+async function missesOf(
+  ledger: ReadonlyLedger,
+  links: readonly UpstreamLink[],
+  atMs: number,
+): Promise<UpstreamMiss[]> {
+  const misses: UpstreamMiss[] = [];
+  for (const link of links) {
+    const events = (await ledger.events(link.runId)).filter(
+      (event) => Date.parse(event.at) <= atMs,
+    );
+    const settled = events.find(
+      (event): event is StoredEventOf<"settled"> => event.type === "settled",
+    );
+    const miss = { runId: link.runId, dependency: link.dependency };
+    if (settled === undefined) {
+      const rejected = events.some(
+        (event) => event.type === "reviewed" && event.action === "reject",
+      );
+      misses.push({ ...miss, why: rejected ? "rejected" : "unsettled", fields: [] });
+      continue;
+    }
+    const fields = Object.keys(link.values).filter(
+      (field) => canonicalJson(link.values[field]) !== canonicalJson(settled.values[field]),
+    );
+    if (fields.length > 0) misses.push({ ...miss, why: "changed", fields });
+  }
+  return misses;
+}
+
+/** The reviewed runs left out of agreement for their upstream runs, in start order. */
+function upstreamOutOf(evidence: readonly RunRecord[]): UpstreamOut[] {
+  return evidence
+    .filter((run) => run.upstreamMisses.length > 0)
+    .map((run) => ({
+      runId: run.start.runId,
+      startedAt: run.start.at,
+      evidence: run.evidence,
+      upstream: run.upstreamMisses.map((miss) => ({ ...miss, fields: [...miss.fields] })),
+    }));
 }
 
 /**
@@ -463,7 +527,10 @@ function agreementRows(runs: readonly RunRecord[], fieldOrder: readonly string[]
   }
   return kinds.map((kind) => {
     const counted = runs
-      .filter((run) => run.cleanNow && run.review?.reviewer.kind === kind)
+      .filter(
+        (run) =>
+          run.cleanNow && run.upstreamMisses.length === 0 && run.review?.reviewer.kind === kind,
+      )
       .map((run) => ({ run, outcome: outcomeOf(run) }))
       .filter(({ outcome }) => outcome.kind !== "dropped");
     const agreed = counted.filter(({ outcome }) => outcome.kind === "agreed");
