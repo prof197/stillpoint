@@ -10,7 +10,10 @@ import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
+// --conditions=source resolves "stillpoint" in the examples to src/, as the npm script does;
+// without it they read dist/, which the package test rebuilds while these processes run.
 const CLI = [
+  "--conditions=source",
   "--experimental-strip-types",
   "--disable-warning=ExperimentalWarning",
   join(ROOT, "src/cli/main.ts"),
