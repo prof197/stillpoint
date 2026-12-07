@@ -91,10 +91,11 @@ The first offer is `invalid`, with one finding:
 The second is `valid` with no findings. Every finding names its check and that check's kind, so
 an agent knows what to fix and the record shows which rule fired. `toolSchema` is the JSON
 Schema of the agent's `offer` tool, generated from the same Zod fields the checks are typed
-against. `unchecked` is empty: every field here is covered by some check, though only a person
-can judge whether the letter's tone suits the donor. The file is
-[`examples/donor-letter/quickstart.ts`](examples/donor-letter/quickstart.ts), and its test pins
-both results.
+against. `unchecked` is empty: every field here is covered by some check. Whether the letter's
+tone suits the donor is a judgment call: the contract's judgment puts it to a pinned model at
+submit, and `validate` judges only when it's given that model's answers, so none appear here.
+The file is [`examples/donor-letter/quickstart.ts`](examples/donor-letter/quickstart.ts), and its
+test pins both results.
 
 ## Writing a contract
 
