@@ -1,5 +1,5 @@
 import { type AnyContract, canonicalJson } from "../contract/index.ts";
-import type { Actor, Reason, StoredEvent, StoredEventOf } from "../ledger/index.ts";
+import type { Actor, Reason, StoredEvent, StoredEventOf, StoredFinding } from "../ledger/index.ts";
 import type { ReviewApi, RunDetail, RunView } from "../loop/index.ts";
 
 /**
@@ -79,15 +79,24 @@ export function formatRun(detail: RunDetail): string[] {
 
   if (offer !== undefined) {
     lines.push("", "Findings");
-    const { findings, missing } = offer.validation;
+    const findings = findingsOn(history, offer.seq);
+    const { missing } = offer.validation;
     if (findings.length === 0) lines.push("  none");
-    for (const finding of findings) {
-      lines.push(
-        `  ${finding.severity}  ${finding.checkId}  ${finding.path.join(", ")}  ${finding.message}`,
-      );
-    }
+    for (const finding of findings) lines.push(`  ${describeFinding(finding)}`);
     if (missing.length > 0) lines.push(`  missing  ${missing.join(", ")}`);
   }
+
+  const judged = history.filter(
+    (event): event is StoredEventOf<"judged"> => event.type === "judged",
+  );
+  if (judged.length > 0) {
+    // What the model was asked and what it cost, but never its answers: a reviewer who gives
+    // their own with --answer should give them unswayed, or agreement measures nothing.
+    lines.push("", "Judgment");
+    for (const event of judged) lines.push(`  ${describeJudged(event)}`);
+  }
+
+  if (offer !== undefined) lines.push(...formatRevisions(history, offer));
 
   lines.push("", "Reasons");
   if (view.reasons.length === 0) lines.push("  none recorded");
@@ -98,8 +107,89 @@ export function formatRun(detail: RunDetail): string[] {
       "",
       `To approve offer ${offerSeq}: stillpoint approve ${view.runId} --by <name> --offer ${offerSeq}`,
     );
+    if (judged.length > 0) {
+      lines.push(
+        "Give your own answer to each judgment question with --answer <question>=<value>.",
+      );
+    }
   }
   return lines;
+}
+
+/**
+ * Every finding a person saw on an offer: its validation's, then the judgment's from the latest
+ * submit that judged it, which the submit records rather than the offer.
+ */
+export function findingsOn(
+  history: readonly StoredEvent[],
+  offerSeq: number | undefined,
+): StoredFinding[] {
+  const offer = offerAt(history, offerSeq);
+  if (offer === undefined) return [];
+  const judged = history.findLast(
+    (event): event is StoredEventOf<"submitted"> =>
+      event.type === "submitted" && event.offerSeq === offer.seq && event.judgment !== undefined,
+  );
+  return [...offer.validation.findings, ...(judged?.judgment?.findings ?? [])];
+}
+
+function describeFinding(finding: StoredFinding): string {
+  const questions = finding.questions === undefined ? "" : ` (on ${finding.questions.join(", ")})`;
+  const revise = finding.revise === true ? " [the agent may revise]" : "";
+  return `${finding.severity}  ${finding.checkId}${questions}  ${finding.path.join(", ")}  ${finding.message}${revise}`;
+}
+
+function describeJudged(event: StoredEventOf<"judged">): string {
+  const cost = `$${event.costUsd.toFixed(4)}`;
+  const what = event.result.ok
+    ? `answered${event.result.cached ? " from the cache" : ""}, ${cost}`
+    : `failed, ${cost}: ${event.result.error}`;
+  return `offer ${event.offerSeq}  ${event.by.name}  ${what}`;
+}
+
+/**
+ * What the agent was sent back to revise and what it changed: for each submit that gave revise
+ * reasons, its flags, then each field whose value differs between the offer that submit judged
+ * and the offer under review. A run that revised settles only through a person, and this is
+ * what they're there to look at.
+ */
+function formatRevisions(
+  history: readonly StoredEvent[],
+  offer: StoredEventOf<"offer_made">,
+): string[] {
+  const lines: string[] = [];
+  for (const submitted of history) {
+    if (submitted.type !== "submitted") continue;
+    const revised = submitted.reasons.filter(
+      (reason): reason is Extract<Reason, { kind: "revise" }> => reason.kind === "revise",
+    );
+    if (revised.length === 0) continue;
+    if (lines.length === 0) lines.push("", "Revised");
+    const before = offerAt(history, submitted.offerSeq);
+    lines.push(`  sent back at offer ${submitted.offerSeq ?? "none"}`);
+    for (const { finding } of revised) lines.push(`    ${describeFinding(finding)}`);
+    const changes = before === undefined ? [] : changedValues(before, offer);
+    if (changes.length === 0) lines.push(`    nothing changed by offer ${offer.seq}`);
+    else lines.push(`    changed by offer ${offer.seq}:`);
+    for (const change of changes) lines.push(`      ${change}`);
+  }
+  return lines;
+}
+
+function changedValues(
+  before: StoredEventOf<"offer_made">,
+  after: StoredEventOf<"offer_made">,
+): string[] {
+  const shown = (values: Readonly<Record<string, unknown>>, field: string) =>
+    Object.hasOwn(values, field) ? canonicalJson(values[field]) : "(no value)";
+  const fields = [
+    ...new Set([...Object.keys(before.draft.values), ...Object.keys(after.draft.values)]),
+  ];
+  return fields.flatMap((field) => {
+    const was = shown(before.draft.values, field);
+    const now = shown(after.draft.values, field);
+    return was === now ? [] : [`${field}  ${was} -> ${now}`];
+  });
 }
 
 /** The offer event a seq names: the offer an approval covers. */

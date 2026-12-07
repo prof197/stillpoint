@@ -3,7 +3,7 @@ import { z } from "zod";
 import { defineContract, derived } from "../contract/index.ts";
 import { citeArgSchema } from "./citations.ts";
 import { createHandlers } from "./create.ts";
-import { FakeReview, sampleRun } from "./fake-review.ts";
+import { FakeReview, sampleJudgedRun, sampleRun } from "./fake-review.ts";
 import { CommandFailure } from "./handlers.ts";
 import { buildProgram } from "./program.ts";
 import { resolveVerdicts, verdictArgSchema } from "./verdicts.ts";
@@ -324,7 +324,7 @@ describe("--verdict", () => {
     })();
     expect(problems).toEqual([
       "--verdict nope=right: the offer has no such flag; its flags are total_is_round@totalCents; qty_sane@lines.0.qty; total_is_round@freightCents",
-      "--verdict bad: expected check=right, check=wrong, or check@path=right|wrong",
+      "--verdict bad: expected check=right|wrong, check@path=right|wrong, or judgment:question[,question][@path]=right|wrong",
       "--verdict total_is_round=right: total_is_round flagged totalCents; freightCents; add @path to name one",
     ]);
     expect(() =>
@@ -355,8 +355,138 @@ describe("--verdict", () => {
       createHandlers({ openReview: () => new FakeReview(), output: { out() {}, err() {} } }),
     ).commands.find((c) => c.name() === "approve");
     const help = approve?.helpInformation() ?? "";
-    expect(help).toMatch(/--verdict <check\[@path\]=right\|wrong\.\.\.>/);
+    expect(help).toMatch(/--verdict <check\[:questions\]\[@path\]=right\|wrong\.\.\.>/);
     expect(help).toMatch(/qty_sane@lines\.0\.qty=right/);
+    expect(help).toMatch(/judgment:readsWarm@letter=wrong/);
+  });
+
+  const judgmentFlag = (questions: string[], path = ["letter"]) => ({
+    checkId: "judgment",
+    checkKind: "judgment" as const,
+    severity: "flag" as const,
+    path,
+    message: `${questions.join(", ")} says no`,
+    questions,
+  });
+
+  it("parses the questions a judgment flag rests on", () => {
+    expect(verdictArgSchema.parse("judgment:readsWarm,namesDonor@letter=wrong")).toEqual({
+      checkId: "judgment",
+      path: "letter",
+      questions: ["readsWarm", "namesDonor"],
+      verdict: "wrong",
+    });
+    expect(verdictArgSchema.parse("judgment:readsWarm=right")).toMatchObject({
+      questions: ["readsWarm"],
+    });
+    for (const bad of [
+      "judgment:=right",
+      "judgment:a,=right",
+      "judgment:1a=right",
+      "judgment@x:a=right",
+    ]) {
+      expect(verdictArgSchema.safeParse(bad).success, bad).toBe(false);
+    }
+  });
+
+  it("names a judgment flag by its questions when several share a path", () => {
+    const flags = [judgmentFlag(["readsWarm"]), judgmentFlag(["namesDonor", "readsWarm"])];
+    expect(resolveVerdicts(["judgment:readsWarm@letter=wrong"], flags)).toEqual([
+      { checkId: "judgment", path: ["letter"], questions: ["readsWarm"], verdict: "wrong" },
+    ]);
+    // Questions name a flag whatever order they're given in.
+    expect(resolveVerdicts(["judgment:readsWarm,namesDonor=right"], flags)).toEqual([
+      {
+        checkId: "judgment",
+        path: ["letter"],
+        questions: ["namesDonor", "readsWarm"],
+        verdict: "right",
+      },
+    ]);
+    expect(() => resolveVerdicts(["judgment=right"], flags)).toThrow(CommandFailure);
+    const problems = (() => {
+      try {
+        resolveVerdicts(["judgment=right"], flags);
+        return [];
+      } catch (error) {
+        return (error as CommandFailure).problems;
+      }
+    })();
+    expect(problems).toEqual([
+      "--verdict judgment=right: judgment flagged judgment:readsWarm@letter; judgment:namesDonor,readsWarm@letter; add :questions to name one",
+    ]);
+    expect(() => resolveVerdicts(["judgment:namesDonor=right"], flags)).toThrow(CommandFailure);
+  });
+
+  it("gives a lone judgment flag's questions to a verdict that names none", () => {
+    expect(resolveVerdicts(["judgment=right"], [judgmentFlag(["readsWarm"])])).toEqual([
+      { checkId: "judgment", path: ["letter"], questions: ["readsWarm"], verdict: "right" },
+    ]);
+    expect(() =>
+      resolveVerdicts(
+        ["judgment=right", "judgment:readsWarm=wrong"],
+        [judgmentFlag(["readsWarm"])],
+      ),
+    ).toThrow(CommandFailure);
+  });
+
+  it("matches verdicts against the judgment's flags on the approved offer", async () => {
+    const { review, handlers } = setup();
+    review.details.set("run-002", sampleJudgedRun("run-002"));
+    await handlers.approve({
+      db: "x.db",
+      runId: "run-002",
+      by: "reviewer-one",
+      offer: 6,
+      verdicts: ["judgment:readsWarm=wrong"],
+    });
+    expect(review.calls.at(-1)).toEqual([
+      "approve",
+      "run-002",
+      {
+        by: "reviewer-one",
+        offerSeq: 6,
+        verdicts: [
+          { checkId: "judgment", path: ["letter"], questions: ["readsWarm"], verdict: "wrong" },
+        ],
+      },
+    ]);
+  });
+});
+
+describe("--answer", () => {
+  it("passes a reviewer's answers to approve and correct", async () => {
+    const { review, handlers } = setup();
+    await handlers.approve({
+      db: "x.db",
+      runId: "run-001",
+      by: "r",
+      offer: 3,
+      verdicts: [],
+      answers: { readsWarm: false, register: "formal" },
+    });
+    await handlers.correct({
+      db: "x.db",
+      contracts: ["invoice.ts"],
+      runId: "run-001",
+      by: "r",
+      values: { totalCents: 5000 },
+      notes: {},
+      cites: [],
+      verdicts: [],
+      answers: { readsWarm: true },
+    });
+    expect(review.calls.map(([, , input]) => (input as { answers?: unknown }).answers)).toEqual([
+      { readsWarm: false, register: "formal" },
+      { readsWarm: true },
+    ]);
+  });
+
+  it("sends no answers when none are given", async () => {
+    const { review, handlers } = setup();
+    const args = { db: "x.db", runId: "run-001", by: "r", offer: 3, verdicts: [] };
+    await handlers.approve({ ...args, answers: {} });
+    expect(review.calls.at(-1)?.[2]).not.toHaveProperty("answers");
   });
 });
 

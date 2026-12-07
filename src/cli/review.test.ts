@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { explainReason } from "../loop/index.ts";
 import { createHandlers } from "./create.ts";
-import { FakeReview, sampleRun } from "./fake-review.ts";
+import { FakeReview, sampleJudgedRun, sampleRun } from "./fake-review.ts";
 
 function setup() {
   const review = new FakeReview();
@@ -154,5 +154,70 @@ describe("review show", () => {
     expect(lines).toContain("Values (offer 5, by reviewer-one)");
     expect(lines).toContain("    from note-1 (supplied by the agent)");
     expect(lines.join("\n")).not.toMatch(/To approve/);
+  });
+});
+
+describe("review show on a judged run", () => {
+  it("shows the judgment's findings, each call, and what the agent revised", async () => {
+    const { review, lines, handlers } = setup();
+    review.details.set("run-002", sampleJudgedRun());
+    await handlers.reviewShow({ db: "queue.db", runId: "run-002" });
+    expect(lines.slice(lines.indexOf("Findings"))).toEqual([
+      "Findings",
+      "  flag  judgment (on readsWarm)  letter  The letter reads cold",
+      "  info  judgment (on register)  letter  The letter is formal",
+      "",
+      "Judgment",
+      "  offer 3  synthetic/judge-1  answered, $0.0120",
+      "  offer 6  synthetic/judge-1  answered from the cache, $0.0000",
+      "",
+      "Revised",
+      "  sent back at offer 3",
+      "    flag  judgment (on namesDonor)  letter  The letter doesn't name the donor [the agent may revise]",
+      "    changed by offer 6:",
+      '      letter  "Thank you for your gift." -> "Thank you for your gift, Donor 1."',
+      "",
+      "Reasons",
+      "  flag judgment at letter: The letter reads cold",
+      "  revised: the agent revised against judgment at letter, so a person sees what fired and what changed",
+      "  assist: every run in this population waits for a person",
+      "",
+      "To approve offer 6: stillpoint approve run-002 --by <name> --offer 6",
+      "Give your own answer to each judgment question with --answer <question>=<value>.",
+    ]);
+  });
+
+  it("never shows the model's answers, so a reviewer's own stay their own", async () => {
+    const { review, lines, handlers } = setup();
+    review.details.set("run-002", sampleJudgedRun());
+    await handlers.reviewShow({ db: "queue.db", runId: "run-002" });
+    expect(lines.join("\n")).not.toMatch(/false|answers/);
+  });
+
+  it("shows a judgment that failed, with its error and cost", async () => {
+    const { review, lines, handlers } = setup();
+    const run = sampleJudgedRun();
+    review.details.set("run-002", {
+      ...run,
+      history: run.history.map((event) =>
+        event.type === "judged" && event.seq === 7
+          ? { ...event, result: { ok: false, error: "Rate limited" }, costUsd: 0.001 }
+          : event,
+      ),
+    });
+    await handlers.reviewShow({ db: "queue.db", runId: "run-002" });
+    expect(lines).toContain("  offer 6  synthetic/judge-1  failed, $0.0010: Rate limited");
+  });
+
+  it("says when a revision changed nothing", async () => {
+    const { review, lines, handlers } = setup();
+    const run = sampleJudgedRun();
+    // The agent submitted again over the same offer.
+    const history = run.history.map((event) =>
+      event.type === "submitted" && event.seq === 8 ? { ...event, offerSeq: 3 } : event,
+    );
+    review.details.set("run-002", { ...run, offerSeq: 3, history });
+    await handlers.reviewShow({ db: "queue.db", runId: "run-002" });
+    expect(lines).toContain("    nothing changed by offer 3");
   });
 });

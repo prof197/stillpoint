@@ -8,7 +8,7 @@ import { parseCites } from "./citations.ts";
 import { loadContracts } from "./contracts.ts";
 import { evalsHandlers } from "./evals.ts";
 import { CommandFailure, type Handlers, type Output, UNBUILT } from "./handlers.ts";
-import { formatRun, formatWaiting, type OpenReview, offerAt } from "./review.ts";
+import { findingsOn, formatRun, formatWaiting, type OpenReview } from "./review.ts";
 import type { ReadAtRevision } from "./revision.ts";
 import { rungHandlers } from "./rungs.ts";
 import { statsHandlers } from "./stats.ts";
@@ -60,18 +60,19 @@ export function createHandlers(options: HandlerOptions): Handlers {
       print(formatRun(await review.show(runId)));
     },
 
-    async approve({ db, runId, by, offer, verdicts }) {
+    async approve({ db, runId, by, offer, verdicts, answers }) {
       const review = await openReview(db, []);
       const result = await review.approve(runId, {
         by,
         offerSeq: offer,
         // Verdicts are on the flags of the offer approved, which is the one the person saw.
         verdicts: await verdictsOn(review, runId, offer, verdicts),
+        ...answersOf(answers),
       });
       print(reportReview(runId, by, result, "approve"));
     },
 
-    async correct({ db, contracts, runId, by, values, notes, cites, verdicts, override }) {
+    async correct({ db, contracts, runId, by, values, notes, cites, verdicts, override, answers }) {
       const unchanged = Object.keys(notes).filter((field) => !Object.hasOwn(values, field));
       if (unchanged.length > 0) {
         throw new CommandFailure(
@@ -89,6 +90,7 @@ export function createHandlers(options: HandlerOptions): Handlers {
         // A correction clears the flags on the offer it replaces: the run's latest.
         verdicts: await verdictsOn(review, runId, undefined, verdicts),
         ...(override === undefined ? {} : { override: { reason: override } }),
+        ...answersOf(answers),
       });
       print(reportReview(runId, by, result, "correct"));
     },
@@ -143,8 +145,18 @@ async function verdictsOn(
 ) {
   if (args.length === 0) return [];
   const detail = await review.show(runId);
-  const offer = offerAt(detail.history, offerSeq ?? detail.offerSeq);
-  return resolveVerdicts(args, offer?.validation.findings ?? []);
+  return resolveVerdicts(args, findingsOn(detail.history, offerSeq ?? detail.offerSeq));
+}
+
+/**
+ * A reviewer's answers as the API takes them, or nothing when none were given: the command
+ * hands over an empty set then, and an empty set on a contract with no judgment would be
+ * refused as answers to questions it doesn't ask.
+ */
+function answersOf(answers: Readonly<Record<string, unknown>> | undefined) {
+  if (answers === undefined || Object.keys(answers).length === 0) return {};
+  // The handler parses each as JSON or text, so each is JSON; the API parses them again.
+  return { answers: answers as z.input<typeof correctInputSchema>["answers"] & object };
 }
 
 /**
