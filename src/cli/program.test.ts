@@ -176,9 +176,25 @@ describe("the stillpoint command", () => {
     ).toEqual([
       [
         "approve",
-        { db: "stillpoint.db", runId: "run-001", by: "reviewer-one", offer: 3, verdicts: [] },
+        {
+          db: "stillpoint.db",
+          runId: "run-001",
+          by: "reviewer-one",
+          offer: 3,
+          verdicts: [],
+          answers: {},
+        },
       ],
     ]);
+  });
+
+  it("reads each --answer as JSON, or as text when it isn't JSON", async () => {
+    const argv = ["approve", "run-001", "--by", "r", "--offer", "3", "--answer", "thanks=true"];
+    const [call] = (await parse([...argv, "register=warm"])).calls;
+    expect(call?.[1]).toMatchObject({ answers: { thanks: true, register: "warm" } });
+    const correct = ["correct", "run-001", "note=Hi", "--by", "r", "--contracts", "c.ts"];
+    const [corrected] = (await parse([...correct, "--answer", "thanks=false"])).calls;
+    expect(corrected?.[1]).toMatchObject({ answers: { thanks: false } });
   });
 
   it("takes several verdicts after one --verdict", async () => {
@@ -192,6 +208,7 @@ describe("the stillpoint command", () => {
           by: "r",
           offer: 3,
           verdicts: ["a=right", "b@lines.0.qty=wrong"],
+          answers: {},
         },
       ],
     ]);
@@ -226,6 +243,7 @@ describe("the stillpoint command", () => {
           notes: { freightCents: "The PO includes freight" },
           cites: ["description=get_estimate-1@lines.0.description"],
           verdicts: [],
+          answers: {},
           override: "Approved by phone",
         },
       ],
@@ -235,8 +253,22 @@ describe("the stillpoint command", () => {
   it("requires a reason to reject, and serves contract modules", async () => {
     expect((await parse(["reject", "run-001", "--by", "r"])).errors).toMatch(/--reason/);
     expect((await parse(["serve", "a.ts", "b.ts", "--label", "trial"])).calls).toEqual([
-      ["serve", { modules: ["a.ts", "b.ts"], db: "stillpoint.db", label: "trial" }],
+      [
+        "serve",
+        {
+          modules: ["a.ts", "b.ts"],
+          db: "stillpoint.db",
+          label: "trial",
+          answers: "stillpoint-answers.jsonl",
+          liveJudgment: false,
+        },
+      ],
     ]);
+    const live = ["serve", "a.ts", "--answers", "answers.jsonl", "--live-judgment"];
+    expect((await parse(live)).calls[0]?.[1]).toMatchObject({
+      answers: "answers.jsonl",
+      liveJudgment: true,
+    });
   });
 
   it("checks modules against the lockfile, which --lock moves", async () => {

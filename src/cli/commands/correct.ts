@@ -19,6 +19,11 @@ export function registerCorrect(program: Command, handlers: Handlers): void {
     .option(`--cite ${CITE_SYNTAX}`, CITE_HELP, [])
     .option("--note <field=text...>", "A note on why a field changed.", [])
     .option(`--verdict ${VERDICT_SYNTAX}`, VERDICT_HELP, [])
+    .option(
+      "--answer <question=value...>",
+      "Your answer to a judgment question, given blind before you read the model's: the value is JSON, or text.",
+      [],
+    )
     .option("--override <reason>", "Settle despite a blocker, for this reason.")
     .option("--db <path>", "The ledger file.", "stillpoint.db")
     .action(
@@ -31,6 +36,7 @@ export function registerCorrect(program: Command, handlers: Handlers): void {
           cite: string[];
           note: string[];
           verdict: string[];
+          answer: string[];
           override?: string;
           db: string;
         },
@@ -44,6 +50,7 @@ export function registerCorrect(program: Command, handlers: Handlers): void {
           notes: parseAssignments(options.note, false) as Record<string, string>,
           cites: options.cite,
           verdicts: options.verdict,
+          answers: parseAssignments(options.answer, true),
           ...(options.override === undefined ? {} : { override: options.override }),
         }),
     );

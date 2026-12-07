@@ -12,6 +12,8 @@ export interface Handlers {
     readonly by: string;
     readonly offer: number;
     readonly verdicts: readonly string[];
+    /** Your answers to the judgment's questions, by question id: the agreement data. */
+    readonly answers?: Readonly<Record<string, unknown>>;
   }): Promise<void>;
   correct(args: {
     readonly db: string;
@@ -23,6 +25,8 @@ export interface Handlers {
     readonly cites: readonly string[];
     readonly verdicts: readonly string[];
     readonly override?: string;
+    /** Your answers to the judgment's questions, by question id: the agreement data. */
+    readonly answers?: Readonly<Record<string, unknown>>;
   }): Promise<void>;
   reject(args: {
     readonly db: string;
@@ -34,6 +38,14 @@ export interface Handlers {
     readonly modules: readonly string[];
     readonly db: string;
     readonly label?: string;
+    /** The judgment answer cache: answers found there are used, and new ones are kept there. */
+    readonly answers?: string;
+    /**
+     * Whether a request the cache lacks goes to the pinned model, with its key from the
+     * environment. Off by default: a model call costs money, so a server makes none unasked,
+     * and a miss sends the run to a person.
+     */
+    readonly liveJudgment?: boolean;
   }): Promise<void>;
   check(args: {
     readonly modules: readonly string[];
