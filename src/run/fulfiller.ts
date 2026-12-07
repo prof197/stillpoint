@@ -53,7 +53,8 @@ export interface FulfillContext<I = unknown, C extends FulfillerConfig = Fulfill
   /**
    * The attempt before this one, with its findings and the blocked submit's reasons; undefined
    * on the first. Offers add up into the run's draft, so a retry may send only the fields it
-   * changes.
+   * changes. A judgment runs at the submit, not the offer, so a judgment finding to revise
+   * against is only in the submit's `revise` reasons, never in the offer's findings.
    */
   readonly previous: Attempt | undefined;
   /**

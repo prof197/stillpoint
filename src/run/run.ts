@@ -45,7 +45,8 @@ export class RunAttemptError extends Error {
 /**
  * Fills a contract with a fulfiller: starts a run recording the fulfiller's identity, then
  * offers what the fulfiller returns and submits it complete, attempt by attempt, feeding each
- * blocked submit's findings and reasons into the next. It ends when a submit settles the run or
+ * blocked submit's findings and reasons into the next: its blockers, and any flag, a check's
+ * or the judgment's, that the agent may revise against. It ends when a submit settles the run or
  * sends it to review, the loop's blocked-submit limit included, which suspends the run for
  * exhaustion. A failure before the run exists, such as invalid input, is the loop's own error;
  * any failure after it is a RunAttemptError.

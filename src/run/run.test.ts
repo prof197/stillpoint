@@ -5,11 +5,19 @@ import {
   defineContract,
   derived,
   extracted,
+  hashJson,
   lookup,
   type Source,
 } from "../contract/index.ts";
-import { type Draft, type Reason, recordFinding } from "../ledger/index.ts";
 import {
+  type Draft,
+  MemoryLedger,
+  populationKey,
+  type Reason,
+  recordFinding,
+} from "../ledger/index.ts";
+import {
+  createLoop,
   EMPTY_DRAFT,
   explainReason,
   mergeOffer,
@@ -419,6 +427,98 @@ describe("run", () => {
     };
     const outcome = await run(itemNote, input, scriptedFulfiller({ steps: [twice] }), { api });
     expect(runs.get(outcome.runId)?.sources.map((s) => s.id)).toEqual(["src-1", "src-2"]);
+  });
+});
+
+describe("run on a contract with a judgment", () => {
+  const friendlyNote = defineContract({
+    ...itemNote,
+    name: "friendly_note",
+    judgment: {
+      model: { provider: "synthetic", id: "judge-1" },
+      questions: {
+        friendly: {
+          ask: "Does the note read friendly?",
+          covers: ["note"],
+          answer: z.boolean(),
+          revise: true,
+        },
+      },
+      judge: (answers: { friendly: boolean }) =>
+        answers.friendly
+          ? []
+          : [
+              {
+                severity: "flag" as const,
+                questions: ["friendly" as const],
+                path: "note",
+                message: "Reads unfriendly.",
+              },
+            ],
+    },
+  });
+
+  /** The real loop at auto, judging by the note's wording, so a revision can change the answer. */
+  async function judgedLoop(population: string) {
+    const ledger = new MemoryLedger();
+    const content = { runs: 30 };
+    await ledger.decide({
+      type: "decided",
+      population,
+      at: "2026-02-01T08:00:00Z",
+      by: { kind: "person", name: "reviewer-one" },
+      action: "promote",
+      from: "assist",
+      to: "auto",
+      reason: "The synthetic case says so.",
+      case: { hash: hashJson(content), content },
+    });
+    let ticks = 0;
+    const api = createLoop({
+      ledger,
+      contracts: [friendlyNote],
+      now: () => new Date(Date.UTC(2026, 2, 1, 9, 0, ticks++)).toISOString(),
+      newRunId: () => "run-001",
+      judgment: async (request) => ({
+        ok: true,
+        answers: { friendly: String(request.values.note).includes("Thanks") },
+        cached: false,
+        costUsd: 0,
+      }),
+    });
+    return { api, ledger };
+  }
+
+  it("feeds a revise finding back like a blocker, and the revised run goes to a person", async () => {
+    const seen: FulfillContext<ItemInput>[] = [];
+    const revise: ScriptStep<ItemInput> = (context) => {
+      seen.push(context);
+      const previous = context.previous;
+      const flagged = previous?.submit.reasons.find((r) => r.kind === "revise");
+      if (flagged?.kind !== "revise" || flagged.finding.path[0] !== "note") return { values: {} };
+      return {
+        values: { note: "Thanks, Item item-001 is in stock." },
+        citations: { note: previous?.offer.citations.note ?? [] },
+      };
+    };
+    const fulfiller = scriptedFulfiller({ steps: [goodOffer, revise] });
+    const { api, ledger } = await judgedLoop(
+      populationKey({ contract: friendlyNote, fulfiller: fulfiller.identity }),
+    );
+    const outcome = await run(friendlyNote, input, fulfiller, { api });
+
+    expect(outcome.attempts.map((a) => a.submit.result)).toEqual(["blocked", "review"]);
+    expect(seen[0]?.previous?.submit.reasons).toEqual([
+      expect.objectContaining({
+        kind: "revise",
+        finding: expect.objectContaining({ checkId: "judgment", questions: ["friendly"] }),
+      }),
+    ]);
+    // At auto and clean, but it revised: a person sees it before it settles.
+    expect(outcome.submit.reasons.map((r) => r.kind)).toEqual(["revised"]);
+    const events = await ledger.events(outcome.runId);
+    expect(events.filter((e) => e.type === "settled")).toEqual([]);
+    expect(events.filter((e) => e.type === "judged")).toHaveLength(2);
   });
 });
 
