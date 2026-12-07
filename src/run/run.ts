@@ -4,9 +4,10 @@ import {
   type OfferInput,
   offerInputSchema,
   type RunApi,
+  type StartedRun,
   type SubmitResult,
 } from "../loop/index.ts";
-import { type Attempt, type Fulfiller, isFulfiller } from "./fulfiller.ts";
+import { type AnyFulfiller, type Attempt, type Fulfiller, isFulfiller } from "./fulfiller.ts";
 
 export interface RunOptions {
   /** The loop the run goes through: in process, or a client of a server's tools. */
@@ -21,6 +22,15 @@ export interface RunOptions {
    * freely in a test or a development loop. Not part of its identity or population.
    */
   readonly swap?: boolean;
+}
+
+/** A run of a contract with dependencies, filled from upstream runs. */
+export interface UpstreamRunOptions extends RunOptions {
+  /**
+   * The upstream runs to fill the input from, by dependency, as `startRun` takes them. The input
+   * leaves out the keys they fill, and the fulfiller gets the input as the loop filled it.
+   */
+  readonly upstream: Readonly<Record<string, string | readonly string[]>>;
 }
 
 /** Where a wrapped run ended: settled, or waiting for a person. */
@@ -65,6 +75,24 @@ export async function run<C extends AnyContract>(
   // biome-ignore lint/suspicious/noExplicitAny: whatever the fulfiller's config, it gets its own
   fulfiller: Fulfiller<z.output<C["input"]>, any>,
   options: RunOptions,
+): Promise<RunOutcome>;
+/**
+ * Fills a contract with dependencies from the upstream runs named: the input leaves out the keys
+ * they fill. The contract's type doesn't say which keys those are, so the input is partial here
+ * and the loop refuses one that sets a key it fills, or lacks another it needs.
+ */
+export async function run<C extends AnyContract>(
+  contract: C,
+  input: Partial<z.input<C["input"]>>,
+  // biome-ignore lint/suspicious/noExplicitAny: whatever the fulfiller's config, it gets its own
+  fulfiller: Fulfiller<z.output<C["input"]>, any>,
+  options: UpstreamRunOptions,
+): Promise<RunOutcome>;
+export async function run(
+  contract: AnyContract,
+  input: unknown,
+  fulfiller: AnyFulfiller,
+  options: RunOptions & { readonly upstream?: UpstreamRunOptions["upstream"] },
 ): Promise<RunOutcome> {
   if (!isContract(contract)) throw new Error("run needs a contract made by defineContract.");
   // A hand-built object would carry no checked name or version and no honest hash.
@@ -74,7 +102,26 @@ export async function run<C extends AnyContract>(
   const started = await api.startRun(contract.name, input, {
     fulfiller: options.swap === true ? { ...fulfiller.identity, swap: true } : fulfiller.identity,
     ...(options.label === undefined ? {} : { label: options.label }),
+    ...(options.upstream === undefined ? {} : { upstream: options.upstream }),
   });
+  // The loop filled the dependency keys from the upstream runs; the run's view holds the input
+  // as filled, which is what the fulfiller works from.
+  const filled = options.upstream === undefined ? input : (await api.getRun(started.runId)).input;
+  // The loop accepted this input, so it parses; the fulfiller gets the parsed value.
+  return attemptUntilDone(api, started, contract.input.parse(filled), fulfiller);
+}
+
+/**
+ * Calls the fulfiller attempt by attempt on a run already started, offering and submitting what
+ * it returns, until a submit settles the run or sends it to review. `run` and `resume` share it,
+ * so a refilled run goes back to its fulfiller exactly as its first fulfillment went.
+ */
+export async function attemptUntilDone(
+  api: RunApi,
+  started: StartedRun,
+  input: unknown,
+  fulfiller: AnyFulfiller,
+): Promise<RunOutcome> {
   const runId = started.runId;
   const attempts: Attempt[] = [];
 
@@ -83,8 +130,7 @@ export async function run<C extends AnyContract>(
     try {
       const sent = await fulfiller.fulfill({
         run: started,
-        // The loop accepted this input, so it parses; the fulfiller gets the parsed value.
-        input: contract.input.parse(input),
+        input,
         config: fulfiller.config,
         attempt: number,
         previous: attempts.at(-1),

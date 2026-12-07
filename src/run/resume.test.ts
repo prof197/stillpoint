@@ -4,7 +4,7 @@ import { createLoop } from "../loop/index.ts";
 import { part, partOffer, TOY_CHAIN, total, totalOffer } from "../loop/toy-chain.ts";
 import { defineFulfiller, type FulfillContext } from "./fulfiller.ts";
 import { resume } from "./resume.ts";
-import { RunAttemptError } from "./run.ts";
+import { RunAttemptError, run } from "./run.ts";
 
 type TotalInput = { parts: { amount: number }[] };
 
@@ -133,5 +133,54 @@ describe("resume", () => {
     expect(error).toBeInstanceOf(RunAttemptError);
     expect((error as RunAttemptError).runId).toBe(runId);
     expect((await loop.getRun(runId)).status).toBe("open");
+  });
+});
+
+describe("run with upstream runs", () => {
+  it("fills the input from the upstream runs and hands the fulfiller the filled input", async () => {
+    seen.length = 0;
+    let runs = 0;
+    const ledger = new MemoryLedger();
+    const loop = createLoop({
+      ledger,
+      contracts: [...TOY_CHAIN],
+      now: () => "2026-03-01T09:00:00.000Z",
+      newRunId: () => `run-${String(++runs).padStart(3, "0")}`,
+    });
+    const parts: string[] = [];
+    for (const [partId, amount] of [
+      ["part-001", 300],
+      ["part-002", 400],
+    ] as const) {
+      const { runId } = await loop.startRun("toy_part", { partId });
+      await loop.lookup(runId, "get_part", { partId });
+      await loop.offer(runId, partOffer(amount));
+      await loop.submit(runId, "complete");
+      parts.push(runId);
+    }
+
+    const outcome = await run(total, {}, summer(1), { api: loop, upstream: { parts } });
+
+    expect(seen[0]?.input).toEqual({ parts: [{ amount: 300 }, { amount: 400 }] });
+    expect(seen[0]?.run.upstream?.map(({ runId }) => runId)).toEqual(parts);
+    expect(outcome.submit.result).toBe("review");
+    const started = (await ledger.events(outcome.runId))[0];
+    expect(started?.type === "run_started" && started.upstream?.map((link) => link.runId)).toEqual(
+      parts,
+    );
+  });
+
+  it("refuses an upstream run that can never fill the input, before calling the fulfiller", async () => {
+    seen.length = 0;
+    const loop = createLoop({
+      ledger: new MemoryLedger(),
+      contracts: [...TOY_CHAIN],
+      now: () => "2026-03-01T09:00:00.000Z",
+      newRunId: () => "run-001",
+    });
+    await expect(
+      run(total, {}, summer(1), { api: loop, upstream: { parts: ["run-404"] } }),
+    ).rejects.toMatchObject({ code: "invalid_upstream" });
+    expect(seen).toHaveLength(0);
   });
 });

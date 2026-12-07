@@ -17,5 +17,11 @@ export {
   replayCase,
 } from "./replay.ts";
 export { type ResumeOptions, resume } from "./resume.ts";
-export { RunAttemptError, type RunOptions, type RunOutcome, run } from "./run.ts";
+export {
+  RunAttemptError,
+  type RunOptions,
+  type RunOutcome,
+  run,
+  type UpstreamRunOptions,
+} from "./run.ts";
 export { type ScriptedOptions, type ScriptStep, scriptedFulfiller } from "./scripted.ts";
