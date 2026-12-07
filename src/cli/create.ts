@@ -5,6 +5,7 @@ import type { correctInputSchema, ReviewApi, ReviewResult } from "../loop/index.
 import { caseHandlers } from "./case.ts";
 import { type ImportModule, importFromPath, runCheck } from "./check.ts";
 import { parseCites } from "./citations.ts";
+import { actHandlers } from "./commands/act-handlers.ts";
 import { loadContracts } from "./contracts.ts";
 import { evalsHandlers } from "./evals.ts";
 import { CommandFailure, type Handlers, type Output, UNBUILT } from "./handlers.ts";
@@ -49,6 +50,7 @@ export function createHandlers(options: HandlerOptions): Handlers {
     ...evalsHandlers(options),
     ...caseHandlers(options),
     ...rungHandlers(options),
+    ...actHandlers(options),
 
     async reviewList({ db, population }) {
       const review = await openReview(db, []);

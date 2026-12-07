@@ -1,4 +1,5 @@
 import { Command } from "commander";
+import { registerAct } from "./commands/act.ts";
 import { registerApprove } from "./commands/approve.ts";
 import { registerApproveRest } from "./commands/approve-rest.ts";
 import { registerCheck } from "./commands/check.ts";
@@ -26,5 +27,6 @@ export function buildProgram(handlers: Handlers): Command {
   registerStats(program, handlers);
   registerEvals(program, handlers);
   registerPromote(program, handlers);
+  registerAct(program, handlers);
   return program;
 }

@@ -109,6 +109,19 @@ export interface Handlers {
     readonly answers?: string;
     readonly labels?: readonly string[];
   }): Promise<void>;
+  /** Records a person's approval of one act on the exact payload in a file. */
+  actApprove(args: {
+    readonly db: string;
+    readonly runId: string;
+    readonly by: string;
+    readonly act: string;
+    /** Modules exporting the act, whose schema parses and hashes the payload. */
+    readonly acts: readonly string[];
+    readonly payload: string;
+    readonly inputs: readonly string[];
+  }): Promise<void>;
+  /** Lists a run's act approvals and the attempt each let through. */
+  actShow(args: { readonly db: string; readonly runId: string }): Promise<void>;
 }
 
 /** Where a handler writes: one line at a time, results to `out` and problems to `err`. */
@@ -147,6 +160,8 @@ export const UNBUILT: Handlers = {
   evalsFile: unbuilt("evals file"),
   promoteShow: unbuilt("promote show"),
   decide: unbuilt("promote, keep and demote"),
+  actApprove: unbuilt("act approve"),
+  actShow: unbuilt("act show"),
 };
 
 function unbuilt(command: string): () => Promise<void> {

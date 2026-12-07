@@ -31,7 +31,7 @@ async function parse(argv: string[]): Promise<{ calls: [string, unknown][]; erro
 }
 
 describe("the stillpoint command", () => {
-  it("has the review commands, serve, check, stats, evals and the rung commands", () => {
+  it("has the review commands, serve, check, stats, evals, the rung and the act commands", () => {
     const names = buildProgram(UNBUILT).commands.map((c) => c.name());
     expect(names).toEqual([
       "review",
@@ -46,6 +46,7 @@ describe("the stillpoint command", () => {
       "promote",
       "keep",
       "demote",
+      "act",
     ]);
   });
 
