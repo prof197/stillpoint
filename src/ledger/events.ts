@@ -91,10 +91,44 @@ export const reasonSchema = z.discriminatedUnion("kind", [
   }),
   /** A clean run at auto that a person still checks: one in every `every` of its population's. */
   z.strictObject({ kind: z.literal("spot_check"), every: z.number().int().positive() }),
+  /**
+   * Runs linked to this one, upstream or downstream without waiting for settlement, that need a
+   * person: the chain gets one review, and its runs settle together.
+   */
+  z.strictObject({ kind: z.literal("chain"), runs: z.array(z.string().min(1)).min(1) }),
 ]);
 export type Reason = z.output<typeof reasonSchema>;
 
 const base = { runId: z.string().min(1), at, by: actorSchema };
+
+/** What validating a draft gave: its outcome, its findings and the fields it lacks. */
+export const validationSchema = z.strictObject({
+  outcome: z.enum(["valid", "invalid", "incomplete"]),
+  findings: z.array(recordedFindingSchema),
+  missing: z.array(z.string()),
+});
+
+/**
+ * One upstream run a downstream run's input was filled from: which dependency it fills, which
+ * of that run's offers gave the values, the values themselves, and the source the downstream run
+ * cites them by. Kept whole, as lookup results are, so replay reads the input the run saw.
+ */
+export const upstreamLinkSchema = z.strictObject({
+  /** The dependency, by the input key it fills. */
+  dependency: z.string().min(1),
+  runId: z.string().min(1),
+  /** The upstream offer whose draft gave the values: the one it submitted, or settled on. */
+  offerSeq: z.number().int().positive(),
+  /** The upstream values of the fields the dependency reads, by field name. */
+  values: z.record(z.string(), json),
+  sourceId: z.string().min(1),
+  /**
+   * Recorded with the link, as the run's limits are, so which runs form a chain can be worked
+   * out from the ledger alone: a link that didn't wait for settlement joins the two runs' chain.
+   */
+  requirePriorSettlement: z.boolean(),
+});
+export type UpstreamLink = z.output<typeof upstreamLinkSchema>;
 
 export const runStartedSchema = z.strictObject({
   ...base,
@@ -142,6 +176,32 @@ export const runStartedSchema = z.strictObject({
    * ledger alone. Runs recorded before it existed lack it.
    */
   spotCheckEvery: z.number().int().positive().optional(),
+  /**
+   * The upstream runs the input was filled from, in the order the run named them: for each
+   * dependency, one run, or several in list order for one that takes many.
+   */
+  upstream: z.array(upstreamLinkSchema).min(1).optional(),
+});
+
+/**
+ * A person corrected a field an upstream run gave this run, so the run's input was filled again
+ * from the corrected values: every link as it now stands, the whole input, and the run's latest
+ * offer judged again under it. An approval given before this no longer covers the run.
+ */
+export const upstreamChangedSchema = z.strictObject({
+  ...base,
+  // Only a review changes an upstream run's values once the downstream run has started.
+  by: reviewerSchema,
+  type: z.literal("upstream_changed"),
+  upstream: z.array(upstreamLinkSchema).min(1),
+  input: json,
+  /** The run's latest offer judged again under the new input; absent when it has none. */
+  revalidated: z
+    .strictObject({
+      offerSeq: z.number().int().positive(),
+      validation: validationSchema,
+    })
+    .optional(),
 });
 
 /**
@@ -189,11 +249,7 @@ export const offerMadeSchema = z.strictObject({
     z.strictObject({ sourceId: z.string().min(1), content: z.string(), contentHash: hash }),
   ),
   draft: draftSchema,
-  validation: z.strictObject({
-    outcome: z.enum(["valid", "invalid", "incomplete"]),
-    findings: z.array(recordedFindingSchema),
-    missing: z.array(z.string()),
-  }),
+  validation: validationSchema,
 });
 
 /**
@@ -296,6 +352,8 @@ export const settledSchema = z.strictObject({
     type: z.enum(["submitted", "reviewed"]),
     seq: z.number().int().positive(),
   }),
+  /** Every run that settled together with this one as a chain, this one included. */
+  chain: z.array(z.string().min(1)).min(2).optional(),
 });
 
 export const ledgerEventSchema = z.discriminatedUnion("type", [
@@ -307,6 +365,7 @@ export const ledgerEventSchema = z.discriminatedUnion("type", [
   submittedSchema,
   reviewedSchema,
   settledSchema,
+  upstreamChangedSchema,
 ]);
 export type LedgerEvent = z.output<typeof ledgerEventSchema>;
 export type LedgerEventOf<T extends LedgerEvent["type"]> = Extract<LedgerEvent, { type: T }>;

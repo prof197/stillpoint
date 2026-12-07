@@ -11,11 +11,10 @@ import {
   judgmentCostUsd,
   judgmentRequest,
   judgmentWorstCase,
-  type LabeledCase,
   type LiveJudgmentOptions,
   liveJudgment,
-  type Source,
   type StoredEvent,
+  sourcesOfCase,
 } from "stillpoint";
 import type { Budget } from "../agent/budget.ts";
 import { providerSchema } from "../agent/results.ts";
@@ -31,20 +30,6 @@ export interface AskedCase {
 export interface Asked {
   readonly request: JudgmentRequest;
   readonly runId: string;
-}
-
-/** Every source a case recorded, as the case is judged again: its lookups and supplied text. */
-function sourcesOf(labeled: LabeledCase): Source[] {
-  return [
-    ...labeled.lookups.flatMap(({ lookup, args, result }): Source[] =>
-      result.ok
-        ? [{ id: result.sourceId, kind: "lookup", lookup, args, content: result.content }]
-        : [],
-    ),
-    ...labeled.supplied.map(
-      ({ sourceId, content }): Source => ({ id: sourceId, kind: "supplied", content }),
-    ),
-  ];
 }
 
 /**
@@ -77,7 +62,7 @@ export function requestsOf(
       const request = judgmentRequest(
         contract,
         { values: labeled.agentValues, citations: labeled.agentCitations },
-        { sources: sourcesOf(labeled) },
+        { sources: sourcesOfCase(labeled) },
       );
       if (request.key !== key) {
         throw new Error(

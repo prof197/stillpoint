@@ -150,7 +150,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
     sources: readonly Source[] = state.sources,
   ): RecordedValidation {
     const run: RunContext = {
-      input: contract.input.parse(state.start.input),
+      input: contract.input.parse(state.input),
       startedAt: state.start.at,
       sources,
     };
@@ -245,7 +245,7 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
       })) as StoredEventOf<"judged">);
     if (!judged.result.ok) return { judgment: { ok: false, error: judged.result.error } };
     const run: RunContext = {
-      input: contract.input.parse(state.start.input),
+      input: contract.input.parse(state.input),
       startedAt: state.start.at,
       sources,
       answers: judged.result.answers,

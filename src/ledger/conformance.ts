@@ -134,6 +134,26 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
       );
     });
 
+    it("keeps a downstream run's upstream links, its refills and a chain's settlement", async () => {
+      const ledger = make();
+      const events = chainedRun("run-002");
+      await appendAll(ledger, [start("run-001"), ...events]);
+      expect(await ledger.events("run-002")).toEqual(
+        events.map((event, i) => ({ ...event, seq: i + 1 })),
+      );
+    });
+
+    it("refuses a refill made by anyone but a reviewer", async () => {
+      const ledger = make();
+      const [first, refill] = chainedRun("run-002");
+      await appendAll(ledger, [first] as LedgerEvent[]);
+      await expectRefusal(
+        ledger.append({ ...(refill as LedgerEvent), by: agent } as LedgerEvent),
+        "invalid_event",
+      );
+      expect(await ledger.events("run-002")).toHaveLength(1);
+    });
+
     it("refuses a judgment answered by anyone but an automated actor", async () => {
       const ledger = make();
       const [first, second, judged] = judgedRun("run-001");
@@ -576,6 +596,52 @@ function judgedRun(runId: string): LedgerEvent[] {
       ],
       changes: [],
       answers: { totalFits: true },
+    },
+  ];
+}
+
+/**
+ * A downstream run filled from run-001's offer, refilled after a person corrected that offer,
+ * then settled with it as a chain.
+ */
+function chainedRun(runId: string): LedgerEvent[] {
+  const link = {
+    dependency: "trips",
+    runId: "run-001",
+    offerSeq: 3,
+    values: { balances: { alice: 500, bob: -500 } },
+    sourceId: "upstream-trips-1",
+    requirePriorSettlement: false,
+  };
+  const corrected = { ...link, offerSeq: 5, values: { balances: { alice: 400, bob: -400 } } };
+  return [
+    { ...start(runId), input: { trips: [link.values] }, upstream: [link] },
+    {
+      type: "upstream_changed",
+      runId,
+      at: "2026-08-01T09:05:00Z",
+      by: reviewer,
+      upstream: [corrected],
+      input: { trips: [corrected.values] },
+    },
+    {
+      type: "submitted",
+      runId,
+      at: "2026-08-01T09:06:00Z",
+      by: agent,
+      mode: "complete",
+      result: "review",
+      reasons: [{ kind: "chain", runs: ["run-001"] }],
+    },
+    {
+      type: "reviewed",
+      runId,
+      at: "2026-08-01T09:07:00Z",
+      by: reviewer,
+      action: "reject",
+      verdicts: [],
+      changes: [],
+      reason: "Synthetic: nothing to settle.",
     },
   ];
 }

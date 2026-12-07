@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { canonicalJson } from "../contract/index.ts";
+import { canonicalJson, type Source } from "../contract/index.ts";
 import {
   citationsSchema,
   lookupCalledSchema,
@@ -8,6 +8,7 @@ import {
   runStartedSchema,
   type StoredEvent,
   type StoredEventOf,
+  upstreamLinkSchema,
 } from "./events.ts";
 
 const json = z.json();
@@ -22,7 +23,16 @@ export const labeledCaseSchema = z.strictObject({
   runId: z.string().min(1),
   population: z.string().min(1),
   contract: runStartedSchema.shape.contract,
+  /**
+   * The run's input at the review: as it started, or as it was filled again from an upstream
+   * run a person corrected, so a downstream case holds the upstream values that were accepted.
+   */
   input: json,
+  /**
+   * The upstream runs that input was filled from, each a source the run could cite; absent for a
+   * run with no dependency.
+   */
+  upstream: z.array(upstreamLinkSchema).min(1).optional(),
   /** When the run started: the time its checks read, so the case's offer can be judged again. */
   startedAt: runStartedSchema.shape.at,
   /** Every lookup call the run made before the review, with its result or its error. */
@@ -96,11 +106,17 @@ export function casesOf(events: readonly StoredEvent[]): LabeledCase[] {
       (event): event is StoredEventOf<"offer_made"> =>
         event.type === "offer_made" && event.by.kind === "agent",
     );
+    const refill = before.findLast(
+      (event): event is StoredEventOf<"upstream_changed"> => event.type === "upstream_changed",
+    );
     return labeledCaseSchema.parse({
       runId: start.runId,
       population: start.population,
       contract: start.contract,
-      input: start.input,
+      input: refill?.input ?? start.input,
+      ...((refill?.upstream ?? start.upstream) && {
+        upstream: refill?.upstream ?? start.upstream,
+      }),
       startedAt: start.at,
       lookups: before
         .filter((event) => event.type === "lookup_called")
@@ -124,6 +140,35 @@ export function casesOf(events: readonly StoredEvent[]): LabeledCase[] {
       ...(review.reason !== undefined && { rejectReason: review.reason }),
     });
   });
+}
+
+/**
+ * Every source a case's run could cite by its review, as validation saw them: its upstream runs'
+ * values, its successful lookups, and the text the agent supplied. Judging or scoring a case
+ * again offline starts from these.
+ */
+export function sourcesOfCase(
+  labeled: Pick<LabeledCase, "upstream" | "lookups" | "supplied">,
+): Source[] {
+  return [
+    ...(labeled.upstream ?? []).map(
+      ({ sourceId, dependency, runId, values }): Source => ({
+        id: sourceId,
+        kind: "upstream",
+        dependency,
+        runId,
+        content: values,
+      }),
+    ),
+    ...labeled.lookups.flatMap(({ lookup, args, result }): Source[] =>
+      result.ok
+        ? [{ id: result.sourceId, kind: "lookup", lookup, args, content: result.content }]
+        : [],
+    ),
+    ...labeled.supplied.map(
+      ({ sourceId, content }): Source => ({ id: sourceId, kind: "supplied", content }),
+    ),
+  ];
 }
 
 function isReview(event: StoredEvent): event is StoredEventOf<"reviewed"> {

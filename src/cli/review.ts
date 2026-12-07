@@ -225,6 +225,8 @@ export function summarizeReason(reason: Reason): string {
       return `exhausted after ${reason.blockedSubmits} of ${reason.limit} blocked submits`;
     case "spot_check":
       return `spot check, 1 in ${reason.every}`;
+    case "chain":
+      return `chained to ${reason.runs.join(", ")}`;
   }
 }
 
@@ -251,17 +253,32 @@ export function describeReason(reason: Reason): string {
       return `exhausted: suspended after ${reason.blockedSubmits} blocked submits, the limit is ${reason.limit}`;
     case "spot_check":
       return `spot check: one in every ${reason.every} clean runs at auto still waits for a person`;
+    case "chain":
+      return `chain: linked to ${reason.runs.join(", ")}, which need a person, so the runs are reviewed together and settle together`;
   }
 }
 
 type SourceOrigin =
   | { readonly kind: "lookup"; readonly lookup: string; readonly args: unknown }
+  | { readonly kind: "upstream"; readonly dependency: string; readonly runId: string }
   | { readonly kind: "supplied"; readonly by: Actor };
 
-/** Every source the run recorded, by id: lookup results, and text supplied with an offer. */
+/**
+ * Every source the run recorded, by id: upstream runs' values, lookup results, and text supplied
+ * with an offer. An upstream source refilled after a correction names the run it still comes from.
+ */
 function sourcesOf(history: readonly StoredEvent[]): Map<string, SourceOrigin> {
   const sources = new Map<string, SourceOrigin>();
   for (const event of history) {
+    const links =
+      event.type === "run_started"
+        ? (event.upstream ?? [])
+        : event.type === "upstream_changed"
+          ? event.upstream
+          : [];
+    for (const { sourceId, dependency, runId } of links) {
+      sources.set(sourceId, { kind: "upstream", dependency, runId });
+    }
     if (event.type === "lookup_called" && event.result.ok) {
       sources.set(event.result.sourceId, {
         kind: "lookup",
@@ -289,7 +306,9 @@ function describeCitation(
       ? "a source this run never recorded"
       : origin.kind === "lookup"
         ? `recorded by lookup ${origin.lookup} ${canonicalJson(origin.args)}`
-        : `supplied by ${actorOf(origin.by)}`;
+        : origin.kind === "upstream"
+          ? `from upstream run ${origin.runId}, for ${origin.dependency}`
+          : `supplied by ${actorOf(origin.by)}`;
   return `${citation.source}${at} (${what})`;
 }
 

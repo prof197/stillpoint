@@ -95,6 +95,7 @@ const [
   assistReason,
   exhaustedReason,
   spotCheckReason,
+  chainReason,
 ] = reasonSchema.options;
 const said = { message: z.string().min(1) };
 
@@ -114,6 +115,7 @@ export const explainedReasonSchema = z.discriminatedUnion("kind", [
   assistReason.extend(said),
   exhaustedReason.extend(said),
   spotCheckReason.extend(said),
+  chainReason.extend(said),
 ]);
 export type ExplainedReason = z.output<typeof explainedReasonSchema>;
 

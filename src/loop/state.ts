@@ -1,5 +1,5 @@
 import type { Source } from "../contract/index.ts";
-import type { StoredEvent, StoredEventOf, StoredFinding } from "../ledger/index.ts";
+import type { StoredEvent, StoredEventOf, StoredFinding, UpstreamLink } from "../ledger/index.ts";
 import type { RunStatus } from "./api.ts";
 
 /**
@@ -10,7 +10,17 @@ export interface RunState {
   readonly events: readonly StoredEvent[];
   readonly start: StoredEventOf<"run_started">;
   readonly status: RunStatus;
-  /** Every successful lookup and every supplied text, in the order they were recorded. */
+  /**
+   * The run's input as it stands: as it started, or as it was filled again after a person
+   * corrected a field an upstream run gave it.
+   */
+  readonly input: unknown;
+  /** The upstream runs the input is filled from, as the input stands; none for most runs. */
+  readonly upstream: readonly UpstreamLink[];
+  /**
+   * Every source the run can cite: its upstream runs' values first, then every successful lookup
+   * and every supplied text, in the order they were recorded.
+   */
   readonly sources: readonly Source[];
   /** Every offer, the agent's and any person's correction, oldest first. */
   readonly offers: readonly StoredEventOf<"offer_made">[];
@@ -30,7 +40,10 @@ export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
   const [first] = events;
   if (first?.type !== "run_started") return undefined;
   let status: RunStatus = "open";
-  const sources: Source[] = [];
+  let input: unknown = first.input;
+  let upstream: readonly UpstreamLink[] = first.upstream ?? [];
+  // Upstream sources lead, and a refill replaces them where they stand.
+  const sources: Source[] = upstream.map(upstreamSource);
   const offers: StoredEventOf<"offer_made">[] = [];
   let lastSubmit: StoredEventOf<"submitted"> | undefined;
   let blockedSubmits = 0;
@@ -72,6 +85,11 @@ export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
         settled = event;
         status = "settled";
         break;
+      case "upstream_changed":
+        sources.splice(0, upstream.length, ...event.upstream.map(upstreamSource));
+        upstream = event.upstream;
+        input = event.input;
+        break;
       case "run_started":
       case "offer_refused":
       case "judged":
@@ -82,12 +100,24 @@ export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
     events,
     start: first,
     status,
+    input,
+    upstream,
     sources,
     offers,
     lastSubmit,
     blockedSubmits,
     revised: [...revised.values()],
     settled,
+  };
+}
+
+function upstreamSource(link: UpstreamLink): Source {
+  return {
+    id: link.sourceId,
+    kind: "upstream",
+    dependency: link.dependency,
+    runId: link.runId,
+    content: link.values,
   };
 }
 

@@ -8,24 +8,10 @@ import {
   type Source,
   type Validation,
 } from "../contract/index.ts";
-import type { LabeledCase } from "../ledger/index.ts";
+import { type LabeledCase, sourcesOfCase } from "../ledger/index.ts";
 import { validate } from "../validate/index.ts";
 import { isAtOrInside, resolvePath } from "../validate/paths.ts";
 import type { ListMatch } from "./format.ts";
-
-/** Every source a case recorded: its lookup results and the text the agent supplied. */
-function sourcesOf(labeled: LabeledCase): Source[] {
-  return [
-    ...labeled.lookups.flatMap(({ lookup, args, result }): Source[] =>
-      result.ok
-        ? [{ id: result.sourceId, kind: "lookup", lookup, args, content: result.content }]
-        : [],
-    ),
-    ...labeled.supplied.map(
-      ({ sourceId, content }): Source => ({ id: sourceId, kind: "supplied", content }),
-    ),
-  ];
-}
 
 /**
  * Where judging a case again finds its judgment's answers: those recorded for a request's key,
@@ -64,7 +50,7 @@ export function judgeCase(
   const run = {
     input: contract.input.parse(labeled.input),
     startedAt: labeled.startedAt,
-    sources: sourcesOf(labeled),
+    sources: sourcesOfCase(labeled),
   };
   const checked = validate(contract, offer, run);
   // The judgment reads only a complete offer nothing blocked, as it does at a submit.
@@ -156,7 +142,7 @@ export function scoreCase(
   const wrongFields = wrongOf(
     rules,
     { values: labeled.agentValues, citations: labeled.agentCitations },
-    sourcesOf(labeled),
+    sourcesOfCase(labeled),
     right,
   );
   const valueRight = wrongFields.length === 0;

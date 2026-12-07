@@ -3,9 +3,8 @@ import {
   answersAgree,
   judgmentRequest,
   type Question,
-  type Source,
 } from "../contract/index.ts";
-import { casesOf, type StoredEvent, type StoredEventOf } from "../ledger/index.ts";
+import { casesOf, type StoredEvent, type StoredEventOf, sourcesOfCase } from "../ledger/index.ts";
 import type { BlindLabels } from "./labels.ts";
 import type { Rate } from "./types.ts";
 
@@ -160,16 +159,7 @@ function modelAnswersFor(
   // would put about the offer the review saw names the answers.
   const labeled = casesOf(events).find((candidate) => candidate.reviewSeq === review.seq);
   if (labeled?.agentOfferSeq === undefined) return undefined;
-  const sources: Source[] = [
-    ...labeled.lookups.flatMap(({ lookup, args, result }): Source[] =>
-      result.ok
-        ? [{ id: result.sourceId, kind: "lookup", lookup, args, content: result.content }]
-        : [],
-    ),
-    ...labeled.supplied.map(
-      ({ sourceId, content }): Source => ({ id: sourceId, kind: "supplied", content }),
-    ),
-  ];
+  const sources = sourcesOfCase(labeled);
   const request = judgmentRequest(
     contract,
     { values: labeled.agentValues, citations: labeled.agentCitations },

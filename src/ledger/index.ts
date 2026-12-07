@@ -1,4 +1,4 @@
-export { casesOf, type LabeledCase, labeledCaseSchema } from "./cases.ts";
+export { casesOf, type LabeledCase, labeledCaseSchema, sourcesOfCase } from "./cases.ts";
 export {
   type Actor,
   type Automated,
@@ -28,6 +28,10 @@ export {
   type StoredFinding,
   storedDecisionSchema,
   storedEventSchema,
+  type UpstreamLink,
+  upstreamChangedSchema,
+  upstreamLinkSchema,
+  validationSchema,
 } from "./events.ts";
 export { formatRun, loadRunFiles, parseRun, readRunFiles, writeRunFiles } from "./jsonl.ts";
 export {

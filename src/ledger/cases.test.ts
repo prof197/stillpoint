@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { casesOf } from "./cases.ts";
+import { casesOf, sourcesOfCase } from "./cases.ts";
 import { type Draft, type LedgerEvent, ledgerEventSchema, type StoredEvent } from "./events.ts";
 
 const agent = { kind: "agent" } as const;
@@ -119,5 +119,57 @@ describe("casesOf", () => {
     expect(labeled).not.toHaveProperty("agentOfferSeq");
     expect(labeled?.agentValues).toEqual({});
     expect(labeled?.changedFields).toEqual(["payer", "total"]);
+  });
+});
+
+describe("a downstream run's case", () => {
+  const link = {
+    dependency: "trips",
+    runId: "run-000",
+    offerSeq: 3,
+    values: { balances: { alice: 500 } },
+    sourceId: "upstream-trips-1",
+    requirePriorSettlement: false,
+  };
+  const refilled = { ...link, offerSeq: 6, values: { balances: { alice: 400 } } };
+  const downstream: LedgerEvent = { ...start, input: { trips: [link.values] }, upstream: [link] };
+
+  it("holds the input and links as the review saw them, after a refill", () => {
+    const events = history(
+      downstream,
+      offer(agent, { net: 500 }),
+      {
+        type: "upstream_changed",
+        runId: "run-001",
+        at,
+        by: person,
+        upstream: [refilled],
+        input: { trips: [refilled.values] },
+      },
+      review(person, "approve"),
+    );
+    const [labeled] = casesOf(events);
+    expect(labeled?.input).toEqual({ trips: [refilled.values] });
+    expect(labeled?.upstream).toEqual([refilled]);
+  });
+
+  it("lists its upstream values first among the sources it could cite", () => {
+    const [labeled] = casesOf(
+      history(downstream, offer(agent, { net: 500 }), review(person, "approve")),
+    );
+    expect(labeled && sourcesOfCase(labeled)).toEqual([
+      {
+        id: "upstream-trips-1",
+        kind: "upstream",
+        dependency: "trips",
+        runId: "run-000",
+        content: { balances: { alice: 500 } },
+      },
+    ]);
+  });
+
+  it("leaves the links out of a case whose run has no dependency", () => {
+    const [labeled] = casesOf(history(start, offer(agent, { net: 0 }), review(person, "approve")));
+    expect(labeled).not.toHaveProperty("upstream");
   });
 });
