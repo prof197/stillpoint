@@ -15,6 +15,7 @@ import {
   writeRunFiles,
 } from "stillpoint";
 import { writeResults } from "../replay/command.ts";
+import { answersIn } from "../replay/replay.ts";
 import { NoOfferError } from "./agent.ts";
 import { type Budget, SpendCapError } from "./budget.ts";
 import { type EvalContract, evalContract } from "./contracts.ts";
@@ -213,8 +214,12 @@ async function runOne(
     ...(input.match !== undefined && { match: input.match }),
   };
   const reviewed = await reviewRun(loop, contract, runId, { right: input.right, ...options });
-  const labeled = caseOf(casesOf(await ledger.events(runId)), reviewed.reviewSeq);
-  const score = scoreCase(contract, labeled, input.right, options);
+  const events = await ledger.events(runId);
+  const labeled = caseOf(casesOf(events), reviewed.reviewSeq);
+  const score = scoreCase(contract, labeled, input.right, {
+    ...options,
+    answers: answersIn(events),
+  });
   return {
     population: view.population,
     outcome: {

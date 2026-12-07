@@ -91,6 +91,11 @@ export interface ScoreOptions {
   readonly unscoredParts?: readonly string[];
   /** How each named list's items pair with the right ones; see `listMatchSchema`. */
   readonly match?: Readonly<Record<string, ListMatch>>;
+  /**
+   * The judgment's answers by request key, so its findings count as the run's did; without
+   * them a judged case is scored on its checks alone.
+   */
+  readonly answers?: JudgeCaseOptions["answers"];
 }
 
 export interface CaseScore {
@@ -134,7 +139,11 @@ export function scoreCase(
   right: Readonly<Record<string, unknown>>,
   options: ScoreOptions = {},
 ): CaseScore {
-  const validation = judgeCase(contract, labeled);
+  const validation = judgeCase(
+    contract,
+    labeled,
+    options.answers === undefined ? {} : { answers: options.answers },
+  );
   const rules = rulesOf(contract, right, options);
   const objections: RecordedFinding[] = [];
   const unscoredObjections: RecordedFinding[] = [];

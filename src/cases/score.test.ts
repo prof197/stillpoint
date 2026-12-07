@@ -144,6 +144,16 @@ describe("judging a case again", () => {
       expect(judgeCase(judged, clean).unanswered).toBe(true);
     });
 
+    it("scores a judgment flag at free text apart from the cell, given the answers", () => {
+      const answers = () => ({ noteFits: false });
+      const score = scoreCase(judged, clean, right, { answers });
+      expect(score.cell).toBe("good");
+      expect(score.unscoredObjections.map((f) => [f.checkId, f.path])).toEqual([
+        ["judgment", ["note"]],
+      ]);
+      expect(scoreCase(judged, clean, right).unscoredObjections).toEqual([]);
+    });
+
     it("needs no answers for an offer a blocker stopped", () => {
       const blocked = caseOf({ customer: "Customer 1", total: 301, note: "For Customer 1" });
       const validation = judgeCase(judged, blocked);

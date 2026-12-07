@@ -1,7 +1,9 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
+  type AnswersLookup,
   type AnyContract,
+  answersFromEvents,
   type CaseScore,
   casesOf,
   readRunFiles,
@@ -143,6 +145,7 @@ export function replay({ results, ledgersDir, contracts }: ReplayOptions): Repla
         scoreCase(contract, labeled, result.right, {
           ...(result.unscoredParts !== undefined && { unscoredParts: result.unscoredParts }),
           ...(result.match !== undefined && { match: result.match }),
+          answers: answersIn(run.events),
         }),
       );
     } catch (error) {
@@ -180,6 +183,15 @@ export function replay({ results, ledgersDir, contracts }: ReplayOptions): Repla
     return contract === undefined ? [] : offerDrift(contract, run.events);
   });
   return { runFiles: runs.length, moved, errors, notReplayable, drift, rescored };
+}
+
+/**
+ * The judgment answers a run's own events recorded, by request key: what it was judged on at
+ * its submits, so its score counts the same findings the run drew.
+ */
+export function answersIn(events: readonly StoredEvent[]): AnswersLookup {
+  const found = answersFromEvents(events);
+  return (key) => found.get(key);
 }
 
 /** The contracts by name and version, so a run finds only the version it ran under. */
