@@ -1,6 +1,8 @@
 import {
   type AgreementRow,
+  type AnswersLookup,
   type AnyContract,
+  type BlindLabels,
   buildCase,
   caseHash,
   type LedgerEvent,
@@ -58,6 +60,13 @@ export interface PromotionOptions {
   readonly results: readonly RunResult[];
   readonly ledgersDir: string;
   readonly contracts: readonly AnyContract[];
+  /**
+   * The judgment's answers by request key beyond the ledgers' own, such as the committed cache,
+   * so runs recorded before their contract had a judgment can be judged again without a call.
+   */
+  readonly answers?: AnswersLookup;
+  /** People's blind answers to judgment questions, shown in their version's cases. */
+  readonly blindLabels?: readonly BlindLabels[];
 }
 
 export interface PromotionCases {
@@ -71,11 +80,17 @@ export interface PromotionCases {
  * at the last instant they record, so the cases come out the same on every machine. The labels
  * the evals withdrew after their runs, and the parts their reviewer had no right value for, come
  * from the committed results, since those runs were reviewed before a review could name them.
+ *
+ * A population whose contract has a later version among the contracts also gets the latest
+ * version's case, though no run was recorded under it: that's the population a person would
+ * promote, and its case carries the earlier runs over through replay when the agent's view held.
  */
 export async function promotionCases({
   results,
   ledgersDir,
   contracts,
+  answers,
+  blindLabels,
 }: PromotionOptions): Promise<PromotionCases> {
   const { runs, errors } = readLedgers(ledgersDir);
   if (errors.length > 0) {
@@ -87,9 +102,18 @@ export async function promotionCases({
   const at = lastInstant(runs);
   const byRun = new Map(results.map((result) => [result.runId, result]));
 
-  const populations = new Map<string, RunResult>();
+  const populations = new Map<
+    string,
+    Pick<RunResult, "population" | "contract" | "provider" | "model">
+  >();
   for (const result of results) {
     if (!populations.has(result.population)) populations.set(result.population, result);
+  }
+  for (const result of [...populations.values()]) {
+    const later = latestKey(result.population, contracts);
+    if (later !== undefined && !populations.has(later)) {
+      populations.set(later, { ...result, population: later });
+    }
   }
   const ordered = [...populations.values()].sort(
     (a, b) =>
@@ -107,6 +131,8 @@ export async function promotionCases({
       at,
       withdrawn: (runId) => byRun.get(runId)?.withdrawn,
       unjudged: (runId) => unjudgedOf(byRun.get(runId)),
+      ...(answers === undefined ? {} : { answers }),
+      ...(blindLabels === undefined ? {} : { blindLabels }),
     });
     cases.push(shown);
     const mine = results.filter((result) => result.population === first.population);
@@ -128,8 +154,9 @@ export async function promotionCases({
       unfinished,
       caseHash: caseHash(shown),
       ...read,
+      // A later version with no runs of its own rests on replay alone, which its carryover says.
       against:
-        finished === 0
+        finished === 0 && mine.length > 0
           ? [
               `All ${count(unfinished, "run was", "runs were")} left unfinished by provider errors, so none was reviewed.`,
               ...read.against,
@@ -228,6 +255,7 @@ export function readCase(
   if (shown.rejects.length > 0) {
     cons.push(`${count(shown.rejects.length, "run was", "runs were")} rejected, each a failure.`);
   }
+  readJudgment(shown, pros, cons);
 
   return {
     people: rowOf(people),
@@ -236,6 +264,48 @@ export function readCase(
     against: cons,
     carryover: shown.carryover.line,
   };
+}
+
+/**
+ * What the judgment part of the case bears: earlier runs left uncounted for want of answers,
+ * and each row of answers compared with the model's, for when it agreed and against when a
+ * question was overruled often.
+ */
+function readJudgment(shown: PromotionCase, pros: string[], cons: string[]): void {
+  const judgment = shown.judgment;
+  if (judgment === undefined) return;
+  const unanswered = shown.carryover.unanswered ?? 0;
+  if (unanswered > 0) {
+    cons.push(
+      `${count(unanswered, "earlier run isn't", "earlier runs aren't")} counted: no answers to the judgment were recorded for ${unanswered === 1 ? "it" : "them"}.`,
+    );
+  }
+  for (const row of judgment.agreement) {
+    const compared = row.questions.filter((question) => question.agreed.of > 0);
+    if (compared.length === 0) continue;
+    const who =
+      row.from === "blind_labels"
+        ? `${row.labeledBy ?? "A person"}'s blind labels`
+        : row.from === "person"
+          ? "People's answers in review"
+          : "The automated reviewer's answers";
+    const perQuestion = compared
+      .map((question) => `${question.question} ${question.agreed.count}/${question.agreed.of}`)
+      .join(", ");
+    const overruled = judgment.overruled
+      .filter(
+        (entry) =>
+          (entry.from === "blind_labels") === (row.from === "blind_labels") &&
+          entry.labeledBy === row.labeledBy &&
+          row.from !== "automated",
+      )
+      .map((entry) => entry.question);
+    const sentence = `${who} agreed with the model's per question: ${perQuestion}`;
+    if (overruled.length === 0) pros.push(`${sentence}.`);
+    else {
+      cons.push(`${sentence}; overruled often enough to reword or drop: ${overruled.join(", ")}.`);
+    }
+  }
 }
 
 function rowOf(row: AgreementRow | undefined): z.output<typeof rowSchema> {
@@ -284,6 +354,21 @@ function lastInstant(runs: readonly CommittedRun[]): string {
   }
   if (last === undefined) throw new Error("The committed ledgers hold no runs");
   return last;
+}
+
+/**
+ * The population key under the latest version of its contract among those given, when that's
+ * later than its own; the rest of the key (who filled it, the label) stays as it was.
+ */
+function latestKey(population: string, contracts: readonly AnyContract[]): string | undefined {
+  const space = population.indexOf(" ");
+  const head = space === -1 ? population : population.slice(0, space);
+  const name = head.slice(0, head.lastIndexOf("@"));
+  const latest = Math.max(
+    ...contracts.filter((contract) => contract.name === name).map((contract) => contract.version),
+  );
+  if (!(latest > versionIn(population))) return undefined;
+  return `${name}@${latest}${space === -1 ? "" : population.slice(space)}`;
 }
 
 function versionIn(population: string): number {

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { type AnyContract, formatCase } from "stillpoint";
+import { type AnswersLookup, type AnyContract, type BlindLabels, formatCase } from "stillpoint";
 import { LEDGERS_DIR, RESULTS_FILE, resultsSchema } from "../agent/results.ts";
 import { loadContracts, readJson } from "../load.ts";
 import { type PromotionCases, promotionCases, promotionReportSchema } from "./cases.ts";
@@ -15,6 +15,10 @@ export interface PromotionFiles {
   /** The summaries and every case in full, as Markdown. */
   readonly markdownFile: string;
   readonly contracts: readonly AnyContract[];
+  /** Answers by request key beyond the ledgers' own, such as the committed cache. */
+  readonly answers?: AnswersLookup;
+  /** People's blind answers to judgment questions. */
+  readonly blindLabels?: readonly BlindLabels[];
 }
 
 export async function committedPromotionFiles(): Promise<PromotionFiles> {
@@ -47,6 +51,8 @@ export async function promotionCommand(
     results: (await readJson(files.resultsFile, resultsSchema)).runs,
     ledgersDir: files.ledgersDir,
     contracts: files.contracts,
+    ...(files.answers === undefined ? {} : { answers: files.answers }),
+    ...(files.blindLabels === undefined ? {} : { blindLabels: files.blindLabels }),
   });
   const markdown = formatted(renderPromotion(built), files.markdownFile, "report.md");
   const json = formatted(

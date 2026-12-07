@@ -1,9 +1,16 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type AgreementRow, caseHash, type PromotionCase } from "stillpoint";
+import {
+  type AgreementRow,
+  blindLabelsSchema,
+  caseHash,
+  defineContract,
+  type PromotionCase,
+} from "stillpoint";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { resultsSchema } from "../agent/results.ts";
-import { tempDirs } from "../replay/test-runs.ts";
+import { tempDirs, writeEvalRuns } from "../replay/test-runs.ts";
 import { promotionCases, readCase } from "./cases.ts";
 import { committedPromotionFiles, promotionCommand } from "./command.ts";
 
@@ -162,8 +169,17 @@ describe("the promotion cases on the committed eval ledgers", () => {
     expect(report.populations.map((p) => p.population)).toEqual(
       cases.map((shown) => shown.population),
     );
+    // Each recorded population, and its contract's latest version's when that's later.
+    const latest = (population: string) => {
+      const [head = "", ...rest] = population.split(" ");
+      const name = head.slice(0, head.lastIndexOf("@"));
+      const version = Math.max(
+        ...files.contracts.filter((c) => c.name === name).map((c) => c.version),
+      );
+      return [`${name}@${version}`, ...rest].join(" ");
+    };
     expect(new Set(cases.map((shown) => shown.population))).toEqual(
-      new Set(results.map((result) => result.population)),
+      new Set(results.flatMap((result) => [result.population, latest(result.population)])),
     );
     for (const [index, shown] of cases.entries()) {
       expect(report.populations[index]?.caseHash).toBe(caseHash(shown));
@@ -185,5 +201,100 @@ describe("the promotion cases on the committed eval ledgers", () => {
     );
     expect((await promotionCommand(files, [])).exitCode).toBe(0);
     expect((await promotionCommand(files, ["--force"])).exitCode).toBe(2);
+  });
+});
+
+describe("the promotion cases with a judgment added", () => {
+  /** The toy runs' contract at version 2, adding only a judgment, which the agent never sees. */
+  async function judgedRuns() {
+    const runs = await writeEvalRuns(tempDir());
+    const v1 = runs.example.contract;
+    const v2 = defineContract({
+      ...v1,
+      version: 2,
+      judgment: {
+        model: { provider: "anthropic", id: "model-a" },
+        questions: {
+          fewest: {
+            ask: "Do the transfers settle the trip in as few payments as they could?",
+            covers: ["transfers"],
+            answer: z.boolean(),
+          },
+        },
+        judge: () => [],
+      },
+    });
+    return { ...runs, contracts: [v1, v2] };
+  }
+
+  it("builds the later version's case, judging earlier runs with the answers given", async () => {
+    const { ledgersDir, results, contracts } = await judgedRuns();
+    const { cases, report } = await promotionCases({
+      results,
+      ledgersDir,
+      contracts,
+      answers: () => ({ fewest: true }),
+    });
+    const later = cases.filter((shown) => shown.contract.version === 2);
+    expect(later.length).toBeGreaterThan(0);
+    for (const shown of later) {
+      expect(shown.judgment?.questions.map((question) => question.answers)).toEqual(["yes / no"]);
+      expect(shown.carryover.unanswered).toBe(0);
+      expect(shown.carryover.replayed).toBeGreaterThan(0);
+      const summary = report.populations.find((p) => p.population === shown.population);
+      expect(summary?.finished).toBe(0);
+      expect(summary?.against.join(" ")).not.toContain("left unfinished by provider errors");
+    }
+  });
+
+  it("doesn't count earlier runs no answers were given for, and says so", async () => {
+    const { ledgersDir, results, contracts } = await judgedRuns();
+    const { cases, report } = await promotionCases({ results, ledgersDir, contracts });
+    const later = cases.filter((shown) => shown.contract.version === 2);
+    expect(later.length).toBeGreaterThan(0);
+    for (const shown of later) {
+      // Only a run a blocker stopped needs no answers, and it never counts as clean.
+      expect(shown.agreement.every((row) => row.replayed === 0)).toBe(true);
+      expect(shown.carryover.unanswered).toBeGreaterThan(0);
+      expect(shown.carryover.line).toContain("counted: no answers to version 2's judgment");
+      const summary = report.populations.find((p) => p.population === shown.population);
+      expect(summary?.against.join(" ")).toContain(
+        "counted: no answers to the judgment were recorded",
+      );
+    }
+  });
+
+  it("shows blind labels on their own row, read for and against", async () => {
+    const { ledgersDir, results, contracts } = await judgedRuns();
+    const key = (n: number) => n.toString(16).padStart(64, "0");
+    const labels = blindLabelsSchema.parse({
+      labeledBy: "Riley Example",
+      at: "2026-06-02T09:00:00Z",
+      contract: { name: "expense_split", version: 2 },
+      labels: [1, 2, 3, 4].map((n) => ({ key: key(n), answers: { fewest: n === 1 } })),
+    });
+    const { cases, report } = await promotionCases({
+      results,
+      ledgersDir,
+      contracts,
+      answers: () => ({ fewest: true }),
+      blindLabels: [labels],
+    });
+    const shown = cases.find((candidate) => candidate.contract.version === 2);
+    const row = shown?.judgment?.agreement.find((r) => r.from === "blind_labels");
+    expect(row?.questions).toEqual([
+      {
+        question: "fewest",
+        agreed: { count: 1, of: 4 },
+        overruled: [2, 3, 4].map((n) => ({ kind: "label", key: key(n) })),
+      },
+    ]);
+    const summary = report.populations.find((p) => p.population === shown?.population);
+    expect(summary?.against).toContain(
+      "Riley Example's blind labels agreed with the model's per question: fewest 1/4; overruled often enough to reword or drop: fewest.",
+    );
+    // Version 1 has no judgment, so its cases say nothing about one.
+    const earlier = cases.find((candidate) => candidate.contract.version === 1);
+    expect(earlier?.judgment).toBeUndefined();
   });
 });
