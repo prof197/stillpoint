@@ -356,6 +356,38 @@ export const settledSchema = z.strictObject({
   chain: z.array(z.string().min(1)).min(2).optional(),
 });
 
+/**
+ * A person's approval of one irreversible act that carries out this run's settled work: the
+ * act's name, a hash of its exact payload, and every run whose settlement the payload draws on,
+ * this one included. An act runs only under an approval whose hash is its payload's, and never
+ * before each of those runs has settled. Only a person approves: an act can't be undone.
+ */
+export const actApprovedSchema = z.strictObject({
+  ...base,
+  by: personSchema,
+  type: z.literal("act_approved"),
+  act: z.string().min(1),
+  payloadHash: hash,
+  inputs: z.array(z.string().min(1)).min(1),
+});
+
+/**
+ * One attempt at an approved act, under the approval it names by seq: what it did, or why it
+ * failed. Recorded after the attempt, so the ledger holds every act that reached the outside
+ * system.
+ */
+export const actPerformedSchema = z.strictObject({
+  ...base,
+  type: z.literal("act_performed"),
+  act: z.string().min(1),
+  payloadHash: hash,
+  approvalSeq: z.number().int().positive(),
+  result: z.discriminatedUnion("ok", [
+    z.strictObject({ ok: z.literal(true), receipt: json.optional() }),
+    z.strictObject({ ok: z.literal(false), error: z.string().min(1) }),
+  ]),
+});
+
 export const ledgerEventSchema = z.discriminatedUnion("type", [
   runStartedSchema,
   lookupCalledSchema,
@@ -366,6 +398,8 @@ export const ledgerEventSchema = z.discriminatedUnion("type", [
   reviewedSchema,
   settledSchema,
   upstreamChangedSchema,
+  actApprovedSchema,
+  actPerformedSchema,
 ]);
 export type LedgerEvent = z.output<typeof ledgerEventSchema>;
 export type LedgerEventOf<T extends LedgerEvent["type"]> = Extract<LedgerEvent, { type: T }>;

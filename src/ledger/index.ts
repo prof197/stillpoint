@@ -2,7 +2,9 @@ export { casesOf, type LabeledCase, labeledCaseSchema, sourcesOfCase } from "./c
 export {
   type Actor,
   type Automated,
+  actApprovedSchema,
   actorSchema,
+  actPerformedSchema,
   automatedSchema,
   citationsSchema,
   type Decision,

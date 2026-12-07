@@ -241,6 +241,28 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
       );
     });
 
+    it("keeps an act's approval and its performance after the run settles", async () => {
+      const ledger = make();
+      const events = [...sampleRun("run-001"), ...actOn("run-001")];
+      await appendEach(ledger, events);
+      expect(await ledger.events("run-001")).toEqual(
+        events.map((event, i) => ({ ...event, seq: i + 1 })),
+      );
+    });
+
+    it("refuses an act approved by anyone but a person", async () => {
+      const ledger = make();
+      await appendEach(ledger, sampleRun("run-001"));
+      const [approved] = actOn("run-001");
+      for (const by of [agent, { kind: "automated", name: "replay" }] as const) {
+        await expectRefusal(
+          ledger.append({ ...approved, by } as unknown as LedgerEvent),
+          "invalid_event",
+        );
+      }
+      expect(await ledger.events("run-001")).toHaveLength(sampleRun("run-001").length);
+    });
+
     it("refuses a refill made by anyone but a reviewer", async () => {
       const ledger = make();
       const [first, refill] = chainedRun("run-002");
@@ -740,6 +762,32 @@ function chainedRun(runId: string): LedgerEvent[] {
       verdicts: [],
       changes: [],
       reason: "Synthetic: nothing to settle.",
+    },
+  ];
+}
+
+/** A person approves sending a run's settled values, and the send runs under that approval. */
+function actOn(runId: string): LedgerEvent[] {
+  const payloadHash = hashJson({ to: "example-group", total: 3000 });
+  return [
+    {
+      type: "act_approved",
+      runId,
+      at: "2026-08-01T09:10:00Z",
+      by: reviewer,
+      act: "send_requests",
+      payloadHash,
+      inputs: [runId],
+    },
+    {
+      type: "act_performed",
+      runId,
+      at: "2026-08-01T09:11:00Z",
+      by: { kind: "automated", name: "send_requests" },
+      act: "send_requests",
+      payloadHash,
+      approvalSeq: sampleRun(runId).length + 1,
+      result: { ok: true, receipt: { sent: 2 } },
     },
   ];
 }

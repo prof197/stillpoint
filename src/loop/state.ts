@@ -93,6 +93,8 @@ export function foldRun(events: readonly StoredEvent[]): RunState | undefined {
       case "run_started":
       case "offer_refused":
       case "judged":
+      case "act_approved":
+      case "act_performed":
         break;
     }
   }
