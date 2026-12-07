@@ -3,6 +3,7 @@ import {
   type Citation,
   createLoop,
   DEFAULT_BLOCKED_SUBMIT_LIMIT,
+  JUDGMENT_MAX_TOKENS,
   judgedFields,
   judgmentRequest,
   MemoryLedger,
@@ -38,7 +39,7 @@ export const EXPECTED = {
 export const JUDGMENT_OUTPUT = {
   expectedTokens: 1_000,
   /** The judgment source caps each reply here, so no call is billed for more. */
-  maxTokens: 4_096,
+  maxTokens: JUDGMENT_MAX_TOKENS,
 } as const;
 
 /** The most bytes JSON can spend on one UTF-16 code unit of a string: `\uXXXX`. */

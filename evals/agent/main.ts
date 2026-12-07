@@ -6,7 +6,7 @@ import { EVAL_CONTRACTS, readInputs } from "./contracts.ts";
 import { dryRun } from "./dry-run.ts";
 import { ADAPTERS, liveAgent, liveBudget, readModels, tierSchema } from "./fulfillers.ts";
 import { assertJudged, runHarness } from "./harness.ts";
-import type { LiveJudgment } from "./judgment.ts";
+import { budgetedSource, type LiveJudgment } from "./judgment.ts";
 import { PRICES_FILE, priceKey, readPrices } from "./prices.ts";
 import { describeError } from "./redact.ts";
 import { LEDGERS_DIR, type Provider, providerSchema, RESULTS_FILE } from "./results.ts";
@@ -29,12 +29,10 @@ import { LEDGERS_DIR, type Provider, providerSchema, RESULTS_FILE } from "./resu
  */
 
 /**
- * The source a live run's judged contracts are answered by. None is wired yet, so a live run
- * that includes a judged contract, the donor letter, refuses before calling anything rather
- * than settle its runs on the checks alone. Set it to the judgment layer's source, built over
- * the budget it's given.
+ * The source a live run's judged contracts are answered by: each contract's pinned model, called
+ * within the same spend cap as the agents and logged with them.
  */
-export const LIVE_JUDGMENT: LiveJudgment | undefined = undefined;
+export const LIVE_JUDGMENT: LiveJudgment = (budget) => budgetedSource(budget);
 
 const USAGE =
   "usage: main.ts --dry-run|--live [--tier mid|cheap (needed for --live)] [--providers a,b] [--contracts x,y] [--inputs a,b] [--out <dir> (live only)] [--prices <file> (dry run only)]";

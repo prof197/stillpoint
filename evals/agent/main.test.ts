@@ -4,7 +4,7 @@ import { inputTokenBound } from "./budget.ts";
 import { evalContract, readInputs } from "./contracts.ts";
 import { JUDGMENT_OUTPUT, judgmentRequestBytes } from "./dry-run.ts";
 import { readModels } from "./fulfillers.ts";
-import { LIVE_JUDGMENT, main } from "./main.ts";
+import { main } from "./main.ts";
 import { costOf, readPrices } from "./prices.ts";
 
 const FIXTURE_PRICES = fileURLToPath(new URL("./fixtures/prices.json", import.meta.url));
@@ -183,18 +183,6 @@ describe("--live", () => {
     expect(code).toBe(1);
     expect(output).toBe("No price for openai/gpt-6.2-sol in prices.json; nothing was called.");
     expect(output).not.toContain("test-key");
-  });
-
-  it("refuses a judged contract while no judgment source is wired, calling nothing", async () => {
-    expect(LIVE_JUDGMENT).toBeUndefined();
-    for (const key of KEYS) vi.stubEnv(key, "test-key-0123456789abcdef");
-    const lines: string[] = [];
-    const argv = ["--live", "--tier", "mid", "--contracts", "donor_thank_you"];
-    const code = await main(argv, (line) => lines.push(line), FIXTURE_PRICES);
-    expect(code).toBe(1);
-    expect(lines).toEqual([
-      "donor_thank_you has a judgment, and the harness has no judgment source to answer it; nothing was called.",
-    ]);
   });
 
   it("takes its prices only from the committed table", async () => {
