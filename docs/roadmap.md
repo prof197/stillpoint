@@ -395,15 +395,21 @@ notice.
       them one by one, and a threshold can depend on the work; it returns flag or info findings
       and can't return a blocker
 - [ ] Judgment runs only at a submit with no blockers, and never on a person's correction
+- [ ] A flag or judgment question can let the agent revise against it; a run that did always
+      goes to a person, and the model-based test checks it
 - [ ] Answers are cached by the questions, the model and a hash of the values read, so replay
       and CI never call a model; each judge is tested with fixed answers
+- [ ] Recorded runs get their judgment answers once, in a live run under the cap, and the cached
+      answers are committed so replay can judge them; a run without answers isn't counted
 - [ ] Info findings are recorded and shown but never route a run, so a new judgment can run in
       shadow until its agreement with people is known
 - [ ] The promotion case lists judged fields apart from code-checked and unchecked ones
 - [ ] Labeled cases show how often each question's answer agreed with the person, and a
       question people often overrule is flagged for rewording or dropping
-- [ ] The donor letter gains its judgment, with no slack for large gifts, and its case moves
-      tone from unchecked to judged
+- [ ] On the donor letter, a person's blind answers to the judgment questions on a sample of
+      letters supply the agreement until real reviews arrive
+- [ ] The donor letter gains its judgment, with no slack for large gifts, and its case lists the
+      letter as judged, apart from code-checked
 - [ ] Each run records what its judgment cost, and `stats` reports it per population
 - [ ] A release
 
