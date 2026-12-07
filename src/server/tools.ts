@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AnyContract, AnyLookup } from "../contract/index.ts";
+import { type AnyContract, type AnyLookup, dependenciesOf } from "../contract/index.ts";
 import {
   offerResultSchema,
   runViewSchema,
@@ -50,12 +50,7 @@ export function contractTools(contract: AnyContract): ContractTools {
   const name = (tool: string) => toolName(contract.name, tool);
   const offer = offerSchema(contract);
   return {
-    startRun: {
-      name: name("start_run"),
-      description: `Start a run of ${contract.name}: ${contract.description} Returns the run id, the fields to fill, the checks that judge them and the fields no check covers.`,
-      input: z.strictObject({ input: contract.input.describe("The run's input.") }),
-      output: startedRunSchema,
-    },
+    startRun: startRunTool(contract, name("start_run")),
     lookups: contract.lookups.map((lookup: AnyLookup) => ({
       name: name(lookup.name),
       description: `${lookup.description} The result is recorded as a source; cite it by the returned sourceId.`,
@@ -95,6 +90,52 @@ export function contractTools(contract: AnyContract): ContractTools {
       input: z.strictObject({ runId }),
       output: runViewSchema,
     },
+  };
+}
+
+/**
+ * `start_run`. A contract with dependencies also takes the upstream runs to fill its input from,
+ * and its input leaves out the keys they fill; one without keeps the tool it always had, so what
+ * its agents see doesn't change.
+ */
+function startRunTool(contract: AnyContract, name: string): ToolSpec {
+  const description = `Start a run of ${contract.name}: ${contract.description} Returns the run id, the fields to fill, the checks that judge them and the fields no check covers.`;
+  const dependencies = dependenciesOf(contract);
+  if (dependencies.length === 0) {
+    return {
+      name,
+      description,
+      input: z.strictObject({ input: contract.input.describe("The run's input.") }),
+      output: startedRunSchema,
+    };
+  }
+  // defineContract has already refused dependencies on an input that isn't an object.
+  const filled: Record<string, true> = {};
+  for (const { key } of dependencies) filled[key] = true;
+  const own = (contract.input as unknown as z.ZodObject).omit(filled as never);
+  const upstreamRunId = z.string().min(1).describe("A run id its start_run returned.");
+  const upstream = z.strictObject(
+    Object.fromEntries(
+      dependencies.map((dependency) => [
+        dependency.key,
+        (dependency.many ? z.array(upstreamRunId).min(1) : upstreamRunId).describe(
+          `The ${dependency.contract} ${dependency.many ? "runs, in the order the list should hold them," : "run"} whose ${dependency.fields.join(", ")} fill "${dependency.key}". ${
+            dependency.requirePriorSettlement
+              ? "Each must have settled."
+              : "Each must have submitted an offer with no blockers; the runs are then reviewed and settled together."
+          }`,
+        ),
+      ]),
+    ),
+  );
+  return {
+    name,
+    description: `${description} The upstream runs named fill ${dependencies.map((d) => `"${d.key}"`).join(", ")}; get_run shows their values, cited by the source ids returned.`,
+    input: z.strictObject({
+      input: own.optional().describe(`The run's input, without what the upstream runs fill.`),
+      upstream: upstream.describe("The upstream runs to fill the input from, by dependency."),
+    }),
+    output: startedRunSchema,
   };
 }
 

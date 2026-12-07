@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import type { AnyContract } from "../contract/index.ts";
+import { type AnyContract, dependenciesOf } from "../contract/index.ts";
 import { type RunApi, RunError } from "../loop/index.ts";
 import { contractTools, type ToolSpec } from "./tools.ts";
 
@@ -87,14 +87,18 @@ export function mountContractTools(
       return runId;
     };
 
+    const dependent = dependenciesOf(contract).length > 0;
     register(tools.startRun, (args) => {
-      only(args, ["input"]);
+      only(args, dependent ? ["input", "upstream"] : ["input"]);
       // The client's name and major version split runs into populations, because a client we
       // don't control can change its model and prompt under one name.
       const client = server.server.getClientVersion();
-      return api.startRun(contract.name, args.input, {
+      // The loop parses the upstream runs named, so a malformed one is refused and explained
+      // the same way on every path.
+      return api.startRun(contract.name, dependent ? (args.input ?? {}) : args.input, {
         ...(client === undefined ? {} : { client: { name: client.name, version: client.version } }),
         ...(options.label === undefined ? {} : { label: options.label }),
+        ...(dependent ? { upstream: args.upstream as never } : {}),
       });
     });
 
