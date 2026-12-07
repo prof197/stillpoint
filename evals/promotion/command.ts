@@ -1,7 +1,15 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type AnswersLookup, type AnyContract, type BlindLabels, formatCase } from "stillpoint";
+import {
+  type AnswersLookup,
+  type AnyContract,
+  type BlindLabels,
+  blindLabelsSchema,
+  formatCase,
+  readCacheFile,
+} from "stillpoint";
 import { LEDGERS_DIR, RESULTS_FILE, resultsSchema } from "../agent/results.ts";
 import { loadContracts, readJson } from "../load.ts";
 import { type PromotionCases, promotionCases, promotionReportSchema } from "./cases.ts";
@@ -21,14 +29,31 @@ export interface PromotionFiles {
   readonly blindLabels?: readonly BlindLabels[];
 }
 
+/** The judgment answers the committed runs were given once, live, so CI judges them with no key. */
+export const ANSWERS_FILE = new URL("../judgment/answers.jsonl", import.meta.url);
+/** People's blind label files, one JSON document each. */
+export const LABELS_DIR = new URL("../judgment/labels/", import.meta.url);
+
 export async function committedPromotionFiles(): Promise<PromotionFiles> {
+  const cached = readCacheFile(fileURLToPath(ANSWERS_FILE));
   return {
     resultsFile: fileURLToPath(RESULTS_FILE),
     ledgersDir: fileURLToPath(LEDGERS_DIR),
     reportFile: fileURLToPath(new URL("./results.json", import.meta.url)),
     markdownFile: fileURLToPath(new URL("./report.md", import.meta.url)),
     contracts: await loadContracts(new URL("../../examples/", import.meta.url)),
+    answers: (key) => cached.get(key)?.answers,
+    blindLabels: await readBlindLabels(fileURLToPath(LABELS_DIR)),
   };
+}
+
+/** Every label file in a folder, in name order; none when the folder doesn't exist yet. */
+export async function readBlindLabels(dir: string): Promise<BlindLabels[]> {
+  if (!existsSync(dir)) return [];
+  const names = readdirSync(dir)
+    .filter((name) => name.endsWith(".json"))
+    .sort();
+  return Promise.all(names.map((name) => readJson(join(dir, name), blindLabelsSchema)));
 }
 
 /**

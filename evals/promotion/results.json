@@ -164,6 +164,126 @@
       "carryover": "10 clean runs, all live: no earlier version of the contract has runs in this population."
     },
     {
+      "population": "donor_thank_you@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
+      "contract": "donor_thank_you",
+      "version": 2,
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "6d4560d584d578e46cac4b457f8a8dfb7d062a0c17d3cbfe66a5d9e8ebc9c7a3",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "for": [],
+      "against": [
+        "No person reviewed a clean run, so there's no agreement to read.",
+        "10 earlier runs aren't counted: no answers to the judgment were recorded for them."
+      ],
+      "carryover": "0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules."
+    },
+    {
+      "population": "donor_thank_you@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
+      "contract": "donor_thank_you",
+      "version": 2,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "c42c5360177a36afd31fd89ab7957d5903edc2c50fb77badd28f0b5e8be7323b",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "for": [],
+      "against": [
+        "No person reviewed a clean run, so there's no agreement to read.",
+        "10 earlier runs aren't counted: no answers to the judgment were recorded for them."
+      ],
+      "carryover": "0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules."
+    },
+    {
+      "population": "donor_thank_you@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a",
+      "contract": "donor_thank_you",
+      "version": 2,
+      "provider": "google",
+      "model": "gemini-4-hydrogen",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "0ed14b3c2867d3dd40b6d23427e7fa61467ba2c35cda07b2cba36e9106ca6562",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "for": [],
+      "against": [
+        "No person reviewed a clean run, so there's no agreement to read.",
+        "10 earlier runs aren't counted: no answers to the judgment were recorded for them."
+      ],
+      "carryover": "0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules."
+    },
+    {
+      "population": "donor_thank_you@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757",
+      "contract": "donor_thank_you",
+      "version": 2,
+      "provider": "google",
+      "model": "gemini-4-neon",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "1da9aec21f9a7000cd7a24c4680ac53022d0a346010eda776c98896955c8ac56",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "for": [],
+      "against": [
+        "No person reviewed a clean run, so there's no agreement to read.",
+        "10 earlier runs aren't counted: no answers to the judgment were recorded for them."
+      ],
+      "carryover": "0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules."
+    },
+    {
+      "population": "donor_thank_you@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
+      "contract": "donor_thank_you",
+      "version": 2,
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "eec32401e6e90da71a6234f9fe3c5bd1f89c1a4c8ba821eb170f7eced2188eda",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "for": [],
+      "against": [
+        "No person reviewed a clean run, so there's no agreement to read.",
+        "10 earlier runs aren't counted: no answers to the judgment were recorded for them."
+      ],
+      "carryover": "0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules."
+    },
+    {
+      "population": "donor_thank_you@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
+      "contract": "donor_thank_you",
+      "version": 2,
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "f4efb32e46e906dec5b2027d9d96f1b40ac040221c7110eaacde1038880a6c0e",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "for": [],
+      "against": [
+        "No person reviewed a clean run, so there's no agreement to read.",
+        "10 earlier runs aren't counted: no answers to the judgment were recorded for them."
+      ],
+      "carryover": "0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules."
+    },
+    {
       "population": "expense_split@1 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
       "contract": "expense_split",
       "version": 1,

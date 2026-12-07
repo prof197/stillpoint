@@ -91,6 +91,95 @@ Against:
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 
+## donor_thank_you@2
+
+| Provider  | Model             | Runs reviewed | Unfinished | People: clean, agreed | Automated: clean, agreed | Lower bound |
+| --------- | ----------------- | ------------- | ---------- | --------------------- | ------------------------ | ----------- |
+| anthropic | claude-haiku-5-5  | 0             | 0          | 0, 0                  | none                     | none        |
+| anthropic | claude-sonnet-5-5 | 0             | 0          | 0, 0                  | none                     | none        |
+| google    | gemini-4-hydrogen | 0             | 0          | 0, 0                  | none                     | none        |
+| google    | gemini-4-neon     | 0             | 0          | 0, 0                  | none                     | none        |
+| openai    | gpt-6-luna        | 0             | 0          | 0, 0                  | none                     | none        |
+| openai    | gpt-6.2-sol       | 0             | 0          | 0, 0                  | none                     | none        |
+
+### anthropic claude-haiku-5-5
+
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+For:
+
+- nothing
+
+Against:
+
+- No person reviewed a clean run, so there's no agreement to read.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
+
+### anthropic claude-sonnet-5-5
+
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+For:
+
+- nothing
+
+Against:
+
+- No person reviewed a clean run, so there's no agreement to read.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
+
+### google gemini-4-hydrogen
+
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+For:
+
+- nothing
+
+Against:
+
+- No person reviewed a clean run, so there's no agreement to read.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
+
+### google gemini-4-neon
+
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+For:
+
+- nothing
+
+Against:
+
+- No person reviewed a clean run, so there's no agreement to read.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
+
+### openai gpt-6-luna
+
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+For:
+
+- nothing
+
+Against:
+
+- No person reviewed a clean run, so there's no agreement to read.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
+
+### openai gpt-6.2-sol
+
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+For:
+
+- nothing
+
+Against:
+
+- No person reviewed a clean run, so there's no agreement to read.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
+
 ## expense_split@1
 
 | Provider  | Model             | Runs reviewed | Unfinished | People: clean, agreed | Automated: clean, agreed | Lower bound |
@@ -803,6 +892,372 @@ Decisions
   none
 
 Case ee43ee1d357c526a221792f86dca81ff79ba7b36c39170cd1d5d585a3ed3753e
+```
+
+### donor_thank_you@2 anthropic claude-haiku-5-5
+
+```text
+Promotion case for donor_thank_you@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3
+donor_thank_you version 2, at assist, read at 2026-12-06T20:58:00.043Z
+
+Agreement, people: no clean runs reviewed
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+Moved by replay: none
+
+Settled unread at auto: nothing; every field is checked and judged
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (thanksThisGift, readsWarm, register)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  thanksThisGift: Does the letter thank the donor for this specific gift? (yes / no; reads letter)
+  readsWarm: Would the donor read this letter as warm and personal? (yes / no; reads letter)
+  register: Which best describes the letter's register? (formal / warm / casual; reads letter)
+  Agreement with the model, answers in a person's reviews
+    thanksThisGift  agreed none
+    readsWarm       agreed none
+    register        agreed none
+  overruled often: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  no runs yet
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  no reviews yet
+
+Decisions
+  none
+
+Case 6d4560d584d578e46cac4b457f8a8dfb7d062a0c17d3cbfe66a5d9e8ebc9c7a3
+```
+
+### donor_thank_you@2 anthropic claude-sonnet-5-5
+
+```text
+Promotion case for donor_thank_you@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0
+donor_thank_you version 2, at assist, read at 2026-12-06T20:58:00.043Z
+
+Agreement, people: no clean runs reviewed
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+Moved by replay: none
+
+Settled unread at auto: nothing; every field is checked and judged
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (thanksThisGift, readsWarm, register)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  thanksThisGift: Does the letter thank the donor for this specific gift? (yes / no; reads letter)
+  readsWarm: Would the donor read this letter as warm and personal? (yes / no; reads letter)
+  register: Which best describes the letter's register? (formal / warm / casual; reads letter)
+  Agreement with the model, answers in a person's reviews
+    thanksThisGift  agreed none
+    readsWarm       agreed none
+    register        agreed none
+  overruled often: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  no runs yet
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  no reviews yet
+
+Decisions
+  none
+
+Case c42c5360177a36afd31fd89ab7957d5903edc2c50fb77badd28f0b5e8be7323b
+```
+
+### donor_thank_you@2 google gemini-4-hydrogen
+
+```text
+Promotion case for donor_thank_you@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a
+donor_thank_you version 2, at assist, read at 2026-12-06T20:58:00.043Z
+
+Agreement, people: no clean runs reviewed
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+Moved by replay: none
+
+Settled unread at auto: nothing; every field is checked and judged
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (thanksThisGift, readsWarm, register)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  thanksThisGift: Does the letter thank the donor for this specific gift? (yes / no; reads letter)
+  readsWarm: Would the donor read this letter as warm and personal? (yes / no; reads letter)
+  register: Which best describes the letter's register? (formal / warm / casual; reads letter)
+  Agreement with the model, answers in a person's reviews
+    thanksThisGift  agreed none
+    readsWarm       agreed none
+    register        agreed none
+  overruled often: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  no runs yet
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  no reviews yet
+
+Decisions
+  none
+
+Case 0ed14b3c2867d3dd40b6d23427e7fa61467ba2c35cda07b2cba36e9106ca6562
+```
+
+### donor_thank_you@2 google gemini-4-neon
+
+```text
+Promotion case for donor_thank_you@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757
+donor_thank_you version 2, at assist, read at 2026-12-06T20:58:00.043Z
+
+Agreement, people: no clean runs reviewed
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+Moved by replay: none
+
+Settled unread at auto: nothing; every field is checked and judged
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (thanksThisGift, readsWarm, register)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  thanksThisGift: Does the letter thank the donor for this specific gift? (yes / no; reads letter)
+  readsWarm: Would the donor read this letter as warm and personal? (yes / no; reads letter)
+  register: Which best describes the letter's register? (formal / warm / casual; reads letter)
+  Agreement with the model, answers in a person's reviews
+    thanksThisGift  agreed none
+    readsWarm       agreed none
+    register        agreed none
+  overruled often: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  no runs yet
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  no reviews yet
+
+Decisions
+  none
+
+Case 1da9aec21f9a7000cd7a24c4680ac53022d0a346010eda776c98896955c8ac56
+```
+
+### donor_thank_you@2 openai gpt-6-luna
+
+```text
+Promotion case for donor_thank_you@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a
+donor_thank_you version 2, at assist, read at 2026-12-06T20:58:00.043Z
+
+Agreement, people: no clean runs reviewed
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+Moved by replay: none
+
+Settled unread at auto: nothing; every field is checked and judged
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (thanksThisGift, readsWarm, register)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  thanksThisGift: Does the letter thank the donor for this specific gift? (yes / no; reads letter)
+  readsWarm: Would the donor read this letter as warm and personal? (yes / no; reads letter)
+  register: Which best describes the letter's register? (formal / warm / casual; reads letter)
+  Agreement with the model, answers in a person's reviews
+    thanksThisGift  agreed none
+    readsWarm       agreed none
+    register        agreed none
+  overruled often: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  no runs yet
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  no reviews yet
+
+Decisions
+  none
+
+Case eec32401e6e90da71a6234f9fe3c5bd1f89c1a4c8ba821eb170f7eced2188eda
+```
+
+### donor_thank_you@2 openai gpt-6.2-sol
+
+```text
+Promotion case for donor_thank_you@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6
+donor_thank_you version 2, at assist, read at 2026-12-06T20:58:00.043Z
+
+Agreement, people: no clean runs reviewed
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 2's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+Moved by replay: none
+
+Settled unread at auto: nothing; every field is checked and judged
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (thanksThisGift, readsWarm, register)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  thanksThisGift: Does the letter thank the donor for this specific gift? (yes / no; reads letter)
+  readsWarm: Would the donor read this letter as warm and personal? (yes / no; reads letter)
+  register: Which best describes the letter's register? (formal / warm / casual; reads letter)
+  Agreement with the model, answers in a person's reviews
+    thanksThisGift  agreed none
+    readsWarm       agreed none
+    register        agreed none
+  overruled often: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  no runs yet
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  no reviews yet
+
+Decisions
+  none
+
+Case f4efb32e46e906dec5b2027d9d96f1b40ac040221c7110eaacde1038880a6c0e
 ```
 
 ### expense_split@1 anthropic claude-haiku-5-5
