@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
-import { ActRefusal, type AnyAct, actsOf, createActRunner, isAct } from "../../acts/index.ts";
-import { LedgerRefusal, type StoredEventOf } from "../../ledger/index.ts";
-import { type ImportModule, importFromPath } from "../check.ts";
-import type { HandlerOptions } from "../create.ts";
-import { CommandFailure, type Handlers } from "../handlers.ts";
+import { ActRefusal, type AnyAct, actsOf, createActRunner, isAct } from "../acts/index.ts";
+import { LedgerRefusal, type StoredEventOf } from "../ledger/index.ts";
+import { type ImportModule, importFromPath } from "./check.ts";
+import type { HandlerOptions } from "./create.ts";
+import { CommandFailure, type Handlers } from "./handlers.ts";
 
 /**
  * The act commands' handlers. Acts are code, as contracts are, so approving one loads the modules
