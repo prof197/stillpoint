@@ -782,7 +782,9 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
       const views: RunView[] = [];
       for (const start of await ledger.runs(filter)) {
         const state = foldRun(await ledger.events(start.runId));
-        if (state?.status === "review") views.push(await viewOf(state, starts));
+        if (state !== undefined && (state.status === "review" || isStale(state))) {
+          views.push(await viewOf(state, starts));
+        }
       }
       return views;
     },

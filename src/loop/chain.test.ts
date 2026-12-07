@@ -211,6 +211,12 @@ describe("a chain at assist", () => {
     ]);
     expect(view.reasons[0]?.message).toMatch(/corrected amount in upstream run run-002/);
     expect(view.input).toEqual({ parts: [{ amount: 300 }, { amount: 450 }] });
+    // It stays in the review queue, open, so a person sees what the chain waits on.
+    expect((await loop.waiting()).map((w) => [w.runId, w.status])).toEqual([
+      [a, "review"],
+      [b, "review"],
+      [total, "open"],
+    ]);
     // The approval no longer covers it, and its stale draft can't be approved.
     expect(await rejection(loop.approve(total, { by: "reviewer-one", offerSeq: 2 }))).toBe(
       "not_in_review",

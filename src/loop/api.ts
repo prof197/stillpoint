@@ -323,7 +323,11 @@ export interface RunDetail {
  * decision of its own and settles with the chain on that submit.
  */
 export interface ReviewApi {
-  /** Runs waiting for a person, optionally for one population, oldest first. */
+  /**
+   * Runs waiting for a person, optionally for one population, oldest first. A refilled run,
+   * back with its agent, is listed too, open with its `refilled` reason: its chain waits on it,
+   * and a person may correct it in its agent's place.
+   */
   waiting(filter?: { readonly population?: string }): Promise<readonly RunView[]>;
   show(runId: string): Promise<RunDetail>;
   approve(runId: string, input: z.input<typeof approveInputSchema>): Promise<ReviewResult>;
