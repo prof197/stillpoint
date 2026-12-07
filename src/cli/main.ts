@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import type { AnyContract } from "../contract/index.ts";
+import type { AnyContract, JudgmentSource } from "../contract/index.ts";
+import { cachedSource, fileCache, liveJudgment, liveJudgmentProblems } from "../judgment/index.ts";
 import type { SqliteLedger } from "../ledger/sqlite/index.ts";
 import { createLoop } from "../loop/index.ts";
 import { serveStdio } from "../server/index.ts";
@@ -33,26 +34,57 @@ async function open(db: string): Promise<SqliteLedger> {
   return ledger;
 }
 
-function loopOver(ledger: SqliteLedger, contracts: readonly AnyContract[]) {
+function loopOver(
+  ledger: SqliteLedger,
+  contracts: readonly AnyContract[],
+  judgment: JudgmentSource,
+) {
   return createLoop({
     ledger,
     contracts,
     now: () => new Date().toISOString(),
     newRunId: () => randomUUID(),
+    judgment,
   });
 }
+
+// Reviews and corrections never reach a judgment: a person's decision is the label, and the
+// loop asks a source only at an agent's submit. The loop still refuses a judged contract with
+// no source at all, so a correction of a judged contract's run gets one that would say why,
+// should it ever be asked.
+const reviewsNeverJudge: JudgmentSource = async () => ({
+  ok: false,
+  error: "Reviews never judge",
+  costUsd: 0,
+});
 
 const handlers = createHandlers({
   openReview: async (db, contracts) => {
     // A review reads runs that were served into a ledger; a missing file is a mistyped path,
     // and opening it would leave an empty ledger behind.
     if (!existsSync(db)) throw new CommandFailure([`There's no ledger at ${db}`]);
-    return loopOver(await open(db), contracts);
+    return loopOver(await open(db), contracts, reviewsNeverJudge);
   },
-  serve: async ({ db, contracts, label }) => {
+  serve: async ({ db, contracts, label, answers, liveJudgment: live }) => {
+    // A missing key is found before serving, not by the first submit that needs it.
+    if (live === true) {
+      const models = contracts.flatMap((contract) =>
+        contract.judgment === undefined ? [] : [contract.judgment.model],
+      );
+      const problems = liveJudgmentProblems(models);
+      if (problems.length > 0) throw new CommandFailure(problems);
+    }
+    const judgment = cachedSource(
+      fileCache(answers ?? "stillpoint-answers.jsonl"),
+      live === true ? liveJudgment() : undefined,
+    );
     const ledger = await open(db);
     // stdout carries the protocol, so nothing else may write to it from here on.
-    await serveStdio(loopOver(ledger, contracts), contracts, label === undefined ? {} : { label });
+    await serveStdio(
+      loopOver(ledger, contracts, judgment),
+      contracts,
+      label === undefined ? {} : { label },
+    );
     serving = true;
   },
   openLedger: async (db) => {
