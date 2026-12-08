@@ -738,6 +738,37 @@ run by its checks alone, so the table showed no flag at the letter. Runs are now
 answers their ledgers recorded, and replay moved exactly the 11 flagged runs, each still good,
 with its flag counted at an unscored field.
 
+Versions 3 and 4 replace version 2's three questions with one warmth question on a scale from 1
+to 5, each level written as what the letter does. A large gift's letter needs level 4, any other
+gift's level 3, and a person's answer agrees with the model's within one level. Neither version
+changes what the agent sees, so the recorded runs carry over through replay once they have
+answers, and each version got its answers once, in a live pass under the cap, for the runs' 118
+distinct judgment requests.
+
+Version 3 put 115 of the 118 letters at level 2 and 3 at level 3. Its wording contradicted
+itself: level 3 gave "its work" as an example of what a letter may say the gift supports, while
+its criteria sent a letter that fell between two levels to the lower one, so a generic line such
+as "your support helps us carry out our work" read as short of level 3. Under its bars nearly
+every run drew the flag: its promotion report showed a clean run in 1 of 12 populations, and the
+never-varies reading named warmth in 9 (`git show 2c3ffed:evals/promotion/report.md`).
+
+Version 4 fixes the contradiction without lowering the bar. Level 3 says outright that a generic
+mention of the Fund's work or mission counts, and the lower of two levels applies only when a
+letter matches neither level's text; the bars don't change. It puts 61 letters at level 3, 56 at
+level 2 and 1 at level 4 (`npm run judgments`, which tallies each version's answers from the
+committed cache). The letters left at 2 thank the donor with a line such as "your support makes a
+real difference", which names nothing the gift goes to. Ten of the 12 populations now have clean
+runs. Both Claude Sonnet 5.5 populations still have none: the judge put all 10 of each one's
+letters at level 2, and the never-varies reading names them, along with one Claude Haiku 5.5 and
+one Gemini 4 Neon population whose letters all sit at level 3 (`npm run promotion`). Version 3
+stays frozen under [`examples/donor-letter/v3/`](examples/donor-letter/v3/README.md), replayable
+with its own answers. The two passes cost $0.6335 together, bringing the spend log to $5.5953 of
+the $40 cap (`npm run agent-evals -- --dry-run`).
+
+Only a gift with items or a donor's note gives a letter something particular to say, so a large
+gift's letter rarely reaches level 4. Inputs that give the agent real material, such as the
+Fund's programs and donors' notes, are left for the harder eval inputs before the public release.
+
 The judge is an Anthropic model for every letter, including those Claude models wrote, Claude
 Sonnet 5.5's own among them. A model may favor writing like its own, and nothing here measures
 whether it does. The check on that is agreement with people, and it isn't measured yet: the
