@@ -1,6 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { CachedAnswers } from "stillpoint";
 import {
   type Automated,
   casesOf,
@@ -18,7 +19,7 @@ import {
 import { afterEach, describe, expect, it } from "vitest";
 import { Budget, inputTokenBound as budgetInputTokenBound } from "../agent/budget.ts";
 import { readPrices } from "../agent/prices.ts";
-import { planBackfill, requestsOf } from "./backfill.ts";
+import { formatAnswerTally, planBackfill, requestsOf } from "./backfill.ts";
 import { type JudgmentFiles, judgmentsCommand } from "./command.ts";
 import { contract, toyBase } from "./toy-contract.ts";
 
@@ -201,6 +202,30 @@ describe("the backfill's requests", () => {
   });
 });
 
+describe("the answer tally", () => {
+  it("counts each question's answers over the requests the cache holds, in order", async () => {
+    const runs = await playRuns();
+    const [first, second] = requestsOf(contract, runs).requests.map(({ request }) => request.key);
+    if (first === undefined || second === undefined) throw new Error("two requests expected");
+    const model = { provider: "anthropic", id: "claude-sonnet-5-5" };
+    const cached = (key: string, answers: CachedAnswers["answers"]): [string, CachedAnswers] => [
+      key,
+      { key, model, answers, costUsd: 0, at: AT },
+    ];
+    const cache = new Map([cached(first, { warm: false, register: "plain" })]);
+    expect(formatAnswerTally(contract, runs, cache)).toEqual([
+      "toy_note@1: the cache answers 1 of the 2 distinct requests its runs recorded no answers for.",
+      "  warm: no ×1",
+      "  register: plain ×1",
+    ]);
+    cache.set(...cached(second, { warm: true, register: "plain" }));
+    expect(formatAnswerTally(contract, runs, cache).slice(1)).toEqual([
+      "  warm: no ×1, yes ×1",
+      "  register: plain ×2",
+    ]);
+  });
+});
+
 describe("judgment costs", () => {
   it("are priced as the agent evals' spend cap prices them", async () => {
     const table = readPrices();
@@ -283,6 +308,9 @@ describe("npm run judgments", () => {
     expect(output).toContain("toy_note@1: 3 recorded cases need judgment, 2 distinct requests.");
     expect(output).toContain("0 cached, 2 to answer.");
     expect(output).toMatch(/Worst case \$\d+\.\d{4}; expected \$\d+\.\d{4}/);
+    expect(output).toContain(
+      "toy_note@1: the cache answers 0 of the 2 distinct requests its runs recorded no answers for.",
+    );
     expect(output).toContain("Dry run: nothing was called.");
     expect(sent).toEqual([]);
     expect(existsSync(files.answersFile)).toBe(false);

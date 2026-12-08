@@ -1,6 +1,7 @@
 import {
   type AnyContract,
   answersFromEvents,
+  type CachedAnswers,
   cachedSource,
   casesOf,
   JUDGMENT_PRICES,
@@ -139,6 +140,40 @@ export function formatPlan(plan: Plan): string[] {
     `${plan.cached} cached, ${plan.missing.length} to answer.`,
     `Worst case $${plan.worstUsd.toFixed(4)}; expected $${plan.expectedUsd.toFixed(4)}, at ${TYPICAL_OUTPUT_TOKENS} output tokens a call and ${BYTES_PER_INPUT_TOKEN} bytes an input token.`,
   ];
+}
+
+/**
+ * How the cache answered the runs' requests under `contract`, question by question: each answer
+ * with the number of distinct requests that got it. This is how a reworded question's effect is
+ * read from the committed cache with no key, since the cache's keys don't name a version.
+ */
+export function formatAnswerTally(
+  contract: AnyContract,
+  runs: readonly (readonly StoredEvent[])[],
+  cache: ReadonlyMap<string, CachedAnswers>,
+): string[] {
+  const { requests } = requestsOf(contract, runs);
+  const answered = requests.flatMap(({ request }) => {
+    const cached = cache.get(request.key);
+    return cached === undefined ? [] : [cached.answers];
+  });
+  const label = `${contract.name}@${contract.version}`;
+  // A run that recorded its own answers, judged live at its submit, asks the cache nothing.
+  const lines = [
+    `${label}: the cache answers ${answered.length} of the ${requests.length} distinct requests its runs recorded no answers for.`,
+  ];
+  for (const question of Object.keys(contract.judgment?.questions ?? {})) {
+    const counts = new Map<string, number>();
+    for (const answers of answered) {
+      const value = (answers as Record<string, unknown>)[question];
+      const shown = value === true ? "yes" : value === false ? "no" : String(value);
+      counts.set(shown, (counts.get(shown) ?? 0) + 1);
+    }
+    const ordered = [...counts].sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }));
+    const shown = ordered.map(([answer, count]) => `${answer} ×${count}`).join(", ");
+    lines.push(`  ${question}: ${shown === "" ? "none" : shown}`);
+  }
+  return lines;
 }
 
 /**

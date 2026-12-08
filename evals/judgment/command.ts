@@ -8,11 +8,22 @@ import {
 } from "stillpoint";
 import { Budget, SPEND_CAP_USD } from "../agent/budget.ts";
 import type { PriceTable } from "../agent/prices.ts";
-import { answerMissing, budgetedJudgment, formatPlan, planBackfill } from "./backfill.ts";
+import {
+  answerMissing,
+  budgetedJudgment,
+  formatAnswerTally,
+  formatPlan,
+  planBackfill,
+} from "./backfill.ts";
 
 /** What the backfill reads and writes. */
 export interface JudgmentFiles {
   readonly contract: AnyContract;
+  /**
+   * The contract's frozen earlier versions, whose answers are tallied beside the current one's
+   * but never asked for: only the current version takes new answers.
+   */
+  readonly earlier?: readonly AnyContract[];
   /** The contract's committed run ledgers, one JSONL file per run. */
   readonly ledgersDir: string;
   /** The committed answer cache, appended to with `--live`. */
@@ -63,13 +74,17 @@ export async function judgmentsCommand(
   if (!existsSync(files.ledgersDir)) {
     return { output: `No recorded runs at ${files.ledgersDir}.`, exitCode: 1 };
   }
-  const plan = planBackfill(
-    contract,
-    readRunFiles(files.ledgersDir),
-    new Set(readCacheFile(files.answersFile).keys()),
-  );
+  const runs = readRunFiles(files.ledgersDir);
+  const plan = planBackfill(contract, runs, new Set(readCacheFile(files.answersFile).keys()));
   const lines = formatPlan(plan);
+  const tally = () => {
+    const cache = readCacheFile(files.answersFile);
+    return [...(files.earlier ?? []), contract]
+      .filter((version) => version.judgment !== undefined)
+      .flatMap((version) => formatAnswerTally(version, runs, cache));
+  };
   if (!args.includes("--live")) {
+    lines.push(...tally());
     lines.push(
       "Dry run: nothing was called. With --live, the missing ones are answered within the spend cap.",
     );
@@ -100,6 +115,7 @@ export async function judgmentsCommand(
   );
   for (const { runId, error } of result.failed) lines.push(`  ${runId}: ${error}`);
   if (result.stopped !== undefined) lines.push(`Stopped: ${result.stopped}`);
+  lines.push(...tally());
   const failed = result.stopped !== undefined || result.failed.length > 0;
   return { output: lines.join("\n"), exitCode: failed ? 1 : 0 };
 }
