@@ -560,8 +560,9 @@ notice.
 - [ ] Every judgment question carries written criteria, and a choice question's options are
       mutually exclusive
 - [ ] A reading flags a judgment question whose answers never vary
-- [ ] The donor letter's questions are rewritten: `thanksThisGift` becomes a code check or is
-      dropped, and `register` gets mutually exclusive options
+- [ ] The donor letter's questions are rewritten: thanksThisGift is dropped, and readsWarm and
+      register become one warmth scale from 1 to 5, compared within 1
+- [ ] Stats report runs that settled with their chain apart from runs settled without review
 - [ ] A release
 
 ## Before the public release
@@ -572,3 +573,4 @@ notice.
 - [ ] A review of the README and DESIGN.md as public text
 - [ ] Dropping Node 22
 - [ ] Publishing to npm
+- [ ] A package name: `stillpoint` is taken on npm, so publish under a scope or a new name
