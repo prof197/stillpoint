@@ -344,9 +344,17 @@ nothing over.
 
 `stats` gives each population's readings, each linked to the runs behind it: a field people
 often correct that no check covers, corrections citing facts no lookup returned, a flag people
-mostly mark wrong, a blocker people often override, a judgment question people often overrule,
-and rising corrections in spot checks at auto. They read people's reviews only, and they read through a view of the ledger that can't
-record anything, so a reading can suggest a change to a contract but never make one.
+mostly mark wrong, a blocker people often override, a judgment question people often overrule
+(on a scale, by more than its tolerance), and rising corrections in spot checks at auto. All but
+one read people's reviews, and every one reads through a view of the ledger that can't record
+anything, so a reading can suggest a change to a contract but never make one.
+
+The one that doesn't read reviews is for a judgment question whose answers never vary: once at
+least 10 runs have answers and the model gave every one of them the same answer, it names the
+question and links those runs, since a question that tells no work apart vets nothing. It reads
+the model's own answers, one per run, from its latest successful judgment or, for a run recorded
+before its contract had a judgment, from the committed cache, so it sees the answers agreement
+compares. The promotion case lists such questions too.
 
 Each reading fires at a count and a share, and those are defaults to tune, not findings: they
 were chosen before any population had people's reviews to read, and the library's `statsOf`
