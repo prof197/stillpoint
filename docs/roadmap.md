@@ -484,22 +484,75 @@ notice.
       (`git ls-remote --tags origin v0.4.0`).
 ## M6: Dependencies, fulfiller swaps and approved acts
 
-- [ ] Contracts declare dependencies; a dependency may set `requirePriorSettlement`, which
+- [x] Contracts declare dependencies; a dependency may set `requirePriorSettlement`, which
       defaults to false
-- [ ] A downstream run names one or more upstream runs. Without `requirePriorSettlement` it
+
+      Evidence: `npm test`: `src/contract/dependencies.test.ts` passes 11 tests, among them "is
+      kept on the contract, and resolves with its defaults in the order declared" and "types its
+      keys against the input".
+- [x] A downstream run names one or more upstream runs. Without `requirePriorSettlement` it
       starts from their offers once they have no blockers, and the linked runs form one chain:
       one review if any run needs a person, each correction on the run that owns the field, one
       settlement for the chain. With it, the downstream run waits for each upstream settlement
-- [ ] Downstream evidence counts only runs whose upstream fields were accepted unchanged
-- [ ] A labeled case replays offline: its recorded lookup results are served again, so any
-      fulfiller sees the same inputs
-- [ ] A cheaper fulfiller fills a contract only after it reproduces the accepted values on the
-      generated evals; it then starts at assist, with its replay result in its promotion case
-- [ ] The expense split compiles down to plain code that reproduces every generated eval
-- [ ] An irreversible act runs only with an approval bound to a hash of its exact payload, never
-      before its inputs settle, and removing either guard makes a test fail
-- [ ] A release
 
+      Evidence: `npm test`: `src/loop/chain.test.ts` passes 15 tests, among them "fills the
+      input from each run's values, records each as a source, and returns them", "is reviewed as
+      one, and settles together once every run is decided", "refills the run downstream of a
+      correction, sends it back to its agent, and settles after" and "waits for a run a
+      dependency must see settled, and starts from its settlement after";
+      `src/loop/chain-model.test.ts` "never settles part of a chain, a stale draft or a run before
+      its upstream" passes; `test/e2e/chain.test.ts` "reviews two trips and their netting as one,
+      refills on a correction, and settles together" and "starts a netting from two trips' runs
+      over start_run, and approves the rest from the CLI" pass, fanning two trips into one
+      settle-up in process and over MCP.
+- [x] Downstream evidence counts only runs whose upstream fields were accepted unchanged
+
+      Evidence: `npm test`: `src/promotion/case/upstream.test.ts` "counts only runs whose
+      upstream fields settled as given, and lists the rest with why" and `test/e2e/chain.test.ts`
+      "counts a netting whose trip transfers were corrected, but not one whose trip balances
+      were" pass.
+- [x] A labeled case replays offline: its recorded lookup results are served again, so any
+      fulfiller sees the same inputs
+
+      Evidence: `npm test`: `src/run/replay.test.ts` passes 10 tests, among them "serves the
+      case's recorded results again, calling nothing live", "fails a call the case never made,
+      and records it as a failed lookup" and "judges from the recorded answers for the request's
+      key".
+- [x] A cheaper fulfiller fills a contract only after it reproduces the accepted values on the
+      generated evals; it then starts at assist, with its replay result in its promotion case
+
+      Evidence: `npm test`: `src/run/qualify.test.ts` "lets a swap fill the contract only while
+      its latest replay missed nothing" and `examples/expense-split/swap.test.ts` "is refused
+      until a replay reproduces every case, then starts at assist" pass; `npm run evals`:
+      `evals/qualify/qualify.test.ts` "then fills the contract as a swap, starting at assist, with
+      its replay in its case" passes. With the swap guard taken out of `src/loop/loop.ts` by
+      hand, 3 tests fail.
+- [x] The expense split compiles down to plain code that reproduces every generated eval
+
+      Evidence: `npm run evals`: `evals/qualify/qualify.test.ts` "reproduces every case" and
+      "matches the committed report" pass; [the report](../evals/qualify/report.md) shows
+      `plain_splitter`, plain code with no model, reproducing 60 of 60 cases of expense_split
+      version 1.
+- [x] An irreversible act runs only with an approval bound to a hash of its exact payload, never
+      before its inputs settle, and removing either guard makes a test fail
+
+      Evidence: `npm test`: `src/acts/runner.test.ts` "runs an approved act on settled inputs
+      once, and records the approval and the attempt", "refuses a payload changed since it was
+      approved, calling nothing" and "refuses to perform before every input settles, calling
+      nothing" pass on the in-memory and SQLite ledgers, and "the payload's hash is what keeps a
+      changed payload from running" and "settlement is what keeps an act from running before its
+      inputs settle" build the runner without each guard and see it fail;
+      `test/e2e/acts.test.ts` "performs once, on the exact payload approved, and shows the
+      record" passes. With the payload guard taken out of the runner by hand, 5 tests fail; with
+      the settlement guard taken out, 10 fail.
+- [x] A release
+
+      Evidence: DESIGN.md's Chains, Taking over from the agent and Irreversible acts sections;
+      README's Chains and Irreversible acts sections, and "The example chain" and "Plain code in
+      place of the agent" under Outcomes; `package.json` and `STILLPOINT_VERSION` are 0.5.0,
+      which `test/version.test.ts` holds equal; `npm run release -- 0.5.0 --push` tags this
+      commit `v0.5.0` after the full check passes on it, and pushes main and the tag together
+      (`git ls-remote --tags origin v0.5.0`).
 ## M7: Judgment questions
 
 - [ ] A judgment question can take a scale answer, such as 1 to 5, with a written description for
