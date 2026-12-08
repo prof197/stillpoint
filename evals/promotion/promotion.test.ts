@@ -159,6 +159,36 @@ describe("readCase", () => {
       "1 correction was made against labels withdrawn after the run; the case shows it and doesn't count it.",
     );
   });
+
+  it("reads a scale question's agreement exactly and within its tolerance", () => {
+    const read = readCase(
+      sampleCase({
+        judgment: {
+          model: { provider: "anthropic", id: "model-a" },
+          questions: [],
+          agreement: [
+            {
+              from: "person",
+              questions: [
+                {
+                  question: "warmth",
+                  agreed: { count: 1, of: 4 },
+                  withinTolerance: { tolerance: 1, agreed: { count: 3, of: 4 } },
+                  overruled: [{ kind: "review", runId: "run-004", reviewSeq: 5 }],
+                },
+                { question: "thanks", agreed: { count: 4, of: 4 }, overruled: [] },
+              ],
+              unmatched: [],
+            },
+          ],
+          overruled: [],
+        },
+      }),
+    );
+    expect(read.for).toContain(
+      "People's answers in review agreed with the model's per question: warmth 1/4 (3/4 within 1), thanks 4/4.",
+    );
+  });
 });
 
 describe("the promotion cases on the committed eval ledgers", () => {

@@ -242,13 +242,16 @@ export interface CaseJudgment {
   readonly agreement: readonly AnswerAgreement[];
   /**
    * Questions people's answers overrule at least as often as the overruled-question reading's
-   * default threshold, from reviews or from one file of blind labels, never the two pooled.
+   * default threshold, from reviews or from one file of blind labels, never the two pooled. On
+   * a scale, only an answer beyond the question's tolerance overrules.
    */
   readonly overruled: readonly {
     readonly question: string;
     readonly from: "reviews" | "blind_labels";
     readonly labeledBy?: string;
     readonly overruled: Rate;
+    /** The question's tolerance in levels, when above 0: a scale's. */
+    readonly tolerance?: number;
   }[];
 }
 

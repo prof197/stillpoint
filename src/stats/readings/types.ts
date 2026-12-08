@@ -70,8 +70,13 @@ export type Reading =
       readonly from: "reviews" | "blind_labels";
       /** For blind labels, who labeled. */
       readonly labeledBy?: string;
-      /** Answers differing from the model's, of the answers compared with it. */
+      /**
+       * Answers differing from the model's beyond the question's tolerance, of the answers
+       * compared with it: on a scale, an answer within the tolerance agrees.
+       */
       readonly overruled: Rate;
+      /** The question's tolerance in levels, when above 0: a scale's. */
+      readonly tolerance?: number;
       /** The reviewed runs whose answers overruled it; none for blind labels. */
       readonly runIds: readonly string[];
       /** The request keys of the blind labels that overruled it; none for reviews. */

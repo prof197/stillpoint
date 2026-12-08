@@ -299,8 +299,16 @@ function readJudgment(shown: PromotionCase, pros: string[], cons: string[]): voi
         : row.from === "person"
           ? "People's answers in review"
           : "The automated reviewer's answers";
+    // A scale's answers within its tolerance agree by its own terms, so both counts are shown.
     const perQuestion = compared
-      .map((question) => `${question.question} ${question.agreed.count}/${question.agreed.of}`)
+      .map((question) => {
+        const within = question.withinTolerance;
+        const near =
+          within === undefined
+            ? ""
+            : ` (${within.agreed.count}/${within.agreed.of} within ${within.tolerance})`;
+        return `${question.question} ${question.agreed.count}/${question.agreed.of}${near}`;
+      })
       .join(", ");
     const overruled = judgment.overruled
       .filter(

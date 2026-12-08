@@ -172,6 +172,9 @@ function overruledQuestions(
           from: row.from === "blind_labels" ? "blind_labels" : "reviews",
           ...(row.labeledBy === undefined ? {} : { labeledBy: row.labeledBy }),
           overruled: rate,
+          ...(question.withinTolerance === undefined
+            ? {}
+            : { tolerance: question.withinTolerance.tolerance }),
           runIds,
           keys,
         },

@@ -101,8 +101,10 @@ export function formatCase(shown: PromotionCase): string[] {
         entry.from === "reviews"
           ? "people's reviews"
           : `${entry.labeledBy ?? "a person"}'s blind labels`;
+      // On a scale, an answer within the tolerance agrees, so say how far off the overruling were.
+      const beyond = entry.tolerance === undefined ? "" : ` by more than ${entry.tolerance}`;
       lines.push(
-        `  ${entry.question}: overruled by ${whose} in ${formatRate(entry.overruled)} answers; reword it or drop it`,
+        `  ${entry.question}: overruled by ${whose}${beyond} in ${formatRate(entry.overruled)} answers; reword it or drop it`,
       );
     }
   }

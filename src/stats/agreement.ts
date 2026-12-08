@@ -1,10 +1,18 @@
 import {
   type AnyContract,
   answersAgree,
+  answersAgreeWithin,
   judgmentRequest,
   type Question,
+  toleranceOf,
 } from "../contract/index.ts";
-import { casesOf, type StoredEvent, type StoredEventOf, sourcesOfCase } from "../ledger/index.ts";
+import {
+  casesOf,
+  type LabeledCase,
+  type StoredEvent,
+  type StoredEventOf,
+  sourcesOfCase,
+} from "../ledger/index.ts";
 import type { BlindLabels } from "./labels.ts";
 import type { Rate } from "./types.ts";
 
@@ -19,9 +27,19 @@ export type AnswerSource =
 /** How often the model's answer to one question agreed with a person's. */
 export interface QuestionAgreement {
   readonly question: string;
-  /** Answers the model and the person agreed on, of those where both answered. */
+  /** Answers the model and the person agreed on exactly, of those where both answered. */
   readonly agreed: Rate;
-  /** Where the person's answer differed from the model's: the answers that overruled it. */
+  /**
+   * For a question that declares a tolerance above 0, a scale's: the answers at most that many
+   * levels apart, of the same answers. Absent at tolerance 0, where it would only repeat
+   * `agreed`, so a yes/no or choice question's row reads as it always did.
+   */
+  readonly withinTolerance?: { readonly tolerance: number; readonly agreed: Rate };
+  /**
+   * Where the person's answer disagreed with the model's beyond the question's tolerance: the
+   * answers that overruled it. On a scale an answer within the tolerance agrees, since the
+   * question itself declares those answers alike, so only one outside it overrules.
+   */
   readonly overruled: readonly AnswerSource[];
 }
 
@@ -131,6 +149,15 @@ export function labelAgreement(
   return { ...tally.row("blind_labels"), labeledBy: labels.labeledBy, labeledAt: labels.at };
 }
 
+function underContract(contract: AnyContract, events: readonly StoredEvent[]): boolean {
+  const [start] = events;
+  return (
+    start?.type === "run_started" &&
+    start.contract.name === contract.name &&
+    start.contract.version === contract.version
+  );
+}
+
 /** The model's answers behind the submit a review followed, or recorded for its request. */
 function modelAnswersFor(
   contract: AnyContract,
@@ -138,12 +165,7 @@ function modelAnswersFor(
   review: Review,
   answers: AnswersLookup,
 ): Readonly<Record<string, unknown>> | undefined {
-  const [start] = events;
-  const sameContract =
-    start?.type === "run_started" &&
-    start.contract.name === contract.name &&
-    start.contract.version === contract.version;
-  if (sameContract) {
+  if (underContract(contract, events)) {
     const submit = events.findLast(
       (event): event is Submitted => event.type === "submitted" && event.seq < review.seq,
     );
@@ -158,7 +180,16 @@ function modelAnswersFor(
   // Under another version, or with nothing recorded at the submit, the request this contract
   // would put about the offer the review saw names the answers.
   const labeled = casesOf(events).find((candidate) => candidate.reviewSeq === review.seq);
-  if (labeled?.agentOfferSeq === undefined) return undefined;
+  return labeled === undefined ? undefined : answersForAgentOffer(contract, labeled, answers);
+}
+
+/** The answers recorded for the request this contract puts about a case's agent offer. */
+function answersForAgentOffer(
+  contract: AnyContract,
+  labeled: LabeledCase,
+  answers: AnswersLookup,
+): Readonly<Record<string, unknown>> | undefined {
+  if (labeled.agentOfferSeq === undefined) return undefined;
   const sources = sourcesOfCase(labeled);
   const request = judgmentRequest(
     contract,
@@ -172,6 +203,7 @@ function modelAnswersFor(
 class Tally {
   readonly #questions: readonly (readonly [string, Question])[];
   readonly #agreed = new Map<string, number>();
+  readonly #within = new Map<string, number>();
   readonly #of = new Map<string, number>();
   readonly #overruled = new Map<string, AnswerSource[]>();
   readonly #unmatched: AnswerSource[] = [];
@@ -196,6 +228,9 @@ class Tally {
       // Through the question's kind, so a kind whose near answers agree needs nothing here.
       if (answersAgree(question.answer, model[id], person[id])) {
         this.#agreed.set(id, (this.#agreed.get(id) ?? 0) + 1);
+      }
+      if (answersAgreeWithin(question.answer, model[id], person[id])) {
+        this.#within.set(id, (this.#within.get(id) ?? 0) + 1);
       } else {
         this.#overruled.set(id, [...(this.#overruled.get(id) ?? []), source]);
       }
@@ -205,11 +240,18 @@ class Tally {
   row(from: AnswerAgreement["from"]): AnswerAgreement {
     return {
       from,
-      questions: this.#questions.map(([id]) => ({
-        question: id,
-        agreed: { count: this.#agreed.get(id) ?? 0, of: this.#of.get(id) ?? 0 },
-        overruled: this.#overruled.get(id) ?? [],
-      })),
+      questions: this.#questions.map(([id, question]): QuestionAgreement => {
+        const of = this.#of.get(id) ?? 0;
+        const tolerance = toleranceOf(question.answer);
+        return {
+          question: id,
+          agreed: { count: this.#agreed.get(id) ?? 0, of },
+          ...(tolerance === 0
+            ? {}
+            : { withinTolerance: { tolerance, agreed: { count: this.#within.get(id) ?? 0, of } } }),
+          overruled: this.#overruled.get(id) ?? [],
+        };
+      }),
       unmatched: [...this.#unmatched],
     };
   }

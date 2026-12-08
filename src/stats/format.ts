@@ -127,8 +127,12 @@ export function formatAgreement(row: AnswerAgreement, indent: string): string[] 
   const lines = [head];
   const width = Math.max(0, ...row.questions.map((question) => question.question.length));
   for (const question of row.questions) {
+    const within =
+      question.withinTolerance === undefined
+        ? ""
+        : ` exactly, ${formatRate(question.withinTolerance.agreed)} within ${question.withinTolerance.tolerance}`;
     lines.push(
-      `${indent}  ${question.question.padEnd(width)}  agreed ${formatRate(question.agreed)}`,
+      `${indent}  ${question.question.padEnd(width)}  agreed ${formatRate(question.agreed)}${within}`,
     );
   }
   if (row.unmatched.length > 0) {
@@ -197,9 +201,17 @@ function describeReading(reading: Reading): string {
         reading.from === "reviews"
           ? "a person's answer in review"
           : `${reading.labeledBy ?? "a person"}'s blind labels`;
-      return `question ${reading.question}: ${whose} differed from the model's in ${formatRate(reading.overruled)} answers; reword it or drop it`;
+      return `question ${reading.question}: ${whose} differed from the model's${beyond(reading.tolerance)} in ${formatRate(reading.overruled)} answers; reword it or drop it`;
     }
   }
+}
+
+/**
+ * How far apart an overruling answer was, for a question with a tolerance: " by more than 1".
+ * Empty at tolerance 0, where any difference overrules and the line reads as it always did.
+ */
+function beyond(tolerance: number | undefined): string {
+  return tolerance === undefined || tolerance === 0 ? "" : ` by more than ${tolerance}`;
 }
 
 function describeSource(source: PopulationSource): string {

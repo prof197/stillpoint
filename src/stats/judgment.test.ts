@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { defineContract, derived, judgmentRequest } from "../contract/index.ts";
+import { defineContract, derived, judgmentRequest, scale } from "../contract/index.ts";
 import { type LedgerEvent, MemoryLedger, populationKey, type Reviewer } from "../ledger/index.ts";
 import { type AnswerAgreement, labelAgreement, reviewAgreement } from "./agreement.ts";
 import { formatAgreement, formatStats } from "./format.ts";
@@ -556,5 +556,172 @@ describe("the overruled-question reading", () => {
         keys: [keyOf("b"), keyOf("c"), keyOf("d")],
       },
     ]);
+  });
+});
+
+/** A scale question beside a yes/no one, so one row shows both kinds of agreement. */
+const scaled = defineContract({
+  name: "toy_scaled",
+  version: 1,
+  source: import.meta.url,
+  description: "A note judged for warmth on a scale.",
+  input: z.object({ id: z.string() }),
+  fields: { note: derived(z.string()), amount: derived(z.number()) },
+  checks: [],
+  judgment: {
+    model: { provider: "anthropic", id: "model-a" },
+    questions: {
+      warmth: {
+        ask: "How warm is the note?",
+        criteria: "Warmth is how personally the note speaks to its reader.",
+        covers: ["note"],
+        answer: scale({
+          from: 1,
+          to: 5,
+          levels: { 1: "Cold", 2: "Cool", 3: "Plain", 4: "Warm", 5: "Glowing" },
+          tolerance: 1,
+        }),
+      },
+      thanks: {
+        ask: "Does it thank the person?",
+        criteria: "It thanks the reader in so many words.",
+        covers: ["note"],
+        answer: z.boolean(),
+      },
+    },
+    judge: () => [],
+  },
+});
+const scaledRef = { name: "toy_scaled", version: 1 };
+const scaledPopulation = populationKey({ contract: scaledRef });
+const scaledKeyOf = (note: string) =>
+  judgmentRequest(scaled, { values: { note, amount: 10 }, citations: {} }, { sources: [] }).key;
+
+/** Reviewed runs of the scaled contract: the model says warmth 4, each person what's given. */
+async function scaledLedger(
+  warmth: readonly number[],
+  by: (index: number) => Reviewer = () => person("Ada"),
+): Promise<MemoryLedger> {
+  const ledger = new MemoryLedger();
+  for (const [i, answer] of warmth.entries()) {
+    await record(ledger, {
+      runId: `run-00${i + 1}`,
+      note: `note ${i}`,
+      contractRef: scaledRef,
+      model: { warmth: 4, thanks: true },
+      review: { by: by(i), answers: { warmth: answer, thanks: true } },
+    });
+  }
+  return ledger;
+}
+
+describe("agreement within a scale's tolerance", () => {
+  it("counts exact matches and matches within the tolerance, and overrules only beyond it", async () => {
+    // Against the model's 4: one exact, two a level off either way, one two levels off.
+    const report = await statsOf(await scaledLedger([4, 3, 5, 2]), {
+      at: AT,
+      contracts: [scaled],
+    });
+    expect(report.populations[0]?.answerAgreement).toEqual([
+      {
+        from: "person",
+        questions: [
+          {
+            question: "warmth",
+            agreed: { count: 1, of: 4 },
+            withinTolerance: { tolerance: 1, agreed: { count: 3, of: 4 } },
+            overruled: [{ kind: "review", runId: "run-004", reviewSeq: 5 }],
+          },
+          { question: "thanks", agreed: { count: 4, of: 4 }, overruled: [] },
+        ],
+        unmatched: [],
+      },
+    ]);
+    const lines = formatStats(report);
+    expect(lines).toContain("      warmth  agreed 1 of 4 (25%) exactly, 3 of 4 (75%) within 1");
+    expect(lines).toContain("      thanks  agreed 4 of 4 (100%)");
+  });
+
+  it("gives a 0-tolerance question no within-tolerance count, its row as it always was", async () => {
+    const report = await statsOf(await scaledLedger([4, 3]), { at: AT, contracts: [scaled] });
+    const thanks = report.populations[0]?.answerAgreement[0]?.questions[1];
+    expect(thanks?.question).toBe("thanks");
+    expect(thanks !== undefined && Object.hasOwn(thanks, "withinTolerance")).toBe(false);
+    expect(formatStats(report).filter((line) => line.includes("within"))).toEqual([
+      "      warmth  agreed 1 of 2 (50%) exactly, 2 of 2 (100%) within 1",
+    ]);
+  });
+
+  it("does the same for the automated reviewer's row", async () => {
+    const report = await statsOf(
+      await scaledLedger([4, 5, 1], (i) => (i === 0 ? person("Ada") : AUTOMATED)),
+      { at: AT, contracts: [scaled] },
+    );
+    const automated = report.populations[0]?.answerAgreement[1];
+    expect(automated?.from).toBe("automated");
+    expect(automated?.questions[0]).toEqual({
+      question: "warmth",
+      agreed: { count: 0, of: 2 },
+      withinTolerance: { tolerance: 1, agreed: { count: 1, of: 2 } },
+      overruled: [{ kind: "review", runId: "run-003", reviewSeq: 5 }],
+    });
+  });
+
+  it("does the same for blind labels", () => {
+    const labels = blindLabelsSchema.parse({
+      labeledBy: "Riley Example",
+      at: "2026-08-20T10:00:00Z",
+      contract: scaledRef,
+      labels: [
+        { key: scaledKeyOf("a"), answers: { warmth: 4, thanks: true } },
+        { key: scaledKeyOf("b"), answers: { warmth: 3, thanks: true } },
+        { key: scaledKeyOf("c"), answers: { warmth: 1, thanks: false } },
+      ],
+    });
+    const model = new Map(
+      ["a", "b", "c"].map((note) => [scaledKeyOf(note), { warmth: 4, thanks: true }]),
+    );
+    const row = labelAgreement(scaled, labels, (key) => model.get(key));
+    expect(row.questions).toEqual([
+      {
+        question: "warmth",
+        agreed: { count: 1, of: 3 },
+        withinTolerance: { tolerance: 1, agreed: { count: 2, of: 3 } },
+        overruled: [{ kind: "label", key: scaledKeyOf("c") }],
+      },
+      {
+        question: "thanks",
+        agreed: { count: 2, of: 3 },
+        overruled: [{ kind: "label", key: scaledKeyOf("c") }],
+      },
+    ]);
+  });
+
+  it("reads a scale question as overruled only by answers beyond its tolerance", async () => {
+    // Every answer differs from the model's 4, but each is within a level: none overrules it.
+    const near = await readingsOf(await scaledLedger([3, 5, 3, 5]), {
+      at: AT,
+      contracts: [scaled],
+    });
+    expect(near.populations[0]?.found).toEqual([]);
+
+    const far = await scaledLedger([2, 1, 2, 3]);
+    const report = await readingsOf(far, { at: AT, contracts: [scaled] });
+    expect(report.populations[0]?.found).toEqual([
+      {
+        kind: "overruled_question",
+        population: scaledPopulation,
+        question: "warmth",
+        from: "reviews",
+        overruled: { count: 3, of: 4 },
+        tolerance: 1,
+        runIds: ["run-001", "run-002", "run-003"],
+        keys: [],
+      },
+    ]);
+    const lines = formatStats(await statsOf(far, { at: AT, contracts: [scaled] }));
+    expect(lines).toContain(
+      "    question warmth: a person's answer in review differed from the model's by more than 1 in 3 of 4 (75%) answers; reword it or drop it",
+    );
   });
 });

@@ -8,6 +8,7 @@ import {
   judgmentRequest,
   lookup,
   STILLPOINT_VERSION,
+  scale,
 } from "../../contract/index.ts";
 import {
   type LedgerEvent,
@@ -458,6 +459,65 @@ describe("buildCase: a contract with a judgment", () => {
     );
     expect(lines).toContain(
       "  tone: overruled by people's reviews in 3 of 4 (75%) answers; reword it or drop it",
+    );
+  });
+
+  it("shows a scale question's agreement exactly and within its tolerance", async () => {
+    const warm = defineContract({
+      ...definition,
+      name: "warm_note",
+      version: 1,
+      judgment: {
+        model: { provider: "anthropic", id: "model-a" },
+        questions: {
+          warmth: {
+            ask: "How warm is the note?",
+            criteria: "Warmth is how personally the note speaks to the customer.",
+            covers: ["note"],
+            answer: scale({
+              from: 1,
+              to: 5,
+              levels: { 1: "Cold", 2: "Cool", 3: "Plain", 4: "Warm", 5: "Glowing" },
+              tolerance: 1,
+            }),
+          },
+        },
+        judge: () => [],
+      },
+    });
+    const ledger = new MemoryLedger();
+    // Against the model's 4: one exact, one a level off, three beyond the tolerance.
+    for (const [i, warmth] of [4, 3, 2, 1, 1].entries()) {
+      await record(ledger, {
+        runId: `run-00${i + 1}`,
+        contract: warm,
+        minute: i + 1,
+        note: `Thanks, ${i}!`,
+        model: { warmth: 4 },
+        review: { action: "approve", answers: { warmth } },
+      });
+    }
+    const shown = await buildCase(ledger, "warm_note@1", { contracts: [warm], at: READ_AT });
+    expect(shown.judgment?.agreement[0]?.questions).toEqual([
+      {
+        question: "warmth",
+        agreed: { count: 1, of: 5 },
+        withinTolerance: { tolerance: 1, agreed: { count: 2, of: 5 } },
+        overruled: ["run-003", "run-004", "run-005"].map((runId) => ({
+          kind: "review",
+          runId,
+          reviewSeq: 6,
+        })),
+      },
+    ]);
+    expect(shown.judgment?.overruled).toEqual([
+      { question: "warmth", from: "reviews", overruled: { count: 3, of: 5 }, tolerance: 1 },
+    ]);
+    const lines = formatCase(shown);
+    expect(lines).toContain("  warmth: How warm is the note? (1 to 5, within 1; reads note)");
+    expect(lines).toContain("    warmth  agreed 1 of 5 (20%) exactly, 2 of 5 (40%) within 1");
+    expect(lines).toContain(
+      "  warmth: overruled by people's reviews by more than 1 in 3 of 5 (60%) answers; reword it or drop it",
     );
   });
 

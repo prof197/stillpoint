@@ -657,6 +657,9 @@ function caseJudgment(
               from: row.from === "blind_labels" ? "blind_labels" : "reviews",
               ...(row.labeledBy === undefined ? {} : { labeledBy: row.labeledBy }),
               overruled: { count, of },
+              ...(question.withinTolerance === undefined
+                ? {}
+                : { tolerance: question.withinTolerance.tolerance }),
             },
           ];
         }),
