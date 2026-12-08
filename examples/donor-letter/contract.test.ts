@@ -24,6 +24,11 @@ import { findGift } from "./lookups.ts";
 import { usd } from "./usd.ts";
 import { contract as version1 } from "./v1/contract.ts";
 import { contract as version2 } from "./v2/contract.ts";
+import {
+  NO_SLACK_FROM_CENTS as VERSION3_LARGE_FROM_CENTS,
+  WARMTH_BAR as VERSION3_WARMTH_BAR,
+  contract as version3,
+} from "./v3/contract.ts";
 
 const here = new URL(".", import.meta.url);
 const readJson = (path: string): unknown => JSON.parse(readFileSync(new URL(path, here), "utf8"));
@@ -243,10 +248,12 @@ describe("the judgment", () => {
 });
 
 describe("earlier versions", () => {
-  it("are frozen: version 1 without a judgment, version 2 with its three questions", () => {
+  it("are frozen: version 1 without a judgment, version 2 with its three questions, version 3 with warmth", () => {
     expect(version1.version).toBe(1);
     expect(version2.version).toBe(2);
-    expect(contract.version).toBe(3);
+    expect(version3.version).toBe(3);
+    expect(contract.version).toBe(4);
+    expect(Object.keys(version3.judgment?.questions ?? {})).toEqual(["warmth"]);
     expect(version1.judgment).toBeUndefined();
     expect(Object.keys(version2.judgment?.questions ?? {})).toEqual([
       "thanksThisGift",
@@ -257,8 +264,19 @@ describe("earlier versions", () => {
 
   // Only the judgment changed at each bump, so an agent fills the same contract under every
   // version, and a run recorded under one carries its evidence to the next through replay.
-  it("show an agent the same contract as version 3", () => {
+  it("show an agent the same contract as version 4", () => {
     expect(agentViewHash(version1)).toBe(agentViewHash(contract));
     expect(agentViewHash(version2)).toBe(agentViewHash(contract));
+    expect(agentViewHash(version3)).toBe(agentViewHash(contract));
+  });
+
+  // Version 4 resolves a contradiction in version 3's wording; it doesn't lower the bar.
+  it("keep version 3's bars, changing only what the warmth question says", () => {
+    expect(WARMTH_BAR).toEqual(VERSION3_WARMTH_BAR);
+    expect(NO_SLACK_FROM_CENTS).toBe(VERSION3_LARGE_FROM_CENTS);
+    const before = version3.judgment?.questions.warmth;
+    const after = contract.judgment?.questions.warmth;
+    expect(after?.ask).toBe(before?.ask);
+    expect(after?.criteria).not.toBe(before?.criteria);
   });
 });

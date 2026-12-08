@@ -23,6 +23,11 @@ export const WARMTH_BAR = { large: 4, other: 3 } as const;
 // the gift record and the sources it cites: what the donor received is there, and sometimes a
 // note, but nothing says what the Fund does with a gift, so no level rewards impact the sources
 // can't support.
+//
+// Version 3's level 3 gave "its work" as an example while its criteria sent a letter between two
+// levels to the lower one, so the model read a generic line about the Fund's work as short of
+// level 3 and put nearly every letter at 2. Version 4 says outright that such a line counts, and
+// keeps the lower level for a letter that matches neither level's text.
 const WARMTH_LEVELS = {
   1:
     "States the facts the letter must carry, such as the name, the amount and the date, and no " +
@@ -32,8 +37,9 @@ const WARMTH_LEVELS = {
     'thanks stands alone, or comes with a phrase that names nothing, such as "it really helps".',
   3:
     "Thanks the donor and says what the gift supports beyond the Fund's name, such as its " +
-    "programs, its work or the people it serves, even in stock phrases that would suit any " +
-    "donor. Nothing else in it is particular to this donor.",
+    "programs, its work, its mission or the people it serves. A generic mention counts, in a " +
+    'stock phrase that would suit any donor, such as "your support helps us carry out our work" ' +
+    'or "helps us continue our mission". Nothing else in it is particular to this donor.',
   4:
     "Does all of level 3, and has a sentence written to this donor about a detail particular to " +
     "them beyond the name, amount, date and goods statement: the event or items they received, " +
@@ -48,16 +54,17 @@ const WARMTH_LEVELS = {
 const WARMTH_CRITERIA =
   "Read the letter, and its cited sources only to tell which details are particular to this " +
   "donor. Check in order: does a sentence thank the donor; does the letter say what the gift " +
-  "supports beyond the Fund's name; does a sentence speak to this donor about a detail " +
-  "particular to them beyond the name, amount, date and goods statement; does it reply to words " +
-  "the donor wrote. Answer the highest level whose addition the letter has, along with every " +
-  "lower level's: a letter that lacks one level's addition stays below it, whatever else it " +
-  "does. When a letter falls between two levels, choose the lower. The facts a letter must " +
-  "state, and phrases that would suit any donor, never lift it above level 3.";
+  "supports beyond the Fund's name, where a generic mention of its work or mission counts; " +
+  "does a sentence speak to this donor about a detail particular to them beyond the name, amount, " +
+  "date and goods statement; does it reply to words the donor wrote. Answer the highest level " +
+  "whose addition the letter has, along with every lower level's: a letter that lacks one " +
+  "level's addition stays below it, whatever else it does. Choose the lower of two levels only " +
+  "when the letter matches neither level's text. The facts a letter must state, and phrases " +
+  "that would suit any donor, never lift it above level 3.";
 
 export const contract = defineContract({
   name: "donor_thank_you",
-  version: 3,
+  version: 4,
   source: import.meta.url,
   description: "A thank-you letter for one gift to the Example Fund, ready to send.",
   input: z.object({ giftId: z.string().min(1).describe("The gift to thank, such as gift-001.") }),

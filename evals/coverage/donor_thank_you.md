@@ -1,6 +1,6 @@
 # Coverage: donor_thank_you
 
-Version 3. Written by the check evals; `npx vitest run evals -u` rewrites it.
+Version 4. Written by the check evals; `npx vitest run evals -u` rewrites it.
 
 | Field        | Kind      | `names_donor_and_amount` | `goods_or_services_statement` | `fits_on_one_page` | `extracted_matches_source` |
 | ------------ | --------- | ------------------------ | ----------------------------- | ------------------ | -------------------------- |
@@ -28,10 +28,10 @@ by construction, so it needs no proof.
 Answered by `anthropic/claude-sonnet-5-5`. Judged fields: `letter`.
 
 - `warmth` (1 to 5, within 1, reads `letter`): How warm is the letter toward this donor, on the scale from 1 to 5?
-  - Criteria: Read the letter, and its cited sources only to tell which details are particular to this donor. Check in order: does a sentence thank the donor; does the letter say what the gift supports beyond the Fund's name; does a sentence speak to this donor about a detail particular to them beyond the name, amount, date and goods statement; does it reply to words the donor wrote. Answer the highest level whose addition the letter has, along with every lower level's: a letter that lacks one level's addition stays below it, whatever else it does. When a letter falls between two levels, choose the lower. The facts a letter must state, and phrases that would suit any donor, never lift it above level 3.
+  - Criteria: Read the letter, and its cited sources only to tell which details are particular to this donor. Check in order: does a sentence thank the donor; does the letter say what the gift supports beyond the Fund's name, where a generic mention of its work or mission counts; does a sentence speak to this donor about a detail particular to them beyond the name, amount, date and goods statement; does it reply to words the donor wrote. Answer the highest level whose addition the letter has, along with every lower level's: a letter that lacks one level's addition stays below it, whatever else it does. Choose the lower of two levels only when the letter matches neither level's text. The facts a letter must state, and phrases that would suit any donor, never lift it above level 3.
   - `1`: States the facts the letter must carry, such as the name, the amount and the date, and no sentence thanks the donor, as a receipt or a confirmation of payment would.
   - `2`: Thanks the donor, but says nothing of what the gift supports beyond the Fund's name: the thanks stands alone, or comes with a phrase that names nothing, such as "it really helps".
-  - `3`: Thanks the donor and says what the gift supports beyond the Fund's name, such as its programs, its work or the people it serves, even in stock phrases that would suit any donor. Nothing else in it is particular to this donor.
+  - `3`: Thanks the donor and says what the gift supports beyond the Fund's name, such as its programs, its work, its mission or the people it serves. A generic mention counts, in a stock phrase that would suit any donor, such as "your support helps us carry out our work" or "helps us continue our mission". Nothing else in it is particular to this donor.
   - `4`: Does all of level 3, and has a sentence written to this donor about a detail particular to them beyond the name, amount, date and goods statement: the event or items they received, spoken of to them rather than listed, or a detail from another source the letter cites, such as their table at an event.
   - `5`: Does all of level 4, and replies to words the donor wrote, such as a note sent with the gift that the letter cites: it answers what they said or asked, rather than only repeating it.
 

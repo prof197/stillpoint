@@ -103,7 +103,7 @@ describe("reviewing runs with the CLI", () => {
       /invoice_from_po@2 +blocker billed_within_po at lines; exhausted after 3 of 3 blocked submits$/,
     );
     expect(row(runs.rejected.runId)).toMatch(/flag at_most_ten_items at items; assist$/);
-    expect(row(runs.judged.runId)).toMatch(/donor_thank_you@3 +flag judgment at letter; assist$/);
+    expect(row(runs.judged.runId)).toMatch(/donor_thank_you@4 +flag judgment at letter; assist$/);
   });
 
   it("shows a run with the offer seq an approval names", async () => {

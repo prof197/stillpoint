@@ -195,41 +195,40 @@ Against:
 - The model answered readsWarm no in all 10 runs, so it tells no work apart: a default to tune.
 - The model answered register formal in all 10 runs, so it tells no work apart: a default to tune.
 
-## donor_thank_you@3
+## donor_thank_you@4
 
 | Provider  | Model             | Runs reviewed | Unfinished | People: clean, agreed | Automated: clean, agreed | Lower bound |
 | --------- | ----------------- | ------------- | ---------- | --------------------- | ------------------------ | ----------- |
-| anthropic | claude-haiku-5-5  | 0             | 0          | 0, 0                  | 2, 2                     | 22.4%       |
-| anthropic | claude-haiku-5-5  | 0             | 0          | 0, 0                  | 0, 0                     | none        |
-| anthropic | claude-sonnet-5-5 | 0             | 0          | 0, 0                  | 0, 0                     | none        |
-| anthropic | claude-sonnet-5-5 | 0             | 0          | 0, 0                  | 0, 0                     | none        |
-| google    | gemini-4-hydrogen | 0             | 0          | 0, 0                  | 0, 0                     | none        |
-| google    | gemini-4-hydrogen | 0             | 0          | 0, 0                  | 0, 0                     | none        |
-| google    | gemini-4-neon     | 0             | 0          | 0, 0                  | 0, 0                     | none        |
-| google    | gemini-4-neon     | 0             | 0          | 0, 0                  | 0, 0                     | none        |
-| openai    | gpt-6-luna        | 0             | 0          | 0, 0                  | 0, 0                     | none        |
-| openai    | gpt-6-luna        | 0             | 0          | 0, 0                  | 0, 0                     | none        |
-| openai    | gpt-6.2-sol       | 0             | 0          | 0, 0                  | 0, 0                     | none        |
-| openai    | gpt-6.2-sol       | 0             | 0          | 0, 0                  | 0, 0                     | none        |
+| anthropic | claude-haiku-5-5  | 0             | 0          | 0, 0                  | none                     | none        |
+| anthropic | claude-haiku-5-5  | 0             | 0          | 0, 0                  | none                     | none        |
+| anthropic | claude-sonnet-5-5 | 0             | 0          | 0, 0                  | none                     | none        |
+| anthropic | claude-sonnet-5-5 | 0             | 0          | 0, 0                  | none                     | none        |
+| google    | gemini-4-hydrogen | 0             | 0          | 0, 0                  | none                     | none        |
+| google    | gemini-4-hydrogen | 0             | 0          | 0, 0                  | none                     | none        |
+| google    | gemini-4-neon     | 0             | 0          | 0, 0                  | none                     | none        |
+| google    | gemini-4-neon     | 0             | 0          | 0, 0                  | none                     | none        |
+| openai    | gpt-6-luna        | 0             | 0          | 0, 0                  | none                     | none        |
+| openai    | gpt-6-luna        | 0             | 0          | 0, 0                  | none                     | none        |
+| openai    | gpt-6.2-sol       | 0             | 0          | 0, 0                  | none                     | none        |
+| openai    | gpt-6.2-sol       | 0             | 0          | 0, 0                  | none                     | none        |
 
 ### anthropic claude-haiku-5-5
 
-0 live and 2 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
 For:
 
-- Every one of 2 clean runs was approved unchanged by the automated reviewer; agreement is at least 22.4% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+- nothing
 
 Against:
 
-- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
-- Auto would settle fields unread (not judged by the automated reviewer: letter).
-- 8 earlier runs moved when judged again under this version: run-20261206T185533430Z-001-anthropic-gift-001, run-20261206T185533430Z-002-anthropic-gift-002, run-20261206T185533430Z-004-anthropic-gift-004, run-20261206T185533430Z-005-anthropic-gift-005, run-20261206T185533430Z-006-anthropic-gift-006, run-20261206T185533430Z-007-anthropic-gift-007, run-20261206T185533430Z-008-anthropic-gift-008, run-20261206T185533430Z-010-anthropic-gift-010.
+- No person reviewed a clean run, so there's no agreement to read.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
 
 ### anthropic claude-haiku-5-5
 
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
 For:
 
@@ -238,14 +237,12 @@ For:
 Against:
 
 - No person reviewed a clean run, so there's no agreement to read.
-- No reviewed run was clean, so auto would have settled none of them.
-- 9 earlier runs moved when judged again under this version: run-20261207T131946221Z-001-anthropic-gift-001, run-20261207T131946221Z-002-anthropic-gift-002, run-20261207T131946221Z-003-anthropic-gift-003, run-20261207T131946221Z-004-anthropic-gift-004, run-20261207T131946221Z-005-anthropic-gift-005, run-20261207T131946221Z-006-anthropic-gift-006, run-20261207T131946221Z-007-anthropic-gift-007, run-20261207T131946221Z-009-anthropic-gift-009, run-20261207T131946221Z-010-anthropic-gift-010.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
-- The model answered warmth 2 in all 10 runs, so it tells no work apart: a default to tune.
 
 ### anthropic claude-sonnet-5-5
 
-0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
 For:
 
@@ -254,14 +251,12 @@ For:
 Against:
 
 - No person reviewed a clean run, so there's no agreement to read.
-- No reviewed run was clean, so auto would have settled none of them.
-- 10 earlier runs moved when judged again under this version: run-20261206T190816228Z-001-anthropic-gift-001, run-20261206T190816228Z-002-anthropic-gift-002, run-20261206T190816228Z-003-anthropic-gift-003, run-20261206T190816228Z-004-anthropic-gift-004, run-20261206T190816228Z-005-anthropic-gift-005, run-20261206T190816228Z-006-anthropic-gift-006, run-20261206T190816228Z-007-anthropic-gift-007, run-20261206T190816228Z-008-anthropic-gift-008, run-20261206T190816228Z-009-anthropic-gift-009, run-20261206T190816228Z-010-anthropic-gift-010.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
-- The model answered warmth 2 in all 10 runs, so it tells no work apart: a default to tune.
 
 ### anthropic claude-sonnet-5-5
 
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
 For:
 
@@ -270,14 +265,12 @@ For:
 Against:
 
 - No person reviewed a clean run, so there's no agreement to read.
-- No reviewed run was clean, so auto would have settled none of them.
-- 8 earlier runs moved when judged again under this version: run-20261207T132319501Z-001-anthropic-gift-001, run-20261207T132319501Z-003-anthropic-gift-003, run-20261207T132319501Z-004-anthropic-gift-004, run-20261207T132319501Z-005-anthropic-gift-005, run-20261207T132319501Z-006-anthropic-gift-006, run-20261207T132319501Z-007-anthropic-gift-007, run-20261207T132319501Z-009-anthropic-gift-009, run-20261207T132319501Z-010-anthropic-gift-010.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
-- The model answered warmth 2 in all 10 runs, so it tells no work apart: a default to tune.
 
 ### google gemini-4-hydrogen
 
-0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
 For:
 
@@ -286,14 +279,12 @@ For:
 Against:
 
 - No person reviewed a clean run, so there's no agreement to read.
-- No reviewed run was clean, so auto would have settled none of them.
-- 10 earlier runs moved when judged again under this version: run-20261206T185533430Z-081-google-gift-001, run-20261206T185533430Z-082-google-gift-002, run-20261206T185533430Z-083-google-gift-003, run-20261206T185533430Z-084-google-gift-004, run-20261206T185533430Z-085-google-gift-005, run-20261206T185533430Z-086-google-gift-006, run-20261206T185533430Z-087-google-gift-007, run-20261206T185533430Z-088-google-gift-008, run-20261206T185533430Z-089-google-gift-009, run-20261206T185533430Z-090-google-gift-010.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
-- The model answered warmth 2 in all 10 runs, so it tells no work apart: a default to tune.
 
 ### google gemini-4-hydrogen
 
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 9 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
 For:
 
@@ -302,13 +293,12 @@ For:
 Against:
 
 - No person reviewed a clean run, so there's no agreement to read.
-- No reviewed run was clean, so auto would have settled none of them.
-- 7 earlier runs moved when judged again under this version: run-20261207T131946221Z-021-google-gift-001, run-20261207T131946221Z-023-google-gift-003, run-20261207T131946221Z-026-google-gift-005, run-20261207T131946221Z-027-google-gift-006, run-20261207T131946221Z-029-google-gift-007, run-20261207T131946221Z-031-google-gift-009, run-20261207T131946221Z-032-google-gift-010.
+- 9 earlier runs aren't counted: no answers to the judgment were recorded for them.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
 
 ### google gemini-4-neon
 
-0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
 For:
 
@@ -317,13 +307,12 @@ For:
 Against:
 
 - No person reviewed a clean run, so there's no agreement to read.
-- No reviewed run was clean, so auto would have settled none of them.
-- 10 earlier runs moved when judged again under this version: run-20261206T204121846Z-001-google-gift-001, run-20261206T204121846Z-002-google-gift-002, run-20261206T204121846Z-003-google-gift-003, run-20261206T204121846Z-004-google-gift-004, run-20261206T204121846Z-005-google-gift-005, run-20261206T204121846Z-006-google-gift-006, run-20261206T204121846Z-007-google-gift-007, run-20261206T204121846Z-008-google-gift-008, run-20261206T204121846Z-009-google-gift-009, run-20261206T204121846Z-010-google-gift-010.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
 
 ### google gemini-4-neon
 
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
 For:
 
@@ -332,14 +321,12 @@ For:
 Against:
 
 - No person reviewed a clean run, so there's no agreement to read.
-- No reviewed run was clean, so auto would have settled none of them.
-- 8 earlier runs moved when judged again under this version: run-20261207T132319501Z-022-google-gift-001, run-20261207T132319501Z-024-google-gift-003, run-20261207T132319501Z-025-google-gift-004, run-20261207T132319501Z-026-google-gift-005, run-20261207T132319501Z-027-google-gift-006, run-20261207T132319501Z-028-google-gift-007, run-20261207T132319501Z-030-google-gift-009, run-20261207T132319501Z-031-google-gift-010.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
-- The model answered warmth 2 in all 10 runs, so it tells no work apart: a default to tune.
 
 ### openai gpt-6-luna
 
-0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
 For:
 
@@ -348,14 +335,12 @@ For:
 Against:
 
 - No person reviewed a clean run, so there's no agreement to read.
-- No reviewed run was clean, so auto would have settled none of them.
-- 10 earlier runs moved when judged again under this version: run-20261206T185533430Z-041-openai-gift-001, run-20261206T185533430Z-042-openai-gift-002, run-20261206T185533430Z-043-openai-gift-003, run-20261206T185533430Z-044-openai-gift-004, run-20261206T185533430Z-045-openai-gift-005, run-20261206T185533430Z-046-openai-gift-006, run-20261206T185533430Z-047-openai-gift-007, run-20261206T185533430Z-048-openai-gift-008, run-20261206T185533430Z-049-openai-gift-009, run-20261206T185533430Z-050-openai-gift-010.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
-- The model answered warmth 2 in all 10 runs, so it tells no work apart: a default to tune.
 
 ### openai gpt-6-luna
 
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
 For:
 
@@ -364,14 +349,12 @@ For:
 Against:
 
 - No person reviewed a clean run, so there's no agreement to read.
-- No reviewed run was clean, so auto would have settled none of them.
-- 8 earlier runs moved when judged again under this version: run-20261207T131946221Z-011-openai-gift-001, run-20261207T131946221Z-013-openai-gift-003, run-20261207T131946221Z-014-openai-gift-004, run-20261207T131946221Z-015-openai-gift-005, run-20261207T131946221Z-016-openai-gift-006, run-20261207T131946221Z-017-openai-gift-007, run-20261207T131946221Z-019-openai-gift-009, run-20261207T131946221Z-020-openai-gift-010.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
-- The model answered warmth 2 in all 10 runs, so it tells no work apart: a default to tune.
 
 ### openai gpt-6.2-sol
 
-0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
 For:
 
@@ -380,14 +363,12 @@ For:
 Against:
 
 - No person reviewed a clean run, so there's no agreement to read.
-- No reviewed run was clean, so auto would have settled none of them.
-- 10 earlier runs moved when judged again under this version: run-20261206T190816228Z-041-openai-gift-001, run-20261206T190816228Z-042-openai-gift-002, run-20261206T190816228Z-043-openai-gift-003, run-20261206T190816228Z-044-openai-gift-004, run-20261206T190816228Z-045-openai-gift-005, run-20261206T190816228Z-046-openai-gift-006, run-20261206T190816228Z-047-openai-gift-007, run-20261206T190816228Z-048-openai-gift-008, run-20261206T190816228Z-049-openai-gift-009, run-20261206T190816228Z-050-openai-gift-010.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
-- The model answered warmth 2 in all 10 runs, so it tells no work apart: a default to tune.
 
 ### openai gpt-6.2-sol
 
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
 For:
 
@@ -396,10 +377,8 @@ For:
 Against:
 
 - No person reviewed a clean run, so there's no agreement to read.
-- No reviewed run was clean, so auto would have settled none of them.
-- 8 earlier runs moved when judged again under this version: run-20261207T132319501Z-011-openai-gift-001, run-20261207T132319501Z-013-openai-gift-003, run-20261207T132319501Z-014-openai-gift-004, run-20261207T132319501Z-015-openai-gift-005, run-20261207T132319501Z-016-openai-gift-006, run-20261207T132319501Z-017-openai-gift-007, run-20261207T132319501Z-019-openai-gift-009, run-20261207T132319501Z-020-openai-gift-010.
+- 10 earlier runs aren't counted: no answers to the judgment were recorded for them.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
-- The model answered warmth 2 in all 10 runs, so it tells no work apart: a default to tune.
 
 ## expense_split@1
 
@@ -1521,398 +1500,21 @@ Decisions
 Case f521cc6ab464e22e810a650531cfb433c95eceeef1f56d54c7b337bec371d35c
 ```
 
-### donor_thank_you@3 anthropic claude-haiku-5-5
+### donor_thank_you@4 anthropic claude-haiku-5-5
 
 ```text
-Promotion case for donor_thank_you@3 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3
-donor_thank_you version 3, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@4 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3
+donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
-Agreement, automated (known-values): 2 of 2 clean runs approved unchanged; at least 22.4% at 95% confidence
-0 live and 2 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
-Moved by replay:
-  run-20261206T185533430Z-001-anthropic-gift-001 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-002-anthropic-gift-002 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-004-anthropic-gift-004 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-005-anthropic-gift-005 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-006-anthropic-gift-006 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-007-anthropic-gift-007 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-008-anthropic-gift-008 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-010-anthropic-gift-010 (version 1): was clean, now findings: flag judgment at letter
-
-Settled unread at auto:
-  not judged by automated reviews: letter
-
-Agreement in detail
-  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-  automated: 2 clean (0 live, 2 replayed), 2 approved unchanged
-    approved by: known-values 2
-    not judged: letter
-
-Coverage
-  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
-  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
-  giftDate: extracted_matches_source (blocker)
-  goodsCents: goods_or_services_statement (blocker)
-  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
-  judged by the model, not by a check: letter (warmth)
-  checked by nothing: none
-
-Judgment by anthropic/claude-sonnet-5-5
-  warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
-  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
-  overruled often: none
-  never varies: none
-
-Clean runs it takes, every one agreed, at 95% confidence
-  90.0% agreement: 29 clean runs
-  95.0% agreement: 59 clean runs
-  98.0% agreement: 149 clean runs
-  99.0% agreement: 299 clean runs
-
-Recency
-  runs from 2026-12-06T18:55:33.431Z to 2026-12-06T18:56:07.885Z; last review 2026-12-06T18:56:11.403Z
-
-Corrections
-  none
-
-Rejects
-  none
-
-Correction rate by field, in windows of reviews in run order
-  donorName (automated): 0/10
-  giftCents (automated): 0/10
-  giftDate (automated): 0/10
-  goodsCents (automated): 0/10
-
-Decisions
-  none
-
-Case 0f762c5e43f3c8eb5595042855e0f7617ba11d23f9682b8e96d864728b7cd78e
-```
-
-### donor_thank_you@3 anthropic claude-haiku-5-5
-
-```text
-Promotion case for donor_thank_you@3 fulfiller=anthropic_agent@2#1682f4a58f60f40b0edce805ee3e67f112e4da989151f6b31e492a495ea4a9c8
-donor_thank_you version 3, at assist, read at 2026-12-07T13:35:51.507Z
-
-Agreement, people: no clean runs reviewed
-Agreement, automated: no clean runs reviewed
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
-
-Moved by replay:
-  run-20261207T131946221Z-001-anthropic-gift-001 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-002-anthropic-gift-002 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-003-anthropic-gift-003 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-004-anthropic-gift-004 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-005-anthropic-gift-005 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-006-anthropic-gift-006 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-007-anthropic-gift-007 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-009-anthropic-gift-009 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-010-anthropic-gift-010 (version 2): was clean, now findings: flag judgment at letter
+Moved by replay: none
 
 Settled unread at auto: nothing; every field is checked and judged
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-  automated: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-
-Coverage
-  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
-  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
-  giftDate: extracted_matches_source (blocker)
-  goodsCents: goods_or_services_statement (blocker)
-  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
-  judged by the model, not by a check: letter (warmth)
-  checked by nothing: none
-
-Judgment by anthropic/claude-sonnet-5-5
-  warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
-  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
-  overruled often: none
-  warmth: answered 2 in all 10 runs, so it tells no work apart; reword it or drop it
-
-Clean runs it takes, every one agreed, at 95% confidence
-  90.0% agreement: 29 clean runs
-  95.0% agreement: 59 clean runs
-  98.0% agreement: 149 clean runs
-  99.0% agreement: 299 clean runs
-
-Recency
-  runs from 2026-12-07T13:19:46.225Z to 2026-12-07T13:20:30.889Z; last review 2026-12-07T13:20:35.415Z
-
-Corrections
-  none
-
-Rejects
-  none
-
-Correction rate by field, in windows of reviews in run order
-  donorName (automated): 0/10
-  giftCents (automated): 0/10
-  giftDate (automated): 0/10
-  goodsCents (automated): 0/10
-
-Decisions
-  none
-
-Case f5db82386dbd29bab297427e8f59c00ef8dc84d4ef6ce0e4b9289817d7747f38
-```
-
-### donor_thank_you@3 anthropic claude-sonnet-5-5
-
-```text
-Promotion case for donor_thank_you@3 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0
-donor_thank_you version 3, at assist, read at 2026-12-07T13:35:51.507Z
-
-Agreement, people: no clean runs reviewed
-Agreement, automated: no clean runs reviewed
-0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
-
-Moved by replay:
-  run-20261206T190816228Z-001-anthropic-gift-001 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-002-anthropic-gift-002 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-003-anthropic-gift-003 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-004-anthropic-gift-004 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-005-anthropic-gift-005 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-006-anthropic-gift-006 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-007-anthropic-gift-007 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-008-anthropic-gift-008 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-009-anthropic-gift-009 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-010-anthropic-gift-010 (version 1): was clean, now findings: flag judgment at letter
-
-Settled unread at auto: nothing; every field is checked and judged
-
-Agreement in detail
-  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-  automated: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-
-Coverage
-  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
-  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
-  giftDate: extracted_matches_source (blocker)
-  goodsCents: goods_or_services_statement (blocker)
-  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
-  judged by the model, not by a check: letter (warmth)
-  checked by nothing: none
-
-Judgment by anthropic/claude-sonnet-5-5
-  warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
-  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
-  overruled often: none
-  warmth: answered 2 in all 10 runs, so it tells no work apart; reword it or drop it
-
-Clean runs it takes, every one agreed, at 95% confidence
-  90.0% agreement: 29 clean runs
-  95.0% agreement: 59 clean runs
-  98.0% agreement: 149 clean runs
-  99.0% agreement: 299 clean runs
-
-Recency
-  runs from 2026-12-06T19:08:16.230Z to 2026-12-06T19:08:49.971Z; last review 2026-12-06T19:08:54.135Z
-
-Corrections
-  none
-
-Rejects
-  none
-
-Correction rate by field, in windows of reviews in run order
-  donorName (automated): 0/10
-  giftCents (automated): 0/10
-  giftDate (automated): 0/10
-  goodsCents (automated): 0/10
-
-Decisions
-  none
-
-Case 29197add7d6a19ddb78725eae81a90d49a42fc60c987c58c440b3026438511a7
-```
-
-### donor_thank_you@3 anthropic claude-sonnet-5-5
-
-```text
-Promotion case for donor_thank_you@3 fulfiller=anthropic_agent@2#1f513d81dbf8eefbd9c42210cb01adf1a683a1c13934864c69d3bc61625fa84d
-donor_thank_you version 3, at assist, read at 2026-12-07T13:35:51.507Z
-
-Agreement, people: no clean runs reviewed
-Agreement, automated: no clean runs reviewed
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
-
-Moved by replay:
-  run-20261207T132319501Z-001-anthropic-gift-001 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-003-anthropic-gift-003 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-004-anthropic-gift-004 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-005-anthropic-gift-005 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-006-anthropic-gift-006 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-007-anthropic-gift-007 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-009-anthropic-gift-009 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-010-anthropic-gift-010 (version 2): was clean, now findings: flag judgment at letter
-
-Settled unread at auto: nothing; every field is checked and judged
-
-Agreement in detail
-  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-  automated: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-
-Coverage
-  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
-  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
-  giftDate: extracted_matches_source (blocker)
-  goodsCents: goods_or_services_statement (blocker)
-  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
-  judged by the model, not by a check: letter (warmth)
-  checked by nothing: none
-
-Judgment by anthropic/claude-sonnet-5-5
-  warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
-  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
-  overruled often: none
-  warmth: answered 2 in all 10 runs, so it tells no work apart; reword it or drop it
-
-Clean runs it takes, every one agreed, at 95% confidence
-  90.0% agreement: 29 clean runs
-  95.0% agreement: 59 clean runs
-  98.0% agreement: 149 clean runs
-  99.0% agreement: 299 clean runs
-
-Recency
-  runs from 2026-12-07T13:23:19.506Z to 2026-12-07T13:24:03.236Z; last review 2026-12-07T13:24:07.679Z
-
-Corrections
-  none
-
-Rejects
-  none
-
-Correction rate by field, in windows of reviews in run order
-  donorName (automated): 0/10
-  giftCents (automated): 0/10
-  giftDate (automated): 0/10
-  goodsCents (automated): 0/10
-
-Decisions
-  none
-
-Case 917d8a7bafdf106ca2d8d804b1ea86e1835d1d74d5d45094d93941e0402142a8
-```
-
-### donor_thank_you@3 google gemini-4-hydrogen
-
-```text
-Promotion case for donor_thank_you@3 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a
-donor_thank_you version 3, at assist, read at 2026-12-07T13:35:51.507Z
-
-Agreement, people: no clean runs reviewed
-Agreement, automated: no clean runs reviewed
-0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
-
-Moved by replay:
-  run-20261206T185533430Z-081-google-gift-001 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-082-google-gift-002 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-083-google-gift-003 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-084-google-gift-004 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-085-google-gift-005 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-086-google-gift-006 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-087-google-gift-007 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-088-google-gift-008 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-089-google-gift-009 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-090-google-gift-010 (version 1): was clean, now findings: flag judgment at letter
-
-Settled unread at auto: nothing; every field is checked and judged
-
-Agreement in detail
-  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-  automated: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-
-Coverage
-  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
-  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
-  giftDate: extracted_matches_source (blocker)
-  goodsCents: goods_or_services_statement (blocker)
-  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
-  judged by the model, not by a check: letter (warmth)
-  checked by nothing: none
-
-Judgment by anthropic/claude-sonnet-5-5
-  warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
-  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
-  overruled often: none
-  warmth: answered 2 in all 10 runs, so it tells no work apart; reword it or drop it
-
-Clean runs it takes, every one agreed, at 95% confidence
-  90.0% agreement: 29 clean runs
-  95.0% agreement: 59 clean runs
-  98.0% agreement: 149 clean runs
-  99.0% agreement: 299 clean runs
-
-Recency
-  runs from 2026-12-06T19:02:31.250Z to 2026-12-06T19:03:27.596Z; last review 2026-12-06T19:03:35.451Z
-
-Corrections
-  none
-
-Rejects
-  none
-
-Correction rate by field, in windows of reviews in run order
-  donorName (automated): 0/10
-  giftCents (automated): 0/10
-  giftDate (automated): 0/10
-  goodsCents (automated): 0/10
-
-Decisions
-  none
-
-Case 81ae7921c353ee5b4714d8338b24a151805853d23096848cc8eca6c901da7933
-```
-
-### donor_thank_you@3 google gemini-4-hydrogen
-
-```text
-Promotion case for donor_thank_you@3 fulfiller=google_agent@2#d6af8d7c228063edef6afea1cd87e5440499aa2bde371825688bd219a4e4db33
-donor_thank_you version 3, at assist, read at 2026-12-07T13:35:51.507Z
-
-Agreement, people: no clean runs reviewed
-Agreement, automated: no clean runs reviewed
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
-
-Moved by replay:
-  run-20261207T131946221Z-021-google-gift-001 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-023-google-gift-003 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-026-google-gift-005 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-027-google-gift-006 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-029-google-gift-007 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-031-google-gift-009 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-032-google-gift-010 (version 2): was clean, now findings: flag judgment at letter
-
-Settled unread at auto: nothing; every field is checked and judged
-
-Agreement in detail
-  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-  automated: 0 clean (0 live, 0 replayed), 0 approved unchanged
     approved by: nobody
     not judged: none
 
@@ -1938,7 +1540,7 @@ Clean runs it takes, every one agreed, at 95% confidence
   99.0% agreement: 299 clean runs
 
 Recency
-  runs from 2026-12-07T13:21:37.949Z to 2026-12-07T13:23:08.388Z; last review 2026-12-07T13:23:18.945Z
+  no runs yet
 
 Corrections
   none
@@ -1947,46 +1549,29 @@ Rejects
   none
 
 Correction rate by field, in windows of reviews in run order
-  donorName (automated): 0/9
-  giftCents (automated): 0/9
-  giftDate (automated): 0/9
-  goodsCents (automated): 0/9
+  no reviews yet
 
 Decisions
   none
 
-Case ef888af8060a1cbb05d44b04d1937949da2c2fbc7dfdbe5ed9a5c7d8e5052015
+Case 8bf4c441d3914280d405dc908507ac24f3fed8cd091f3a39c50a9d476ab0b273
 ```
 
-### donor_thank_you@3 google gemini-4-neon
+### donor_thank_you@4 anthropic claude-haiku-5-5
 
 ```text
-Promotion case for donor_thank_you@3 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757
-donor_thank_you version 3, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@4 fulfiller=anthropic_agent@2#1682f4a58f60f40b0edce805ee3e67f112e4da989151f6b31e492a495ea4a9c8
+donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
-Agreement, automated: no clean runs reviewed
-0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
-Moved by replay:
-  run-20261206T204121846Z-001-google-gift-001 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T204121846Z-002-google-gift-002 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T204121846Z-003-google-gift-003 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T204121846Z-004-google-gift-004 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T204121846Z-005-google-gift-005 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T204121846Z-006-google-gift-006 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T204121846Z-007-google-gift-007 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T204121846Z-008-google-gift-008 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T204121846Z-009-google-gift-009 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T204121846Z-010-google-gift-010 (version 1): was clean, now findings: flag judgment at letter
+Moved by replay: none
 
 Settled unread at auto: nothing; every field is checked and judged
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-  automated: 0 clean (0 live, 0 replayed), 0 approved unchanged
     approved by: nobody
     not judged: none
 
@@ -2012,7 +1597,7 @@ Clean runs it takes, every one agreed, at 95% confidence
   99.0% agreement: 299 clean runs
 
 Recency
-  runs from 2026-12-06T20:41:21.848Z to 2026-12-06T20:43:32.350Z; last review 2026-12-06T20:43:47.059Z
+  no runs yet
 
 Corrections
   none
@@ -2021,44 +1606,29 @@ Rejects
   none
 
 Correction rate by field, in windows of reviews in run order
-  donorName (automated): 0/10
-  giftCents (automated): 0/10
-  giftDate (automated): 0/10
-  goodsCents (automated): 0/10
+  no reviews yet
 
 Decisions
   none
 
-Case cfac7b38e3f6a77d1991b743d709fdfbaa9235a3e58f67f1429c6e52481fc249
+Case 054f70d1baa00e0b3da92fae000b58f842224a97a7485aac445f6bf728095284
 ```
 
-### donor_thank_you@3 google gemini-4-neon
+### donor_thank_you@4 anthropic claude-sonnet-5-5
 
 ```text
-Promotion case for donor_thank_you@3 fulfiller=google_agent@2#34f50d7bcced853ac3a817eaae242cf324ab5343f12b790ae6f041154e6149d7
-donor_thank_you version 3, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@4 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0
+donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
-Agreement, automated: no clean runs reviewed
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
-Moved by replay:
-  run-20261207T132319501Z-022-google-gift-001 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-024-google-gift-003 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-025-google-gift-004 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-026-google-gift-005 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-027-google-gift-006 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-028-google-gift-007 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-030-google-gift-009 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-031-google-gift-010 (version 2): was clean, now findings: flag judgment at letter
+Moved by replay: none
 
 Settled unread at auto: nothing; every field is checked and judged
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-  automated: 0 clean (0 live, 0 replayed), 0 approved unchanged
     approved by: nobody
     not judged: none
 
@@ -2075,7 +1645,7 @@ Judgment by anthropic/claude-sonnet-5-5
   warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
-  warmth: answered 2 in all 10 runs, so it tells no work apart; reword it or drop it
+  never varies: none
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -2084,7 +1654,7 @@ Clean runs it takes, every one agreed, at 95% confidence
   99.0% agreement: 299 clean runs
 
 Recency
-  runs from 2026-12-07T13:30:29.349Z to 2026-12-07T13:35:27.890Z; last review 2026-12-07T13:35:51.506Z
+  no runs yet
 
 Corrections
   none
@@ -2093,46 +1663,29 @@ Rejects
   none
 
 Correction rate by field, in windows of reviews in run order
-  donorName (automated): 0/10
-  giftCents (automated): 0/10
-  giftDate (automated): 0/10
-  goodsCents (automated): 0/10
+  no reviews yet
 
 Decisions
   none
 
-Case d6ada3ba2294a8b83cfa9e7b59328349f223140485ab8f75c75d15803602a843
+Case 1a1db04b1731932c15176e63b25b0e56fbf322c4b88988afe829554a54e20959
 ```
 
-### donor_thank_you@3 openai gpt-6-luna
+### donor_thank_you@4 anthropic claude-sonnet-5-5
 
 ```text
-Promotion case for donor_thank_you@3 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a
-donor_thank_you version 3, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@4 fulfiller=anthropic_agent@2#1f513d81dbf8eefbd9c42210cb01adf1a683a1c13934864c69d3bc61625fa84d
+donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
-Agreement, automated: no clean runs reviewed
-0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
-Moved by replay:
-  run-20261206T185533430Z-041-openai-gift-001 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-042-openai-gift-002 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-043-openai-gift-003 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-044-openai-gift-004 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-045-openai-gift-005 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-046-openai-gift-006 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-047-openai-gift-007 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-048-openai-gift-008 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-049-openai-gift-009 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T185533430Z-050-openai-gift-010 (version 1): was clean, now findings: flag judgment at letter
+Moved by replay: none
 
 Settled unread at auto: nothing; every field is checked and judged
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-  automated: 0 clean (0 live, 0 replayed), 0 approved unchanged
     approved by: nobody
     not judged: none
 
@@ -2149,7 +1702,7 @@ Judgment by anthropic/claude-sonnet-5-5
   warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
-  warmth: answered 2 in all 10 runs, so it tells no work apart; reword it or drop it
+  never varies: none
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -2158,7 +1711,7 @@ Clean runs it takes, every one agreed, at 95% confidence
   99.0% agreement: 299 clean runs
 
 Recency
-  runs from 2026-12-06T18:59:00.715Z to 2026-12-06T18:59:41.004Z; last review 2026-12-06T18:59:45.639Z
+  no runs yet
 
 Corrections
   none
@@ -2167,44 +1720,29 @@ Rejects
   none
 
 Correction rate by field, in windows of reviews in run order
-  donorName (automated): 0/10
-  giftCents (automated): 0/10
-  giftDate (automated): 0/10
-  goodsCents (automated): 0/10
+  no reviews yet
 
 Decisions
   none
 
-Case 7b0e3bb5f43698ab787e547d4274784fbbfb70d0b91049d412a0a6569f5cb57b
+Case e77daa477dacb3f9089ace0147792527966307cf8c281d791d6333fbdfbc827d
 ```
 
-### donor_thank_you@3 openai gpt-6-luna
+### donor_thank_you@4 google gemini-4-hydrogen
 
 ```text
-Promotion case for donor_thank_you@3 fulfiller=openai_agent@2#28ea1500654701f61ea757d909c5993a0f9418e639c58668055377bc7287c7bb
-donor_thank_you version 3, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@4 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a
+donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
-Agreement, automated: no clean runs reviewed
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
-Moved by replay:
-  run-20261207T131946221Z-011-openai-gift-001 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-013-openai-gift-003 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-014-openai-gift-004 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-015-openai-gift-005 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-016-openai-gift-006 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-017-openai-gift-007 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-019-openai-gift-009 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T131946221Z-020-openai-gift-010 (version 2): was clean, now findings: flag judgment at letter
+Moved by replay: none
 
 Settled unread at auto: nothing; every field is checked and judged
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-  automated: 0 clean (0 live, 0 replayed), 0 approved unchanged
     approved by: nobody
     not judged: none
 
@@ -2221,7 +1759,7 @@ Judgment by anthropic/claude-sonnet-5-5
   warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
-  warmth: answered 2 in all 10 runs, so it tells no work apart; reword it or drop it
+  never varies: none
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -2230,7 +1768,7 @@ Clean runs it takes, every one agreed, at 95% confidence
   99.0% agreement: 299 clean runs
 
 Recency
-  runs from 2026-12-07T13:20:35.416Z to 2026-12-07T13:21:31.728Z; last review 2026-12-07T13:21:37.949Z
+  no runs yet
 
 Corrections
   none
@@ -2239,46 +1777,29 @@ Rejects
   none
 
 Correction rate by field, in windows of reviews in run order
-  donorName (automated): 0/10
-  giftCents (automated): 0/10
-  giftDate (automated): 0/10
-  goodsCents (automated): 0/10
+  no reviews yet
 
 Decisions
   none
 
-Case 326febead4b9a9cdecf86883088b143eac6fe0ad54ef8eed27d6a651cd7c3ac4
+Case 1c9152953f49f9d4615bfde4a9ba5aab9a39eefb97bfe6f3e79c569a0f160c5f
 ```
 
-### donor_thank_you@3 openai gpt-6.2-sol
+### donor_thank_you@4 google gemini-4-hydrogen
 
 ```text
-Promotion case for donor_thank_you@3 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6
-donor_thank_you version 3, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@4 fulfiller=google_agent@2#d6af8d7c228063edef6afea1cd87e5440499aa2bde371825688bd219a4e4db33
+donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
-Agreement, automated: no clean runs reviewed
-0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 9 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
-Moved by replay:
-  run-20261206T190816228Z-041-openai-gift-001 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-042-openai-gift-002 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-043-openai-gift-003 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-044-openai-gift-004 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-045-openai-gift-005 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-046-openai-gift-006 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-047-openai-gift-007 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-048-openai-gift-008 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-049-openai-gift-009 (version 1): was clean, now findings: flag judgment at letter
-  run-20261206T190816228Z-050-openai-gift-010 (version 1): was clean, now findings: flag judgment at letter
+Moved by replay: none
 
 Settled unread at auto: nothing; every field is checked and judged
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-  automated: 0 clean (0 live, 0 replayed), 0 approved unchanged
     approved by: nobody
     not judged: none
 
@@ -2295,7 +1816,7 @@ Judgment by anthropic/claude-sonnet-5-5
   warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
-  warmth: answered 2 in all 10 runs, so it tells no work apart; reword it or drop it
+  never varies: none
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -2304,7 +1825,7 @@ Clean runs it takes, every one agreed, at 95% confidence
   99.0% agreement: 299 clean runs
 
 Recency
-  runs from 2026-12-06T19:11:39.473Z to 2026-12-06T19:12:17.165Z; last review 2026-12-06T19:12:21.726Z
+  no runs yet
 
 Corrections
   none
@@ -2313,44 +1834,29 @@ Rejects
   none
 
 Correction rate by field, in windows of reviews in run order
-  donorName (automated): 0/10
-  giftCents (automated): 0/10
-  giftDate (automated): 0/10
-  goodsCents (automated): 0/10
+  no reviews yet
 
 Decisions
   none
 
-Case d7436ab33a835ec207b2a89a2ef8829f810da044bba246ab8da7464754ade1ca
+Case e0b6b44346aab09c5e46381315dc1b2a043d9f61014ba1ee3e3153ec43b899e5
 ```
 
-### donor_thank_you@3 openai gpt-6.2-sol
+### donor_thank_you@4 google gemini-4-neon
 
 ```text
-Promotion case for donor_thank_you@3 fulfiller=openai_agent@2#ad4acde0f963589bf8728550fbe3d572eede3e24f302be199b9b0d24ef7726cf
-donor_thank_you version 3, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@4 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757
+donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
-Agreement, automated: no clean runs reviewed
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
 
-Moved by replay:
-  run-20261207T132319501Z-011-openai-gift-001 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-013-openai-gift-003 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-014-openai-gift-004 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-015-openai-gift-005 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-016-openai-gift-006 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-017-openai-gift-007 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-019-openai-gift-009 (version 2): was clean, now findings: flag judgment at letter
-  run-20261207T132319501Z-020-openai-gift-010 (version 2): was clean, now findings: flag judgment at letter
+Moved by replay: none
 
 Settled unread at auto: nothing; every field is checked and judged
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
-    approved by: nobody
-    not judged: none
-  automated: 0 clean (0 live, 0 replayed), 0 approved unchanged
     approved by: nobody
     not judged: none
 
@@ -2367,7 +1873,7 @@ Judgment by anthropic/claude-sonnet-5-5
   warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
-  warmth: answered 2 in all 10 runs, so it tells no work apart; reword it or drop it
+  never varies: none
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -2376,7 +1882,7 @@ Clean runs it takes, every one agreed, at 95% confidence
   99.0% agreement: 299 clean runs
 
 Recency
-  runs from 2026-12-07T13:24:07.680Z to 2026-12-07T13:25:14.960Z; last review 2026-12-07T13:25:23.010Z
+  no runs yet
 
 Corrections
   none
@@ -2385,15 +1891,297 @@ Rejects
   none
 
 Correction rate by field, in windows of reviews in run order
-  donorName (automated): 0/10
-  giftCents (automated): 0/10
-  giftDate (automated): 0/10
-  goodsCents (automated): 0/10
+  no reviews yet
 
 Decisions
   none
 
-Case f0d7bb2f33060f66a3c7f0fd0602fb4393a7588aa103b88ff447bd5b81b33dfb
+Case c8ca8f9eadf533a48b1181bd899482e471a3da956cf3a28e59b2b2839cd536c2
+```
+
+### donor_thank_you@4 google gemini-4-neon
+
+```text
+Promotion case for donor_thank_you@4 fulfiller=google_agent@2#34f50d7bcced853ac3a817eaae242cf324ab5343f12b790ae6f041154e6149d7
+donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+Moved by replay: none
+
+Settled unread at auto: nothing; every field is checked and judged
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (warmth)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
+  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
+  overruled often: none
+  never varies: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  no runs yet
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  no reviews yet
+
+Decisions
+  none
+
+Case 3cbeb37358a80f74188e93c992d361779c35d55520dd4b86a227a242c10ae6a9
+```
+
+### donor_thank_you@4 openai gpt-6-luna
+
+```text
+Promotion case for donor_thank_you@4 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a
+donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+Moved by replay: none
+
+Settled unread at auto: nothing; every field is checked and judged
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (warmth)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
+  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
+  overruled often: none
+  never varies: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  no runs yet
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  no reviews yet
+
+Decisions
+  none
+
+Case 2e5326d1c7f73ab41e8b53d5ba391b61d775a07b51be9d7b73dc5ae32c843c93
+```
+
+### donor_thank_you@4 openai gpt-6-luna
+
+```text
+Promotion case for donor_thank_you@4 fulfiller=openai_agent@2#28ea1500654701f61ea757d909c5993a0f9418e639c58668055377bc7287c7bb
+donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+Moved by replay: none
+
+Settled unread at auto: nothing; every field is checked and judged
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (warmth)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
+  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
+  overruled often: none
+  never varies: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  no runs yet
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  no reviews yet
+
+Decisions
+  none
+
+Case fef9a8f1ad47e106fa6dacc76a37d3faefd5ef87398b491fb44aecc3070dd45f
+```
+
+### donor_thank_you@4 openai gpt-6.2-sol
+
+```text
+Promotion case for donor_thank_you@4 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6
+donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+Moved by replay: none
+
+Settled unread at auto: nothing; every field is checked and judged
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (warmth)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
+  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
+  overruled often: none
+  never varies: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  no runs yet
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  no reviews yet
+
+Decisions
+  none
+
+Case 6297561f5848b8eebf675f3595776a2e6b3acfa673373f1a51ffe8fdf75f18d7
+```
+
+### donor_thank_you@4 openai gpt-6.2-sol
+
+```text
+Promotion case for donor_thank_you@4 fulfiller=openai_agent@2#ad4acde0f963589bf8728550fbe3d572eede3e24f302be199b9b0d24ef7726cf
+donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed. 10 earlier reviewed runs aren't counted: no answers to version 4's judgment were recorded for them, in the ledger or in the answers given, and a run judged on its checks alone says nothing about the contract's whole rules.
+
+Moved by replay: none
+
+Settled unread at auto: nothing; every field is checked and judged
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+
+Coverage
+  donorName: extracted_matches_source (blocker), names_donor_and_amount (blocker)
+  giftCents: extracted_matches_source (blocker), names_donor_and_amount (blocker), goods_or_services_statement (blocker)
+  giftDate: extracted_matches_source (blocker)
+  goodsCents: goods_or_services_statement (blocker)
+  letter: names_donor_and_amount (blocker), goods_or_services_statement (blocker), fits_on_one_page (flag)
+  judged by the model, not by a check: letter (warmth)
+  checked by nothing: none
+
+Judgment by anthropic/claude-sonnet-5-5
+  warmth: How warm is the letter toward this donor, on the scale from 1 to 5? (1 to 5, within 1; reads letter)
+  Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
+  overruled often: none
+  never varies: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  no runs yet
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  no reviews yet
+
+Decisions
+  none
+
+Case fc18bc6e140a5d9b924d79ef70258b2a974bc2fdc0bed91b1e5824ade9a51b9e
 ```
 
 ### expense_split@1 anthropic claude-haiku-5-5

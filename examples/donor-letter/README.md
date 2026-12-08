@@ -5,9 +5,11 @@ its facts, works out what the donor received in return, and writes a letter read
 checks the facts and what the letter must say; a judgment asks a pinned model about the letter's
 tone, and code decides from its answers whether a person should read the letter.
 
-This is version 3. Version 2, frozen in [`v2/`](v2/README.md), had the same fields, lookup and
-checks, and asked the model three questions about the letter's tone where version 3 asks one.
-Version 1, frozen in [`v1/`](v1/README.md), had no judgment.
+This is version 4. Version 3, frozen in [`v3/`](v3/README.md), asked the same warmth question,
+but its level 3 and its tie-break contradicted each other on a generic line about the Fund's work;
+version 4 says such a line counts, with the same bars. Version 2, frozen in [`v2/`](v2/README.md),
+had the same fields, lookup and checks, and asked the model three questions about the letter's
+tone where versions 3 and 4 ask one. Version 1, frozen in [`v1/`](v1/README.md), had no judgment.
 
 The example illustrates the library. It implements the rules below and nothing more: it is not
 tax or legal advice, and it doesn't cover what a real acknowledgment letter may need beyond these
@@ -80,8 +82,9 @@ below it, so a letter fits one level:
 2. Thanks the donor, but says nothing of what the gift supports beyond the Fund's name: the
    thanks stands alone, or comes with a phrase that names nothing, such as "it really helps".
 3. Thanks the donor and says what the gift supports beyond the Fund's name, such as its
-   programs, its work or the people it serves, even in stock phrases that would suit any donor.
-   Nothing else in it is particular to this donor.
+   programs, its work, its mission or the people it serves. A generic mention counts, in a stock
+   phrase that would suit any donor, such as "your support helps us carry out our work" or "helps
+   us continue our mission". Nothing else in it is particular to this donor.
 4. Does all of level 3, and has a sentence written to this donor about a detail particular to
    them beyond the name, amount, date and goods statement: the event or items they received,
    spoken of to them rather than listed, or a detail from another source the letter cites, such
@@ -90,8 +93,9 @@ below it, so a letter fits one level:
    that the letter cites: it answers what they said or asked, rather than only repeating it.
 
 The model is also shown the question's criteria: check each level's addition in order, answer the
-highest level the letter reaches with every level below it, choose the lower of two levels when a
-letter falls between them, and never place a letter above 3 for the facts it must state or for
+highest level the letter reaches with every level below it, count a generic mention of the
+Fund's work or mission toward level 3, choose the lower of two levels only when the letter matches
+neither level's text, and never place a letter above 3 for the facts it must state or for
 phrases that would suit any donor. It sees only the letter and the sources it cites, and uses
 those sources only to tell which details are particular to this donor. The gift ledger says what
 a donor received but not what the Fund does with a gift, so no level asks for impact the sources

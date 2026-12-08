@@ -7,7 +7,7 @@ its judgment asks the model the same request, whose answers the committed cache 
 it, so the files can't change.
 
 Version 2 asked the pinned model three questions about the letter: whether it thanks the donor
-for this gift, whether the donor would read it as warm and personal, and its register. Version 3,
-one folder up, asks one warmth question on a scale from 1 to 5, each level written as what the
+for this gift, whether the donor would read it as warm and personal, and its register. Version 3, in
+[`v3/`](../v3/), asks one warmth question on a scale from 1 to 5, each level written as what the
 letter does; its fields, descriptions and lookup are unchanged, so an agent is shown the same
 contract under both.
