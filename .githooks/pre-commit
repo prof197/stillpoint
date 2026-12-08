@@ -10,7 +10,12 @@ fi
 node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/text-guard.ts --staged
 # Every commit passes the full check: typecheck, Biome, fingerprints, tests and evals. It runs on
 # the working tree, so stage or set aside anything the commit leaves out.
-npm run -s check >/dev/null 2>&1 || {
-  echo "npm run check failed; run it to see why. Nothing was committed." >&2
+# The steps run in order and stop at the first failure, so the log's tail is that step's own
+# output; printing all of it would bury the failure under every step that passed.
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+npm run -s check >"$log" 2>&1 || {
+  tail -n 60 "$log" >&2
+  echo "npm run check failed; the last 60 lines of its output are above. Nothing was committed." >&2
   exit 1
 }
