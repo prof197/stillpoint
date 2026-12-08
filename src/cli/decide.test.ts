@@ -357,7 +357,7 @@ describe("--verdict", () => {
     const help = approve?.helpInformation() ?? "";
     expect(help).toMatch(/--verdict <check\[:questions\]\[@path\]=right\|wrong\.\.\.>/);
     expect(help).toMatch(/qty_sane@lines\.0\.qty=right/);
-    expect(help).toMatch(/judgment:readsWarm@letter=wrong/);
+    expect(help).toMatch(/judgment:warmth@letter=wrong/);
   });
 
   const judgmentFlag = (questions: string[], path = ["letter"]) => ({

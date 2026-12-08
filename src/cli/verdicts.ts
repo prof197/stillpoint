@@ -14,7 +14,7 @@ export const VERDICT_HELP =
   "Name the check (total_is_round=wrong), and add the path when it flagged more than one " +
   "(qty_sane@lines.0.qty=right); a flag at several paths takes any one of them. A judgment " +
   "flag is named judgment, with the questions it rests on when several share a path " +
-  "(judgment:readsWarm@letter=wrong, judgment:readsWarm,namesDonor=right).";
+  "(judgment:warmth@letter=wrong, judgment:warmth,namesDonor=right).";
 
 const ID = "[A-Za-z_][A-Za-z0-9_]*";
 
