@@ -65,6 +65,8 @@ interface RunFacts {
   readonly events: readonly StoredEvent[];
   readonly agentOffers: readonly OfferMade[];
   readonly settled: StoredEventOf<"settled"> | undefined;
+  /** Whether another run of the chain it settled with settled on a review. */
+  readonly chainReviewed: boolean;
   readonly cases: readonly LabeledCase[];
 }
 
@@ -94,6 +96,7 @@ export async function statsOf(ledger: Ledger, options: StatsOptions): Promise<St
       runs: await Promise.all(
         runStarts.map(async (start): Promise<RunFacts> => {
           const events = await ledger.events(start.runId);
+          const settled = events.find(isSettled);
           return {
             start,
             events,
@@ -101,9 +104,8 @@ export async function statsOf(ledger: Ledger, options: StatsOptions): Promise<St
               (event): event is OfferMade =>
                 event.type === "offer_made" && event.by.kind === "agent",
             ),
-            settled: events.find(
-              (event): event is StoredEventOf<"settled"> => event.type === "settled",
-            ),
+            settled,
+            chainReviewed: await chainReviewed(ledger, start.runId, settled),
             cases: casesByRun.get(start.runId) ?? [],
           };
         }),
@@ -154,6 +156,28 @@ export async function statsOf(ledger: Ledger, options: StatsOptions): Promise<St
     versionCurves: versionCurves(populations),
     blindLabels,
   };
+}
+
+const isSettled = (event: StoredEvent): event is StoredEventOf<"settled"> =>
+  event.type === "settled";
+
+/**
+ * Whether a run settled on its own submit went through with a chain another of whose runs was
+ * reviewed. The other runs may be another contract's, outside any population filter, so they're
+ * read from the ledger rather than from the runs being counted.
+ */
+async function chainReviewed(
+  ledger: Ledger,
+  runId: string,
+  settled: StoredEventOf<"settled"> | undefined,
+): Promise<boolean> {
+  if (settled?.via.type !== "submitted" || settled.chain === undefined) return false;
+  for (const other of settled.chain) {
+    if (other === runId) continue;
+    const theirs = (await ledger.events(other)).find(isSettled);
+    if (theirs?.via.type === "reviewed") return true;
+  }
+  return false;
 }
 
 interface PopulationContext {
@@ -321,6 +345,7 @@ function judgmentCostOf(runs: readonly RunFacts[]): JudgmentCost {
 function outcomeMix(runs: readonly RunFacts[], atMs: number): OutcomeMix {
   const mix = {
     settledWithoutReview: 0,
+    settledWithChain: 0,
     settledAfterReview: 0,
     rejected: 0,
     exhausted: 0,
@@ -335,7 +360,8 @@ function outcomeMix(runs: readonly RunFacts[], atMs: number): OutcomeMix {
 
 function outcomeOf(run: RunFacts, atMs: number): keyof OutcomeMix {
   if (run.settled !== undefined) {
-    return run.settled.via.type === "submitted" ? "settledWithoutReview" : "settledAfterReview";
+    if (run.settled.via.type === "reviewed") return "settledAfterReview";
+    return run.chainReviewed ? "settledWithChain" : "settledWithoutReview";
   }
   const { events } = run;
   if (events.some((event) => event.type === "reviewed" && event.action === "reject")) {

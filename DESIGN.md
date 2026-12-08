@@ -213,7 +213,10 @@ Runs linked this way form one chain. If any run in it needs a person (at assist,
 spot-checked), the chain gets one review: each correction lands on the run that owns the field,
 and the chain settles together, in one append of every run's settlement, all or none, each
 naming the chain. A clean submit in a chain that is still waiting is held with a `chain` reason
-and settles with the rest, needing no decision of its own. A clean chain at auto settles unread.
+and settles with the rest, needing no decision of its own. `stats` counts such a run as
+settled with its chain, apart from runs settled without review, since its chain had a review
+even though it didn't. A clean chain at auto settles unread, and its runs count as settled
+without review.
 
 **Stale offers.** A correction to a field a downstream run reads fills that run's input again
 and records `upstream_changed`. Its offer is now stale, and an approval of it no longer counts:

@@ -333,6 +333,7 @@ describe("outcome mix", () => {
     );
     expect(stats.outcomes).toEqual({
       settledWithoutReview: 1,
+      settledWithChain: 0,
       settledAfterReview: 1,
       rejected: 1,
       exhausted: 1,
@@ -342,6 +343,33 @@ describe("outcome mix", () => {
       abandoned: 3,
     });
     expect(Object.values(stats.outcomes).reduce((a, b) => a + b, 0)).toBe(stats.runs);
+  });
+
+  it("counts a clean run held for its chain apart, once another run of the chain was reviewed", async () => {
+    /** Marks the run's settlement as one of the chain's, as the loop appends them together. */
+    const inChain = (run: RunBuilder, chain: string[]) => {
+      const last = run.events.at(-1);
+      if (last?.type !== "settled") throw new Error(`${run.runId} hasn't settled`);
+      run.events[run.events.length - 1] = { ...last, chain };
+      return run;
+    };
+    const reviewed = ["run-001", "run-002"];
+    const unread = ["run-003", "run-004"];
+    const stats = only(
+      await report([
+        inChain(new RunBuilder("run-001").settledClean({ total: 1 }), reviewed),
+        inChain(new RunBuilder("run-002").approved({ total: 1 }), reviewed),
+        // A clean chain at auto: nobody read any of it.
+        inChain(new RunBuilder("run-003").settledClean({ total: 1 }), unread),
+        inChain(new RunBuilder("run-004").settledClean({ total: 1 }), unread),
+        new RunBuilder("run-005").settledClean({ total: 1 }),
+      ]),
+    );
+    expect(stats.outcomes).toMatchObject({
+      settledWithoutReview: 3,
+      settledWithChain: 1,
+      settledAfterReview: 1,
+    });
   });
 
   it("never abandons a run waiting for a person, however long it waits", async () => {
@@ -961,6 +989,7 @@ describe("formatStats", () => {
       "",
       "  Outcomes",
       "    settled without review  1",
+      "    settled with its chain  0",
       "    settled after review    2",
       "    rejected                0",
       "    exhausted               0",

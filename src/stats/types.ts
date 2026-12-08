@@ -45,7 +45,13 @@ export type PopulationSource =
  * its last event is older than its recorded idle limit at the instant stats are read.
  */
 export interface OutcomeMix {
+  /** Settled on its own submit, with no review of it or of any run it settled with. */
   readonly settledWithoutReview: number;
+  /**
+   * Settled on its own clean submit, held for its chain, when the chain settled on a review of
+   * another of its runs: no one decided this run, but its chain had a review.
+   */
+  readonly settledWithChain: number;
   readonly settledAfterReview: number;
   readonly rejected: number;
   /** Waiting for a person after reaching its blocked-submit limit. */

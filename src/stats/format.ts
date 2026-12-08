@@ -43,6 +43,7 @@ function formatPopulation(stats: PopulationStats): string[] {
     "",
     "  Outcomes",
     `    settled without review  ${outcomes.settledWithoutReview}`,
+    `    settled with its chain  ${outcomes.settledWithChain}`,
     `    settled after review    ${outcomes.settledAfterReview}`,
     `    rejected                ${outcomes.rejected}`,
     `    exhausted               ${outcomes.exhausted}`,
