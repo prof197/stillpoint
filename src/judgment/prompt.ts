@@ -14,13 +14,21 @@ export const JUDGMENT_SYSTEM = [
 
 /**
  * The request as the model reads it: the questions with the answers each takes, the judged
- * values, and the cited sources, plainly and in the request's order. Each answer's form is shown
- * as its JSON Schema, so a new kind of answer needs no change here.
+ * values, and the cited sources, plainly and in the request's order. Each question's criteria and
+ * the meaning of each answer come before its form, shown as its JSON Schema, so a new kind of
+ * answer needs no change here.
  */
 export function judgmentPrompt(request: JudgmentRequest): string {
   const lines = ["Questions:"];
   for (const question of request.questions) {
     lines.push(`- ${question.id}: ${question.ask}`);
+    if (question.criteria !== undefined) lines.push(`  Criteria: ${question.criteria}`);
+    if (question.definitions !== undefined) {
+      lines.push("  Answers and what each means:");
+      for (const [answer, meaning] of Object.entries(question.definitions)) {
+        lines.push(`    ${answer}: ${meaning}`);
+      }
+    }
     lines.push(`  Answer as JSON matching: ${JSON.stringify(question.answer)}`);
   }
   lines.push("", "The work's values:", JSON.stringify(request.values, null, 2));

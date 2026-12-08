@@ -56,8 +56,11 @@ export {
   type AnswerKind,
   type AnswerSchema,
   type Answers,
+  answerDefinitions,
   answerKindOf,
   answersAgree,
+  answersAgreeWithin,
+  choice,
   describeAnswer,
   JUDGMENT_CHECK_ID,
   type JudgedSource,
@@ -71,6 +74,10 @@ export {
   type PinnedModel,
   type Question,
   type Questions,
+  questionGaps,
+  type ScaleDeclaration,
+  scale,
+  toleranceOf,
 } from "./judgment.ts";
 export {
   type AnyLookup,

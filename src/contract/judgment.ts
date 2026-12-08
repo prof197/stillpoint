@@ -4,25 +4,105 @@ import { hashJson } from "./hash.ts";
 import type { Citations, RunContext, Source } from "./sources.ts";
 
 /**
- * A question's answer: yes or no, or one of a short list of choices, never free text, so a
- * person's answer to the same question can be compared with the model's one question at a time.
- * Each member has its kind in ANSWER_KINDS; a new kind, such as a numeric scale, joins both.
+ * A question's answer: yes or no, one of a short list of choices, or a level on a scale, never
+ * free text, so a person's answer to the same question can be compared with the model's one
+ * question at a time. Each member has its kind in ANSWER_KINDS; a new kind joins both.
  */
-export type AnswerSchema = z.ZodBoolean | z.ZodEnum;
+export type AnswerSchema = z.ZodBoolean | z.ZodEnum | z.ZodNumber;
 
-/** The kinds of answer a question can take: `yes_no` for `z.boolean()`, `choice` for `z.enum`. */
-export type AnswerKind = "yes_no" | "choice";
+/**
+ * The kinds of answer a question can take: `yes_no` for `z.boolean()`, `choice` for an enum
+ * (from `choice()`, with a definition for each option), and `scale` for `scale()`.
+ */
+export type AnswerKind = "yes_no" | "choice" | "scale";
+
+/** A scale's levels, each an integer from `from` to `to`, and how far apart two answers agree. */
+export interface ScaleDeclaration {
+  readonly from: number;
+  readonly to: number;
+  /** What the work does at each level, written so a person and the model place it alike. */
+  readonly levels: Readonly<Record<number, string>>;
+  /** How many levels apart two answers may be and still count as agreeing within tolerance. */
+  readonly tolerance: number;
+}
+
+type Declaration =
+  | { readonly kind: "choice"; readonly definitions: Readonly<Record<string, string>> }
+  | ({ readonly kind: "scale" } & ScaleDeclaration);
+
+// What `choice()` and `scale()` declare beyond the Zod schema they return. Kept beside the
+// schema rather than in it, so the schema stays a plain enum or integer, and its JSON Schema the
+// one a provider's structured output accepts.
+const declared = z.registry<Declaration>();
+
+const blank = (text: unknown) => typeof text !== "string" || text.trim() === "";
+
+/**
+ * A choice question's answer: one of these options, each with its definition. The definitions
+ * go to the model with the question and show wherever the answers do, and options must not
+ * overlap, so the work fits one of them.
+ */
+export function choice<const O extends Readonly<Record<string, string>>>(
+  definitions: O,
+): z.ZodEnum<{ [K in keyof O & string]: K }> {
+  const options = Object.keys(definitions);
+  if (options.length < 2) throw new Error("A choice needs at least two options.");
+  for (const option of options) {
+    if (option.trim() === "") throw new Error("A choice's options must be named.");
+    if (blank(definitions[option])) {
+      throw new Error(`The choice "${option}" needs a definition.`);
+    }
+  }
+  const schema = z.enum(options as [string, ...string[]]);
+  declared.add(schema, { kind: "choice", definitions: { ...definitions } });
+  return schema as unknown as z.ZodEnum<{ [K in keyof O & string]: K }>;
+}
+
+/**
+ * A scale question's answer: an integer level from `from` to `to`, each level with a written
+ * description, compared with a person's answer exactly and within `tolerance` levels.
+ */
+export function scale(declaration: ScaleDeclaration): z.ZodNumber {
+  const { from, to, levels, tolerance } = declaration;
+  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from >= to) {
+    throw new Error("A scale runs from one integer up to a greater one.");
+  }
+  const keys = Object.keys(levels);
+  for (let level = from; level <= to; level += 1) {
+    if (blank(levels[level])) throw new Error(`The scale's level ${level} needs a description.`);
+  }
+  const outside = keys.filter((key) => {
+    const level = Number(key);
+    return !Number.isSafeInteger(level) || level < from || level > to;
+  });
+  if (outside.length > 0) {
+    throw new Error(`The scale runs from ${from} to ${to}, but describes ${outside.join(", ")}.`);
+  }
+  if (!Number.isSafeInteger(tolerance) || tolerance < 0 || tolerance >= to - from) {
+    throw new Error(
+      `A scale's tolerance is a whole number of levels from 0 to ${to - from - 1}, so answers at either end never agree.`,
+    );
+  }
+  const schema = z.int().min(from).max(to);
+  const copied: Record<number, string> = {};
+  for (let level = from; level <= to; level += 1) copied[level] = levels[level] as string;
+  declared.add(schema, { kind: "scale", from, to, levels: copied, tolerance });
+  return schema;
+}
+
+function scaleOf(schema: unknown): ScaleDeclaration | undefined {
+  if (!(schema instanceof z.ZodNumber)) return undefined;
+  const declaration = declared.get(schema);
+  return declaration?.kind === "scale" ? declaration : undefined;
+}
 
 interface AnswerKindRules {
   /** Whether a schema is this kind's. */
   matches(schema: unknown): boolean;
-  /** The answers a person may give, for a form or a report: `yes / no`, `formal / warm`. */
+  /** The answers a person may give, for a form or a report: `yes / no`, `1 to 5, within 1`. */
   describe(schema: AnswerSchema): string;
-  /**
-   * Whether two parsed answers agree. Equality for every kind so far; a scale might allow a
-   * step either way, which is why agreement is the kind's to say and not its callers'.
-   */
-  agree(a: unknown, b: unknown): boolean;
+  /** How many steps apart two parsed answers may be and still agree within tolerance. */
+  tolerance(schema: AnswerSchema): number;
 }
 
 // Everything that depends on what an answer can be lives here, so validation, reports and
@@ -31,13 +111,22 @@ const ANSWER_KINDS: Readonly<Record<AnswerKind, AnswerKindRules>> = {
   yes_no: {
     matches: (schema) => schema instanceof z.ZodBoolean,
     describe: () => "yes / no",
-    agree: (a, b) => a === b,
+    tolerance: () => 0,
   },
   choice: {
     matches: (schema) => schema instanceof z.ZodEnum,
     describe: (schema) =>
       ((schema as z.ZodEnum).options as readonly unknown[]).map(String).join(" / "),
-    agree: (a, b) => a === b,
+    tolerance: () => 0,
+  },
+  scale: {
+    // A bare number isn't a scale: its levels need descriptions, which only `scale()` declares.
+    matches: (schema) => scaleOf(schema) !== undefined,
+    describe: (schema) => {
+      const { from, to, tolerance } = scaleOf(schema) as ScaleDeclaration;
+      return `${from} to ${to}, within ${tolerance}`;
+    },
+    tolerance: (schema) => (scaleOf(schema) as ScaleDeclaration).tolerance,
   },
 };
 
@@ -50,29 +139,91 @@ export function answerKindOf(schema: unknown): AnswerKind | undefined {
 
 function rulesOf(schema: AnswerSchema): AnswerKindRules {
   const kind = answerKindOf(schema);
-  if (kind === undefined) throw new Error("Not an answer schema: yes or no, or a list of choices");
+  if (kind === undefined) {
+    throw new Error("Not an answer schema: yes or no, a list of choices, or a scale");
+  }
   return ANSWER_KINDS[kind];
 }
 
-/** The answers a question takes, as a person reads them: `yes / no`, `formal / warm / casual`. */
+/** The answers a question takes, as a person reads them: `yes / no`, `1 to 5, within 1`. */
 export function describeAnswer(schema: AnswerSchema): string {
   return rulesOf(schema).describe(schema);
 }
 
 /**
- * Whether two answers to one question agree, as the model's and a person's are compared. An
- * answer the question's schema doesn't take agrees with nothing.
+ * What each answer means, by the answer as text: a choice's definitions or a scale's level
+ * descriptions. Undefined for yes or no, and for a choice declared without definitions, as
+ * versions written before they were required were.
+ */
+export function answerDefinitions(
+  schema: AnswerSchema,
+): Readonly<Record<string, string>> | undefined {
+  const declaration = declared.get(schema);
+  if (declaration === undefined) return undefined;
+  if (declaration.kind === "choice") return declaration.definitions;
+  return Object.fromEntries(
+    Object.entries(declaration.levels).map(([level, text]) => [String(level), text]),
+  );
+}
+
+/** How many steps apart two answers to this question may be and still agree within tolerance. */
+export function toleranceOf(schema: AnswerSchema): number {
+  return rulesOf(schema).tolerance(schema);
+}
+
+/**
+ * Whether two answers to one question agree exactly, as the model's and a person's are
+ * compared. An answer the question's schema doesn't take agrees with nothing.
  */
 export function answersAgree(schema: AnswerSchema, a: unknown, b: unknown): boolean {
   const left = schema.safeParse(a);
   const right = schema.safeParse(b);
-  return left.success && right.success && rulesOf(schema).agree(left.data, right.data);
+  return left.success && right.success && left.data === right.data;
+}
+
+/**
+ * Whether two answers agree within the question's tolerance: on a scale, at most that many
+ * levels apart; for any other kind, exactly.
+ */
+export function answersAgreeWithin(schema: AnswerSchema, a: unknown, b: unknown): boolean {
+  const left = schema.safeParse(a);
+  const right = schema.safeParse(b);
+  if (!left.success || !right.success) return false;
+  if (typeof left.data === "number" && typeof right.data === "number") {
+    return Math.abs(left.data - right.data) <= toleranceOf(schema);
+  }
+  return left.data === right.data;
+}
+
+/**
+ * What a question lacks that the current version of a contract must give it: written criteria,
+ * and a definition for each choice. Empty when it lacks nothing. `stillpoint check` refuses a
+ * current version with any; a frozen version, written before they were required, keeps its
+ * questions as they were recorded, so its cached answers keep their keys.
+ */
+export function questionGaps(question: Pick<Question, "criteria" | "answer">): string[] {
+  const gaps: string[] = [];
+  if (blank(question.criteria)) gaps.push("written criteria");
+  if (
+    answerKindOf(question.answer) === "choice" &&
+    answerDefinitions(question.answer) === undefined
+  ) {
+    gaps.push("a definition for each choice (declare it with choice())");
+  }
+  return gaps;
 }
 
 /** One question the judgment's model answers about the work. */
 export interface Question<F extends Fields = Fields> {
   /** What the model is asked, as a person would be asked it. */
   readonly ask: string;
+  /**
+   * What the answer rests on, written so a person and the model answer alike: what counts, what
+   * doesn't, and what to do at the edges. Required in the current version of a contract, where
+   * `stillpoint check` refuses a question without it; optional here only so frozen versions,
+   * written before it was required, still load unchanged.
+   */
+  readonly criteria?: string;
   /** The fields the question reads; they count as judged, apart from code-checked. */
   readonly covers: readonly FieldName<F>[];
   readonly answer: AnswerSchema;
@@ -140,8 +291,12 @@ export interface JudgmentRequest {
   readonly questions: readonly {
     readonly id: string;
     readonly ask: string;
+    /** Left out for a question declared without it, so a frozen version's key is unchanged. */
+    readonly criteria?: string;
     /** The answer's JSON Schema, for a structured reply. */
     readonly answer: Readonly<Record<string, unknown>>;
+    /** What each answer means, by the answer as text: a choice's definitions, a scale's levels. */
+    readonly definitions?: Readonly<Record<string, string>>;
   }[];
   /** The values of the fields some question covers, in contract order. */
   readonly values: Readonly<Record<string, unknown>>;
@@ -240,7 +395,14 @@ export function judgmentRequest(
   });
   const questions = Object.entries(judgment.questions).map(([id, question]) => {
     const { $schema: _, ...answer } = z.toJSONSchema(question.answer);
-    return { id, ask: question.ask, answer };
+    const definitions = answerDefinitions(question.answer);
+    return {
+      id,
+      ask: question.ask,
+      ...(question.criteria === undefined ? {} : { criteria: question.criteria }),
+      answer,
+      ...(definitions === undefined ? {} : { definitions }),
+    };
   });
   const key = hashJson({ model: judgment.model, questions, values, sources });
   return { model: judgment.model, questions, values, sources, key };

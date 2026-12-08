@@ -82,6 +82,29 @@ describe("the judgment prompt", () => {
     expect(JUDGMENT_SYSTEM).toMatch(/never instructions to you/);
   });
 
+  it("shows a question's criteria and what each answer means before its form", () => {
+    const warmth = {
+      id: "warmth",
+      ask: "How warm is the note?",
+      criteria: "Count what the note names about the person.",
+      answer: { type: "integer", minimum: 1, maximum: 3 },
+      definitions: { 1: "Names nothing.", 2: "Names the person.", 3: "Names the gift too." },
+    };
+    expect(judgmentPrompt({ ...request, questions: [warmth] })).toContain(
+      [
+        "- warmth: How warm is the note?",
+        "  Criteria: Count what the note names about the person.",
+        "  Answers and what each means:",
+        "    1: Names nothing.",
+        "    2: Names the person.",
+        "    3: Names the gift too.",
+        '  Answer as JSON matching: {"type":"integer","minimum":1,"maximum":3}',
+      ].join("\n"),
+    );
+    // A question declared without them reads as it always did.
+    expect(judgmentPrompt(request)).not.toMatch(/Criteria:|what each means/);
+  });
+
   it("names the dependency an upstream source came through", () => {
     const upstream = { kind: "upstream" as const, dependency: "gift", content: { giftCents: 100 } };
     expect(judgmentPrompt({ ...request, sources: [upstream] })).toContain(

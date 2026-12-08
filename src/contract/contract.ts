@@ -171,8 +171,16 @@ function assertWellFormed(
     if (typeof question.ask !== "string" || question.ask.trim() === "") {
       fail(`judgment question "${id}" must ask something.`);
     }
+    if (
+      question.criteria !== undefined &&
+      (typeof question.criteria !== "string" || question.criteria.trim() === "")
+    ) {
+      fail(`judgment question "${id}" has empty criteria.`);
+    }
     if (answerKindOf(question.answer) === undefined) {
-      fail(`judgment question "${id}" must be answered yes or no, or from a list of choices.`);
+      fail(
+        `judgment question "${id}" must be answered yes or no, from a list of choices, or on a scale().`,
+      );
     }
     if (question.revise !== undefined && typeof question.revise !== "boolean") {
       fail(`judgment question "${id}" must set revise to true or false.`);
