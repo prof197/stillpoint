@@ -14,16 +14,18 @@ import { type Example, fixtureOf } from "./goldens.ts";
 // rather than a model, so each golden offer routes over the tools as the evals say it does.
 
 /**
- * Answers that raise no finding: yes to every yes-or-no question, and an enum's first choice.
- * Each judged example words its questions so that yes is the good answer and lists a harmless
- * choice first; judgment.test.ts holds every golden offer to it.
+ * Answers that raise no finding: yes to every yes-or-no question, a choice's first option, and a
+ * scale's top level. Each judged example words its questions so that yes is the good answer,
+ * lists a harmless choice first and puts its best level at the top of a scale; judgment.test.ts
+ * holds every golden offer to it.
  */
 export function passingAnswers(request: Pick<JudgmentRequest, "questions">) {
   return Object.fromEntries(
-    request.questions.map(({ id, answer }) => [
-      id,
-      Array.isArray(answer.enum) ? (answer.enum[0] as unknown) : true,
-    ]),
+    request.questions.map(({ id, answer }) => {
+      if (!Array.isArray(answer.enum)) return [id, true];
+      // A scale's levels come as an integer enum, lowest first.
+      return [id, answer.type === "integer" ? answer.enum.at(-1) : (answer.enum[0] as unknown)];
+    }),
   );
 }
 
