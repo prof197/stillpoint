@@ -2,7 +2,7 @@ import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { z } from "zod";
-import { isContract } from "../contract/index.ts";
+import { type AnyContract, isContract, questionGaps } from "../contract/index.ts";
 import {
   type Fingerprint,
   FingerprintError,
@@ -38,6 +38,12 @@ export interface Declared {
   readonly source: string;
   /** `module#export`, for messages. */
   readonly where: string;
+  /**
+   * For a contract, what its judgment's questions lack that a current version must give them,
+   * one line each. Held against the current version only: a frozen one keeps its questions as
+   * recorded.
+   */
+  readonly gaps?: readonly string[];
 }
 
 /** A declared entry with its fingerprint, or why it couldn't be taken. */
@@ -81,7 +87,15 @@ export async function collect(
       let declared: Declared;
       if (isContract(value)) {
         const { name, version, source } = value;
-        declared = { kind: "contract", name, version, source, where };
+        const gaps = judgmentGaps(value);
+        declared = {
+          kind: "contract",
+          name,
+          version,
+          source,
+          where,
+          ...(gaps.length === 0 ? {} : { gaps }),
+        };
       } else if (isFulfiller(value)) {
         const { name, version, source } = value as unknown as Record<string, unknown>;
         const parsed = fulfillerSchema.safeParse({ name, version, source });
@@ -114,6 +128,14 @@ export async function collect(
     byName.delete(key);
   }
   return { declared: [...byName.values()].map((entry) => entry.declared), problems };
+}
+
+/** Each judgment question's gaps, as `question "id" lacks …`. */
+function judgmentGaps(contract: AnyContract): string[] {
+  return Object.entries(contract.judgment?.questions ?? {}).flatMap(([id, question]) => {
+    const gaps = questionGaps(question);
+    return gaps.length === 0 ? [] : [`judgment question "${id}" lacks ${gaps.join(" and ")}`];
+  });
 }
 
 function isFulfiller(value: unknown): boolean {
@@ -207,6 +229,7 @@ export function reconcile(options: {
       problems.push(`${label} (${entry.where}): ${entry.error}`);
       continue;
     }
+    for (const gap of entry.gaps ?? []) problems.push(`${label} (${entry.where}): ${gap}`);
     const now = entry.measured;
     const locked = lock?.[SECTION[entry.kind]][entry.name];
 

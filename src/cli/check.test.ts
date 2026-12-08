@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { defineContract } from "../contract/index.ts";
+import { choice, defineContract } from "../contract/index.ts";
 import { FINGERPRINT_SCHEME, installedParser } from "../fingerprint/index.ts";
 import { FULFILLER_BRAND } from "./check.ts";
 import { createHandlers } from "./create.ts";
@@ -284,6 +284,42 @@ describe("stillpoint check", () => {
       ),
     ).toEqual([1, 2]);
     expect((await check({ "v3.ts": three["v3.ts"] }, ws.lock)).problems).toEqual([]);
+  });
+
+  it("refuses a current version's question without criteria or choice definitions, never a frozen one's", async () => {
+    const ws = workspace();
+    const judged = (version: number, source: string, question: Record<string, unknown>) =>
+      defineContract({
+        name: "judged_note",
+        version,
+        source,
+        description: "A synthetic contract with a judgment.",
+        input: z.object({}),
+        fields: { note: { kind: "derived", schema: z.string() } },
+        checks: [],
+        judgment: {
+          model: { provider: "anthropic", id: "model-a" },
+          questions: { tone: { ask: "Which tone?", covers: ["note"], ...question } },
+          judge: () => [],
+        },
+      } as unknown as Parameters<typeof defineContract>[0]);
+    const bare = { answer: z.enum(["formal", "plain"]) };
+    const v1 = ws.source("v1.ts", RULES);
+    const first = { "v1.ts": { judged: judged(1, v1, bare) } };
+    expect((await check(first, ws.lock, true)).problems).toEqual([
+      'contract "judged_note" (v1.ts#judged): judgment question "tone" lacks written criteria and a definition for each choice (declare it with choice())',
+    ]);
+
+    const declared = {
+      criteria: "Judge the greeting and the sign-off.",
+      answer: choice({ formal: "Titles and surnames.", plain: "First names." }),
+    };
+    // The gap doesn't stop --write recording its fingerprint; once version 2 replaces it,
+    // version 1 is frozen as recorded, without either.
+    const v2 = ws.source("v2.ts", RULES.replace("100", "200"));
+    const both = { ...first, "v2.ts": { judged: judged(2, v2, declared) } };
+    expect((await check(both, ws.lock, true)).problems).toEqual([]);
+    expect((await check(both, ws.lock)).problems).toEqual([]);
   });
 
   it("refuses an earlier version the lockfile never recorded, with or without --write", async () => {
