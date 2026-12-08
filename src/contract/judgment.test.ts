@@ -262,7 +262,7 @@ describe("judgmentRequest", () => {
         id: "warmth",
         ask: "How warm is the note?",
         criteria: "Count what it names.",
-        answer: { type: "integer", minimum: 1, maximum: 5 },
+        answer: { type: "integer", enum: [1, 2, 3, 4, 5] },
         definitions: {
           1: "Names nothing about the person.",
           2: "Names the person only.",

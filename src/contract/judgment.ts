@@ -103,6 +103,13 @@ interface AnswerKindRules {
   describe(schema: AnswerSchema): string;
   /** How many steps apart two parsed answers may be and still agree within tolerance. */
   tolerance(schema: AnswerSchema): number;
+  /** The answer's JSON Schema, as a request shows it to the model and its reply is held to. */
+  jsonSchema(schema: AnswerSchema): Record<string, unknown>;
+}
+
+function zodJsonSchema(schema: AnswerSchema): Record<string, unknown> {
+  const { $schema: _, ...rest } = z.toJSONSchema(schema);
+  return rest;
 }
 
 // Everything that depends on what an answer can be lives here, so validation, reports and
@@ -112,12 +119,14 @@ const ANSWER_KINDS: Readonly<Record<AnswerKind, AnswerKindRules>> = {
     matches: (schema) => schema instanceof z.ZodBoolean,
     describe: () => "yes / no",
     tolerance: () => 0,
+    jsonSchema: zodJsonSchema,
   },
   choice: {
     matches: (schema) => schema instanceof z.ZodEnum,
     describe: (schema) =>
       ((schema as z.ZodEnum).options as readonly unknown[]).map(String).join(" / "),
     tolerance: () => 0,
+    jsonSchema: zodJsonSchema,
   },
   scale: {
     // A bare number isn't a scale: its levels need descriptions, which only `scale()` declares.
@@ -127,6 +136,12 @@ const ANSWER_KINDS: Readonly<Record<AnswerKind, AnswerKindRules>> = {
       return `${from} to ${to}, within ${tolerance}`;
     },
     tolerance: (schema) => (scaleOf(schema) as ScaleDeclaration).tolerance,
+    // Every level listed, not a minimum and maximum: structured output takes an enum of
+    // integers, but some providers refuse numeric bounds rather than ignore them.
+    jsonSchema: (schema) => {
+      const { from, to } = scaleOf(schema) as ScaleDeclaration;
+      return { type: "integer", enum: Array.from({ length: to - from + 1 }, (_, i) => from + i) };
+    },
   },
 };
 
@@ -394,7 +409,7 @@ export function judgmentRequest(
     return [judgedSource(source)];
   });
   const questions = Object.entries(judgment.questions).map(([id, question]) => {
-    const { $schema: _, ...answer } = z.toJSONSchema(question.answer);
+    const answer = rulesOf(question.answer).jsonSchema(question.answer);
     const definitions = answerDefinitions(question.answer);
     return {
       id,
