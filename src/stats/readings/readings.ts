@@ -26,6 +26,7 @@ import {
   type ReadingThresholds,
   type UnreadReading,
 } from "./types.ts";
+import { unvaryingAnswers } from "./unvarying.ts";
 
 interface RunHistory {
   readonly runId: string;
@@ -38,9 +39,10 @@ type OfferMade = StoredEventOf<"offer_made">;
 /**
  * The readings for each population, from a view of the ledger that can only read: a reading
  * suggests where a person might change a contract, and nothing here can record anything.
- * Only people's reviews count. An automated reviewer labels runs against right values it was
+ * Of reviews, only people's count. An automated reviewer labels runs against right values it was
  * given, so its corrections say what the agent got wrong, not what the contract lacks, and its
- * verdicts and overrides aren't a person's judgment of a check.
+ * verdicts and overrides aren't a person's judgment of a check. The unvarying-question reading
+ * reads no review at all: it reads the model's own answers, run by run.
  */
 export async function readingsOf(
   ledger: ReadonlyLedger,
@@ -103,6 +105,15 @@ export async function readingsOf(
           reason: `Reviews here answer judgment questions, but without ${named} their answers can't be compared with the model's.`,
         });
       }
+      const judged = runs.some((run) =>
+        run.events.some((event) => event.type === "judged" && event.result.ok),
+      );
+      if (judged) {
+        unread.push({
+          kind: "unvarying_question",
+          reason: `The model answered judgment questions here, but without ${named} which answers are the same can't be read: it compares them by each question's kind.`,
+        });
+      }
     } else {
       found.push(
         ...uncoveredFields(population, contract, cases, thresholds.uncoveredField),
@@ -113,6 +124,16 @@ export async function readingsOf(
           answers,
           options.blindLabels ?? [],
           thresholds.overruledQuestion,
+        ),
+        ...unvaryingAnswers(contract, runs, answers, thresholds.unvaryingQuestion.minRuns).map(
+          ({ question, answer, runIds }): Reading => ({
+            kind: "unvarying_question",
+            population,
+            question,
+            answer,
+            runs: runIds.length,
+            runIds,
+          }),
         ),
       );
     }

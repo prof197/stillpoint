@@ -521,6 +521,40 @@ describe("buildCase: a contract with a judgment", () => {
     );
   });
 
+  it("names a question whose answers never vary, earlier runs' cached answers included", async () => {
+    const ledger = new MemoryLedger();
+    const kept = new Map<string, Readonly<Record<string, unknown>>>();
+    // Five runs under version 1, before it had a judgment, and five judged live under 2.
+    for (let i = 0; i < 10; i++) {
+      const note = `Thanks, ${i}!`;
+      const answers = { ...GOOD, tone: i % 2 === 0 ? "warm" : "formal" } as const;
+      if (i < 5) kept.set(keyOf(note), answers);
+      await record(ledger, {
+        runId: `run-${String(i + 1).padStart(3, "0")}`,
+        contract: i < 5 ? v1 : v2,
+        minute: i + 1,
+        note,
+        ...(i < 5 ? {} : { model: answers }),
+        review: { action: "approve" },
+      });
+    }
+    const shown = await buildCase(ledger, P2, options({ answers: (key) => kept.get(key) }));
+    expect(shown.carryover.replayed).toBe(5);
+    expect(shown.judgment?.unvarying).toEqual([
+      { question: "thanks", answer: true, runs: 10 },
+      { question: "named", answer: true, runs: 10 },
+    ]);
+    const lines = formatCase(shown);
+    expect(lines).toContain(
+      "  thanks: answered yes in all 10 runs, so it tells no work apart; reword it or drop it",
+    );
+
+    // Without the cache only the five live runs have answers, too few to read.
+    const live = await buildCase(ledger, P2, options());
+    expect(live.judgment?.unvarying).toEqual([]);
+    expect(formatCase(live)).toContain("  never varies: none");
+  });
+
   it("judges earlier runs again with recorded answers, and doesn't count those without", async () => {
     const ledger = new MemoryLedger();
     const approve = { action: "approve" } as const;

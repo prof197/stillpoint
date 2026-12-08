@@ -5,6 +5,7 @@ import {
   type BlindLabels,
   buildCase,
   caseHash,
+  formatAnswer,
   type LedgerEvent,
   MemoryLedger,
   type PromotionCase,
@@ -269,7 +270,7 @@ export function readCase(
 /**
  * What the judgment part of the case bears: earlier runs left uncounted for want of answers,
  * and each row of answers compared with the model's, for when it agreed and against when a
- * question was overruled often.
+ * question was overruled often; and against, each question whose answers never varied.
  */
 function readJudgment(shown: PromotionCase, pros: string[], cons: string[]): void {
   const judgment = shown.judgment;
@@ -323,6 +324,12 @@ function readJudgment(shown: PromotionCase, pros: string[], cons: string[]): voi
     else {
       cons.push(`${sentence}; overruled often enough to reword or drop: ${overruled.join(", ")}.`);
     }
+  }
+  // A question that tells no work apart vets nothing, however well people agree with it.
+  for (const entry of judgment.unvarying) {
+    cons.push(
+      `The model answered ${entry.question} ${formatAnswer(entry.answer)} in all ${entry.runs} runs, so it tells no work apart: a default to tune.`,
+    );
   }
 }
 

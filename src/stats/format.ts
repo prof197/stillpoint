@@ -182,7 +182,14 @@ const READING_NAMES: Record<ReadingKind, string> = {
   overridden_blocker: "blockers people often override",
   rising_spot_checks: "rising corrections in spot checks at auto",
   overruled_question: "judgment questions people often overrule",
+  unvarying_question: "judgment questions whose answers never vary",
 };
+
+/** An answer as a person reads it: a yes/no answer as yes or no, any other as written. */
+export function formatAnswer(answer: boolean | string | number): string {
+  if (typeof answer === "boolean") return answer ? "yes" : "no";
+  return String(answer);
+}
 
 function describeReading(reading: Reading): string {
   switch (reading.kind) {
@@ -203,6 +210,8 @@ function describeReading(reading: Reading): string {
           : `${reading.labeledBy ?? "a person"}'s blind labels`;
       return `question ${reading.question}: ${whose} differed from the model's${beyond(reading.tolerance)} in ${formatRate(reading.overruled)} answers; reword it or drop it`;
     }
+    case "unvarying_question":
+      return `question ${reading.question}: the model answered ${formatAnswer(reading.answer)} in all ${reading.runs} runs read, so it tells no work apart; reword it or drop it`;
   }
 }
 

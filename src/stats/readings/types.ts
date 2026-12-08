@@ -81,6 +81,21 @@ export type Reading =
       readonly runIds: readonly string[];
       /** The request keys of the blind labels that overruled it; none for reviews. */
       readonly keys: readonly string[];
+    }
+  | {
+      /**
+       * A judgment question the model answered the same way in every run read: it tells no
+       * work apart, so a flag resting on it never fires, or always does. Worth rewording so it
+       * can, or dropping.
+       */
+      readonly kind: "unvarying_question";
+      readonly population: string;
+      readonly question: string;
+      /** The one answer every run got. */
+      readonly answer: boolean | string | number;
+      /** Runs whose answer to it was read, each counted once; every one gave `answer`. */
+      readonly runs: number;
+      readonly runIds: readonly string[];
     };
 
 export type ReadingKind = Reading["kind"];
@@ -119,6 +134,10 @@ export interface ReadingThresholds {
   readonly wrongFlag: CountAndShare;
   readonly overriddenBlocker: CountAndShare;
   readonly overruledQuestion: CountAndShare;
+  readonly unvaryingQuestion: {
+    /** Answered runs it takes, all giving one answer, before a question reads as unvarying. */
+    readonly minRuns: number;
+  };
   readonly risingSpotChecks: {
     /** Spot checks per window; the reading needs two full windows. */
     readonly window: number;
@@ -146,6 +165,10 @@ export const DEFAULT_READING_THRESHOLDS: ReadingThresholds = {
   // A question's answer stands in for a person's; one answer in four that a person gives
   // differently makes the flags resting on it as likely noise as signal.
   overruledQuestion: { minCount: 3, minShare: 0.25 },
+  // Work that differs gets the same answer by chance for a few runs; ten in a row is enough
+  // that the question, not the work, is the likelier reason, and an eval set's ten inputs per
+  // model can reach it.
+  unvaryingQuestion: { minRuns: 10 },
   // Spot checks are sparse by design (one clean run in twenty at the loop's default), so the
   // windows are as small as they can be without one correction swinging a window's rate by
   // more than a fifth; two more corrections than the window before is a rise, one is noise.
@@ -167,7 +190,8 @@ export interface ReadingsOptions {
   /**
    * The judgment's answers by request key, beyond those the ledger's judged events hold, such
    * as a committed cache: what blind labels, and reviews of runs judged under another version,
-   * are compared with.
+   * are compared with, and what a run whose own judgment recorded none is read by for the
+   * unvarying-question reading.
    */
   readonly answers?: AnswersLookup;
   /**

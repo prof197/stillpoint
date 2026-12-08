@@ -8,7 +8,7 @@ export {
   type QuestionAgreement,
   reviewAgreement,
 } from "./agreement.ts";
-export { formatAgreement, formatRate, formatStats } from "./format.ts";
+export { formatAgreement, formatAnswer, formatRate, formatStats } from "./format.ts";
 export { type BlindLabels, blindLabelsSchema } from "./labels.ts";
 export {
   type CountAndShare,
@@ -22,6 +22,8 @@ export {
   type ReadingThresholds,
   readingsOf,
   type UnreadReading,
+  type UnvaryingAnswer,
+  unvaryingAnswers,
 } from "./readings/index.ts";
 export { type StatsOptions, statsOf } from "./stats.ts";
 export {

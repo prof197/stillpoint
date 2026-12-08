@@ -1,4 +1,4 @@
-import { formatAgreement, formatRate } from "../../stats/index.ts";
+import { formatAgreement, formatAnswer, formatRate } from "../../stats/index.ts";
 import { CONFIDENCE } from "./bound.ts";
 import type { AgreementRow, PromotionCase } from "./types.ts";
 
@@ -105,6 +105,12 @@ export function formatCase(shown: PromotionCase): string[] {
       const beyond = entry.tolerance === undefined ? "" : ` by more than ${entry.tolerance}`;
       lines.push(
         `  ${entry.question}: overruled by ${whose}${beyond} in ${formatRate(entry.overruled)} answers; reword it or drop it`,
+      );
+    }
+    if (judgment.unvarying.length === 0) lines.push("  never varies: none");
+    for (const entry of judgment.unvarying) {
+      lines.push(
+        `  ${entry.question}: answered ${formatAnswer(entry.answer)} in all ${entry.runs} runs, so it tells no work apart; reword it or drop it`,
       );
     }
   }

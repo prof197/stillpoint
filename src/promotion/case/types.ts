@@ -253,6 +253,17 @@ export interface CaseJudgment {
     /** The question's tolerance in levels, when above 0: a scale's. */
     readonly tolerance?: number;
   }[];
+  /**
+   * Questions the model gave one answer in every run of the evidence it answered, across at
+   * least the unvarying-question reading's default number of runs, so the case and stats agree:
+   * a question that tells no work apart vets nothing auto would settle.
+   */
+  readonly unvarying: readonly {
+    readonly question: string;
+    readonly answer: boolean | string | number;
+    /** The answered runs, every one giving `answer`. */
+    readonly runs: number;
+  }[];
 }
 
 export interface RuleOfThreeRow {

@@ -30,6 +30,7 @@ import {
   labelAgreement,
   type PopulationSource,
   reviewAgreement,
+  unvaryingAnswers,
 } from "../../stats/index.ts";
 import { coverage } from "../../validate/index.ts";
 import { cleanRunsFor, lowerBound } from "./bound.ts";
@@ -611,7 +612,8 @@ async function recordedAnswers(
  * The judgment, its questions as a person reads them, and each question's agreement with
  * people's answers: in the evidence's reviews and in each file of blind labels for this
  * version, row by row. A question is named as overruled by the overruled-question reading's
- * default threshold, so the case and stats agree on what "often" is.
+ * default threshold, so the case and stats agree on what "often" is, and as never varying by
+ * the unvarying-question reading's, over the evidence's runs.
  */
 function caseJudgment(
   contract: AnyContract,
@@ -664,6 +666,12 @@ function caseJudgment(
           ];
         }),
       ),
+    unvarying: unvaryingAnswers(
+      contract,
+      evidence.map((run) => ({ runId: run.start.runId, events: run.events })),
+      answers,
+      DEFAULT_READING_THRESHOLDS.unvaryingQuestion.minRuns,
+    ).map(({ question, answer, runIds }) => ({ question, answer, runs: runIds.length })),
   };
 }
 

@@ -11,3 +11,4 @@ export {
   type ReadingThresholds,
   type UnreadReading,
 } from "./types.ts";
+export { type UnvaryingAnswer, unvaryingAnswers } from "./unvarying.ts";

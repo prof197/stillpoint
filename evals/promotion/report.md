@@ -121,6 +121,7 @@ Against:
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+- The model answered thanksThisGift yes in all 10 runs, so it tells no work apart: a default to tune.
 
 ### anthropic claude-haiku-5-5
 
@@ -135,6 +136,7 @@ Against:
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+- The model answered thanksThisGift yes in all 10 runs, so it tells no work apart: a default to tune.
 
 ### anthropic claude-sonnet-5-5
 
@@ -149,6 +151,7 @@ Against:
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+- The model answered thanksThisGift yes in all 10 runs, so it tells no work apart: a default to tune.
 
 ### anthropic claude-sonnet-5-5
 
@@ -164,6 +167,7 @@ Against:
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 - 1 earlier run moved when judged again under this version: run-20261206T190816228Z-008-anthropic-gift-008.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+- The model answered thanksThisGift yes in all 10 runs, so it tells no work apart: a default to tune.
 
 ### google gemini-4-hydrogen
 
@@ -193,6 +197,9 @@ Against:
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 - 2 earlier runs moved when judged again under this version: run-20261206T185533430Z-082-google-gift-002, run-20261206T185533430Z-088-google-gift-008.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+- The model answered thanksThisGift yes in all 10 runs, so it tells no work apart: a default to tune.
+- The model answered readsWarm no in all 10 runs, so it tells no work apart: a default to tune.
+- The model answered register formal in all 10 runs, so it tells no work apart: a default to tune.
 
 ### google gemini-4-neon
 
@@ -207,6 +214,7 @@ Against:
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+- The model answered thanksThisGift yes in all 10 runs, so it tells no work apart: a default to tune.
 
 ### google gemini-4-neon
 
@@ -222,6 +230,7 @@ Against:
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 - 2 earlier runs moved when judged again under this version: run-20261206T204121846Z-002-google-gift-002, run-20261206T204121846Z-008-google-gift-008.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+- The model answered thanksThisGift yes in all 10 runs, so it tells no work apart: a default to tune.
 
 ### openai gpt-6-luna
 
@@ -236,6 +245,9 @@ Against:
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+- The model answered thanksThisGift yes in all 10 runs, so it tells no work apart: a default to tune.
+- The model answered readsWarm no in all 10 runs, so it tells no work apart: a default to tune.
+- The model answered register formal in all 10 runs, so it tells no work apart: a default to tune.
 
 ### openai gpt-6-luna
 
@@ -251,6 +263,9 @@ Against:
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 - 2 earlier runs moved when judged again under this version: run-20261206T185533430Z-042-openai-gift-002, run-20261206T185533430Z-048-openai-gift-008.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+- The model answered thanksThisGift yes in all 10 runs, so it tells no work apart: a default to tune.
+- The model answered readsWarm no in all 10 runs, so it tells no work apart: a default to tune.
+- The model answered register formal in all 10 runs, so it tells no work apart: a default to tune.
 
 ### openai gpt-6.2-sol
 
@@ -265,6 +280,9 @@ Against:
 - No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+- The model answered thanksThisGift yes in all 10 runs, so it tells no work apart: a default to tune.
+- The model answered readsWarm no in all 10 runs, so it tells no work apart: a default to tune.
+- The model answered register formal in all 10 runs, so it tells no work apart: a default to tune.
 
 ### openai gpt-6.2-sol
 
@@ -280,6 +298,9 @@ Against:
 - Auto would settle fields unread (not judged by the automated reviewer: letter).
 - 2 earlier runs moved when judged again under this version: run-20261206T190816228Z-042-openai-gift-002, run-20261206T190816228Z-048-openai-gift-008.
 - The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.
+- The model answered thanksThisGift yes in all 10 runs, so it tells no work apart: a default to tune.
+- The model answered readsWarm no in all 10 runs, so it tells no work apart: a default to tune.
+- The model answered register formal in all 10 runs, so it tells no work apart: a default to tune.
 
 ## expense_split@1
 
@@ -1033,6 +1054,7 @@ Judgment by anthropic/claude-sonnet-5-5
   register: Which best describes the letter's register? (formal / warm / casual; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
+  thanksThisGift: answered yes in all 10 runs, so it tells no work apart; reword it or drop it
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -1058,7 +1080,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case c3f8cb2c13c387ab46fc73e20a06c8a2bd59fe6f860e83f5eeb27110d8f0a779
+Case 86bc1b19a3000a8541146951eeac41efd5090e9b113088718dd9012e5264246c
 ```
 
 ### donor_thank_you@2 anthropic claude-haiku-5-5
@@ -1099,6 +1121,7 @@ Judgment by anthropic/claude-sonnet-5-5
   register: Which best describes the letter's register? (formal / warm / casual; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
+  thanksThisGift: answered yes in all 10 runs, so it tells no work apart; reword it or drop it
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -1124,7 +1147,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 17c748121f1660e5200f7c2d99d853153f454b2d6b38bda01f4c864a27af791f
+Case b2cb9b6274a0ba169f481ae2d47aa77caa1f49c286059874358b294336eab877
 ```
 
 ### donor_thank_you@2 anthropic claude-sonnet-5-5
@@ -1165,6 +1188,7 @@ Judgment by anthropic/claude-sonnet-5-5
   register: Which best describes the letter's register? (formal / warm / casual; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
+  thanksThisGift: answered yes in all 10 runs, so it tells no work apart; reword it or drop it
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -1190,7 +1214,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 4271e8f3dbc17b54c29478fdd87c5b6f568a137d2fe39361cd9d43efab9c3fe3
+Case 799679716c939caa4698380a8511e926a0f6030245787a2ec4017ad4a308b05e
 ```
 
 ### donor_thank_you@2 anthropic claude-sonnet-5-5
@@ -1232,6 +1256,7 @@ Judgment by anthropic/claude-sonnet-5-5
   register: Which best describes the letter's register? (formal / warm / casual; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
+  thanksThisGift: answered yes in all 10 runs, so it tells no work apart; reword it or drop it
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -1257,7 +1282,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case a3814a3de46b3e15135eb4832fb8973897775083293cd14b3b3e2e0f06ed82d2
+Case dca2780ad90af9d51bc3ee0f8485dee8a50eca315130558336e51a14888e7e97
 ```
 
 ### donor_thank_you@2 google gemini-4-hydrogen
@@ -1298,6 +1323,7 @@ Judgment by anthropic/claude-sonnet-5-5
   register: Which best describes the letter's register? (formal / warm / casual; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
+  never varies: none
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -1323,7 +1349,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 26bb97319a0035f8daf9d06e6a591bfdb5ccc1fcd88c333a0e4452a6d5ee6ac8
+Case 398844b18aa801a98cce4f466fc0a80da7de5c6e6f8d611486d4a115ef989983
 ```
 
 ### donor_thank_you@2 google gemini-4-hydrogen
@@ -1366,6 +1392,9 @@ Judgment by anthropic/claude-sonnet-5-5
   register: Which best describes the letter's register? (formal / warm / casual; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
+  thanksThisGift: answered yes in all 10 runs, so it tells no work apart; reword it or drop it
+  readsWarm: answered no in all 10 runs, so it tells no work apart; reword it or drop it
+  register: answered formal in all 10 runs, so it tells no work apart; reword it or drop it
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -1391,7 +1420,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 70815ee42ff0d5f04a4b7fd57093aa39a619cf0b8113708bf6906585485995fc
+Case 62724c48eeabf90484f94e8695a4992ca51c216686d4610fd8918543dbdcb1fd
 ```
 
 ### donor_thank_you@2 google gemini-4-neon
@@ -1432,6 +1461,7 @@ Judgment by anthropic/claude-sonnet-5-5
   register: Which best describes the letter's register? (formal / warm / casual; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
+  thanksThisGift: answered yes in all 10 runs, so it tells no work apart; reword it or drop it
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -1457,7 +1487,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case ab67dca209d1a1eba111ff1e468a42213c5abd3e33687cfca3fd70cdd1a781a3
+Case 2210248fe7e04e9c51f9b81139bb73a001715b9989b757637f361d582492dce3
 ```
 
 ### donor_thank_you@2 google gemini-4-neon
@@ -1500,6 +1530,7 @@ Judgment by anthropic/claude-sonnet-5-5
   register: Which best describes the letter's register? (formal / warm / casual; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
+  thanksThisGift: answered yes in all 10 runs, so it tells no work apart; reword it or drop it
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -1525,7 +1556,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 78bf032661f78a1ad1b9454f31b3ce4610536939b692651743599df006741ff4
+Case 97365c334770f5a36b82de09a590584d3ae6a964bbec45cf122fcfb6bf0258f3
 ```
 
 ### donor_thank_you@2 openai gpt-6-luna
@@ -1566,6 +1597,9 @@ Judgment by anthropic/claude-sonnet-5-5
   register: Which best describes the letter's register? (formal / warm / casual; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
+  thanksThisGift: answered yes in all 10 runs, so it tells no work apart; reword it or drop it
+  readsWarm: answered no in all 10 runs, so it tells no work apart; reword it or drop it
+  register: answered formal in all 10 runs, so it tells no work apart; reword it or drop it
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -1591,7 +1625,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 547e95db11d8ce32ed000ff4554833e7307dd4287754528d8202d2c075779a3c
+Case 19f87392d8217b22bec2f31c20334de5db19ed9840a67f1ef5ce5e737e45a3c1
 ```
 
 ### donor_thank_you@2 openai gpt-6-luna
@@ -1634,6 +1668,9 @@ Judgment by anthropic/claude-sonnet-5-5
   register: Which best describes the letter's register? (formal / warm / casual; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
+  thanksThisGift: answered yes in all 10 runs, so it tells no work apart; reword it or drop it
+  readsWarm: answered no in all 10 runs, so it tells no work apart; reword it or drop it
+  register: answered formal in all 10 runs, so it tells no work apart; reword it or drop it
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -1659,7 +1696,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 63f6f959407f960fbac1710f1bf2a8c7b0dbbf2506270d954d38dd6ab99dca2c
+Case 9a1e6fd8a1eb074f95c9c23871032ee9b42eb99df376630e34b1ba97a57f640a
 ```
 
 ### donor_thank_you@2 openai gpt-6.2-sol
@@ -1700,6 +1737,9 @@ Judgment by anthropic/claude-sonnet-5-5
   register: Which best describes the letter's register? (formal / warm / casual; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
+  thanksThisGift: answered yes in all 10 runs, so it tells no work apart; reword it or drop it
+  readsWarm: answered no in all 10 runs, so it tells no work apart; reword it or drop it
+  register: answered formal in all 10 runs, so it tells no work apart; reword it or drop it
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -1725,7 +1765,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 606a368c3f8ad1b9ed98aad735ca04889a4067d11feecfac6d194ca81b289b44
+Case f521cc6ab464e22e810a650531cfb433c95eceeef1f56d54c7b337bec371d35c
 ```
 
 ### donor_thank_you@2 openai gpt-6.2-sol
@@ -1768,6 +1808,9 @@ Judgment by anthropic/claude-sonnet-5-5
   register: Which best describes the letter's register? (formal / warm / casual; reads letter)
   Agreement with the model, answers in a person's reviews: unmeasured, with no answers to compare yet
   overruled often: none
+  thanksThisGift: answered yes in all 10 runs, so it tells no work apart; reword it or drop it
+  readsWarm: answered no in all 10 runs, so it tells no work apart; reword it or drop it
+  register: answered formal in all 10 runs, so it tells no work apart; reword it or drop it
 
 Clean runs it takes, every one agreed, at 95% confidence
   90.0% agreement: 29 clean runs
@@ -1793,7 +1836,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case d92a0bb01bb438ec3e6a5f254ea1f971ef16e979f46369bd39cddb4e587c9cbf
+Case eaca406ddddfe1b6e985ec490570fec5b87fea371ca35826e6fa793b9903bc76
 ```
 
 ### expense_split@1 anthropic claude-haiku-5-5

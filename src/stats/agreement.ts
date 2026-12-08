@@ -149,6 +149,40 @@ export function labelAgreement(
   return { ...tally.row("blind_labels"), labeledBy: labels.labeledBy, labeledAt: labels.at };
 }
 
+/**
+ * The model's answers a run counts by, one set per run: those of its latest successful judgment
+ * when it ran under this contract, read through its submits, since a submit on unchanged judged
+ * fields reuses an earlier call's answers rather than asking again. A failed call counts when
+ * answers for its key were kept elsewhere. Otherwise, as for a run recorded under a version
+ * without a judgment, the answers recorded for the request this contract puts about the agent
+ * offer its last review saw, found as agreement finds them. Undefined when there are none.
+ */
+export function runAnswers(
+  contract: AnyContract,
+  events: readonly StoredEvent[],
+  answers: AnswersLookup,
+): Readonly<Record<string, unknown>> | undefined {
+  if (contract.judgment === undefined) return undefined;
+  if (underContract(contract, events)) {
+    for (let index = events.length - 1; index >= 0; index--) {
+      const event = events[index];
+      const judgedSeq =
+        event?.type === "submitted"
+          ? event.judgment?.judgedSeq
+          : event?.type === "judged"
+            ? event.seq
+            : undefined;
+      if (judgedSeq === undefined) continue;
+      const judged = events.find((candidate) => candidate.seq === judgedSeq);
+      if (judged?.type !== "judged") continue;
+      const found = judged.result.ok ? judged.result.answers : answers(judged.key);
+      if (found !== undefined) return found;
+    }
+  }
+  const labeled = casesOf(events).findLast((candidate) => candidate.agentOfferSeq !== undefined);
+  return labeled === undefined ? undefined : answersForAgentOffer(contract, labeled, answers);
+}
+
 function underContract(contract: AnyContract, events: readonly StoredEvent[]): boolean {
   const [start] = events;
   return (

@@ -725,3 +725,197 @@ describe("agreement within a scale's tolerance", () => {
     );
   });
 });
+
+describe("the unvarying-question reading", () => {
+  const runId = (i: number) => `run-${String(i + 1).padStart(3, "0")}`;
+
+  /** One run per entry, each judged once with those answers and left unreviewed. */
+  async function judgedLedger(
+    answers: readonly Readonly<Record<string, unknown>>[],
+    contractRef?: { readonly name: string; readonly version: number },
+  ): Promise<MemoryLedger> {
+    const ledger = new MemoryLedger();
+    for (const [i, model] of answers.entries()) {
+      await record(ledger, {
+        runId: runId(i),
+        note: `note ${i}`,
+        model,
+        ...(contractRef === undefined ? {} : { contractRef }),
+      });
+    }
+    return ledger;
+  }
+
+  /** `count` runs answering thanks yes, their tone varying, so only thanks never varies. */
+  const thanksAlways = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      thanks: true,
+      tone: i % 2 === 0 ? "warm" : "cold",
+    }));
+
+  /** A second offer judged and submitted after a run's first, as a revision would be. */
+  async function judgeAgain(
+    ledger: MemoryLedger,
+    id: string,
+    answers: Readonly<Record<string, unknown>>,
+  ): Promise<void> {
+    const draft = { values: { note: "revised", amount: 10 }, citations: {} };
+    const offer = await ledger.append({
+      type: "offer_made",
+      runId: id,
+      at: at(5),
+      by: agent,
+      sent: draft,
+      supplied: [],
+      draft,
+      validation: { outcome: "valid", findings: [], missing: [] },
+    });
+    const judged = await ledger.append({
+      type: "judged",
+      runId: id,
+      at: at(6),
+      by: model,
+      offerSeq: offer.seq,
+      model: { provider: "anthropic", id: "model-a" },
+      key: keyOf("revised"),
+      result: { ok: true, answers: answers as Record<string, never>, cached: false },
+      costUsd: 0,
+    });
+    await ledger.append({
+      type: "submitted",
+      runId: id,
+      at: at(7),
+      by: agent,
+      mode: "complete",
+      offerSeq: offer.seq,
+      result: "review",
+      reasons: [{ kind: "assist" }],
+      judgment: { judgedSeq: judged.seq, findings: [] },
+    });
+  }
+
+  it("flags a question answered the same in exactly 10 runs, linking every one", async () => {
+    expect(DEFAULT_READING_THRESHOLDS.unvaryingQuestion).toEqual({ minRuns: 10 });
+    const ledger = await judgedLedger(thanksAlways(10));
+    const report = await readingsOf(ledger, { at: AT, contracts: [contract] });
+    const runIds = Array.from({ length: 10 }, (_, i) => runId(i));
+    expect(report.populations[0]?.found).toEqual([
+      {
+        kind: "unvarying_question",
+        population,
+        question: "thanks",
+        answer: true,
+        runs: 10,
+        runIds,
+      },
+    ]);
+    const lines = formatStats(await statsOf(ledger, { at: AT, contracts: [contract] }));
+    expect(lines).toContain(
+      "    question thanks: the model answered yes in all 10 runs read, so it tells no work apart; reword it or drop it",
+    );
+    expect(lines).toContain(`      runs ${runIds.join(", ")}`);
+  });
+
+  it("stays quiet at 9 runs, and a caller can lower the threshold", async () => {
+    const ledger = await judgedLedger(thanksAlways(9));
+    const quiet = await readingsOf(ledger, { at: AT, contracts: [contract] });
+    expect(quiet.populations[0]?.found).toEqual([]);
+    const tuned = await readingsOf(ledger, {
+      at: AT,
+      contracts: [contract],
+      thresholds: { unvaryingQuestion: { minRuns: 9 } },
+    });
+    expect(tuned.populations[0]?.found.map((reading) => reading.kind)).toEqual([
+      "unvarying_question",
+    ]);
+  });
+
+  it("stays quiet when one answer of 10 differs", async () => {
+    const answers = thanksAlways(10).map((answer, i) =>
+      i === 6 ? { ...answer, thanks: false } : answer,
+    );
+    const report = await readingsOf(await judgedLedger(answers), { at: AT, contracts: [contract] });
+    expect(report.populations[0]?.found).toEqual([]);
+  });
+
+  it("reads choice and scale questions too, a scale's answers compared exactly", async () => {
+    const choices = await readingsOf(
+      await judgedLedger(Array.from({ length: 10 }, (_, i) => ({ thanks: i > 0, tone: "warm" }))),
+      { at: AT, contracts: [contract] },
+    );
+    expect(
+      choices.populations[0]?.found.map((r) => r.kind === "unvarying_question" && r.answer),
+    ).toEqual(["warm"]);
+
+    const level = await readingsOf(
+      await judgedLedger(
+        Array.from({ length: 10 }, (_, i) => ({ warmth: 4, thanks: i > 0 })),
+        scaledRef,
+      ),
+      { at: AT, contracts: [scaled] },
+    );
+    expect(level.populations[0]?.found).toMatchObject([
+      { kind: "unvarying_question", question: "warmth", answer: 4, runs: 10 },
+    ]);
+    // Within the tolerance isn't the same answer: a question can vary inside one level.
+    const near = await readingsOf(
+      await judgedLedger(
+        Array.from({ length: 10 }, (_, i) => ({ warmth: i === 0 ? 3 : 4, thanks: i > 0 })),
+        scaledRef,
+      ),
+      { at: AT, contracts: [scaled] },
+    );
+    expect(near.populations[0]?.found).toEqual([]);
+  });
+
+  it("counts a run once, by its latest successful judgment", async () => {
+    // Ten runs whose last answer is yes, though one first answered no: the latest counts.
+    const settled = await judgedLedger([{ thanks: false, tone: "cold" }, ...thanksAlways(9)]);
+    await judgeAgain(settled, runId(0), { thanks: true, tone: "warm" });
+    const read = await readingsOf(settled, { at: AT, contracts: [contract] });
+    expect(read.populations[0]?.found).toMatchObject([
+      { kind: "unvarying_question", question: "thanks", runs: 10 },
+    ]);
+
+    // The reverse: first yes, latest no, so the run's answer differs from the rest.
+    const changed = await judgedLedger(thanksAlways(10));
+    await judgeAgain(changed, runId(0), { thanks: false, tone: "warm" });
+    const quiet = await readingsOf(changed, { at: AT, contracts: [contract] });
+    expect(quiet.populations[0]?.found).toEqual([]);
+  });
+
+  it("reads runs with no judged event from the answers kept elsewhere, as agreement does", async () => {
+    // Recorded before the contract had a judgment: no judged event, answers in a cache.
+    const ledger = new MemoryLedger();
+    const kept = new Map<string, Readonly<Record<string, unknown>>>();
+    for (let i = 0; i < 10; i++) {
+      await record(ledger, {
+        runId: runId(i),
+        note: `note ${i}`,
+        review: { by: person("Ada"), answers: { thanks: true } },
+      });
+      kept.set(keyOf(`note ${i}`), { thanks: true, tone: i % 2 === 0 ? "warm" : "cold" });
+    }
+    const without = await readingsOf(ledger, { at: AT, contracts: [contract] });
+    expect(without.populations[0]?.found).toEqual([]);
+    const answers = (key: string) => kept.get(key);
+    const report = await readingsOf(ledger, { at: AT, contracts: [contract], answers });
+    expect(report.populations[0]?.found).toMatchObject([
+      { kind: "unvarying_question", question: "thanks", answer: true, runs: 10 },
+    ]);
+    // Agreement found the same answers for the same runs.
+    const stats = await statsOf(ledger, { at: AT, contracts: [contract], answers });
+    expect(stats.populations[0]?.answerAgreement[0]?.questions[0]?.agreed).toEqual({
+      count: 10,
+      of: 10,
+    });
+  });
+
+  it("says it can't be read when runs were judged but the contract isn't given", async () => {
+    const report = await readingsOf(await judgedLedger(thanksAlways(10)), { at: AT });
+    expect(report.populations[0]?.found).toEqual([]);
+    expect(report.populations[0]?.unread.map((unread) => unread.kind)).toContain(
+      "unvarying_question",
+    );
+  });
+});

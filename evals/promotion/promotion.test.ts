@@ -182,11 +182,29 @@ describe("readCase", () => {
             },
           ],
           overruled: [],
+          unvarying: [],
         },
       }),
     );
     expect(read.for).toContain(
       "People's answers in review agreed with the model's per question: warmth 1/4 (3/4 within 1), thanks 4/4.",
+    );
+  });
+
+  it("counts a question whose answers never vary against", () => {
+    const read = readCase(
+      sampleCase({
+        judgment: {
+          model: { provider: "anthropic", id: "model-a" },
+          questions: [],
+          agreement: [{ from: "person", questions: [], unmatched: [] }],
+          overruled: [],
+          unvarying: [{ question: "thanks", answer: true, runs: 12 }],
+        },
+      }),
+    );
+    expect(read.against).toContain(
+      "The model answered thanks yes in all 12 runs, so it tells no work apart: a default to tune.",
     );
   });
 });
