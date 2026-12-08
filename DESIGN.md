@@ -112,9 +112,19 @@ it can't stop the agent.
 - **A failed call**, whether the provider erred or its answers didn't fit their questions,
   sends the run to a person with the reason `judgment_failed`. Without answers a run never
   settles, and a failed call never blocks one.
-- **Answer kinds** are yes/no and one of a fixed list, each a row in one table that says how
-  the kind is shown to the model, parsed and compared; a new kind, such as a numeric scale, is
-  a new row.
+- **Answer kinds** are yes/no, one of a fixed list (`choice()`), and a level on an integer
+  scale (`scale()`), each a row in one table that says how the kind is described, parsed and
+  compared. A scale declares its range, a written description for every level and a tolerance;
+  two answers agree exactly when equal, and within tolerance when at most that many levels
+  apart. Every other kind's tolerance is zero.
+- **Questions say how to answer them.** Each question carries written criteria, what counts and
+  what doesn't, and each choice a definition. A question's options must not overlap, so the work
+  fits exactly one: an overlap makes people and the model split between two right answers,
+  and their disagreement then measures the wording, not the work. The model is shown the
+  criteria and what each answer means beside the question, and both are in the request's key.
+  `stillpoint check` refuses a question without them in the current version of a contract. A
+  frozen version keeps its questions as they were recorded, so its cached answers keep their
+  keys and replay can still judge its runs.
 - **Revising.** A question, or a flag check, may let the agent revise against its finding: the
   finding then goes back like a blocker, within the same blocked-submit limit. The default is
   no, since a model arguing its way past a flag is what review exists to stop. A run that
@@ -457,8 +467,6 @@ commits its result, rebuilt in CI like the coverage reports.
   count of clean runs and both skip a spot check. Closing that needs a conditional append in the
   ledger interface; within one process, submits already take turns. It has to land before a
   hosted deployment runs several servers on one ledger.
-- **More answer kinds.** Judgment questions take yes/no or a fixed list of choices. A numeric
-  scale is the likely next kind; it waits for a contract that needs one.
 - **Live judgment from other providers.** A pinned model is called live only from Anthropic's
   API, the provider of the one model pinned so far; any provider's answers can still be served
   from a cache.
