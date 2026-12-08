@@ -1,5 +1,6 @@
 import {
   type AnyContract,
+  answerDefinitions,
   BUILTIN_CHECKS,
   describeAnswer,
   type Field,
@@ -93,11 +94,16 @@ function judgmentSection(contract: AnyContract): string[] {
     "",
     `Answered by \`${judgment.model.provider}/${judgment.model.id}\`. Judged fields: ${judged.map((name) => `\`${name}\``).join(", ")}.`,
     "",
-    ...Object.entries(judgment.questions).map(([id, question]) => {
+    ...Object.entries(judgment.questions).flatMap(([id, question]) => {
       const answer = describeAnswer(question.answer);
       const revise = question.revise === true ? ", the agent may revise" : "";
       const covers = question.covers.map((name: string) => `\`${name}\``).join(", ");
-      return `- \`${id}\` (${answer}, reads ${covers}${revise}): ${question.ask}`;
+      const meanings = Object.entries(answerDefinitions(question.answer) ?? {});
+      return [
+        `- \`${id}\` (${answer}, reads ${covers}${revise}): ${question.ask}`,
+        ...(question.criteria === undefined ? [] : [`  - Criteria: ${question.criteria}`]),
+        ...meanings.map(([value, meaning]) => `  - \`${value}\`: ${meaning}`),
+      ];
     }),
     "",
   ];
