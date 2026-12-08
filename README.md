@@ -176,23 +176,40 @@ judge, code that turns the answers into findings.
 judgment: {
   model: { provider: "anthropic", id: "claude-sonnet-5-5" },
   questions: {
-    readsWarm: {
-      ask: "Would the donor read this letter as warm and personal?",
+    warmth: {
+      ask: "How warm is the letter toward this donor, on the scale from 1 to 5?",
+      criteria: "Answer the highest level whose addition the letter has, along with every lower level's.",
       covers: ["letter"],
-      answer: z.boolean(),
+      answer: scale({
+        from: 1,
+        to: 5,
+        levels: {
+          1: "States the required facts, and no sentence thanks the donor.",
+          2: "Thanks the donor, but names nothing the gift supports.",
+          3: "Thanks the donor and says what the gift supports.",
+          4: "Does all of level 3, and speaks to a detail particular to this donor.",
+          5: "Does all of level 4, and replies to words the donor wrote.",
+        },
+        tolerance: 1,
+      }),
     },
   },
-  judge: (answers, values) =>
-    answers.readsWarm || values.giftCents < 100_000
+  judge: (answers, values) => {
+    const bar = values.giftCents >= 100_000 ? 4 : 3;
+    return answers.warmth >= bar
       ? []
-      : [{ severity: "flag", questions: ["readsWarm"], path: "letter", message: "Reads cold" }],
+      : [{ severity: "flag", questions: ["warmth"], path: "letter", message: "Below the warmth bar" }];
+  },
 },
 ```
 
-- **Answers** are yes or no (`z.boolean()`) or one of a fixed list (`z.enum`). The model is shown
-  the questions, the fields they cover and the sources those fields cite, and nothing else.
+- **Answers** are yes or no (`z.boolean()`), one of a list of choices (`choice()`, each option
+  with its definition), or a level on an integer scale (`scale()`, each level described, with a
+  tolerance for agreement). Every question carries written criteria, and a choice's options must
+  not overlap. The model is shown the questions, their criteria, what each answer means, the
+  fields they cover and the sources those fields cite, and nothing else.
 - **The judge** reads the answers and the offer's values together, so a threshold can depend on
-  the work: here a gift of $1,000 or more gets no slack. It returns flags or info, never a
+  the work: here a gift of $1,000 or more needs a higher level. It returns flags or info, never a
   blocker.
 - **When it runs.** At a submit with a complete offer and no blocker, and never on a person's
   correction. The answers come from one call made, and recorded in the ledger, before the judge
@@ -454,11 +471,11 @@ thin layer over the same review API in the library (`waiting`, `show`, `approve`
 `reject`, `approveRest`), so an app can show its own queue.
 
 On a judged run, a person can give their own answers to the judgment's questions
-(`--answer readsWarm=true register=formal`, with `--contracts` naming the contract's module), and
+(`--answer warmth=4`, with `--contracts` naming the contract's module), and
 a verdict on a judgment finding can name the questions it rests on
-(`--verdict judgment:readsWarm@letter=wrong`). Those answers are how agreement with the model is
+(`--verdict judgment:warmth@letter=wrong`). Those answers are how agreement with the model is
 measured: `stats` and the promotion case show, per question, how often a person's answer matched
-the model's, and flag a question people often overrule for rewording or dropping. Until someone
+the model's (for a scale, both exactly and within its tolerance), and flag a question people often overrule for rewording or dropping. Until someone
 answers, the agreement is reported as unmeasured. A person can also answer a sample blind, in a
 label file (`--labels`), shown as its own row and never pooled with reviews.
 
@@ -542,8 +559,8 @@ implements and nothing more; the examples illustrate the library and don't cover
 
 What's measured, each number with the command that reproduces it.
 
-- **Golden offers.** 118 hand-written offers across the six examples, each held to its exact
-  findings, outcome and route: 29 for the donor letter, 16 for the expense split, 24 for the
+- **Golden offers.** 121 hand-written offers across the six examples, each held to its exact
+  findings, outcome and route: 32 for the donor letter, 16 for the expense split, 24 for the
   invoice, 23 for the meeting actions, 14 for settle-up and 12 for payment requests. Each example's offers settle, go to review and block.
   The counts are in each contract's coverage report under [`evals/coverage/`](evals/coverage/),
   which `npx vitest run evals` checks.
