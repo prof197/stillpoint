@@ -203,7 +203,10 @@ describe("the example chain, in process", () => {
       expect.objectContaining({ kind: "refilled", runs: [second], fields: ["balances"] }),
     ]);
     expect(refilled.reasons[0]?.message).toMatch(/The run is open for you again/);
-    expect(await codeOf(loop.approveRest(first, { by: REVIEWER }))).toBe("invalid_review");
+    // Approve-the-rest approves the first trip and leaves the netting with its fulfiller.
+    const partial = await loop.approveRest(first, { by: REVIEWER });
+    expect(partial).toMatchObject({ status: "review", approved: [first] });
+    expect(partial.undecided?.map((u) => u.runId)).toEqual([net.runId]);
 
     // The netting goes back to its fulfiller, which offers again from the refilled input.
     const resumed = await resume(settle, net.runId, netter, { api: loop });
@@ -215,9 +218,9 @@ describe("the example chain, in process", () => {
       delta: 6142,
     });
 
-    // Approve-the-rest approves the first trip and the netting, and the chain settles in one append.
+    // Approve-the-rest approves the netting, and the chain settles in one append.
     const rest = await loop.approveRest(net.runId, { by: REVIEWER });
-    expect(rest).toMatchObject({ status: "settled", approved: [first, net.runId] });
+    expect(rest).toMatchObject({ status: "settled", approved: [net.runId] });
     const settlements = await Promise.all(
       [first, second, net.runId].map(async (id) => settledOf(await ledger.events(id))),
     );

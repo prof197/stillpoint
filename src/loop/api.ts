@@ -296,6 +296,14 @@ export const reviewResultSchema = z.strictObject({
   chainWaits: z.array(chainWaitSchema).min(1).optional(),
   /** For approve-the-rest, every run it approved, in the order they started. */
   approved: z.array(z.string().min(1)).optional(),
+  /**
+   * For approve-the-rest, every run of the chain it left for a person or an agent, in the order
+   * they started, each with what it still needs.
+   */
+  undecided: z
+    .array(z.strictObject({ runId: z.string().min(1), reason: z.string().min(1) }))
+    .min(1)
+    .optional(),
 });
 export type ReviewResult = z.output<typeof reviewResultSchema>;
 
@@ -334,12 +342,13 @@ export interface ReviewApi {
   correct(runId: string, input: z.input<typeof correctInputSchema>): Promise<ReviewResult>;
   reject(runId: string, input: z.input<typeof rejectInputSchema>): Promise<ReviewResult>;
   /**
-   * Approves, in one call and each on its own run, the latest draft of every run in this run's
-   * chain still waiting for a person's decision, then settles the chain if nothing else holds
-   * it. It decides nothing a person should look at one run at a time, so it refuses with
-   * `invalid_review`, recording nothing, while any run it would approve carries a flag (which
-   * needs a verdict), a blocker or a gap, or while a run waits for its agent, a refilled one
-   * included, or has a correction with a blocker standing; the refusal lists each.
+   * Approves, in one call and each on its own run, the latest draft of every clean run in this
+   * run's chain still waiting for a person's decision, then settles the chain if nothing else
+   * holds it. It decides nothing a person should look at one run at a time, so it never approves
+   * a run carrying a flag (which needs a verdict), a blocker or a gap; those, runs waiting for
+   * their agent (a refilled one included) and runs with a correction's blocker standing are
+   * left as they are and listed in `undecided`, each with what it needs. With no clean run to
+   * approve, it refuses with `invalid_review`, recording nothing, and the refusal lists each.
    */
   approveRest(runId: string, input: z.input<typeof approveRestInputSchema>): Promise<ReviewResult>;
 }

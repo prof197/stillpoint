@@ -182,7 +182,7 @@ show its own queue:
   If nothing blocks, the run settles with them; with an override and a stated reason it settles
   anyway, and the override is recorded.
 - **Reject** closes a run unsettled, with a person and a reason.
-- **Approve the rest** approves every undecided run of a chain at once ([Chains](#chains)).
+- **Approve the rest** approves every clean, undecided run of a chain at once ([Chains](#chains)).
 
 Every decision names a person. A review records a verdict, right or wrong, on each flag it
 clears, and each corrected field's value before and after, with an optional note. Each review is
@@ -212,10 +212,11 @@ a sentence) while the chain waits, or the person corrects it directly. `review l
 `review show` say which runs are back with their agent. Rejecting a run rejects every run
 downstream of it in the chain, since their inputs came from it.
 
-**Approve the rest.** After any corrections, one command records an approval on every undecided
-run in the chain, each on its own run. It approves only drafts with nothing left to judge: if a
-run still has a flag, a blocker or a gap, or waits for its agent, it refuses, records nothing,
-and says why for each.
+**Approve the rest.** After any corrections, one command records an approval on every clean,
+undecided run in the chain, each on its own run. It approves only drafts with nothing left to
+judge, so it never approves a run with a flag, a blocker or a gap, or one waiting for its agent:
+it leaves those and lists each with what it still needs, so the clean runs needn't wait for
+them. With no clean run to approve, it refuses and records nothing.
 
 **Waiting for settlement.** A dependency that sets `requirePriorSettlement` waits instead: its
 run can't start until the upstream run settles, and `startRun` refuses it with

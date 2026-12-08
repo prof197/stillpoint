@@ -436,7 +436,7 @@ npm run stillpoint -- review show <run> --db runs.db    # values, findings, the 
 npm run stillpoint -- approve <run> --offer <n> --by <name> --db runs.db
 npm run stillpoint -- correct <run> <field>=<value> --by <name> --contracts <module> --db runs.db
 npm run stillpoint -- reject <run> --reason "<why>" --by <name> --db runs.db
-npm run stillpoint -- approve-rest <run> --by <name> --db runs.db   # every undecided run in its chain
+npm run stillpoint -- approve-rest <run> --by <name> --db runs.db   # every clean, undecided run in its chain
 ```
 
 An approval names the offer the person saw, so a newer offer needs a new review, and it records a
@@ -447,8 +447,9 @@ run when nothing blocks it, or with `--override <reason>` despite a blocker, and
 recorded. A reject closes the run unsettled. In a chain, `review show` lists the chain and what
 it waits on, and says when a run is back with its agent; a correction there needs every
 contract of the chain in `--contracts`, and rejecting a run rejects the runs downstream of it.
-`approve-rest` approves every undecided run in the chain, each on its own run, and refuses,
-saying why, while any still has a flag, a blocker or a gap, or waits for its agent. The CLI is a
+`approve-rest` approves every clean, undecided run in the chain, each on its own run, and lists
+the runs it left, saying what each needs: it never approves a run with a flag, a blocker or a
+gap, nor one waiting for its agent. The CLI is a
 thin layer over the same review API in the library (`waiting`, `show`, `approve`, `correct`,
 `reject`, `approveRest`), so an app can show its own queue.
 
@@ -562,8 +563,8 @@ What's measured, each number with the command that reproduces it.
   waits again.
 - **The example chain.** `npx vitest run test/e2e/chain.test.ts` fans two trips' expense splits
   into one settle-up, in process and over MCP with the CLI: at assist the chain gets one review, a
-  correction to a trip refills the netting, which goes back to its fulfiller, approve-the-rest
-  settles all three in one append, and payment requests wait for the netting to settle. Their
+  correction to a trip refills the netting, which goes back to its fulfiller while approve-the-rest
+  approves the other trip, a second approve-the-rest settles all three in one append, and payment requests wait for the netting to settle. Their
   send act is refused on a changed payload and on a used approval, and sends one request per
   transfer under the person's approval. A clean chain at auto settles unread.
 

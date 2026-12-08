@@ -990,33 +990,34 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
               `Every run in run "${runId}"'s chain has settled or been rejected`,
             );
           }
-          const problems: string[] = [];
+          const undecided: { runId: string; reason: string }[] = [];
           const approving: { state: RunState; offer: StoredEventOf<"offer_made"> }[] = [];
           for (const { state, standing } of active) {
             const id = state.start.runId;
+            const leave = (reason: string) => undecided.push({ runId: id, reason });
             const offer = latestOffer(state);
             if (standing.kind === "agent") {
-              problems.push(
+              leave(
                 standing.stale
-                  ? `${id} went back to its agent after a correction upstream filled its input again: wait for its new submit, or correct it`
-                  : `${id} is open: wait for its agent to submit`,
+                  ? "went back to its agent after a correction upstream filled its input again: wait for its new submit, or correct it"
+                  : "is open: wait for its agent to submit",
               );
             } else if (standing.kind === "blocker") {
-              problems.push(
-                `${id} has a correction with a blocker or a gap standing: correct it again, or with an override`,
+              leave(
+                "has a correction with a blocker or a gap standing: correct it again, or with an override",
               );
             } else if (standing.kind === "person") {
               if (offer === undefined) {
-                problems.push(`${id} has no offer to approve: correct it, or reject it`);
+                leave("has no offer to approve: correct it, or reject it");
                 continue;
               }
               const { stands } = standingBlockers(currentValidation(state, offer));
               const flags = flagsOn(state, offer);
               if (stands) {
-                problems.push(`${id} has a blocker or a missing field: correct it`);
+                leave("has a blocker or a missing field: correct it");
               } else if (flags.length > 0) {
-                problems.push(
-                  `${id} has ${flags.length === 1 ? "a flag" : "flags"} to give a verdict on (${flags
+                leave(
+                  `has ${flags.length === 1 ? "a flag" : "flags"} to give a verdict on (${flags
                     .map((flag) => `${flag.checkId} at ${flag.path.join(", ")}`)
                     .join("; ")}): approve it with its verdicts`,
                 );
@@ -1025,9 +1026,13 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
               }
             }
           }
-          if (problems.length > 0) fail("invalid_review", problems.join("\n"));
           if (approving.length === 0) {
-            fail("invalid_review", `No run in run "${runId}"'s chain waits for a decision`);
+            fail(
+              "invalid_review",
+              undecided.length > 0
+                ? undecided.map(({ runId: id, reason }) => `${id} ${reason}`).join("\n")
+                : `No run in run "${runId}"'s chain waits for a decision`,
+            );
           }
           const person = reviewerOf(by);
           const at = now();
@@ -1046,7 +1051,11 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
             ),
           );
           const result = await afterChainReview(runId, starts, { blockers: [], missing: [] });
-          return { ...result, approved: approving.map(({ state }) => state.start.runId) };
+          return {
+            ...result,
+            approved: approving.map(({ state }) => state.start.runId),
+            ...(undecided.length > 0 ? { undecided } : {}),
+          };
         }),
       );
     },

@@ -221,12 +221,19 @@ describe("a chain at assist", () => {
     expect(await rejection(loop.approve(total, { by: "reviewer-one", offerSeq: 2 }))).toBe(
       "not_in_review",
     );
-    expect(await rejection(loop.approveRest(a, { by: "reviewer-one" }))).toBe("invalid_review");
+    // Approve-the-rest approves the clean run a and leaves the total with its agent.
+    const first = await loop.approveRest(a, { by: "reviewer-one" });
+    expect(first).toMatchObject({ status: "review", approved: [a] });
+    expect(first.undecided).toEqual([
+      { runId: total, reason: expect.stringMatching(/^went back to its agent after a correction/) },
+    ]);
+    expect(of(await ledger.events(total), "reviewed")).toHaveLength(1);
     // Its agent offers again; at assist that waits for a person, and approve-the-rest ends it.
     await loop.offer(total, totalOffer(750, 2));
     expect((await loop.submit(total, "complete")).result).toBe("review");
     const rest = await loop.approveRest(a, { by: "reviewer-one" });
-    expect(rest).toMatchObject({ status: "settled", approved: [a, total] });
+    expect(rest).toMatchObject({ status: "settled", approved: [total] });
+    expect(rest.undecided).toBeUndefined();
     const settled = await settlements(ledger, [a, b, total]);
     expect(settled.map((s) => [s.runId, s.values])).toEqual([
       [a, { amount: 300, memo: "synthetic" }],
@@ -256,7 +263,37 @@ describe("a chain at assist", () => {
     expect((await loop.getRun(total)).status).toBe("review");
   });
 
-  it("refuses approve-the-rest over a flag, a blocker or an open run, and records nothing", async () => {
+  it("approves the clean runs and leaves a flagged one for its verdicts", async () => {
+    const { loop, ledger } = setup();
+    const clean = await filledPart(loop, "part-001", 300);
+    const flagged = await filledPart(loop, "part-002", 450);
+    const total = await filledTotal(loop, [clean, flagged], 750);
+    const rest = await loop.approveRest(total, { by: "reviewer-one" });
+    expect(rest).toMatchObject({ status: "review", approved: [clean, total] });
+    expect(rest.undecided).toEqual([
+      {
+        runId: flagged,
+        reason:
+          "has a flag to give a verdict on (amount_matches_part at amount): approve it with its verdicts",
+      },
+    ]);
+    expect(of(await ledger.events(flagged), "reviewed")).toEqual([]);
+    expect(await settlements(ledger, [clean, flagged, total])).toEqual([]);
+    // Its own approval, with the flag's verdict, settles the chain.
+    const last = await loop.approve(flagged, {
+      by: "reviewer-one",
+      offerSeq: 3,
+      verdicts: [{ checkId: "amount_matches_part", path: ["amount"], verdict: "right" }],
+    });
+    expect(last).toMatchObject({ status: "settled" });
+    expect((await settlements(ledger, [clean, flagged, total])).map((s) => s.chain)).toEqual([
+      [clean, flagged, total],
+      [clean, flagged, total],
+      [clean, flagged, total],
+    ]);
+  });
+
+  it("refuses approve-the-rest when no run is clean, and records nothing", async () => {
     const { loop, ledger } = setup();
     const flagged = await filledPart(loop, "part-002", 450);
     const total = await filledTotal(loop, [flagged], 1);

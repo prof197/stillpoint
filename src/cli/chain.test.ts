@@ -129,17 +129,21 @@ describe("reviewing a chain from the command line", () => {
     );
     expect(lines.some((line) => line.startsWith("To approve offer"))).toBe(false);
 
-    // Approve-the-rest refuses while the total waits for its agent, and records nothing.
-    const refused = await failureOf(handlers.approveRest({ db: "x.db", runId: a, by: "r" }));
-    expect((refused as RunError).code).toBe("invalid_review");
-    expect((refused as RunError).message).toContain(sum);
+    // Approve-the-rest approves the clean run and leaves the total, back with its agent.
+    lines.length = 0;
+    await handlers.approveRest({ db: "x.db", runId: a, by: "reviewer-one" });
+    expect(lines).toEqual([
+      `Approved ${a} by reviewer-one, each on its own run.`,
+      "Left for a decision, one run at a time:",
+      `  ${sum} went back to its agent after a correction upstream filled its input again: wait for its new submit, or correct it`,
+    ]);
 
     await agent.offer(sum, totalOffer(750, 2));
     await agent.submit(sum, "complete");
     lines.length = 0;
     await handlers.approveRest({ db: "x.db", runId: a, by: "reviewer-one" });
     expect(lines).toEqual([
-      `Approved ${a}, ${sum} by reviewer-one, each on its own run.`,
+      `Approved ${sum} by reviewer-one, each on its own run.`,
       `${a} settled with its chain.`,
     ]);
     for (const id of [a, b, sum]) {

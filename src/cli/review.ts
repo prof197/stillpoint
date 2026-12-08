@@ -135,7 +135,7 @@ export function formatRun(detail: RunDetail): string[] {
   }
   if (view.chainWaits?.some((wait) => wait.on === "decision")) {
     lines.push(
-      `To approve every run in the chain still undecided, once you've read each: stillpoint approve-rest ${view.runId} --by <name>`,
+      `To approve every clean run in the chain still undecided, once you've read each: stillpoint approve-rest ${view.runId} --by <name>`,
     );
   }
   return lines;

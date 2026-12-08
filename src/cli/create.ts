@@ -119,7 +119,12 @@ export function createHandlers(options: HandlerOptions): Handlers {
           : `Approved ${approved.join(", ")} by ${by}, each on its own run.`,
       ];
       if (result.status === "settled") lines.push(`${runId} settled with its chain.`);
-      else lines.push(...chainWaitLines(runId, result));
+      else if (result.undecided !== undefined) {
+        lines.push(
+          "Left for a decision, one run at a time:",
+          ...result.undecided.map(({ runId: id, reason }) => `  ${id} ${reason}`),
+        );
+      } else lines.push(...chainWaitLines(runId, result));
       print(lines);
     },
 
