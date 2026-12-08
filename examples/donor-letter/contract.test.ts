@@ -1,22 +1,29 @@
 import { readdirSync, readFileSync } from "node:fs";
 import {
   agentViewHash,
+  answerDefinitions,
+  answerKindOf,
   BUILTIN_CHECK_IDS,
   createCheckContext,
+  describeAnswer,
   findingPaths,
   fixtureSchema,
   goldenOfferSchema,
   JUDGMENT_CHECK_ID,
   judgedFields,
   type Questions,
+  questionGaps,
   runFromFixture,
+  toleranceOf,
 } from "stillpoint";
 import { describe, expect, it } from "vitest";
-import { contract, NO_SLACK_FROM_CENTS } from "./contract.ts";
+import { z } from "zod";
+import { contract, NO_SLACK_FROM_CENTS, WARMTH_BAR } from "./contract.ts";
 import { gifts } from "./data.ts";
 import { findGift } from "./lookups.ts";
 import { usd } from "./usd.ts";
 import { contract as version1 } from "./v1/contract.ts";
+import { contract as version2 } from "./v2/contract.ts";
 
 const here = new URL(".", import.meta.url);
 const readJson = (path: string): unknown => JSON.parse(readFileSync(new URL(path, here), "utf8"));
@@ -120,7 +127,7 @@ describe("golden offers", () => {
 });
 
 const judgment = contract.judgment;
-if (judgment === undefined) throw new Error("Version 2 has a judgment");
+if (judgment === undefined) throw new Error("Version 3 has a judgment");
 type Answers = Parameters<typeof judgment.judge>[0];
 
 const valuesFor = (giftCents: number) => ({
@@ -131,89 +138,81 @@ const valuesFor = (giftCents: number) => ({
   letter: `Dear Alpha Sample,\n\nThank you for your gift of ${usd(giftCents)}.`,
 });
 
-const answered = (
-  thanksThisGift: boolean,
-  readsWarm: boolean,
-  register: Answers["register"],
-): Answers => ({ thanksThisGift, readsWarm, register });
-
 /** The judge's findings without their messages, which only explain them. */
-const judge = (answers: Answers, giftCents: number) =>
-  judgment.judge(answers, valuesFor(giftCents)).map(({ message: _, ...finding }) => finding);
+const judge = (warmth: number, giftCents: number) =>
+  judgment.judge({ warmth }, valuesFor(giftCents)).map(({ message: _, ...finding }) => finding);
+
+const flagged = [{ severity: "flag", questions: ["warmth"], path: "letter" }];
 
 describe("the judgment", () => {
-  it("pins its model and asks three questions about the letter, none revisable", () => {
+  it("pins its model and asks one warmth question about the letter, not revisable", () => {
     expect(judgment.model).toEqual({ provider: "anthropic", id: "claude-sonnet-5-5" });
-    expect(Object.keys(judgment.questions)).toEqual(["thanksThisGift", "readsWarm", "register"]);
-    const questions: Questions = judgment.questions;
-    for (const question of Object.values(questions)) {
-      expect(question.covers).toEqual(["letter"]);
-      expect(question.revise).toBeUndefined();
-    }
+    expect(Object.keys(judgment.questions)).toEqual(["warmth"]);
+    const warmth: Questions[string] = judgment.questions.warmth;
+    expect(warmth.covers).toEqual(["letter"]);
+    expect(warmth.revise).toBeUndefined();
     expect(judgedFields(contract)).toEqual(["letter"]);
   });
 
-  it.each([
-    ["no miss", answered(true, true, "warm")],
-    ["a miss on thanking for this gift", answered(false, true, "formal")],
-    ["a miss on warmth", answered(true, false, "formal")],
-  ])("allows a small gift %s", (_, answers) => {
-    expect(judge(answers, 100_00)).toEqual([]);
+  it("asks it on a scale from 1 to 5, within 1, with every level described", () => {
+    const { answer } = judgment.questions.warmth;
+    expect(answerKindOf(answer)).toBe("scale");
+    expect(describeAnswer(answer)).toBe("1 to 5, within 1");
+    expect(toleranceOf(answer)).toBe(1);
+    expect(Object.keys(answerDefinitions(answer) ?? {})).toEqual(["1", "2", "3", "4", "5"]);
   });
 
-  it("flags a small gift's letter that misses both, naming both questions", () => {
-    expect(judgment.judge(answered(false, false, "warm"), valuesFor(100_00))).toEqual([
-      {
-        severity: "flag",
-        questions: ["thanksThisGift", "readsWarm"],
-        path: "letter",
-        message: expect.stringMatching(/this specific gift.*warm and personal.*one miss/),
-      },
-    ]);
+  // `stillpoint check` refuses a current version whose questions lack criteria.
+  it("gives every question the criteria a current version needs", () => {
+    const questions: Questions = judgment.questions;
+    for (const question of Object.values(questions)) expect(questionGaps(question)).toEqual([]);
   });
 
-  it.each([
-    ["thanksThisGift", answered(false, true, "warm")],
-    ["readsWarm", answered(true, false, "warm")],
-  ])("gives a large gift no slack: one miss on %s is flagged", (question, answers) => {
-    expect(judgment.judge(answers, valuesFor(2_500_00))).toEqual([
-      {
-        severity: "flag",
-        questions: [question],
-        path: "letter",
-        message: expect.stringContaining("a gift of $1,000.00 or more allows no miss"),
-      },
-    ]);
+  it("holds a large gift's letter to a higher level than any other gift's", () => {
+    expect(NO_SLACK_FROM_CENTS).toBe(1_000_00);
+    expect(WARMTH_BAR).toEqual({ large: 4, other: 3 });
+  });
+
+  it.each([3, 4, 5])("settles a small gift's letter at warmth %i", (warmth) => {
+    expect(judge(warmth, 100_00)).toEqual([]);
+  });
+
+  it.each([1, 2])("flags a small gift's letter at warmth %i", (warmth) => {
+    expect(judge(warmth, 100_00)).toEqual(flagged);
+  });
+
+  it.each([4, 5])("settles a large gift's letter at warmth %i", (warmth) => {
+    expect(judge(warmth, 2_500_00)).toEqual([]);
+  });
+
+  it.each([1, 2, 3])("flags a large gift's letter at warmth %i", (warmth) => {
+    expect(judge(warmth, 2_500_00)).toEqual(flagged);
   });
 
   it("counts a gift of exactly $1,000.00 as large, and $999.99 as small", () => {
-    const oneMiss = answered(true, false, "formal");
-    expect(NO_SLACK_FROM_CENTS).toBe(1_000_00);
-    expect(judge(oneMiss, 1_000_00)).toEqual([
-      { severity: "flag", questions: ["readsWarm"], path: "letter" },
-    ]);
-    expect(judge(oneMiss, 999_99)).toEqual([]);
-    expect(judge(answered(false, false, "formal"), 999_99)).toEqual([
-      { severity: "flag", questions: ["thanksThisGift", "readsWarm"], path: "letter" },
-    ]);
+    expect(judge(3, 1_000_00)).toEqual(flagged);
+    expect(judge(4, 1_000_00)).toEqual([]);
+    expect(judge(3, 999_99)).toEqual([]);
+    expect(judge(2, 999_99)).toEqual(flagged);
   });
 
-  it("settles a large gift's letter with no miss", () => {
-    expect(judge(answered(true, true, "formal"), 1_000_00)).toEqual([]);
-  });
-
-  it("records a casual register as info, beside any flag", () => {
-    expect(judge(answered(true, true, "casual"), 100_00)).toEqual([
-      { severity: "info", questions: ["register"], path: "letter" },
+  it("says the level and the bar in its message", () => {
+    expect(judgment.judge({ warmth: 3 }, valuesFor(1_000_00))).toEqual([
+      {
+        severity: "flag",
+        questions: ["warmth"],
+        path: "letter",
+        message: "The letter's warmth is level 3 of 5; a gift of $1,000.00 or more needs level 4.",
+      },
     ]);
-    expect(judge(answered(true, false, "casual"), 1_000_00)).toEqual([
-      { severity: "flag", questions: ["readsWarm"], path: "letter" },
-      { severity: "info", questions: ["register"], path: "letter" },
+    expect(judgment.judge({ warmth: 2 }, valuesFor(999_99))).toEqual([
+      {
+        severity: "flag",
+        questions: ["warmth"],
+        path: "letter",
+        message: "The letter's warmth is level 2 of 5; a gift under $1,000.00 needs level 3.",
+      },
     ]);
-  });
-
-  it.each(["formal", "warm"] as const)("says nothing of a %s register", (register) => {
-    expect(judge(answered(true, true, register), 100_00)).toEqual([]);
   });
 
   // The evals run each golden offer's answers through validation; here the judge alone must
@@ -233,23 +232,33 @@ describe("the judgment", () => {
         field.schema.parse(golden.offer.values[name]),
       ]),
     );
+    const answers: Answers = z
+      .strictObject({ warmth: judgment.questions.warmth.answer })
+      .parse(golden.answers);
     const actual = judgment
-      .judge(golden.answers as Answers, values as never)
+      .judge(answers, values as never)
       .map(({ path, severity }) => ({ path: [...findingPaths(path)], severity }));
     expect(actual).toEqual(expected);
   });
 });
 
-describe("version 1", () => {
-  it("is frozen without a judgment", () => {
+describe("earlier versions", () => {
+  it("are frozen: version 1 without a judgment, version 2 with its three questions", () => {
     expect(version1.version).toBe(1);
-    expect(contract.version).toBe(2);
+    expect(version2.version).toBe(2);
+    expect(contract.version).toBe(3);
     expect(version1.judgment).toBeUndefined();
+    expect(Object.keys(version2.judgment?.questions ?? {})).toEqual([
+      "thanksThisGift",
+      "readsWarm",
+      "register",
+    ]);
   });
 
-  // Only the judgment changed, so an agent fills the same contract under both versions and its
-  // runs stay comparable across the bump.
-  it("shows an agent the same contract as version 2", () => {
+  // Only the judgment changed at each bump, so an agent fills the same contract under every
+  // version, and a run recorded under one carries its evidence to the next through replay.
+  it("show an agent the same contract as version 3", () => {
     expect(agentViewHash(version1)).toBe(agentViewHash(contract));
+    expect(agentViewHash(version2)).toBe(agentViewHash(contract));
   });
 });

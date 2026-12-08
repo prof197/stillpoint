@@ -1,13 +1,13 @@
 {
-  "description": "A $249.99 gift's letter that only confirms a payment: it neither thanks the donor for the gift nor reads as warm, two misses where one is allowed.",
-  "fixture": "gift-004",
+  "description": "A gift of exactly $1,000.00 counts as large: its letter thanks the donor and names the programs the gift supports, warmth 3, under the 4 a large gift needs.",
+  "fixture": "gift-002",
   "offer": {
     "values": {
-      "donorName": "Delta Sample",
-      "giftCents": 24999,
-      "giftDate": "2026-06-01",
-      "goodsCents": 0,
-      "letter": "Dear Delta Sample,\n\nThis letter confirms a payment of $249.99 to the Example Fund on June 1, 2026.\n\nThe Example Fund"
+      "donorName": "Bravo Sample",
+      "giftCents": 100000,
+      "giftDate": "2026-04-02",
+      "goodsCents": 12000,
+      "letter": "Dear Bravo Sample,\n\nThank you for your gift of $1,000.00 to the Example Fund, received on April 2, 2026. It will help keep our programs running this year.\n\nIn return you received two seats at the spring dinner, valued at $120.00.\n\nSincerely,\nThe Example Fund"
     },
     "citations": {
       "donorName": [
@@ -42,9 +42,7 @@
     }
   },
   "answers": {
-    "thanksThisGift": false,
-    "readsWarm": false,
-    "register": "formal"
+    "warmth": 3
   },
   "expected": {
     "outcome": "valid",

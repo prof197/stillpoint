@@ -1,0 +1,52 @@
+{
+  "description": "A $2,500.00 gift's letter that also speaks to the donor about their gala table: warmth 4, enough for a large gift.",
+  "fixture": "gift-008",
+  "offer": {
+    "values": {
+      "donorName": "Hotel Sample",
+      "giftCents": 250000,
+      "giftDate": "2026-12-31",
+      "goodsCents": 80500,
+      "letter": "Dear Hotel Sample,\n\nThank you for your gift of $2,500.00 to the Example Fund, received on December 31, 2026. Your support keeps the Example Fund's programs running through the year.\n\nWe were glad to have you and your guests at your table for eight at the gala, and we hope the evening was a good one for all of you.\n\nIn return you received a gala table for eight and a printed program, which together we value at $805.00.\n\nWith warm thanks,\nThe Example Fund"
+    },
+    "citations": {
+      "donorName": [
+        {
+          "source": "gift",
+          "at": "donorName"
+        }
+      ],
+      "giftCents": [
+        {
+          "source": "gift",
+          "at": "giftCents"
+        }
+      ],
+      "giftDate": [
+        {
+          "source": "gift",
+          "at": "giftDate"
+        }
+      ],
+      "goodsCents": [
+        {
+          "source": "gift",
+          "at": "received"
+        }
+      ],
+      "letter": [
+        {
+          "source": "gift"
+        }
+      ]
+    }
+  },
+  "answers": {
+    "warmth": 4
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}

@@ -74,7 +74,7 @@ beforeAll(async () => {
     runs.flagged = await fill(server, split, "review-too-many-transfers");
     runs.exhausted = await fill(server, invoice, "blocked-over-po", 3);
     runs.rejected = await fill(server, meeting, "review-eleven-items");
-    runs.judged = await fill(server, donor, "review-one-miss-at-a-thousand");
+    runs.judged = await fill(server, donor, "review-a-thousand-at-three");
   } finally {
     // The server lets go of the ledger before the person opens it.
     await server.close();
@@ -103,7 +103,7 @@ describe("reviewing runs with the CLI", () => {
       /invoice_from_po@2 +blocker billed_within_po at lines; exhausted after 3 of 3 blocked submits$/,
     );
     expect(row(runs.rejected.runId)).toMatch(/flag at_most_ten_items at items; assist$/);
-    expect(row(runs.judged.runId)).toMatch(/donor_thank_you@2 +flag judgment at letter; assist$/);
+    expect(row(runs.judged.runId)).toMatch(/donor_thank_you@3 +flag judgment at letter; assist$/);
   });
 
   it("shows a run with the offer seq an approval names", async () => {
@@ -141,7 +141,7 @@ describe("reviewing runs with the CLI", () => {
   it("takes a person's answers to a judged run only with its contract", async () => {
     const { runId, offerSeq } = runs.judged;
     const approve = ["approve", runId, "--offer", String(offerSeq), "--by", REVIEWER];
-    const answers = ["--answer", "thanksThisGift=true", "readsWarm=true", "register=formal"];
+    const answers = ["--answer", "warmth=4"];
     const refused = await runCli([...approve, ...answers, "--db", db]);
     expect(refused.code).toBe(1);
     expect(refused.stderr).toMatch(/^--answer needs --contracts/);
@@ -152,7 +152,7 @@ describe("reviewing runs with the CLI", () => {
       "--contracts",
       contractModule(donor),
       "--verdict",
-      "judgment:readsWarm@letter=wrong",
+      "judgment:warmth@letter=wrong",
     );
     expect(lines[0]).toBe(`${runId} settled by ${REVIEWER}.`);
   });
@@ -261,8 +261,8 @@ describe("reviewing runs with the CLI", () => {
         (event) => event.type === "reviewed",
       );
       expect(reviewed).toMatchObject({
-        answers: { thanksThisGift: true, readsWarm: true, register: "formal" },
-        verdicts: [{ checkId: "judgment", questions: ["readsWarm"], verdict: "wrong" }],
+        answers: { warmth: 4 },
+        verdicts: [{ checkId: "judgment", questions: ["warmth"], verdict: "wrong" }],
       });
 
       const rejected = caseOf(runs.rejected.runId);

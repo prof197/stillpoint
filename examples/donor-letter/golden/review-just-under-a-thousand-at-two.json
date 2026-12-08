@@ -1,13 +1,13 @@
 {
-  "description": "A gift of exactly $1,000.00 whose letter thanks the donor but doesn't read as warm: no slack from $1,000.00, so one miss is flagged.",
-  "fixture": "gift-002",
+  "description": "A $999.99 gift's letter whose thanks stands alone, naming nothing the gift supports: warmth 2, under the 3 any gift needs.",
+  "fixture": "gift-011",
   "offer": {
     "values": {
-      "donorName": "Bravo Sample",
-      "giftCents": 100000,
-      "giftDate": "2026-04-02",
-      "goodsCents": 12000,
-      "letter": "Dear Bravo Sample,\n\nWe have received your gift of $1,000.00 to the Example Fund on April 2, 2026, and we thank you for it.\n\nIn return you received two seats at the spring dinner, valued at $120.00.\n\nSincerely,\nThe Example Fund"
+      "donorName": "Kilo Sample",
+      "giftCents": 99999,
+      "giftDate": "2026-10-05",
+      "goodsCents": 0,
+      "letter": "Dear Kilo Sample,\n\nThank you for your gift of $999.99 to the Example Fund, received on October 5, 2026. It really helps.\n\nNo goods or services were provided in exchange for your gift.\n\nThe Example Fund"
     },
     "citations": {
       "donorName": [
@@ -42,9 +42,7 @@
     }
   },
   "answers": {
-    "thanksThisGift": true,
-    "readsWarm": false,
-    "register": "formal"
+    "warmth": 2
   },
   "expected": {
     "outcome": "valid",

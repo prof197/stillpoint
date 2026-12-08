@@ -6,11 +6,16 @@
           "fingerprint": "c8f72b920b97f2d582ca09e12b7d3c5673d5267b3fbccf9c9f1d26749750e96b",
           "sourceHash": "dbbf09c6bda7be7d1ea94736541fa94ffba593576bba9d39f9becf18eea399c0",
           "version": 1
+        },
+        {
+          "fingerprint": "21dcdfb0642bf421e0b547f2a814b0aa59228dc48cb199766a08fdf6c048c880",
+          "sourceHash": "0c80282b9b063c3887a8d5adeba1c086702634e0cdb7d698554b3c9e08ca59c5",
+          "version": 2
         }
       ],
-      "fingerprint": "21dcdfb0642bf421e0b547f2a814b0aa59228dc48cb199766a08fdf6c048c880",
-      "sourceHash": "0c80282b9b063c3887a8d5adeba1c086702634e0cdb7d698554b3c9e08ca59c5",
-      "version": 2
+      "fingerprint": "d08a07e06b680b533a4fd78d87828014c90c6d940c3d788c25574a1abca801ee",
+      "sourceHash": "2e806cbdf4449bdbcc60a3b7d575beadcfe4ff278e9efae011993e56b57bd272",
+      "version": 3
     },
     "expense_split": {
       "fingerprint": "d17feb396cbc0fa58d3e4833341633bdc1097edf86a27811a5688f1fbce5f23e",

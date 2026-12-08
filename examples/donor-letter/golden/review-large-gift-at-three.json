@@ -1,5 +1,5 @@
 {
-  "description": "A $2,500.00 gift whose letter thanks the donor for the gift and reads as warm: no miss, so it settles even with no slack.",
+  "description": "A $2,500.00 gift's letter that thanks the donor and names the families the programs serve, but says nothing particular to this donor: warmth 3, under the 4 a large gift needs.",
   "fixture": "gift-008",
   "offer": {
     "values": {
@@ -42,13 +42,17 @@
     }
   },
   "answers": {
-    "thanksThisGift": true,
-    "readsWarm": true,
-    "register": "warm"
+    "warmth": 3
   },
   "expected": {
     "outcome": "valid",
-    "route": "settled",
-    "findings": []
+    "route": "review",
+    "findings": [
+      {
+        "checkId": "judgment",
+        "path": ["letter"],
+        "severity": "flag"
+      }
+    ]
   }
 }

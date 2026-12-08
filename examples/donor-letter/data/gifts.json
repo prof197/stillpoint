@@ -101,5 +101,12 @@
         "cents": 2000
       }
     ]
+  },
+  {
+    "giftId": "gift-011",
+    "donorName": "Kilo Sample",
+    "giftCents": 99999,
+    "giftDate": "2026-10-05",
+    "received": []
   }
 ]

@@ -1,13 +1,13 @@
 {
-  "description": "A $100.00 gift's letter that thanks the donor for the gift but doesn't read as warm: under $1,000.00 one miss is allowed.",
-  "fixture": "gift-003",
+  "description": "A $999.99 gift is a cent under the large-gift line: its letter thanks the donor and names the programs the gift supports, and warmth 3 is enough.",
+  "fixture": "gift-011",
   "offer": {
     "values": {
-      "donorName": "Charlie Sample",
-      "giftCents": 10000,
-      "giftDate": "2026-05-20",
+      "donorName": "Kilo Sample",
+      "giftCents": 99999,
+      "giftDate": "2026-10-05",
       "goodsCents": 0,
-      "letter": "Dear Charlie Sample,\n\nThank you for your gift of $100.00 to the Example Fund, received on May 20, 2026. It will go toward this year's programs.\n\nSincerely,\nThe Example Fund"
+      "letter": "Dear Kilo Sample,\n\nThank you for your gift of $999.99 to the Example Fund, received on October 5, 2026. It will help keep our programs running this year.\n\nNo goods or services were provided in exchange for your gift.\n\nSincerely,\nThe Example Fund"
     },
     "citations": {
       "donorName": [
@@ -42,9 +42,7 @@
     }
   },
   "answers": {
-    "thanksThisGift": true,
-    "readsWarm": false,
-    "register": "formal"
+    "warmth": 3
   },
   "expected": {
     "outcome": "valid",

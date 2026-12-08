@@ -1,0 +1,22 @@
+{
+  "description": "The $2,500.00 gift, plus a note the donor sent with it, which the agent supplied from its own tools.",
+  "input": {
+    "giftId": "gift-008"
+  },
+  "startedAt": "2027-01-04T09:00:00Z",
+  "lookups": [
+    {
+      "source": "gift",
+      "lookup": "find_gift",
+      "args": {
+        "giftId": "gift-008"
+      }
+    }
+  ],
+  "supplied": [
+    {
+      "source": "note",
+      "content": "Note sent with gift-008, from Hotel Sample: Please put this toward the evening reading hours. Our children spent many evenings in the reading rooms."
+    }
+  ]
+}

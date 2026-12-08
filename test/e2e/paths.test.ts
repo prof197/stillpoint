@@ -148,7 +148,7 @@ describe("a judged run, over MCP and through the run wrapper", () => {
     if (found === undefined) throw new Error("no donor-letter example");
     return found;
   })();
-  const flagged = goldenNamed(donor, "review-one-miss-at-a-thousand");
+  const flagged = goldenNamed(donor, "review-a-thousand-at-three");
   const donorFixture = fixtureOf(donor, flagged);
 
   async function judgedOverTools() {
