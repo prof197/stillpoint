@@ -555,16 +555,52 @@ notice.
       (`git ls-remote --tags origin v0.5.0`).
 ## M7: Judgment questions
 
-- [ ] A judgment question can take a scale answer, such as 1 to 5, with a written description for
+- [x] A judgment question can take a scale answer, such as 1 to 5, with a written description for
       each level; agreement with a person counts answers within a stated tolerance
-- [ ] Every judgment question carries written criteria, and a choice question's options are
-      mutually exclusive
-- [ ] A reading flags a judgment question whose answers never vary
-- [ ] The donor letter's questions are rewritten: thanksThisGift is dropped, and readsWarm and
-      register become one warmth scale from 1 to 5, compared within 1
-- [ ] Stats report runs that settled with their chain apart from runs settled without review
-- [ ] A release
 
+      Evidence: `npm test`: `src/contract/judgment.test.ts` passes 32 tests, among them "refuses
+      a scale without a description for every level, or with a tolerance that spans it" and
+      "agrees within a scale's tolerance, and exactly for every other kind";
+      `src/stats/judgment.test.ts` "counts exact matches and matches within the tolerance, and
+      overrules only beyond it" and "reads a scale question as overruled only by answers beyond
+      its tolerance", and `src/promotion/case/judgment.test.ts` "shows a scale question's
+      agreement exactly and within its tolerance" pass.
+- [x] Every judgment question carries written criteria, and a choice question's options are
+      mutually exclusive
+
+      Evidence: `npm test`: `src/contract/judgment.test.ts` "refuses a choice with fewer than two
+      options, or an option without a definition", "names the criteria and choice definitions a
+      current version must give" and "shows the model each question's criteria and what each
+      answer means" pass; `src/cli/check.test.ts` "refuses a current version's question without
+      criteria or choice definitions, never a frozen one's" passes, and `npm run fingerprints`
+      runs that check on every example in the pre-commit hook and CI. DESIGN.md's Judgment
+      section says a question's options must not overlap.
+- [x] A reading flags a judgment question whose answers never vary
+
+      Evidence: `npm test`: `src/stats/judgment.test.ts` "flags a question answered the same in
+      exactly 10 runs, linking every one" and `src/promotion/case/judgment.test.ts` "names a
+      question whose answers never vary, earlier runs' cached answers included" pass. On the
+      committed runs, `npm run promotion` names warmth in four of donor letter version 4's
+      twelve cases.
+- [x] The donor letter's questions are rewritten: thanksThisGift is dropped, and readsWarm and
+      register become one warmth scale from 1 to 5, compared within 1
+
+      Evidence: `npm test`: `examples/donor-letter/contract.test.ts` passes 101 tests, among them
+      "asks it on a scale from 1 to 5, within 1, with every level described", "keep version 3's
+      bars, changing only what the warmth question says" and "show an agent the same contract as
+      version 4"; `npm run fingerprints`: "10 contracts and 4 fulfillers match
+      stillpoint.lock.json", versions 2 and 3 frozen at their fingerprints; `npm run judgments`:
+      118 of 118 requests answered for version 4, warmth 2 ×56, 3 ×61, 4 ×1.
+- [x] Stats report runs that settled with their chain apart from runs settled without review
+
+      Evidence: `npm test`: `src/stats/stats.test.ts` "counts a clean run held for its chain
+      apart, once another run of the chain was reviewed" passes.
+- [x] A release
+
+      Evidence: DESIGN.md's Judgment and Readings sections; README's Judgment section, and
+      "Judgment on the donor letter" under Outcomes; `package.json` and `STILLPOINT_VERSION` are
+      0.6.0, which `test/version.test.ts` holds equal; `npm run release -- 0.6.0 --push` tags this
+      commit `v0.6.0` after the full check passes on it, and pushes main and the tag together
 ## Before the public release
 
 - [ ] A harder set of eval inputs, so the gate comparison can reach its bar
