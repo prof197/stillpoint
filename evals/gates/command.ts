@@ -88,5 +88,7 @@ function formatJson(report: GateReport, file: string): string {
     input: text,
     encoding: "utf8",
     cwd: ROOT,
+    // The formatter has been seen to deadlock on stdin; fail the step instead of the commit hanging.
+    timeout: 60_000,
   });
 }

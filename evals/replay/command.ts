@@ -99,6 +99,8 @@ export function writeResults(file: string, results: Results): void {
     input: text,
     encoding: "utf8",
     cwd: fileURLToPath(new URL("../../", import.meta.url)),
+    // The formatter has been seen to deadlock on stdin; fail the step instead of the commit hanging.
+    timeout: 60_000,
   });
   writeFileSync(file, formatted);
 }

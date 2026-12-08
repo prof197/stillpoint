@@ -161,5 +161,7 @@ function formatted(text: string, file: string, fallback: string): string {
     input: text,
     encoding: "utf8",
     cwd: ROOT,
+    // The formatter has been seen to deadlock on stdin; fail the step instead of the commit hanging.
+    timeout: 60_000,
   });
 }
