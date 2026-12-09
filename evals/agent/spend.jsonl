@@ -1118,3 +1118,6 @@
 {"at":"2026-12-08T17:53:17.574Z","provider":"anthropic","model":"claude-sonnet-5-5","runId":"judgment-run-20261207T132319501Z-029-google-gift-008","inputTokens":1448,"outputTokens":10,"costUsd":0.002996}
 {"at":"2026-12-08T17:53:18.803Z","provider":"anthropic","model":"claude-sonnet-5-5","runId":"judgment-run-20261207T132319501Z-030-google-gift-009","inputTokens":1258,"outputTokens":10,"costUsd":0.002616}
 {"at":"2026-12-08T17:53:19.993Z","provider":"anthropic","model":"claude-sonnet-5-5","runId":"judgment-run-20261207T132319501Z-031-google-gift-010","inputTokens":1330,"outputTokens":10,"costUsd":0.00276}
+{"at":"2026-12-09T21:01:16.339Z","provider":"google","model":"gemini-4-neon","runId":"trial-gemini-cli-trip-001-no-tools","inputTokens":84634,"outputTokens":561,"costUsd":0.262317}
+{"at":"2026-12-09T21:02:37.818Z","provider":"google","model":"gemini-4-neon","runId":"trial-gemini-cli-trip-001","inputTokens":58808,"outputTokens":578,"costUsd":0.185094}
+{"at":"2026-12-09T21:05:55.234Z","provider":"google","model":"gemini-4-neon","runId":"trial-gemini-cli-get-run","inputTokens":21583,"outputTokens":275,"costUsd":0.068874}

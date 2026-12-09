@@ -266,9 +266,11 @@ default (`--answers <path>`). With `--live-judgment` it asks the pinned model on
 provider's key from the environment, and keeps the answers; without it, a miss sends the run to
 a person.
 
-Claude Code has been tried by hand: it filled the expense split end to end, and a person
-settled the run from the CLI ([transcript](docs/trials/claude-code-expense-split.md)). Other MCP
-clients speak the same protocol but haven't been tried yet.
+Two clients have filled the expense split end to end, each with a person settling the run from
+the CLI: Claude Code, by hand ([transcript](docs/trials/claude-code-expense-split.md)), and Gemini
+CLI, driven headless ([transcript](docs/trials/gemini-cli-expense-split.md)). In headless mode,
+Gemini CLI loads a workspace's MCP servers only with `GEMINI_CLI_TRUST_WORKSPACE=true` set before
+it starts. Other MCP clients speak the same protocol but haven't been tried yet.
 
 Each contract gets five kinds of tool, named `<contract>__<tool>` so one server can host several:
 `start_run`, one per lookup, `offer`, `submit` and `get_run`. Offers add up into one draft, and
