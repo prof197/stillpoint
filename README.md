@@ -828,7 +828,7 @@ In the repository, the `source` export condition (`node --conditions=source`) lo
 TypeScript under `src/`, as the `npm run stillpoint` script does; everywhere else, the package
 loads the JavaScript built into `dist/`.
 
-Node 22.18 or later on the 22 line, or 24.11 or later. See [CLAUDE.md](CLAUDE.md) for the
+Node 24.11 or later. See [CLAUDE.md](CLAUDE.md) for the
 layout and conventions.
 
 ## License

@@ -67,7 +67,7 @@ build against them, each in its own worktree and folders.
 ## Conventions
 
 - TypeScript strict with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`, ESM, Node
-  22.18 or later on the 22 line, or 24.11 or later (the range `@babel/parser` supports).
+  24.11 or later.
   Relative imports carry their `.ts` extension, and only erasable syntax is used (no enums,
   namespaces or parameter properties), so Node runs any file by stripping types.
 - Examples and evals import the library as `stillpoint`, the way a user would, never by a

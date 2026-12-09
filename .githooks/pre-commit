@@ -1,10 +1,10 @@
 #!/bin/sh
 # Enabled with: git config core.hooksPath .githooks
 set -e
-# Below 22.18, Node can't strip types from the guard and the check, and fails partway with an
-# error that doesn't say why; a worktree's shell can easily pick up an older Node than CI's.
-if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 22 || (major === 22 && minor >= 18) ? 0 : 1)' 2>/dev/null; then
-  echo "Node $(node --version 2>/dev/null || echo "not found") is below 22.18, which stillpoint needs (22.18 or later on the 22 line, or 24.11 or later). Switch Node and commit again. Nothing was committed." >&2
+# Below 24.11, the supported range, the check can fail partway with an error that doesn't say
+# why; a worktree's shell can easily pick up an older Node than CI's.
+if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 24 || (major === 24 && minor >= 11) ? 0 : 1)' 2>/dev/null; then
+  echo "Node $(node --version 2>/dev/null || echo "not found") is below 24.11, which stillpoint needs. Switch Node and commit again. Nothing was committed." >&2
   exit 1
 fi
 node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/text-guard.ts --staged
