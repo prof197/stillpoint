@@ -605,7 +605,13 @@ notice.
 
 - [ ] A harder set of eval inputs, so the gate comparison can reach its bar
 - [ ] One-line check descriptions for agents, with their version bumps and fresh live runs
-- [ ] A hand trial in a second vendor's client
+- [x] A hand trial in a second vendor's client
+
+      Evidence: [docs/trials/gemini-cli-expense-split.md](trials/gemini-cli-expense-split.md):
+      Gemini CLI 0.73.0 on gemini-4-neon fills trip-001 over MCP, its first offer valid, a person
+      approves it with `stillpoint approve`, and `get_run` reads it back settled. Claude Code
+      drove the client headless with the owner supervising, as the transcript states; CI run
+      48405572397 on `9fbc0bc` passes with it committed.
 - [ ] A review of the README and DESIGN.md as public text
 - [x] Dropping Node 22
 
