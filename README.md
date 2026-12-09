@@ -482,6 +482,16 @@ label file (`--labels`), shown as its own row and never pooled with reviews.
 criteria and what each answer means, a scale's levels or a choice's definitions, and never the
 model's answers, so the person's stay their own.
 
+> [!WARNING]
+> **An agent with a shell can review its own work.** A decision's `--by` is the name the person
+> types, taken on trust by the CLI and the review API, and the ledger is a file that anyone who
+> can write it can append to. Over MCP an agent's tools can't decide a run, but an agent that also
+> has a shell and can reach the ledger can run `stillpoint approve` itself and settle its own
+> work. stillpoint can't close this from inside one account: a key or password the CLI could
+> read, the agent could read too. Keep the boundary outside it: run the agent without a shell, or
+> deny it the review commands and the ledger's path, or keep the ledger where only reviewers can
+> write.
+
 ## Promotion
 
 A population moves from assist to auto, where clean runs settle without review, only when a
