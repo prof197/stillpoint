@@ -1,6 +1,6 @@
 {
   "name": "stillpoint",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Work contracts for agents: declared fields and checks, a person settling what the checks can't, and every review kept as an eval case.",
   "license": "MIT",
   "private": true,
