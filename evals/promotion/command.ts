@@ -1,8 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { type AnswersLookup, type AnyContract, formatCase, readCacheFile } from "stillpoint";
 import { LEDGERS_DIR, RESULTS_FILE, resultsSchema } from "../agent/results.ts";
+import { biomeFormat } from "../format.ts";
 import { loadContracts, readJson } from "../load.ts";
 import { type PromotionCases, promotionCases, promotionReportSchema } from "./cases.ts";
 
@@ -152,16 +152,8 @@ function percent(value: number | undefined): string {
 }
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const BIOME = fileURLToPath(new URL("../../node_modules/.bin/biome", import.meta.url));
-
 /** Laid out by the repo's formatter, as the committed file would be, so it passes the lint step. */
 function formatted(text: string, file: string, fallback: string): string {
   const relative = file.startsWith(ROOT) ? file.slice(ROOT.length) : `evals/promotion/${fallback}`;
-  return execFileSync(BIOME, ["format", `--stdin-file-path=${relative}`], {
-    input: text,
-    encoding: "utf8",
-    cwd: ROOT,
-    // The formatter has been seen to deadlock on stdin; fail the step instead of the commit hanging.
-    timeout: 60_000,
-  });
+  return biomeFormat(text, relative);
 }

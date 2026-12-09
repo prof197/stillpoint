@@ -1,8 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { AnyContract } from "stillpoint";
 import { LEDGERS_DIR, RESULTS_FILE, type Results, resultsSchema } from "../agent/results.ts";
+import { biomeFormat } from "../format.ts";
 import { loadContracts, readJson } from "../load.ts";
 import { formatReport, type ReplayReport, replay } from "./replay.ts";
 import { renderTable, tableIn, withTable } from "./table.ts";
@@ -87,20 +87,12 @@ export async function replayCommand(
   return { output: lines.join("\n"), exitCode: 0 };
 }
 
-const BIOME = fileURLToPath(new URL("../../node_modules/.bin/biome", import.meta.url));
-
 /**
  * Laid out by the repo's own formatter, so a rewritten file passes the lint step as written.
  * It reads the text from stdin under the committed file's name, which also formats a temp copy.
  */
 export function writeResults(file: string, results: Results): void {
   const text = `${JSON.stringify(resultsSchema.parse(results), null, 2)}\n`;
-  const formatted = execFileSync(BIOME, ["format", "--stdin-file-path=evals/agent/results.json"], {
-    input: text,
-    encoding: "utf8",
-    cwd: fileURLToPath(new URL("../../", import.meta.url)),
-    // The formatter has been seen to deadlock on stdin; fail the step instead of the commit hanging.
-    timeout: 60_000,
-  });
+  const formatted = biomeFormat(text, "evals/agent/results.json");
   writeFileSync(file, formatted);
 }
