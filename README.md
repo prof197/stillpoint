@@ -478,6 +478,9 @@ measured: `stats` and the promotion case show, per question, how often a person'
 the model's (for a scale, both exactly and within its tolerance), and flag a question people often overrule for rewording or dropping. Until someone
 answers, the agreement is reported as unmeasured. A person can also answer a sample blind, in a
 label file (`--labels`), shown as its own row and never pooled with reviews.
+`review show <run> --contracts <module>` lists each question of the run's own version with its
+criteria and what each answer means, a scale's levels or a choice's definitions, and never the
+model's answers, so the person's stay their own.
 
 ## Promotion
 

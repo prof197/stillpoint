@@ -188,6 +188,11 @@ describe("the stillpoint command", () => {
     expect((await parse(["review", "show", "run-001", "--db", "x.db"])).calls).toEqual([
       ["reviewShow", { db: "x.db", runId: "run-001" }],
     ]);
+    expect(
+      (await parse(["review", "show", "run-001", "--contracts", "a.ts", "b.ts"])).calls,
+    ).toEqual([
+      ["reviewShow", { db: "stillpoint.db", runId: "run-001", contracts: ["a.ts", "b.ts"] }],
+    ]);
   });
 
   it("requires a named person and the offer seen to approve", async () => {

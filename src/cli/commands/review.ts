@@ -13,6 +13,12 @@ export function registerReview(program: Command, handlers: Handlers): void {
     .command("show")
     .description("Show one run: its values, findings, the source behind each value, and reasons.")
     .argument("<run>", "The run id.")
+    .option(
+      "--contracts <modules...>",
+      "Modules that export the run's contract, to show each judgment question and what its answers mean.",
+    )
     .option("--db <path>", "The ledger file.", "stillpoint.db")
-    .action((runId: string, options: { db: string }) => handlers.reviewShow({ ...options, runId }));
+    .action((runId: string, options: { db: string; contracts?: string[] }) =>
+      handlers.reviewShow({ ...options, runId }),
+    );
 }

@@ -1,4 +1,9 @@
-import { type AnyContract, canonicalJson } from "../contract/index.ts";
+import {
+  type AnyContract,
+  answerDefinitions,
+  canonicalJson,
+  describeAnswer,
+} from "../contract/index.ts";
 import type { Actor, Reason, StoredEvent, StoredEventOf, StoredFinding } from "../ledger/index.ts";
 import type { ReviewApi, RunDetail, RunView } from "../loop/index.ts";
 
@@ -48,9 +53,11 @@ export function formatWaiting(runs: readonly RunView[]): string[] {
 
 /**
  * One run as a person decides it: the values of its latest offer and the source behind each,
- * that offer's findings, the reasons it waits, and the offer seq an approval names.
+ * that offer's findings, the reasons it waits, and the offer seq an approval names. Given the
+ * contracts, it also shows each judgment question of the run's own version and what its answers
+ * mean, which the ledger doesn't hold: a person answering one needs its levels in front of them.
  */
-export function formatRun(detail: RunDetail): string[] {
+export function formatRun(detail: RunDetail, contracts?: readonly AnyContract[]): string[] {
   const { view, draft, offerSeq, history } = detail;
   const lines = [
     `${view.runId}  ${contractOf(view)}  ${view.status}`,
@@ -100,11 +107,17 @@ export function formatRun(detail: RunDetail): string[] {
   const judged = history.filter(
     (event): event is StoredEventOf<"judged"> => event.type === "judged",
   );
-  if (judged.length > 0) {
+  const contract = contracts?.find(
+    (each) => each.name === view.contract.name && each.version === view.contract.version,
+  );
+  const questions = Object.keys(contract?.judgment?.questions ?? {});
+  const judges = judged.length > 0 || questions.length > 0;
+  if (judges) {
     // What the model was asked and what it cost, but never its answers: a reviewer who gives
     // their own with --answer should give them unswayed, or agreement measures nothing.
     lines.push("", "Judgment");
     for (const event of judged) lines.push(`  ${describeJudged(event)}`);
+    lines.push(...formatQuestions(view, contracts, contract));
   }
 
   if (offer !== undefined) lines.push(...formatRevisions(history, offer));
@@ -121,9 +134,14 @@ export function formatRun(detail: RunDetail): string[] {
       "",
       `To approve offer ${offerSeq}: stillpoint approve ${view.runId} --by <name> --offer ${offerSeq}`,
     );
-    if (judged.length > 0) {
+    if (judges) {
+      // approve reads answers by the questions' own schemas, so it refuses them without the
+      // run's contract: the line says so rather than leave the person to find out.
+      const answers = (questions.length > 0 ? questions : ["<question>"])
+        .map((question) => `--answer ${question}=<value>`)
+        .join(" ");
       lines.push(
-        "Give your own answer to each judgment question with --answer <question>=<value>.",
+        `To approve it with your own judgment: stillpoint approve ${view.runId} --by <name> --offer ${offerSeq} ${answers} --contracts <modules...>`,
       );
     }
   } else if (refilled) {
@@ -137,6 +155,35 @@ export function formatRun(detail: RunDetail): string[] {
     lines.push(
       `To approve every clean run in the chain still undecided, once you've read each: stillpoint approve-rest ${view.runId} --by <name>`,
     );
+  }
+  return lines;
+}
+
+/**
+ * Each judgment question of the run's own version: what it asks, what the answer rests on, and
+ * what each answer means. Another version's questions would be the wrong ones to answer, so a
+ * run whose version no module exports gets a line saying so instead.
+ */
+function formatQuestions(
+  view: RunView,
+  contracts: readonly AnyContract[] | undefined,
+  contract: AnyContract | undefined,
+): string[] {
+  if (contracts === undefined) {
+    return [
+      "  Pass --contracts with the run's contract to see each question and how to answer it.",
+    ];
+  }
+  if (contract === undefined) {
+    return [`  No module given exports ${contractOf(view)}, so its questions aren't shown.`];
+  }
+  const lines: string[] = [];
+  for (const [id, question] of Object.entries(contract.judgment?.questions ?? {})) {
+    lines.push(`  ${id}  ${question.ask} (${describeAnswer(question.answer)})`);
+    if (question.criteria !== undefined) lines.push(`    criteria  ${question.criteria}`);
+    for (const [answer, meaning] of Object.entries(answerDefinitions(question.answer) ?? {})) {
+      lines.push(`    ${answer}  ${meaning}`);
+    }
   }
   return lines;
 }

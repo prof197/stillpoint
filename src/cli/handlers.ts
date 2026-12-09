@@ -5,7 +5,12 @@
  */
 export interface Handlers {
   reviewList(args: { readonly db: string; readonly population?: string }): Promise<void>;
-  reviewShow(args: { readonly db: string; readonly runId: string }): Promise<void>;
+  reviewShow(args: {
+    readonly db: string;
+    readonly runId: string;
+    /** Modules exporting the run's contract, to show its judgment questions and their answers. */
+    readonly contracts?: readonly string[];
+  }): Promise<void>;
   approve(args: {
     readonly db: string;
     readonly runId: string;

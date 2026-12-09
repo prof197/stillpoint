@@ -6,7 +6,7 @@ import { actHandlers } from "./acts.ts";
 import { caseHandlers } from "./case.ts";
 import { type ImportModule, importFromPath, runCheck } from "./check.ts";
 import { parseCites } from "./citations.ts";
-import { loadContracts } from "./contracts.ts";
+import { loadContracts, loadContractVersions } from "./contracts.ts";
 import { evalsHandlers } from "./evals.ts";
 import { CommandFailure, type Handlers, type Output, UNBUILT } from "./handlers.ts";
 import { findingsOn, formatRun, formatWaiting, type OpenReview } from "./review.ts";
@@ -57,9 +57,13 @@ export function createHandlers(options: HandlerOptions): Handlers {
       print(formatWaiting(await review.waiting(population === undefined ? {} : { population })));
     },
 
-    async reviewShow({ db, runId }) {
+    async reviewShow({ db, runId, contracts }) {
+      // Every version the modules export: the run is shown with its own version's questions,
+      // which may be a frozen one.
+      const loaded =
+        contracts === undefined ? undefined : await loadContractVersions(contracts, importModule);
       const review = await openReview(db, []);
-      print(formatRun(await review.show(runId)));
+      print(formatRun(await review.show(runId), loaded));
     },
 
     async approve({ db, runId, by, offer, verdicts, answers, contracts = [] }) {

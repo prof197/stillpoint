@@ -1,7 +1,55 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { choice, defineContract, derived, scale } from "../contract/index.ts";
 import { explainReason } from "../loop/index.ts";
 import { createHandlers } from "./create.ts";
 import { FakeReview, sampleJudgedRun, sampleRun } from "./fake-review.ts";
+
+// The sample judged run's contract, with one question of each answer kind, so review show has
+// a scale's levels, a choice's definitions and a yes or no to print.
+const noteDefinition = {
+  name: "thank_you_note",
+  version: 1,
+  source: import.meta.url,
+  description: "A toy thank-you note.",
+  input: z.object({}),
+  fields: { letter: derived(z.string()) },
+  checks: [],
+  judgment: {
+    model: { provider: "synthetic", id: "judge-1" },
+    questions: {
+      warmth: {
+        ask: "How warm is the note?",
+        criteria: "What the note does, not how it feels.",
+        covers: ["letter" as const],
+        answer: scale({
+          from: 1,
+          to: 3,
+          levels: { 1: "Cold.", 2: "Plain.", 3: "Warm." },
+          tolerance: 1,
+        }),
+      },
+      register: {
+        ask: "Which register is it in?",
+        criteria: "Its wording.",
+        covers: ["letter" as const],
+        answer: choice({
+          formal: "Full sentences, no contractions.",
+          casual: "Contractions or slang.",
+        }),
+      },
+      namesDonor: {
+        ask: "Does it name the donor?",
+        criteria: "By name, not 'friend'.",
+        covers: ["letter" as const],
+        answer: z.boolean(),
+      },
+    },
+    judge: () => [],
+  },
+};
+const note = defineContract(noteDefinition);
+const noteVersion2 = defineContract({ ...noteDefinition, version: 2 });
 
 function setup() {
   const review = new FakeReview();
@@ -12,6 +60,8 @@ function setup() {
       opened.push(db);
       return review;
     },
+    importModule: async (path) =>
+      path === "note.ts" ? { note } : path === "note-v2.ts" ? { noteVersion2 } : {},
     output: { out: (line) => lines.push(line), err: (line) => lines.push(`ERR ${line}`) },
   });
   return { review, lines, opened, handlers };
@@ -170,6 +220,7 @@ describe("review show on a judged run", () => {
       "Judgment",
       "  offer 3  synthetic/judge-1  answered, $0.0120",
       "  offer 6  synthetic/judge-1  answered from the cache, $0.0000",
+      "  Pass --contracts with the run's contract to see each question and how to answer it.",
       "",
       "Revised",
       "  sent back at offer 3",
@@ -183,8 +234,44 @@ describe("review show on a judged run", () => {
       "  assist: every run in this population waits for a person",
       "",
       "To approve offer 6: stillpoint approve run-002 --by <name> --offer 6",
-      "Give your own answer to each judgment question with --answer <question>=<value>.",
+      "To approve it with your own judgment: stillpoint approve run-002 --by <name> --offer 6 --answer <question>=<value> --contracts <modules...>",
     ]);
+  });
+
+  it("shows each question of the run's version and what its answers mean, given the contract", async () => {
+    const { review, lines, handlers } = setup();
+    review.details.set("run-002", sampleJudgedRun());
+    await handlers.reviewShow({ db: "queue.db", runId: "run-002", contracts: ["note.ts"] });
+    expect(lines.slice(lines.indexOf("Judgment"), lines.indexOf("Revised") - 1)).toEqual([
+      "Judgment",
+      "  offer 3  synthetic/judge-1  answered, $0.0120",
+      "  offer 6  synthetic/judge-1  answered from the cache, $0.0000",
+      "  warmth  How warm is the note? (1 to 3, within 1)",
+      "    criteria  What the note does, not how it feels.",
+      "    1  Cold.",
+      "    2  Plain.",
+      "    3  Warm.",
+      "  register  Which register is it in? (formal / casual)",
+      "    criteria  Its wording.",
+      "    formal  Full sentences, no contractions.",
+      "    casual  Contractions or slang.",
+      "  namesDonor  Does it name the donor? (yes / no)",
+      "    criteria  By name, not 'friend'.",
+    ]);
+    // approve refuses --answer without the contract, so the line carries --contracts.
+    expect(lines.at(-1)).toBe(
+      "To approve it with your own judgment: stillpoint approve run-002 --by <name> --offer 6 --answer warmth=<value> --answer register=<value> --answer namesDonor=<value> --contracts <modules...>",
+    );
+  });
+
+  it("shows no other version's questions, which would be the wrong ones to answer", async () => {
+    const { review, lines, handlers } = setup();
+    review.details.set("run-002", sampleJudgedRun());
+    await handlers.reviewShow({ db: "queue.db", runId: "run-002", contracts: ["note-v2.ts"] });
+    expect(lines).toContain(
+      "  No module given exports thank_you_note@1, so its questions aren't shown.",
+    );
+    expect(lines.join("\n")).not.toMatch(/How warm/);
   });
 
   it("never shows the model's answers, so a reviewer's own stay their own", async () => {
