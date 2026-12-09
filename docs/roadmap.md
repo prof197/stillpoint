@@ -607,6 +607,10 @@ notice.
 - [ ] One-line check descriptions for agents, with their version bumps and fresh live runs
 - [ ] A hand trial in a second vendor's client
 - [ ] A review of the README and DESIGN.md as public text
-- [ ] Dropping Node 22
+- [x] Dropping Node 22
+
+      Evidence: CI run 48401803286 on `f4b428b`, a push: the `check` jobs on Node 24 and 26,
+      `evals`, `replay` and `text-guard` pass, with no Node 22 job; `package.json`'s engines
+      are `>=24.11.0`.
 - [ ] Publishing to npm
 - [ ] A package name: `stillpoint` is taken on npm, so publish under a scope or a new name
