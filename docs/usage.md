@@ -329,8 +329,9 @@ export function hostContractTools(
 }
 ```
 
-`api` is the run API, from `createLoop({ ledger, contracts, now, newRunId })`, over
-`SqliteLedger` from `stillpoint/sqlite` or any other `Ledger`. The file is
+`api` is the run API, from `createLoop({ ledger, contracts })`, over `SqliteLedger` from
+`stillpoint/sqlite` or any other `Ledger`. It reads the system clock and draws a random run id
+unless `now` and `newRunId` say otherwise, as tests do to fix both. The file is
 [`test/e2e/http-host.ts`](../test/e2e/http-host.ts), and the end-to-end tests fill a run through
 it.
 

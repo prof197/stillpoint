@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
   type AnyContract,
@@ -123,7 +124,9 @@ const CHAINS = "chains";
  * so the same calls over the same ledger record the same events.
  */
 export function createLoop(options: LoopOptions): RunApi & ReviewApi {
-  const { ledger, now, newRunId } = options;
+  const { ledger } = options;
+  const now = options.now ?? (() => new Date().toISOString());
+  const newRunId = options.newRunId ?? randomUUID;
   const contracts = contractsByName(options);
   // What each contract shows an agent doesn't change while the loop runs, so it's hashed once.
   const agentViews = new Map(

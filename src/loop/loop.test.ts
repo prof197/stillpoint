@@ -156,6 +156,16 @@ const cleanOffer = (orderId = "order-001"): OfferInput => ({
 });
 
 describe("startRun", () => {
+  it("reads the clock and draws a random run id when none is given", async () => {
+    const ledger = new MemoryLedger();
+    const loop = createLoop({ ledger, contracts: [contract] });
+    const before = Date.now();
+    const { runId } = await loop.startRun("toy_order", { orderId: "order-001" });
+    expect(runId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    const [started] = await ledger.events(runId);
+    expect(Date.parse(started?.at ?? "")).toBeGreaterThanOrEqual(before - 1000);
+  });
+
   it("records the run and tells the agent the fields, checks and what nothing checks", async () => {
     const { ledger, loop } = setup();
     const started = await loop.startRun("toy_order", { orderId: "order-001" });

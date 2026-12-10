@@ -357,9 +357,10 @@ export interface ReviewApi {
 export interface LoopOptions {
   readonly ledger: Ledger;
   readonly contracts: readonly AnyContract[];
-  /** ISO 8601 with an offset. */
-  readonly now: () => string;
-  readonly newRunId: () => string;
+  /** ISO 8601 with an offset; the system clock by default. Tests pass a fixed one. */
+  readonly now?: () => string;
+  /** A random UUID by default. */
+  readonly newRunId?: () => string;
   /** Blocked submits before a run is suspended for exhaustion; per contract, 3 by default. */
   readonly blockedSubmitLimit?: Readonly<Record<string, number>>;
   /**

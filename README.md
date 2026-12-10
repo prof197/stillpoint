@@ -47,7 +47,6 @@ A contract names the fields a finished piece of work holds and the checks code r
 
 <!-- quickstart:start -->
 ```ts
-import { randomUUID } from "node:crypto";
 import { createLoop, defineContract, defineFulfiller, derived, lookup, run } from "stillpoint";
 import { SqliteLedger } from "stillpoint/sqlite";
 import { z } from "zod";
@@ -101,13 +100,7 @@ const refundStep = defineFulfiller({
 
 // Run as a script, it fills one refund; `stillpoint serve` imports it for the contract alone.
 if (import.meta.main) {
-  const ledger = SqliteLedger.open("runs.db");
-  const api = createLoop({
-    ledger,
-    contracts: [refund],
-    now: () => new Date().toISOString(),
-    newRunId: randomUUID,
-  });
+  const api = createLoop({ ledger: SqliteLedger.open("runs.db"), contracts: [refund] });
   const filled = await run(refund, { orderId: "order-001" }, refundStep, { api });
   console.log(filled.runId, filled.submit.result);
 }

@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import type { AnyContract, JudgmentSource } from "../contract/index.ts";
 import { cachedSource, fileCache, liveJudgment, liveJudgmentProblems } from "../judgment/index.ts";
@@ -42,8 +41,6 @@ function loopOver(
   return createLoop({
     ledger,
     contracts,
-    now: () => new Date().toISOString(),
-    newRunId: () => randomUUID(),
     judgment,
   });
 }
