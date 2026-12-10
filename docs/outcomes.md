@@ -165,7 +165,9 @@ both written for these examples.
 ### What the checks stopped
 
 The README's exhibit, freight billed on top of a PO that already includes it, comes from invoice
-version 1 (job-004-first); no version 2 run drew such an offer. How it works shows a
+version 1 (job-004-first); no version 2 run drew such an offer. Only its freight correction
+counts as a label: the total follows from the freight and the agent's own lines, and version 1's
+labels for lines, subtotal and total on jobs that don't close were withdrawn after the run. How it works shows a
 [second exhibit](how-it-works.md#checks-and-routing), where the agent fixes its own offer.
 
 Most of the first offers that passed the schema and were still wrong were one mistake, made by
@@ -258,17 +260,20 @@ stale. The [evidence page](evidence/index.html) shows the same cases beside the 
 them. The report gives each case in full with its hash, and what it shows for and against
 promotion; it weighs nothing, since a person decides.
 
-Across the 42 cases, 41 with a clean run, all 342 clean runs were approved unchanged, so no case
-is held back by a correction; the donor letter's 51 earlier runs still clean under version 2
-count in both versions' cases. Each case shows why that isn't yet enough:
+Across the 48 cases, 45 with a clean run, all 341 clean runs were approved unchanged, so no case
+is held back by a correction. Donor letter version 4 has no runs of its own: its 12 cases replay
+version 1's and version 2's runs, and the 50 still clean under version 4 count in its cases as
+well as in their own versions'. Each case shows why that isn't yet enough:
 
 - **No person reviewed any of them.** The agreement is the automated reviewer's, against right
   values labeled before the runs, and sits in its own row.
-- **The counts are small.** Each population with a reviewed run has 6 to 10 clean runs, so the lower bound on
-  agreement is 60.7% to 74.1%; the case's table puts 95% at 59 clean runs, all agreed.
-- **The donor letter's judgment is unmeasured.** Its 12 version 2 cases list the letter as
-  judged by the model, apart from the code-checked fields, and count against promotion that no
-  review has answered the judgment's questions yet.
+- **The counts are small.** Each population with live runs has 6 to 10 clean runs, so the lower
+  bound on agreement is 60.7% to 74.1%; the case's table puts 95% at 59 clean runs, all agreed.
+  Donor letter version 4's replayed cases have 0 to 8 each: none for Claude Sonnet 5.5, whose
+  letters the judge rated lowest ([above](#judgment-on-the-donor-letter)).
+- **The donor letter's judgment is unmeasured.** Its 18 judged cases, 6 for version 2 and 12
+  for version 4, list the letter as judged by the model, apart from the code-checked fields, and
+  count against promotion that no review has answered the judgment's questions yet.
 - **Fields auto would settle unread.** The automated reviewer didn't judge the donor letter's
   `letter`, the expense split's `transfers` or the meeting actions' `items.task` and
   `items.quote`, and on invoice version 1 the labels withdrawn after the run leave `lines`,
