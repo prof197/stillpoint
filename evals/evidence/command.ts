@@ -7,7 +7,7 @@ import { readJson } from "../load.ts";
 import { promotionCases } from "../promotion/cases.ts";
 import { committedPromotionFiles } from "../promotion/command.ts";
 import { withBlock } from "../replay/table.ts";
-import { oneCentExhibit, rebased } from "./exhibits.ts";
+import { attendeeExhibit, oneCentExhibit, rebased } from "./exhibits.ts";
 import { illustrativeChart } from "./illustrative.ts";
 import { measuredChart, measuredRows } from "./measured.ts";
 import { evidencePage } from "./page.ts";
@@ -88,6 +88,11 @@ export async function evidenceOutputs(): Promise<Output[]> {
       content: measuredChart(rows, theme),
     })),
     { file: page, content: evidencePage({ built, rows, results, ledgersHref }) },
+    {
+      file: at("docs/how-it-works.md"),
+      block: "exhibit:attendee",
+      inner: rebased(attendeeExhibit(files.ledgersDir), 1),
+    },
     {
       file: at("docs/outcomes.md"),
       block: "exhibit:one-cent",
