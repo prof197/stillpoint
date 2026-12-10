@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { validate } from "stillpoint";
 import { describe, expect, it } from "vitest";
 import { refund } from "../examples/quickstart.ts";
+import { serveOverStdio } from "./e2e/processes.ts";
 
 const NODE = [
   "--conditions=source",
@@ -52,5 +53,26 @@ describe("the README's quickstart", () => {
       stillpoint("approve", runId ?? "", "--offer", offer ?? "", "--by", "reviewer-one"),
     ).toContain("settled by reviewer-one");
     expect(stillpoint("review", "list")).toContain("No runs are waiting for review.");
+  });
+
+  it("serves as written: an MCP client sees the refund's tools", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "quickstart-"));
+    const server = await serveOverStdio({
+      modules: [script],
+      db: join(dir, "runs.db"),
+      label: "quickstart",
+    });
+    try {
+      const { tools } = await server.client.listTools();
+      expect(tools.map((tool) => tool.name).sort()).toEqual([
+        "refund__get_order",
+        "refund__get_run",
+        "refund__offer",
+        "refund__start_run",
+        "refund__submit",
+      ]);
+    } finally {
+      await server.close();
+    }
   });
 });
