@@ -1,0 +1,271 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="1372" viewBox="0 0 1010 1372" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" role="img" aria-labelledby="measured-title">
+<title id="measured-title">Measured on the eval data: check misses and runs needing a person, per population</title>
+<style>.text{fill:#efefef}.muted{fill:#9c9c9c}.grid{stroke:#2e2e2e}.axis{stroke:#5c5c5c}.miss{fill:#338ced}.miss-line{stroke:#338ced}.person{fill:#e76624}.person-line{stroke:#e76624}.frame{stroke:#9c9c9c}</style>
+<text class="text" x="16" y="28" font-size="16" font-weight="600">Measured on the eval data, per population</text>
+<text class="muted" x="16" y="50">Synthetic inputs. No population has been promoted. Replayed rows judge an earlier version's runs again.</text>
+<text class="text" x="330" y="104" font-weight="600">Passed the checks, still wrong</text>
+<text class="muted" x="330" y="120" font-size="12">dot: measured · line: the most it could be, at 95%</text>
+<text class="text" x="686" y="104" font-weight="600">Runs needing a person</text>
+<text class="muted" x="686" y="120" font-size="12">a flag or judgment finding on the final offer</text>
+<line class="grid" x1="330" x2="330" y1="118" y2="1308"/>
+<text class="muted" x="330" y="1326" text-anchor="middle">0%</text>
+<line class="grid" x1="686" x2="686" y1="118" y2="1308"/>
+<text class="muted" x="686" y="1326" text-anchor="middle">0%</text>
+<line class="grid" x1="405" x2="405" y1="118" y2="1308"/>
+<text class="muted" x="405" y="1326" text-anchor="middle">25%</text>
+<line class="grid" x1="761" x2="761" y1="118" y2="1308"/>
+<text class="muted" x="761" y="1326" text-anchor="middle">25%</text>
+<line class="grid" x1="480" x2="480" y1="118" y2="1308"/>
+<text class="muted" x="480" y="1326" text-anchor="middle">50%</text>
+<line class="grid" x1="836" x2="836" y1="118" y2="1308"/>
+<text class="muted" x="836" y="1326" text-anchor="middle">50%</text>
+<line class="grid" x1="555" x2="555" y1="118" y2="1308"/>
+<text class="muted" x="555" y="1326" text-anchor="middle">75%</text>
+<line class="grid" x1="911" x2="911" y1="118" y2="1308"/>
+<text class="muted" x="911" y="1326" text-anchor="middle">75%</text>
+<line class="grid" x1="630" x2="630" y1="118" y2="1308"/>
+<text class="muted" x="630" y="1326" text-anchor="middle">100%</text>
+<line class="grid" x1="986" x2="986" y1="118" y2="1308"/>
+<text class="muted" x="986" y="1326" text-anchor="middle">100%</text>
+<text class="text" x="16" y="134" font-weight="600">donor_thank_you@1</text>
+<text class="muted" x="28" y="160">claude-haiku-5-5</text>
+<text class="muted" x="318" y="160" text-anchor="end">10 clean of 10</text>
+<line class="miss-line" x1="330" x2="407.7" y1="156" y2="156" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@1 claude-haiku-5-5: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="156" r="4.5"><title>donor_thank_you@1 claude-haiku-5-5: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></circle>
+<text class="muted" x="690" y="160">none<title>donor_thank_you@1 claude-haiku-5-5: 0 of 10 runs needed a person</title></text>
+<text class="muted" x="28" y="180">claude-sonnet-5-5</text>
+<text class="muted" x="318" y="180" text-anchor="end">10 clean of 10</text>
+<line class="miss-line" x1="330" x2="407.7" y1="176" y2="176" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@1 claude-sonnet-5-5: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="176" r="4.5"><title>donor_thank_you@1 claude-sonnet-5-5: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></circle>
+<text class="muted" x="690" y="180">none<title>donor_thank_you@1 claude-sonnet-5-5: 0 of 10 runs needed a person</title></text>
+<text class="muted" x="28" y="200">gemini-4-hydrogen</text>
+<text class="muted" x="318" y="200" text-anchor="end">10 clean of 10</text>
+<line class="miss-line" x1="330" x2="407.7" y1="196" y2="196" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@1 gemini-4-hydrogen: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="196" r="4.5"><title>donor_thank_you@1 gemini-4-hydrogen: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></circle>
+<text class="muted" x="690" y="200">none<title>donor_thank_you@1 gemini-4-hydrogen: 0 of 10 runs needed a person</title></text>
+<text class="muted" x="28" y="220">gemini-4-neon</text>
+<text class="muted" x="318" y="220" text-anchor="end">10 clean of 10</text>
+<line class="miss-line" x1="330" x2="407.7" y1="216" y2="216" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@1 gemini-4-neon: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="216" r="4.5"><title>donor_thank_you@1 gemini-4-neon: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></circle>
+<text class="muted" x="690" y="220">none<title>donor_thank_you@1 gemini-4-neon: 0 of 10 runs needed a person</title></text>
+<text class="muted" x="28" y="240">gpt-6-luna</text>
+<text class="muted" x="318" y="240" text-anchor="end">10 clean of 10</text>
+<line class="miss-line" x1="330" x2="407.7" y1="236" y2="236" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@1 gpt-6-luna: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="236" r="4.5"><title>donor_thank_you@1 gpt-6-luna: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></circle>
+<text class="muted" x="690" y="240">none<title>donor_thank_you@1 gpt-6-luna: 0 of 10 runs needed a person</title></text>
+<text class="muted" x="28" y="260">gpt-6.2-sol</text>
+<text class="muted" x="318" y="260" text-anchor="end">10 clean of 10</text>
+<line class="miss-line" x1="330" x2="407.7" y1="256" y2="256" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@1 gpt-6.2-sol: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="256" r="4.5"><title>donor_thank_you@1 gpt-6.2-sol: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></circle>
+<text class="muted" x="690" y="260">none<title>donor_thank_you@1 gpt-6.2-sol: 0 of 10 runs needed a person</title></text>
+<text class="text" x="16" y="290" font-weight="600">donor_thank_you@2</text>
+<text class="muted" x="28" y="316">claude-haiku-5-5</text>
+<text class="muted" x="318" y="316" text-anchor="end">9 clean of 10</text>
+<line class="miss-line" x1="330" x2="414.9" y1="312" y2="312" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@2 claude-haiku-5-5: 0 of 9 clean runs passed the checks and were still wrong; at most 28.3% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="312" r="4.5"><title>donor_thank_you@2 claude-haiku-5-5: 0 of 9 clean runs passed the checks and were still wrong; at most 28.3% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="306" width="30" height="12" rx="3"><title>donor_thank_you@2 claude-haiku-5-5: 1 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="336">claude-sonnet-5-5</text>
+<text class="muted" x="318" y="336" text-anchor="end">8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="332" y2="332" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@2 claude-sonnet-5-5: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="332" r="4.5"><title>donor_thank_you@2 claude-sonnet-5-5: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="326" width="60" height="12" rx="3"><title>donor_thank_you@2 claude-sonnet-5-5: 2 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="356">gemini-4-hydrogen</text>
+<text class="muted" x="318" y="356" text-anchor="end">7 clean of 9</text>
+<line class="miss-line" x1="330" x2="434.4" y1="352" y2="352" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@2 gemini-4-hydrogen: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="352" r="4.5"><title>donor_thank_you@2 gemini-4-hydrogen: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="346" width="66.7" height="12" rx="3"><title>donor_thank_you@2 gemini-4-hydrogen: 2 of 9 runs needed a person</title></rect>
+<text class="muted" x="28" y="376">gemini-4-neon</text>
+<text class="muted" x="318" y="376" text-anchor="end">8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="372" y2="372" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@2 gemini-4-neon: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="372" r="4.5"><title>donor_thank_you@2 gemini-4-neon: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="366" width="60" height="12" rx="3"><title>donor_thank_you@2 gemini-4-neon: 2 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="396">gpt-6-luna</text>
+<text class="muted" x="318" y="396" text-anchor="end">8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="392" y2="392" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@2 gpt-6-luna: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="392" r="4.5"><title>donor_thank_you@2 gpt-6-luna: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="386" width="60" height="12" rx="3"><title>donor_thank_you@2 gpt-6-luna: 2 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="416">gpt-6.2-sol</text>
+<text class="muted" x="318" y="416" text-anchor="end">8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="412" y2="412" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@2 gpt-6.2-sol: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="412" r="4.5"><title>donor_thank_you@2 gpt-6.2-sol: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="406" width="60" height="12" rx="3"><title>donor_thank_you@2 gpt-6.2-sol: 2 of 10 runs needed a person</title></rect>
+<text class="text" x="16" y="446" font-weight="600">donor_thank_you@4</text>
+<text class="muted" x="28" y="472">claude-haiku-5-5</text>
+<text class="muted" x="318" y="472" text-anchor="end">replayed from v1: 6 clean of 10</text>
+<line class="miss-line" x1="330" x2="447.9" y1="468" y2="468" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@4 claude-haiku-5-5: 0 of 6 clean runs passed the checks and were still wrong; at most 39.3% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="468" r="4.5"><title>donor_thank_you@4 claude-haiku-5-5: 0 of 6 clean runs passed the checks and were still wrong; at most 39.3% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="462" width="120" height="12" rx="3"><title>donor_thank_you@4 claude-haiku-5-5: 4 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="492">claude-haiku-5-5</text>
+<text class="muted" x="318" y="492" text-anchor="end">replayed from v2: 8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="488" y2="488" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@4 claude-haiku-5-5: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="488" r="4.5"><title>donor_thank_you@4 claude-haiku-5-5: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="482" width="60" height="12" rx="3"><title>donor_thank_you@4 claude-haiku-5-5: 2 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="512">claude-sonnet-5-5</text>
+<text class="muted" x="318" y="512" text-anchor="end">replayed from v1: 0 clean of 10</text>
+<text class="muted" x="334" y="512">no clean run<title>donor_thank_you@4 claude-sonnet-5-5: no clean run, so no bound</title></text>
+<rect class="person" x="686" y="502" width="300" height="12" rx="3"><title>donor_thank_you@4 claude-sonnet-5-5: 10 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="532">claude-sonnet-5-5</text>
+<text class="muted" x="318" y="532" text-anchor="end">replayed from v2: 0 clean of 10</text>
+<text class="muted" x="334" y="532">no clean run<title>donor_thank_you@4 claude-sonnet-5-5: no clean run, so no bound</title></text>
+<rect class="person" x="686" y="522" width="300" height="12" rx="3"><title>donor_thank_you@4 claude-sonnet-5-5: 10 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="552">gemini-4-hydrogen</text>
+<text class="muted" x="318" y="552" text-anchor="end">replayed from v1: 5 clean of 10</text>
+<line class="miss-line" x1="330" x2="465.2" y1="548" y2="548" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@4 gemini-4-hydrogen: 0 of 5 clean runs passed the checks and were still wrong; at most 45.1% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="548" r="4.5"><title>donor_thank_you@4 gemini-4-hydrogen: 0 of 5 clean runs passed the checks and were still wrong; at most 45.1% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="542" width="150" height="12" rx="3"><title>donor_thank_you@4 gemini-4-hydrogen: 5 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="572">gemini-4-hydrogen</text>
+<text class="muted" x="318" y="572" text-anchor="end">replayed from v2: 5 clean of 9</text>
+<line class="miss-line" x1="330" x2="465.2" y1="568" y2="568" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@4 gemini-4-hydrogen: 0 of 5 clean runs passed the checks and were still wrong; at most 45.1% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="568" r="4.5"><title>donor_thank_you@4 gemini-4-hydrogen: 0 of 5 clean runs passed the checks and were still wrong; at most 45.1% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="562" width="133.3" height="12" rx="3"><title>donor_thank_you@4 gemini-4-hydrogen: 4 of 9 runs needed a person</title></rect>
+<text class="muted" x="28" y="592">gemini-4-neon</text>
+<text class="muted" x="318" y="592" text-anchor="end">replayed from v1: 8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="588" y2="588" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@4 gemini-4-neon: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="588" r="4.5"><title>donor_thank_you@4 gemini-4-neon: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="582" width="60" height="12" rx="3"><title>donor_thank_you@4 gemini-4-neon: 2 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="612">gemini-4-neon</text>
+<text class="muted" x="318" y="612" text-anchor="end">replayed from v2: 8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="608" y2="608" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@4 gemini-4-neon: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="608" r="4.5"><title>donor_thank_you@4 gemini-4-neon: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="602" width="60" height="12" rx="3"><title>donor_thank_you@4 gemini-4-neon: 2 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="632">gpt-6-luna</text>
+<text class="muted" x="318" y="632" text-anchor="end">replayed from v1: 1 clean of 10</text>
+<line class="miss-line" x1="330" x2="615" y1="628" y2="628" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@4 gpt-6-luna: 0 of 1 clean runs passed the checks and were still wrong; at most 95.0% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="628" r="4.5"><title>donor_thank_you@4 gpt-6-luna: 0 of 1 clean runs passed the checks and were still wrong; at most 95.0% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="622" width="270" height="12" rx="3"><title>donor_thank_you@4 gpt-6-luna: 9 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="652">gpt-6-luna</text>
+<text class="muted" x="318" y="652" text-anchor="end">replayed from v2: 1 clean of 10</text>
+<line class="miss-line" x1="330" x2="615" y1="648" y2="648" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@4 gpt-6-luna: 0 of 1 clean runs passed the checks and were still wrong; at most 95.0% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="648" r="4.5"><title>donor_thank_you@4 gpt-6-luna: 0 of 1 clean runs passed the checks and were still wrong; at most 95.0% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="642" width="270" height="12" rx="3"><title>donor_thank_you@4 gpt-6-luna: 9 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="672">gpt-6.2-sol</text>
+<text class="muted" x="318" y="672" text-anchor="end">replayed from v1: 5 clean of 10</text>
+<line class="miss-line" x1="330" x2="465.2" y1="668" y2="668" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@4 gpt-6.2-sol: 0 of 5 clean runs passed the checks and were still wrong; at most 45.1% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="668" r="4.5"><title>donor_thank_you@4 gpt-6.2-sol: 0 of 5 clean runs passed the checks and were still wrong; at most 45.1% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="662" width="150" height="12" rx="3"><title>donor_thank_you@4 gpt-6.2-sol: 5 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="692">gpt-6.2-sol</text>
+<text class="muted" x="318" y="692" text-anchor="end">replayed from v2: 3 clean of 10</text>
+<line class="miss-line" x1="330" x2="519.5" y1="688" y2="688" stroke-width="2" stroke-linecap="round"><title>donor_thank_you@4 gpt-6.2-sol: 0 of 3 clean runs passed the checks and were still wrong; at most 63.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="688" r="4.5"><title>donor_thank_you@4 gpt-6.2-sol: 0 of 3 clean runs passed the checks and were still wrong; at most 63.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="682" width="210" height="12" rx="3"><title>donor_thank_you@4 gpt-6.2-sol: 7 of 10 runs needed a person</title></rect>
+<text class="text" x="16" y="722" font-weight="600">expense_split@1</text>
+<text class="muted" x="28" y="748">claude-haiku-5-5</text>
+<text class="muted" x="318" y="748" text-anchor="end">10 clean of 10</text>
+<line class="miss-line" x1="330" x2="407.7" y1="744" y2="744" stroke-width="2" stroke-linecap="round"><title>expense_split@1 claude-haiku-5-5: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="744" r="4.5"><title>expense_split@1 claude-haiku-5-5: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></circle>
+<text class="muted" x="690" y="748">none<title>expense_split@1 claude-haiku-5-5: 0 of 10 runs needed a person</title></text>
+<text class="muted" x="28" y="768">claude-sonnet-5-5</text>
+<text class="muted" x="318" y="768" text-anchor="end">10 clean of 10</text>
+<line class="miss-line" x1="330" x2="407.7" y1="764" y2="764" stroke-width="2" stroke-linecap="round"><title>expense_split@1 claude-sonnet-5-5: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="764" r="4.5"><title>expense_split@1 claude-sonnet-5-5: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></circle>
+<text class="muted" x="690" y="768">none<title>expense_split@1 claude-sonnet-5-5: 0 of 10 runs needed a person</title></text>
+<text class="muted" x="28" y="788">gemini-4-hydrogen</text>
+<text class="muted" x="318" y="788" text-anchor="end">10 clean of 10</text>
+<line class="miss-line" x1="330" x2="407.7" y1="784" y2="784" stroke-width="2" stroke-linecap="round"><title>expense_split@1 gemini-4-hydrogen: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="784" r="4.5"><title>expense_split@1 gemini-4-hydrogen: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></circle>
+<text class="muted" x="690" y="788">none<title>expense_split@1 gemini-4-hydrogen: 0 of 10 runs needed a person</title></text>
+<text class="muted" x="28" y="808">gemini-4-neon</text>
+<text class="muted" x="318" y="808" text-anchor="end">10 clean of 10</text>
+<line class="miss-line" x1="330" x2="407.7" y1="804" y2="804" stroke-width="2" stroke-linecap="round"><title>expense_split@1 gemini-4-neon: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="804" r="4.5"><title>expense_split@1 gemini-4-neon: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></circle>
+<text class="muted" x="690" y="808">none<title>expense_split@1 gemini-4-neon: 0 of 10 runs needed a person</title></text>
+<text class="muted" x="28" y="828">gpt-6-luna</text>
+<text class="muted" x="318" y="828" text-anchor="end">7 clean of 10</text>
+<line class="miss-line" x1="330" x2="434.4" y1="824" y2="824" stroke-width="2" stroke-linecap="round"><title>expense_split@1 gpt-6-luna: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="824" r="4.5"><title>expense_split@1 gpt-6-luna: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="818" width="90" height="12" rx="3"><title>expense_split@1 gpt-6-luna: 3 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="848">gpt-6.2-sol</text>
+<text class="muted" x="318" y="848" text-anchor="end">10 clean of 10</text>
+<line class="miss-line" x1="330" x2="407.7" y1="844" y2="844" stroke-width="2" stroke-linecap="round"><title>expense_split@1 gpt-6.2-sol: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="844" r="4.5"><title>expense_split@1 gpt-6.2-sol: 0 of 10 clean runs passed the checks and were still wrong; at most 25.9% at 95% confidence (automated reviewer)</title></circle>
+<text class="muted" x="690" y="848">none<title>expense_split@1 gpt-6.2-sol: 0 of 10 runs needed a person</title></text>
+<text class="text" x="16" y="878" font-weight="600">invoice_from_po@1</text>
+<text class="muted" x="28" y="904">claude-haiku-5-5</text>
+<text class="muted" x="318" y="904" text-anchor="end">8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="900" y2="900" stroke-width="2" stroke-linecap="round"><title>invoice_from_po@1 claude-haiku-5-5: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="900" r="4.5"><title>invoice_from_po@1 claude-haiku-5-5: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="894" width="60" height="12" rx="3"><title>invoice_from_po@1 claude-haiku-5-5: 2 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="924">claude-sonnet-5-5</text>
+<text class="muted" x="318" y="924" text-anchor="end">7 clean of 10</text>
+<line class="miss-line" x1="330" x2="434.4" y1="920" y2="920" stroke-width="2" stroke-linecap="round"><title>invoice_from_po@1 claude-sonnet-5-5: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="920" r="4.5"><title>invoice_from_po@1 claude-sonnet-5-5: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="914" width="90" height="12" rx="3"><title>invoice_from_po@1 claude-sonnet-5-5: 3 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="944">gemini-4-hydrogen</text>
+<text class="muted" x="318" y="944" text-anchor="end">8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="940" y2="940" stroke-width="2" stroke-linecap="round"><title>invoice_from_po@1 gemini-4-hydrogen: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="940" r="4.5"><title>invoice_from_po@1 gemini-4-hydrogen: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="934" width="60" height="12" rx="3"><title>invoice_from_po@1 gemini-4-hydrogen: 2 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="964">gpt-6-luna</text>
+<text class="muted" x="318" y="964" text-anchor="end">6 clean of 10</text>
+<line class="miss-line" x1="330" x2="447.9" y1="960" y2="960" stroke-width="2" stroke-linecap="round"><title>invoice_from_po@1 gpt-6-luna: 0 of 6 clean runs passed the checks and were still wrong; at most 39.3% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="960" r="4.5"><title>invoice_from_po@1 gpt-6-luna: 0 of 6 clean runs passed the checks and were still wrong; at most 39.3% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="954" width="120" height="12" rx="3"><title>invoice_from_po@1 gpt-6-luna: 4 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="984">gpt-6.2-sol</text>
+<text class="muted" x="318" y="984" text-anchor="end">8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="980" y2="980" stroke-width="2" stroke-linecap="round"><title>invoice_from_po@1 gpt-6.2-sol: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="980" r="4.5"><title>invoice_from_po@1 gpt-6.2-sol: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="974" width="60" height="12" rx="3"><title>invoice_from_po@1 gpt-6.2-sol: 2 of 10 runs needed a person</title></rect>
+<text class="text" x="16" y="1014" font-weight="600">invoice_from_po@2</text>
+<text class="muted" x="28" y="1040">claude-haiku-5-5</text>
+<text class="muted" x="318" y="1040" text-anchor="end">8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="1036" y2="1036" stroke-width="2" stroke-linecap="round"><title>invoice_from_po@2 claude-haiku-5-5: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="1036" r="4.5"><title>invoice_from_po@2 claude-haiku-5-5: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="1030" width="60" height="12" rx="3"><title>invoice_from_po@2 claude-haiku-5-5: 2 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="1060">claude-sonnet-5-5</text>
+<text class="muted" x="318" y="1060" text-anchor="end">8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="1056" y2="1056" stroke-width="2" stroke-linecap="round"><title>invoice_from_po@2 claude-sonnet-5-5: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="1056" r="4.5"><title>invoice_from_po@2 claude-sonnet-5-5: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="1050" width="60" height="12" rx="3"><title>invoice_from_po@2 claude-sonnet-5-5: 2 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="1080">gemini-4-hydrogen</text>
+<text class="muted" x="318" y="1080" text-anchor="end">8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="1076" y2="1076" stroke-width="2" stroke-linecap="round"><title>invoice_from_po@2 gemini-4-hydrogen: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="1076" r="4.5"><title>invoice_from_po@2 gemini-4-hydrogen: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="1070" width="60" height="12" rx="3"><title>invoice_from_po@2 gemini-4-hydrogen: 2 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="1100">gemini-4-neon</text>
+<text class="muted" x="318" y="1100" text-anchor="end">8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="1096" y2="1096" stroke-width="2" stroke-linecap="round"><title>invoice_from_po@2 gemini-4-neon: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="1096" r="4.5"><title>invoice_from_po@2 gemini-4-neon: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="1090" width="60" height="12" rx="3"><title>invoice_from_po@2 gemini-4-neon: 2 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="1120">gpt-6-luna</text>
+<text class="muted" x="318" y="1120" text-anchor="end">8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="1116" y2="1116" stroke-width="2" stroke-linecap="round"><title>invoice_from_po@2 gpt-6-luna: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="1116" r="4.5"><title>invoice_from_po@2 gpt-6-luna: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="1110" width="60" height="12" rx="3"><title>invoice_from_po@2 gpt-6-luna: 2 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="1140">gpt-6.2-sol</text>
+<text class="muted" x="318" y="1140" text-anchor="end">8 clean of 10</text>
+<line class="miss-line" x1="330" x2="423.7" y1="1136" y2="1136" stroke-width="2" stroke-linecap="round"><title>invoice_from_po@2 gpt-6.2-sol: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="1136" r="4.5"><title>invoice_from_po@2 gpt-6.2-sol: 0 of 8 clean runs passed the checks and were still wrong; at most 31.2% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="1130" width="60" height="12" rx="3"><title>invoice_from_po@2 gpt-6.2-sol: 2 of 10 runs needed a person</title></rect>
+<text class="text" x="16" y="1170" font-weight="600">meeting_action_items@2</text>
+<text class="muted" x="28" y="1196">claude-haiku-5-5</text>
+<text class="muted" x="318" y="1196" text-anchor="end">6 clean of 10</text>
+<line class="miss-line" x1="330" x2="447.9" y1="1192" y2="1192" stroke-width="2" stroke-linecap="round"><title>meeting_action_items@2 claude-haiku-5-5: 0 of 6 clean runs passed the checks and were still wrong; at most 39.3% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="1192" r="4.5"><title>meeting_action_items@2 claude-haiku-5-5: 0 of 6 clean runs passed the checks and were still wrong; at most 39.3% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="1186" width="120" height="12" rx="3"><title>meeting_action_items@2 claude-haiku-5-5: 4 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="1216">claude-sonnet-5-5</text>
+<text class="muted" x="318" y="1216" text-anchor="end">7 clean of 10</text>
+<line class="miss-line" x1="330" x2="434.4" y1="1212" y2="1212" stroke-width="2" stroke-linecap="round"><title>meeting_action_items@2 claude-sonnet-5-5: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="1212" r="4.5"><title>meeting_action_items@2 claude-sonnet-5-5: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="1206" width="90" height="12" rx="3"><title>meeting_action_items@2 claude-sonnet-5-5: 3 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="1236">gemini-4-hydrogen</text>
+<text class="muted" x="318" y="1236" text-anchor="end">7 clean of 10</text>
+<line class="miss-line" x1="330" x2="434.4" y1="1232" y2="1232" stroke-width="2" stroke-linecap="round"><title>meeting_action_items@2 gemini-4-hydrogen: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="1232" r="4.5"><title>meeting_action_items@2 gemini-4-hydrogen: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="1226" width="90" height="12" rx="3"><title>meeting_action_items@2 gemini-4-hydrogen: 3 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="1256">gemini-4-neon</text>
+<text class="muted" x="318" y="1256" text-anchor="end">7 clean of 10</text>
+<line class="miss-line" x1="330" x2="434.4" y1="1252" y2="1252" stroke-width="2" stroke-linecap="round"><title>meeting_action_items@2 gemini-4-neon: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="1252" r="4.5"><title>meeting_action_items@2 gemini-4-neon: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="1246" width="90" height="12" rx="3"><title>meeting_action_items@2 gemini-4-neon: 3 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="1276">gpt-6-luna</text>
+<text class="muted" x="318" y="1276" text-anchor="end">7 clean of 10</text>
+<line class="miss-line" x1="330" x2="434.4" y1="1272" y2="1272" stroke-width="2" stroke-linecap="round"><title>meeting_action_items@2 gpt-6-luna: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="1272" r="4.5"><title>meeting_action_items@2 gpt-6-luna: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="1266" width="90" height="12" rx="3"><title>meeting_action_items@2 gpt-6-luna: 3 of 10 runs needed a person</title></rect>
+<text class="muted" x="28" y="1296">gpt-6.2-sol</text>
+<text class="muted" x="318" y="1296" text-anchor="end">7 clean of 10</text>
+<line class="miss-line" x1="330" x2="434.4" y1="1292" y2="1292" stroke-width="2" stroke-linecap="round"><title>meeting_action_items@2 gpt-6.2-sol: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></line>
+<circle class="miss" cx="330" cy="1292" r="4.5"><title>meeting_action_items@2 gpt-6.2-sol: 0 of 7 clean runs passed the checks and were still wrong; at most 34.8% at 95% confidence (automated reviewer)</title></circle>
+<rect class="person" x="686" y="1286" width="90" height="12" rx="3"><title>meeting_action_items@2 gpt-6.2-sol: 3 of 10 runs needed a person</title></rect>
+<text class="muted" x="16" y="1358" font-size="12">Every bound here reads an automated reviewer's approvals against right values labeled before the runs; no person has reviewed these runs. Rebuild with npm run evidence.</text>
+</svg>

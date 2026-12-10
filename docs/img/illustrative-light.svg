@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="364" viewBox="0 0 760 364" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" role="img" aria-labelledby="title desc">
+<title id="title">Illustrative: one AI step across versions</title>
+<desc id="desc">A concept chart, not measured data. Runs that passed the checks and were still wrong stay near zero. Runs needing a person fall as first offers get cleaner, rise for a while when version 2 adds a check, and keep falling until a person promotes the step to auto. Spot checks continue after promotion.</desc>
+<style>.text{fill:#191919}.muted{fill:#666666}.grid{stroke:#e6e6e6}.axis{stroke:#bdbdbd}.miss{fill:#257de0}.miss-line{stroke:#257de0}.person{fill:#f47230}.person-line{stroke:#f47230}.frame{stroke:#666666}</style>
+<text class="text" x="56" y="30" font-size="16" font-weight="600">One AI step, from every run reviewed to auto</text>
+<text class="muted" x="56" y="52">A concept, not data: the shape stillpoint is built to produce.</text>
+<rect class="frame" x="612" y="14" width="132" height="30" rx="6" fill="none" stroke-width="1.5"/>
+<text class="text" x="678" y="34" text-anchor="middle" font-size="14" font-weight="700" letter-spacing="1.5">ILLUSTRATIVE</text>
+<text class="muted" x="152.3" y="78" text-anchor="middle">version 1</text>
+<text class="muted" x="482.3" y="78" text-anchor="middle">version 2</text>
+<line class="axis" x1="248.5" x2="248.5" y1="84" y2="318" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text class="text" x="254.5" y="98">adds a check</text>
+<line class="axis" x1="578.5" x2="578.5" y1="84" y2="318" stroke-width="1.5"/>
+<text class="text" x="584.5" y="98">promoted to auto</text>
+<line class="axis" x1="56" x2="716" y1="318" y2="318"/>
+<text class="muted" x="48" y="322" text-anchor="end">none</text>
+<text class="muted" transform="translate(26 205) rotate(-90)" text-anchor="middle">share of runs</text>
+<text class="muted" x="56" y="340">runs over time →</text>
+<line class="miss-line" x1="617" x2="617" y1="324" y2="332" stroke-width="2" stroke-linecap="round"/>
+<line class="miss-line" x1="650" x2="650" y1="324" y2="332" stroke-width="2" stroke-linecap="round"/>
+<line class="miss-line" x1="683" x2="683" y1="324" y2="332" stroke-width="2" stroke-linecap="round"/>
+<line class="miss-line" x1="716" x2="716" y1="324" y2="332" stroke-width="2" stroke-linecap="round"/>
+<text class="muted" x="716" y="352" text-anchor="end">spot checks keep measuring misses</text>
+<path class="person-line" d="M56 159.8 L111 186.9 L166 205 L221 216.3 L276 189.2 L331 220.8 L386 247.9 L441 266 L496 277.3 L551 284.1 L606 288.6 L661 290.9 L716 293.1" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path class="miss-line" d="M56 307.8 L111 309 L166 309 L221 310.1 L276 315.3 L331 315.7 L386 315.7 L441 316.6 L496 316.2 L551 316.9 L606 316.6 L661 316.9 L716 316.6" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="person" cx="716" cy="293.1" r="4"/>
+<circle class="miss" cx="716" cy="316.6" r="4"/>
+<text class="text" x="56" y="145.8" font-weight="600">Runs needing a person</text>
+<text class="text" x="331" y="305.7" font-weight="600">Passed the checks, still wrong</text>
+</svg>

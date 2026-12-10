@@ -43,7 +43,8 @@
     "stillpoint": "node --conditions=source --experimental-strip-types --disable-warning=ExperimentalWarning src/cli/main.ts",
     "fingerprints": "npm run -s stillpoint -- check examples/*/contract.ts examples/*/v*/contract.ts examples/expense-split/fulfiller.ts evals/agent/fulfillers.ts",
     "build": "tsc -p tsconfig.build.json",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "evidence": "node --conditions=source --experimental-strip-types --disable-warning=ExperimentalWarning evals/evidence/main.ts"
   },
   "peerDependencies": {
     "better-sqlite3": "^13.2.0",
