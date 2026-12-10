@@ -8,6 +8,7 @@ import { evidenceCommand, evidenceOutputs } from "./command.ts";
 import { attendeeExhibit, dollars, freightExhibit } from "./exhibits.ts";
 import { illustrativeChart, SERIES } from "./illustrative.ts";
 import { type MeasuredRow, measuredChart } from "./measured.ts";
+import { headlineBlock, quickstartBlock, statusBlock } from "./readme.ts";
 
 describe("the illustrative chart", () => {
   for (const theme of ["light", "dark"] as const) {
@@ -93,6 +94,43 @@ describe("the exhibits, read from committed runs", () => {
       "−$50.01",
       "$0.00",
     ]);
+  });
+});
+
+describe("the README's generated blocks", () => {
+  const row = (over: Partial<MeasuredRow>): MeasuredRow => ({
+    population: "c@1 fulfiller=f@1#0",
+    contract: "c@1",
+    provider: "p",
+    model: "m",
+    runs: 10,
+    clean: 8,
+    checkMisses: 1,
+    needPerson: 2,
+    reviewer: "automated",
+    replayedFrom: [],
+    rung: "assist",
+    ...over,
+  });
+  const gates = (wrongAccepted: number, citations: number, contract: number) =>
+    ({
+      total: { wrongAccepted, stoppedByCitations: citations, stoppedByContract: contract },
+    }) as Parameters<typeof headlineBlock>[1];
+
+  it("counts live runs once, leaving out a version that replays them", () => {
+    const shown = headlineBlock(
+      [row({}), row({ runs: 20, clean: 12, needPerson: 8 }), row({ replayedFrom: [1] })],
+      gates(5, 1, 3),
+    );
+    expect(shown).toContain("2 of 20 clean runs");
+    expect(shown).toContain("across 2 populations");
+    expect(shown).toContain("10 of 30 finished runs");
+    expect(shown).toContain("5 first offers, of which the checks beyond the schema stopped 4");
+  });
+
+  it("quotes the quickstart whole and names the declared version", () => {
+    expect(quickstartBlock("const a = 1;\n")).toBe("```ts\nconst a = 1;\n```");
+    expect(statusBlock("9.8.7")).toMatch(/^Version 9\.8\.7,/);
   });
 });
 

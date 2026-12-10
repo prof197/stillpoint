@@ -1,16 +1,19 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
 import { resultsSchema } from "../agent/results.ts";
 import { biomeFormat } from "../format.ts";
+import { gateReportSchema } from "../gates/gates.ts";
 import { readJson } from "../load.ts";
 import { promotionCases } from "../promotion/cases.ts";
 import { committedPromotionFiles } from "../promotion/command.ts";
 import { withBlock } from "../replay/table.ts";
-import { attendeeExhibit, oneCentExhibit, rebased } from "./exhibits.ts";
+import { attendeeExhibit, freightExhibit, oneCentExhibit, rebased } from "./exhibits.ts";
 import { illustrativeChart } from "./illustrative.ts";
 import { measuredChart, measuredRows } from "./measured.ts";
 import { evidencePage } from "./page.ts";
+import { headlineBlock, quickstartBlock, statusBlock } from "./readme.ts";
 import { THEMES } from "./svg.ts";
 
 /**
@@ -76,6 +79,11 @@ export async function evidenceOutputs(): Promise<Output[]> {
     ...(files.answers === undefined ? {} : { answers: files.answers }),
   });
   const rows = measuredRows(built);
+  const gates = await readJson(at("evals/gates/results.json"), gateReportSchema);
+  const version = z
+    .object({ version: z.string() })
+    .parse(JSON.parse(readFileSync(at("package.json"), "utf8"))).version;
+  const readme = at("README.md");
   const page = at("docs/evidence/index.html");
   const ledgersHref = `${relative(dirname(page), files.ledgersDir)}/`;
   return [
@@ -88,6 +96,14 @@ export async function evidenceOutputs(): Promise<Output[]> {
       content: measuredChart(rows, theme),
     })),
     { file: page, content: evidencePage({ built, rows, results, ledgersHref }) },
+    { file: readme, block: "exhibit:freight", inner: freightExhibit(files.ledgersDir) },
+    {
+      file: readme,
+      block: "quickstart",
+      inner: quickstartBlock(readFileSync(at("examples/quickstart.ts"), "utf8")),
+    },
+    { file: readme, block: "outcomes-headline", inner: headlineBlock(rows, gates) },
+    { file: readme, block: "status", inner: statusBlock(version) },
     {
       file: at("docs/how-it-works.md"),
       block: "exhibit:attendee",
