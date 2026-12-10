@@ -10,6 +10,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { resultsSchema } from "../agent/results.ts";
+import { FORMAT_TIMEOUT_MS } from "../format.ts";
 import { tempDirs, writeEvalRuns } from "../replay/test-runs.ts";
 import { promotionCases, readCase } from "./cases.ts";
 import { committedPromotionFiles, promotionCommand } from "./command.ts";
@@ -235,7 +236,12 @@ describe("the promotion cases on the committed eval ledgers", () => {
     }
   });
 
-  it("fails on a stale report and --write rewrites it", async () => {
+  // It builds every case from the committed ledgers four times: about 1.7s alone, 3.2s beside
+  // the rest of a full check, so Vitest's 5s default failed it under load. The limit sits past
+  // the formatter's worst case, a hang retried once, so only a real hang can fail it.
+  it("fails on a stale report and --write rewrites it", {
+    timeout: 4 * FORMAT_TIMEOUT_MS,
+  }, async () => {
     const dir = tempDir();
     const files = {
       ...(await committedPromotionFiles()),
