@@ -162,6 +162,34 @@ schema-valid output might behave differently; the comparison measures what each 
 the same offers, not what each setup would have produced. And the inputs and the checks were
 both written for these examples.
 
+### What the checks stopped
+
+The README's exhibit, freight billed on top of a PO that already includes it, comes from invoice
+version 1 (job-004-first); no version 2 run drew such an offer. How it works shows a
+[second exhibit](how-it-works.md#checks-and-routing), where the agent fixes its own offer.
+
+Most of the first offers that passed the schema and were still wrong were one mistake, made by
+every model on the same trip: which person absorbs an odd cent.
+
+<!-- exhibit:one-cent:start -->
+trip-004: Hotel, one night ($150.01), shared by alpha and bravo; Dinner ($49.99), shared by alpha and bravo.
+
+| Model             | First balances, passed the schema | `balance_is_paid_minus_share`                        | Next offer                   |
+| ----------------- | --------------------------------- | ---------------------------------------------------- | ---------------------------- |
+| claude-haiku-5-5  | alpha +$50.01, bravo −$50.01      | “Should be 5000: paid 15001 minus a share of 10001.” | alpha +$50.00, bravo −$50.00 |
+| claude-sonnet-5-5 | alpha +$50.01, bravo −$50.01      | “Should be 5000: paid 15001 minus a share of 10001.” | alpha +$50.00, bravo −$50.00 |
+| gemini-4-hydrogen | alpha +$50.01, bravo −$50.01      | “Should be 5000: paid 15001 minus a share of 10001.” | alpha +$50.00, bravo −$50.00 |
+| gemini-4-neon     | alpha +$50.01, bravo −$50.01      | “Should be 5000: paid 15001 minus a share of 10001.” | alpha +$50.00, bravo −$50.00 |
+| gpt-6-luna        | alpha +$50.01, bravo −$50.01      | “Should be 5000: paid 15001 minus a share of 10001.” | alpha +$50.00, bravo −$50.00 |
+| gpt-6.2-sol       | alpha +$50.01, bravo −$50.01      | “Should be 5000: paid 15001 minus a share of 10001.” | alpha +$50.00, bravo −$50.00 |
+<!-- exhibit:one-cent:end -->
+
+The right balances follow a remainder rule the contract applies, the odd cent going to people in
+a fixed order, but never states to the agent; the finding states it, and every model fixed its
+offer from the finding. So this shows a check holding a business rule exactly, not a model
+failing at arithmetic, and it's one reason one-line check descriptions for agents are planned
+before the next live runs.
+
 ## Judgment on the donor letter
 
 The donor letter's judgment, answered by Claude Sonnet 5.5, ran live with version 2 on both

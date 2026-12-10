@@ -2,18 +2,61 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resultsSchema } from "../agent/results.ts";
+import { biomeFormat } from "../format.ts";
 import { readJson } from "../load.ts";
 import { promotionCases } from "../promotion/cases.ts";
 import { committedPromotionFiles } from "../promotion/command.ts";
+import { withBlock } from "../replay/table.ts";
+import { oneCentExhibit, rebased } from "./exhibits.ts";
 import { illustrativeChart } from "./illustrative.ts";
 import { measuredChart, measuredRows } from "./measured.ts";
 import { evidencePage } from "./page.ts";
 import { THEMES } from "./svg.ts";
 
-/** One generated file, whole. */
-export interface Output {
-  readonly file: string;
-  readonly content: string;
+/**
+ * One generated output: a file written whole, or the block between a pair of markers in a
+ * document someone writes by hand around it.
+ */
+export type Output =
+  | { readonly file: string; readonly content: string }
+  | { readonly file: string; readonly block: string; readonly inner: string };
+
+/** The markers around a named block: `<!-- name:start -->` and `<!-- name:end -->`. */
+export function markers(block: string): [string, string] {
+  return [`<!-- ${block}:start -->`, `<!-- ${block}:end -->`];
+}
+
+/**
+ * What each file should hold once every output is written: blocks in one file land in order,
+ * each on what the last one left, and a Markdown file is then laid out by the repo's own
+ * formatter, so the committed copy passes lint exactly as generated.
+ */
+export function composed(
+  outputs: readonly Output[],
+  read: (file: string) => string | undefined,
+  format: (text: string, file: string) => string = formatMarkdown,
+): Map<string, string> {
+  const files = new Map<string, string>();
+  for (const output of outputs) {
+    if ("content" in output) {
+      files.set(output.file, output.content);
+      continue;
+    }
+    const current = files.get(output.file) ?? read(output.file);
+    if (current === undefined) {
+      throw new Error(`${output.file} doesn't exist to hold ${output.block}`);
+    }
+    const [start, end] = markers(output.block);
+    files.set(output.file, withBlock(current, start, end, output.inner));
+  }
+  for (const [file, text] of files) {
+    if (file.endsWith(".md")) files.set(file, format(text, file));
+  }
+  return files;
+}
+
+function formatMarkdown(text: string, file: string): string {
+  return biomeFormat(text, relative(fileURLToPath(ROOT), file));
 }
 
 const ROOT = new URL("../../", import.meta.url);
@@ -45,6 +88,11 @@ export async function evidenceOutputs(): Promise<Output[]> {
       content: measuredChart(rows, theme),
     })),
     { file: page, content: evidencePage({ built, rows, results, ledgersHref }) },
+    {
+      file: at("docs/outcomes.md"),
+      block: "exhibit:one-cent",
+      inner: rebased(oneCentExhibit(files.ledgersDir, results), 1),
+    },
   ];
 }
 
@@ -55,6 +103,7 @@ export async function evidenceOutputs(): Promise<Output[]> {
 export async function evidenceCommand(
   outputs: readonly Output[],
   args: readonly string[],
+  format?: (text: string, file: string) => string,
 ): Promise<{ output: string; exitCode: number }> {
   const unknown = args.filter((arg) => arg !== "--write");
   if (unknown.length > 0) {
@@ -64,21 +113,21 @@ export async function evidenceCommand(
     };
   }
   const name = (file: string) => relative(fileURLToPath(ROOT), file);
+  const read = (file: string) => (existsSync(file) ? readFileSync(file, "utf8") : undefined);
+  const files = composed(outputs, read, format);
   if (args.includes("--write")) {
-    for (const { file, content } of outputs) {
+    for (const [file, text] of files) {
       mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(file, content);
+      writeFileSync(file, text);
     }
-    return { output: `Wrote ${outputs.map((o) => name(o.file)).join(", ")}.`, exitCode: 0 };
+    return { output: `Wrote ${[...files.keys()].map(name).join(", ")}.`, exitCode: 0 };
   }
-  const stale = outputs.filter(
-    ({ file, content }) => !existsSync(file) || readFileSync(file, "utf8") !== content,
-  );
+  const stale = [...files].filter(([file, text]) => read(file) !== text).map(([file]) => file);
   if (stale.length === 0) {
-    return { output: `The ${outputs.length} evidence files are current.`, exitCode: 0 };
+    return { output: `The ${files.size} evidence files are current.`, exitCode: 0 };
   }
   return {
-    output: `Stale: ${stale.map((o) => name(o.file)).join(", ")}. Run npm run evidence -- --write.`,
+    output: `Stale: ${stale.map(name).join(", ")}. Run npm run evidence -- --write.`,
     exitCode: 1,
   };
 }

@@ -1,8 +1,11 @@
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { LEDGERS_DIR } from "../agent/results.ts";
 import { evidenceCommand, evidenceOutputs } from "./command.ts";
+import { attendeeExhibit, dollars, freightExhibit } from "./exhibits.ts";
 import { illustrativeChart, SERIES } from "./illustrative.ts";
 import { type MeasuredRow, measuredChart } from "./measured.ts";
 
@@ -65,6 +68,34 @@ describe("the measured chart", () => {
   });
 });
 
+describe("the exhibits, read from committed runs", () => {
+  const ledgers = fileURLToPath(LEDGERS_DIR);
+
+  it("shows freight billed on top of a PO that includes it, flagged and fixed in review", () => {
+    const shown = freightExhibit(ledgers);
+    expect(shown).toContain("The PO is $5,000.00 and includes freight");
+    expect(shown).toContain("| Freight $300.00, total $4,800.00, citing the PO |");
+    expect(shown).toContain("`freight_already_in_po`, a flag: “The PO already includes freight”");
+    expect(shown).toContain("| Freight $0.00, total $4,500.00 |");
+  });
+
+  it("shows an owner who wasn't at the meeting, and the agent's own fix", () => {
+    const shown = attendeeExhibit(ledgers);
+    expect(shown).toContain("The attendees were Alpha, Delta and Echo.");
+    expect(shown).toContain("| 3 items, item 3 owned by Foxtrot, with no due date |");
+    expect(shown).toContain("`owner_attended`, a blocker: “Foxtrot didn't attend the meeting”");
+    expect(shown).toContain("Its next offer: 2 items, owned by Delta and Echo |");
+  });
+
+  it("writes amounts the way an invoice does", () => {
+    expect([dollars(450000), dollars(-5001), dollars(0)]).toEqual([
+      "$4,500.00",
+      "−$50.01",
+      "$0.00",
+    ]);
+  });
+});
+
 describe("the evidence on the committed eval ledgers", () => {
   // Built once: each build reads every committed ledger and every promotion case.
   const built = evidenceOutputs();
@@ -88,8 +119,22 @@ describe("the evidence on the committed eval ledgers", () => {
     expect((await evidenceCommand(outputs, ["--bogus"])).exitCode).toBe(2);
   });
 
+  it("writes a block between its markers, laid out by the formatter, and checks it the same way", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "evidence-"));
+    const file = join(dir, "doc.md");
+    writeFileSync(file, "# Doc\n\n<!-- one:start -->\nold\n<!-- one:end -->\n\nKept.\n");
+    const outputs = [{ file, block: "one", inner: "new" }];
+    const shout = (text: string) => text.replace("Kept.", "KEPT.");
+    expect((await evidenceCommand(outputs, [], shout)).exitCode).toBe(1);
+    expect((await evidenceCommand(outputs, ["--write"], shout)).exitCode).toBe(0);
+    expect(readFileSync(file, "utf8")).toBe(
+      "# Doc\n\n<!-- one:start -->\nnew\n<!-- one:end -->\n\nKEPT.\n",
+    );
+    expect((await evidenceCommand(outputs, [], shout)).exitCode).toBe(0);
+  });
+
   it("reads a replayed version over the earlier versions' reviewed runs", async () => {
     const page = (await built).find((o) => o.file.endsWith("index.html"));
-    expect(page?.content).toMatch(/replayed from v1/);
+    expect(page !== undefined && "content" in page && page.content).toMatch(/replayed from v1/);
   });
 });
