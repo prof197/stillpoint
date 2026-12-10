@@ -7,14 +7,24 @@ checks can't, and every step is kept in an append-only ledger. Each review becom
 case: an eval of the checks, of the agent, and of anything cheaper that might fill the contract
 later.
 
-This document describes the design as built, and what is deferred and why. The
-[roadmap](docs/roadmap.md) lists the milestones and their acceptance boxes.
+This document describes the design as built: why each piece is the way it is, what stillpoint
+leaves to what's built on it, what is parked and what would reopen it, and its known limits.
+[How it works](docs/how-it-works.md) is the shorter read for deciding whether it fits,
+[Using stillpoint](docs/usage.md) has the API and the commands, [outcomes](docs/outcomes.md)
+holds what has been measured, and the [roadmap](docs/roadmap.md) lists the milestones and their
+acceptance boxes.
 
 ## The goal
 
-The aim is convergence: people stop changing the output. Where a field can be checked, that
-means accuracy, and the number that matters is **wrong but valid**: a value the checks pass that
-a person then corrects. Where a field can't be checked, it means agreement: corrections stop.
+The aim is earned automation: a step stops being reviewed only once the evidence says people
+have stopped changing its output, and the evidence keeps coming after. Two numbers measure it.
+A run **passed the checks, still wrong** when every check stillpoint ran, code and judgment
+alike, passed it and a person still changed it; that rate, over clean runs, is what a promotion
+rests on, and auto would let every such run through. **Runs needing a person** are those whose
+final offer drew a finding, so a person sees them even at auto; that share is the cost the
+checks put on review. A third term names what the checks are for: a run **passed the schema,
+still wrong** when its values had the right shape and were wrong, which is all structured output
+alone can promise.
 
 Everything below follows from treating the person's review as the scarce resource. Checks catch
 what code can catch before a person looks; the review queue says why each run is waiting; and
@@ -255,8 +265,9 @@ The ledger is the append-only history of every run, as events: `run_started`, `l
 `offer_made`, `offer_refused`, `judged`, `submitted`, `reviewed`, `settled` and `upstream_changed`,
 and an act's `act_approved` and `act_performed`, each with its time and who acted, the agent or a
 named person. Rung decisions and qualifications are kept beside the runs, numbered per
-population. A chain's settlements are one append, written all or none. The loop holds no state of its own: every call reads the run's events, works
-out where the run stands, decides, and appends.
+population. A chain's settlements are one append, written all or none. The loop holds no state
+of its own: every call reads the run's events, works out where the run stands, decides, and
+appends.
 
 Two ledgers implement one interface and pass one conformance suite: an in-memory ledger, and a
 SQLite ledger (`stillpoint/sqlite`, a separate entry so code that only defines contracts needs no
@@ -409,8 +420,8 @@ makes a test fail.
 instance, because client identity comes from that session's handshake.
 
 **The run wrapper.** `run(contract, input, fulfiller, { api })` fills a contract from the
-developer's own code. A fulfiller, made with `defineFulfiller`, declares a name, a version and
-its configuration (model, prompt, tools), and makes whatever call it likes; stillpoint never
+developer's own code. A fulfiller, made with `defineFulfiller`, declares a name, a version and its
+configuration (model, prompt, tools), and makes whatever call it likes; the wrapper itself never
 calls a model. The wrapper offers each attempt and submits it; when a submit is blocked, it feeds
 the findings back and tries again, until the run settles, waits for review, or reaches the limit.
 
@@ -442,20 +453,20 @@ because the contract carries its own version: a fulfiller that imports a contrac
 when only the contract's rules change. And it skips type-only imports, which load nothing at run
 time.
 
-The check fails when a fingerprint changed but the version didn't, or a version went down.
-`--write` records new entries and raised versions, and never records a changed fingerprint at an
-unchanged version. A raise keeps the version it replaced in the entry, frozen. A module may go
-on exporting an earlier version beside the latest, so the runs it judged can be judged again by
-the code that judged them; the check holds that version to the fingerprint it was replaced with,
-and refuses an earlier version the lockfile never recorded, since any code could otherwise stand
-for runs judged before it existed. The lockfile records the parser and fingerprint scheme; after a parser upgrade,
-`--rehash` recomputes every fingerprint, but only when no source byte changed since the lockfile
-was written, so an upgrade lands as its own commit with no version bumps. That proof uses a hash
-of every file the entry reaches, past the fingerprint's boundaries, so it holds when a new scheme
-moves a boundary. `--since <revision>` enforces the upgrade's own commit: when the lockfile's
-parser or scheme differs from the one at that git revision, no entry's source may have changed
-and none may be new. This repository's check holds each commit to `HEAD` before it's made, and CI
-holds the tip to its parent.
+The check fails when a fingerprint changed but the version didn't, or a version went down. `--write`
+records new entries and raised versions, and never records a changed fingerprint at an unchanged
+version. A raise keeps the version it replaced in the entry, frozen. A module may go on exporting an
+earlier version beside the latest, so the runs it judged can be judged again by the code that judged
+them; the check holds that version to the fingerprint it was replaced with, and refuses an earlier
+version the lockfile never recorded, since any code could otherwise stand for runs judged before it
+existed. The lockfile records the parser and fingerprint scheme; after a parser upgrade, `--rehash`
+recomputes every fingerprint, but only when no source byte changed since the lockfile was written,
+so an upgrade lands as its own commit with no version bumps. That proof uses a hash of every file
+the entry reaches, past the fingerprint's boundaries, so it holds when a new scheme moves a
+boundary. `--since <revision>` enforces the upgrade's own commit: when the lockfile's parser or
+scheme differs from the one at that git revision, no entry's source may have changed and none may be
+new. This repository's check holds each commit to `HEAD` before it's made, and CI holds the tip to
+its parent.
 
 ## Evals
 
@@ -468,25 +479,60 @@ and the chain test carries the other two from expense-split runs to the sent pay
 The qualification eval replays every generated eval of the expense split through plain code and
 commits its result, rebuilt in CI like the coverage reports.
 
-## Deferred, and why
+## Out of scope by design
+
+stillpoint owns whatever decides whether the evidence is honest: the contract and its checks,
+the citations, the ledger, how a submit routes, the promotion case and the decision a person
+makes on it. Everything else is left to what's built on top, through a seam the library defines:
+
+- **Drafting agents.** A fulfiller wraps whatever produces the work, a model call, an agent
+  framework, plain code or a person's input. stillpoint runs no agent and holds no prompt; the
+  only model it calls is a judgment's pinned one.
+- **Integrations.** Lookups and acts are the seams to outside systems, and the library ships
+  none: each contract brings its own.
+- **A review UI.** The review API is what an app's queue is built on; the CLI is a thin layer
+  over it, and the reference for what a review shows.
+- **Hosting.** It runs in one process on a SQLite or in-memory ledger. The ledger interface
+  returns promises so a hosted store can sit behind it, but serving several processes from one
+  ledger waits on the parked items below.
+
+## Parked, and what reopens it
 
 - **Check descriptions for agents.** `start_run` names each check and the fields it covers, and
   an agent learns what a check means from its findings. A one-line description of each, shown
   before the first offer, would change what the agent sees and so start every population's
-  evidence over; it waits for the next live runs, which start over anyway.
+  evidence over. Reopens with the next live runs, which start over anyway.
 - **Spot checks across processes.** Two loops writing one SQLite ledger can each read the same
   count of clean runs and both skip a spot check. Closing that needs a conditional append in the
-  ledger interface; within one process, submits already take turns. It has to land before a
-  hosted deployment runs several servers on one ledger.
-- **Live judgment from other providers.** A pinned model is called live only from Anthropic's
-  API, the provider of the one model pinned so far; any provider's answers can still be served
-  from a cache.
+  ledger interface; within one process, submits already take turns. Reopens before a hosted
+  deployment runs several servers on one ledger.
 - **Acts across processes.** An attempt is recorded after it runs, and performs on one approval
   take turns only within a process. Two processes on one ledger could both perform it, and one
   that stops between the act and its record leaves the approval looking unused. Closing both
   needs the ledger to take a claim before the attempt, refused when the approval already has
-  one; it has the spot checks' trigger. The ledger also takes an approval written before the
-  inputs settle; only the runner refuses one.
+  one. The ledger also takes an approval written before the inputs settle; only the runner
+  refuses one. Reopens with the spot checks, before several servers share a ledger.
+- **Live judgment from other providers.** A pinned model is called live only from Anthropic's
+  API, the provider of the one model pinned so far; any provider's answers can still be served
+  from a cache. Reopens when a contract pins another provider's model.
 - **Replaying chained cases.** A case filled from upstream runs isn't replayed yet: its replay
-  needs the upstream runs' recorded values seeded into its own ledger. It waits for a cheaper
-  fulfiller of a dependent contract to qualify.
+  needs the upstream runs' recorded values seeded into its own ledger. Reopens when a cheaper
+  fulfiller of a dependent contract needs to qualify.
+
+## Known limits
+
+- **A reviewer's name is taken on trust.** A decision names whoever the CLI or the review API
+  is told, and anyone who can write the ledger file can append to it, so an agent with a shell
+  and access to the ledger can approve its own work. No key the CLI could read would stop an
+  agent that can read it too; the boundary belongs outside stillpoint
+  ([how to keep it](docs/usage.md#reviewing)).
+- **Judgment's agreement with people is unmeasured on the eval data.** The measure is built and
+  tested, but no person's review has answered the donor letter's questions yet, so its cases
+  count that against promotion.
+- **The evidence so far is synthetic.** The examples ran on inputs written for them, and no
+  population has the clean runs a promotion needs ([outcomes](docs/outcomes.md)).
+- **One process per ledger.** Spot checks and acts take turns only within a process (above).
+- **A population doesn't prove its model.** It's keyed by what the client or fulfiller declares
+  ([Populations](#populations)).
+- **A fingerprint stops at a package import.** A change inside a dependency, or a provider's
+  change behind an unchanged model id, raises no version.
