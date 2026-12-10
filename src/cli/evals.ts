@@ -124,7 +124,7 @@ function formatBacklog(waiting: readonly WaitingCase[]): string[] {
     }
     if (judgment.kind === "wrong_but_valid") {
       lines.push(
-        "  wrong but valid: the current checks pass the agent's offer, so it points to a check eval",
+        "  passed the checks, still wrong: the current checks pass the agent's offer, so it points to a check eval",
       );
     } else if (judgment.kind === "caught") {
       const reasons = [

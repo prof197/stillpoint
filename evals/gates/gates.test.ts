@@ -25,7 +25,7 @@ describe("the gate comparison", () => {
   it("judges each run's first offer under each gate, by contract, provider and model", async () => {
     const runs = await freshRuns();
     const report = compareGates({ ...runs, contracts: [runs.example.contract], bar: BAR });
-    // run-001 right; run-002 wrong but valid; run-003 right but flagged by a contract check;
+    // run-001 right; run-002 passed the schema, still wrong; run-003 right but flagged by a contract check;
     // run-004 wrong and blocked by a contract check; run-006 right with transfers unscored.
     expect(report.rows).toEqual([
       expect.objectContaining({
@@ -57,7 +57,7 @@ describe("the gate comparison", () => {
     const report = compareGates({ ...runs, contracts: [runs.example.contract], bar: BAR });
     expect(report.verdict).toEqual({ kind: "too_few", wrongAccepted: 2 });
     expect(renderGates(report)).toContain(
-      "**Too few errors to judge; the inputs were too easy.** The schema accepted 2 wrong first offers",
+      "**Too few errors to judge; the inputs were too easy.** 2 first offers passed the schema and were still wrong",
     );
   });
 

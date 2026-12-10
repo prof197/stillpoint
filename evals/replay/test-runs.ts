@@ -63,7 +63,7 @@ export interface Play {
 }
 
 // Another way to settle trip-002 in three transfers. An agent offering the golden transfers
-// passes every check yet differs from these known values: wrong but valid.
+// passes every check yet differs from these known values: passed the checks, still wrong.
 const OTHER_TRANSFERS = [
   { from: "bravo", to: "alpha", cents: 1641 },
   { from: "bravo", to: "delta", cents: 3051 },

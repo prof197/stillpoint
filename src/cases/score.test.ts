@@ -173,7 +173,7 @@ describe("the four cells", () => {
     expect(score.unscored).toEqual(["note"]);
   });
 
-  it("is wrong but valid when the checks pass a wrong value", () => {
+  it("scores a wrong value the checks pass as passed the checks, still wrong", () => {
     const score = scoreCase(contract, caseOf({ ...right, total: 400, note }), right);
     expect(score).toMatchObject({ cell: "wrong_but_valid", wrongFields: ["total"] });
   });

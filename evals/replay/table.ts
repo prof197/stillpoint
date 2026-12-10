@@ -32,8 +32,8 @@ interface Unfinished {
 }
 
 /**
- * README's agent-eval results: a table with one row per contract and provider, wrong but valid
- * first, since it's the cell the checks can't tell from right, then a total; each contract's
+ * README's agent-eval results: a table with one row per contract and provider, runs that passed
+ * the checks and were still wrong first, since it's the cell the checks can't tell from right, then a total; each contract's
  * unscored fields, and the blockers and flags that fired only there; what was left unfinished, by provider and reason; and the cost of the run.
  * Built from rescored results, so it always says what the committed ledgers say under the
  * current checks.
@@ -169,7 +169,7 @@ export function renderTable(results: readonly RunResult[]): string {
       "Contract",
       "Provider",
       "Model",
-      "Wrong but valid",
+      "Passed the checks, still wrong",
       "Caught",
       "False alarm",
       "Good",

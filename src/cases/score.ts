@@ -66,8 +66,8 @@ export function judgeCase(
 
 /**
  * The four cells an agent-eval case falls in: whether the checks passed the agent's offer, and
- * whether its values were right. Wrong but valid is the one that matters, since it's what the
- * checks can't tell from right.
+ * whether its values were right. `wrong_but_valid`, passed the checks and still wrong, is the one
+ * that matters, since it's what the checks can't tell from right.
  */
 export type Cell = "good" | "wrong_but_valid" | "false_alarm" | "caught";
 

@@ -362,10 +362,10 @@ export function renderGates(report: GateReport): string {
     "Model",
     "First offers",
     "Schema refused",
-    "Wrong, schema accepted",
+    "Passed the schema, still wrong",
     "Stopped by citations",
     "Stopped by contract checks",
-    "Right, schema accepted",
+    "Passed the schema, right",
     "False alarms, citations",
     "False alarms, contract checks",
     "Fixed after a finding",
@@ -394,12 +394,12 @@ export function renderGates(report: GateReport): string {
   const verdictLines =
     verdict.kind === "too_few"
       ? [
-          `**Too few errors to judge; the inputs were too easy.** The schema accepted ${verdict.wrongAccepted} wrong first offers across all providers and tiers, short of the ${bar.minWrongFirstOffers} the bar needs.`,
+          `**Too few errors to judge; the inputs were too easy.** ${verdict.wrongAccepted} first offers passed the schema and were still wrong, across all providers and tiers, short of the ${bar.minWrongFirstOffers} the bar needs.`,
         ]
       : [
-          `**${verdict.kind === "cleared" ? "Cleared" : "Missed"}.** The schema accepted ${verdict.wrongAccepted} wrong first offers across all providers and tiers.`,
+          `**${verdict.kind === "cleared" ? "Cleared" : "Missed"}.** ${verdict.wrongAccepted} first offers passed the schema and were still wrong, across all providers and tiers.`,
           `- The gates beyond the schema stopped ${verdict.stopped} of them; the bar asks for at least ${share(bar.minStoppedShare)}: ${verdict.stopsEnough ? "met" : "not met"}.`,
-          `- They objected to ${verdict.falseAlarms} of the ${verdict.rightAccepted} right first offers the schema accepted; the bar allows at most ${share(bar.maxFalseAlarmShare)}: ${verdict.fewFalseAlarms ? "met" : "not met"}.`,
+          `- They raised false alarms on ${verdict.falseAlarms} of the ${verdict.rightAccepted} first offers that passed the schema and were right; the bar allows at most ${share(bar.maxFalseAlarmShare)}: ${verdict.fewFalseAlarms ? "met" : "not met"}.`,
         ];
   return [
     table,

@@ -71,7 +71,7 @@ function contracts() {
 /**
  * A ledger where reviewer-one approved the agent's right quote for job-001 (run-001), and
  * corrected its quote of 400 for job-002, whose total is 500 (run-002). The checks of v1 pass
- * both offers, so the correction is wrong but valid.
+ * both offers, so the correction passed the checks and was still wrong.
  */
 async function reviewed(contract: ReturnType<typeof contracts>["before"]) {
   const ledger = new MemoryLedger();
@@ -239,7 +239,7 @@ describe("the eval backlog", () => {
       "",
       "run-002.6  toy_quote v1  reviewed 2026-03-01T09:00:11.000Z by reviewer-one",
       "  total: 400 → 500  (The job's total)",
-      "  wrong but valid: the current checks pass the agent's offer, so it points to a check eval",
+      "  passed the checks, still wrong: the current checks pass the agent's offer, so it points to a check eval",
       ...footer,
     ]);
 

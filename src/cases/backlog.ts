@@ -5,8 +5,8 @@ import { type CaseFile, caseFileName, isWaiting, readCaseFiles } from "./format.
 import { judgeCase } from "./score.ts";
 
 /**
- * What the current checks make of a waiting correction's agent offer. Wrong but valid means
- * they pass it, so the case points to a check eval: a check that would have caught it. Caught
+ * What the current checks make of a waiting correction's agent offer. `wrong_but_valid` means
+ * it passed the checks and was still wrong, so the case points to a check eval: a check that would have caught it. Caught
  * means they already object, so a check changed since the review, or the person overrode it.
  */
 export type BacklogJudgment =

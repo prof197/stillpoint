@@ -44,7 +44,7 @@ describe("renderTable", () => {
     expect(renderTable([])).toBe(NO_RUNS);
   });
 
-  it("gives a row per contract and provider, wrong but valid first, then unscored fields, unfinished runs and the cost", () => {
+  it("gives a row per contract and provider, passed the checks and still wrong first, then unscored fields, unfinished runs and the cost", () => {
     const table = renderTable([
       result("expense_split", "anthropic", "model-a", 0.25, "good", { inputId: "trip-001" }),
       result("expense_split", "anthropic", "model-a", 0.25, "wrong_but_valid", {
@@ -59,12 +59,12 @@ describe("renderTable", () => {
     ]);
     expect(table).toBe(
       [
-        "| Contract             | Provider  | Model   | Wrong but valid | Caught | False alarm | Good | Nothing scored | Unfinished | Runs | Cost (USD) |",
-        "| -------------------- | --------- | ------- | --------------: | -----: | ----------: | ---: | -------------: | ---------: | ---: | ---------: |",
-        "| expense_split        | anthropic | model-a |               1 |      0 |           0 |    1 |              0 |          0 |    2 |       0.50 |",
-        "| expense_split        | openai    | model-b |               0 |      1 |           1 |    0 |              0 |          1 |    3 |       1.10 |",
-        "| meeting_action_items | openai    | model-b |               0 |      0 |           0 |    1 |              0 |          0 |    1 |       0.30 |",
-        "| **Total**            |           |         |               1 |      1 |           1 |    2 |              0 |          1 |    6 |       1.90 |",
+        "| Contract             | Provider  | Model   | Passed the checks, still wrong | Caught | False alarm | Good | Nothing scored | Unfinished | Runs | Cost (USD) |",
+        "| -------------------- | --------- | ------- | -----------------------------: | -----: | ----------: | ---: | -------------: | ---------: | ---: | ---------: |",
+        "| expense_split        | anthropic | model-a |                              1 |      0 |           0 |    1 |              0 |          0 |    2 |       0.50 |",
+        "| expense_split        | openai    | model-b |                              0 |      1 |           1 |    0 |              0 |          1 |    3 |       1.10 |",
+        "| meeting_action_items | openai    | model-b |                              0 |      0 |           0 |    1 |              0 |          0 |    1 |       0.30 |",
+        "| **Total**            |           |         |                              1 |      1 |           1 |    2 |              0 |          1 |    6 |       1.90 |",
         "",
         "Unscored fields have no right value to compare, so they count neither as right nor as wrong:",
         "",
