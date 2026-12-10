@@ -16,7 +16,7 @@ import { afterEach } from "vitest";
 import type { Provider, RunResult } from "../agent/results.ts";
 import { type Example, loadExample } from "../load.ts";
 import { scoredOutcome } from "./replay.ts";
-import { NO_RUNS, TABLE_END, TABLE_START } from "./table.ts";
+import { NO_RUNS, NOTES_END, NOTES_START, TABLE_END, TABLE_START } from "./table.ts";
 
 /**
  * Agent-eval runs made in-process for replay's tests, the way the harness leaves them: each run
@@ -36,6 +36,7 @@ export interface EvalRuns {
   readonly ledgersDir: string;
   readonly resultsFile: string;
   readonly readmeFile: string;
+  readonly outcomesFile: string;
   readonly results: readonly RunResult[];
 }
 
@@ -156,7 +157,9 @@ export async function writeEvalRuns(root: string): Promise<EvalRuns> {
   writeFileSync(resultsFile, `${JSON.stringify({ runs: results }, null, 2)}\n`);
   const readmeFile = join(root, "README.md");
   writeFileSync(readmeFile, `# Results\n\n${TABLE_START}\n${NO_RUNS}\n${TABLE_END}\n`);
-  return { example, ledgersDir, resultsFile, readmeFile, results };
+  const outcomesFile = join(root, "outcomes.md");
+  writeFileSync(outcomesFile, `# Outcomes\n\n${NOTES_START}\n\n${NOTES_END}\n`);
+  return { example, ledgersDir, resultsFile, readmeFile, outcomesFile, results };
 }
 
 /**

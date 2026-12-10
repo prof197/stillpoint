@@ -252,6 +252,7 @@ describe("replay errors", () => {
       resultsFile: runs.resultsFile,
       ledgersDir: runs.ledgersDir,
       readmeFile: runs.readmeFile,
+      outcomesFile: runs.outcomesFile,
       contracts: [],
     };
     expect((await replayCommand(files, ["--write"])).exitCode).toBe(0);

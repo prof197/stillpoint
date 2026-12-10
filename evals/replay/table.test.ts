@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { RunResult } from "../agent/results.ts";
-import { NO_RUNS, renderTable, TABLE_END, TABLE_START, tableIn, withTable } from "./table.ts";
+import {
+  NO_RUNS,
+  renderTable,
+  splitTable,
+  TABLE_END,
+  TABLE_START,
+  tableIn,
+  withTable,
+} from "./table.ts";
 
 type Cell = Extract<RunResult["outcome"], { kind: "scored" }>["cell"];
 
@@ -280,6 +288,19 @@ describe("renderTable", () => {
       ["**Total**", "", "", "0.41"],
     ]);
     expect(table).toMatch(/A full run, 4 runs, cost \$0\.41/);
+  });
+});
+
+describe("splitTable", () => {
+  it("keeps the table and the cost for the README, and the notes between them for outcomes", () => {
+    expect(splitTable("| t |\n\nnote one\n\n- a\n\nA full run cost $1.")).toEqual({
+      readme: "| t |\n\nA full run cost $1.",
+      notes: "note one\n\n- a",
+    });
+  });
+
+  it("leaves a block with no notes whole", () => {
+    expect(splitTable(NO_RUNS)).toEqual({ readme: NO_RUNS, notes: "" });
   });
 });
 

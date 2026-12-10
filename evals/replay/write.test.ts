@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { resultsSchema } from "../agent/results.ts";
 import { type ReplayFiles, replayCommand } from "./command.ts";
 import { replay } from "./replay.ts";
-import { renderTable, tableIn } from "./table.ts";
+import { renderTable, splitTable, tableIn } from "./table.ts";
 import { tempEvalRuns } from "./test-runs.ts";
 import { withoutMinimalTransfers } from "./variants.ts";
 
@@ -26,13 +26,13 @@ describe("the replay command", () => {
     const stale = await replayCommand(at, []);
     expect(stale.exitCode).toBe(1);
     expect(stale.output).toContain(
-      "README.md's agent-eval table isn't the one the ledgers rebuild.",
+      "README.md's agent-eval table, or its notes in outcomes, isn't what the ledgers rebuild.",
     );
 
     const before = resultsIn(at.resultsFile);
     expect((await replayCommand(at, ["--write"])).exitCode).toBe(0);
     expect(resultsIn(at.resultsFile)).toEqual(before);
-    expect(tableIn(read(at.readmeFile))).toBe(renderTable(before));
+    expect(tableIn(read(at.readmeFile))).toBe(splitTable(renderTable(before)).readme);
     expect(read(at.readmeFile)).toBe(
       [
         "# Results",
@@ -44,6 +44,16 @@ describe("the replay command", () => {
         "| expense_split | openai    | model-b |                              0 |      1 |           1 |    1 |              0 |          0 |    3 |       1.35 |",
         "| **Total**     |           |         |                              1 |      1 |           1 |    2 |              0 |          1 |    6 |       1.90 |",
         "",
+        "A full run, 6 runs in 7 attempts, cost $1.90 at the list prices it used, under the $40.00 spend cap.",
+        "<!-- agent-evals:end -->",
+        "",
+      ].join("\n"),
+    );
+    expect(read(at.outcomesFile)).toBe(
+      [
+        "# Outcomes",
+        "",
+        "<!-- agent-evals-notes:start -->",
         "Unscored fields have no right value to compare, so they count neither as right nor as wrong:",
         "",
         "- `expense_split`: `transfers`",
@@ -60,9 +70,7 @@ describe("the replay command", () => {
         "",
         "- anthropic: 1 unfinished (spend cap reached ×1)",
         "- openai: none unfinished; 1 finished on a later attempt (provider error: HTTP 500 ×1)",
-        "",
-        "A full run, 6 runs in 7 attempts, cost $1.90 at the list prices it used, under the $40.00 spend cap.",
-        "<!-- agent-evals:end -->",
+        "<!-- agent-evals-notes:end -->",
         "",
       ].join("\n"),
     );

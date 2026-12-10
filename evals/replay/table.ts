@@ -4,6 +4,9 @@ import { byCodePoint } from "../load.ts";
 
 export const TABLE_START = "<!-- agent-evals:start -->";
 export const TABLE_END = "<!-- agent-evals:end -->";
+/** Where the table's notes go: outcomes, beside the rest of the record. */
+export const NOTES_START = "<!-- agent-evals-notes:start -->";
+export const NOTES_END = "<!-- agent-evals-notes:end -->";
 export const NO_RUNS = "_No agent-eval runs recorded yet._";
 
 const CELLS = ["wrong_but_valid", "caught", "false_alarm", "good"] as const;
@@ -379,26 +382,58 @@ function markdownTable(header: string[], rows: string[][], firstNumber: number):
   return [line(header), rule, ...rows.map(line)].join("\n");
 }
 
+/**
+ * The rendered block in two parts: the README keeps the table and the cost of a full run, and
+ * outcomes keeps the notes between them, which explain the cells to someone reading the record.
+ */
+export function splitTable(block: string): { readme: string; notes: string } {
+  const parts = block.split("\n\n");
+  if (parts.length < 3) return { readme: block, notes: "" };
+  return {
+    readme: [parts[0], parts.at(-1)].join("\n\n"),
+    notes: parts.slice(1, -1).join("\n\n"),
+  };
+}
+
 /** The text between README's markers, without the line breaks that set it off. */
 export function tableIn(readme: string): string {
-  return splitAtMarkers(readme).inner.replace(/^\n/, "").replace(/\n$/, "");
+  return blockIn(readme, TABLE_START, TABLE_END);
 }
 
 /** README with the text between its markers replaced by `table`. */
 export function withTable(readme: string, table: string): string {
-  const { before, after } = splitAtMarkers(readme);
-  return `${before}${TABLE_START}\n${table}\n${TABLE_END}${after}`;
+  return withBlock(readme, TABLE_START, TABLE_END, table);
 }
 
-function splitAtMarkers(readme: string): { before: string; inner: string; after: string } {
-  const [start, end] = [readme.indexOf(TABLE_START), readme.indexOf(TABLE_END)];
-  const once = (marker: string, at: number) => readme.indexOf(marker, at + 1) === -1;
-  if (start === -1 || end < start || !once(TABLE_START, start) || !once(TABLE_END, end)) {
-    throw new Error(`README needs one ${TABLE_START} followed by one ${TABLE_END}`);
+/** The text between one pair of markers, without the line breaks that set it off. */
+export function blockIn(text: string, startMarker: string, endMarker: string): string {
+  return splitAtMarkers(text, startMarker, endMarker).inner.replace(/^\n/, "").replace(/\n$/, "");
+}
+
+/** `text` with what's between one pair of markers replaced by `inner`. */
+export function withBlock(
+  text: string,
+  startMarker: string,
+  endMarker: string,
+  inner: string,
+): string {
+  const { before, after } = splitAtMarkers(text, startMarker, endMarker);
+  return `${before}${startMarker}\n${inner}\n${endMarker}${after}`;
+}
+
+function splitAtMarkers(
+  text: string,
+  startMarker: string,
+  endMarker: string,
+): { before: string; inner: string; after: string } {
+  const [start, end] = [text.indexOf(startMarker), text.indexOf(endMarker)];
+  const once = (marker: string, at: number) => text.indexOf(marker, at + 1) === -1;
+  if (start === -1 || end < start || !once(startMarker, start) || !once(endMarker, end)) {
+    throw new Error(`The file needs one ${startMarker} followed by one ${endMarker}`);
   }
   return {
-    before: readme.slice(0, start),
-    inner: readme.slice(start + TABLE_START.length, end),
-    after: readme.slice(end + TABLE_END.length),
+    before: text.slice(0, start),
+    inner: text.slice(start + startMarker.length, end),
+    after: text.slice(end + endMarker.length),
   };
 }

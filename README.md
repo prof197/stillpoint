@@ -421,7 +421,7 @@ one; `free` names the fields the input doesn't determine, which count when no ch
 anything at them. A fulfiller started as a swap, `run(contract, input, fulfiller, { api, swap:
 true })`, is refused until its latest qualification reproduced every case, then starts at
 assist, with the qualification in its promotion case. The plain splitter above qualifies on
-every generated eval of the expense split ([Outcomes](#plain-code-in-place-of-the-agent)).
+every generated eval of the expense split ([outcomes](docs/outcomes.md#plain-code-in-place-of-the-agent)).
 
 ## Chains
 
@@ -570,45 +570,9 @@ implements and nothing more; the examples illustrate the library and don't cover
   splitter, and the result is committed in [`evals/qualify/report.md`](evals/qualify/report.md),
   which CI rebuilds.
 
-## Outcomes
+## Results
 
-What's measured, each number with the command that reproduces it.
-
-- **Golden offers.** 121 hand-written offers across the six examples, each held to its exact
-  findings, outcome and route: 32 for the donor letter, 16 for the expense split, 24 for the
-  invoice, 23 for the meeting actions, 14 for settle-up and 12 for payment requests. Each example's offers settle, go to review and block.
-  The counts are in each contract's coverage report under [`evals/coverage/`](evals/coverage/),
-  which `npx vitest run evals` checks.
-- **Proven coverage.** Break-one-field proves every `covers` claim on all six examples, and the
-  same reports list the fields no check covers: none, on any of the six.
-- **Scripted outcomes.** `npx vitest run test/e2e` drives the real server over stdio with a
-  scripted MCP client, one server hosting all four examples. It replays every golden offer and
-  gets the route it should at assist: blocked, review, or review for a person who then approves
-  it and settles the run. It also exhausts a run on each example, reviews runs with the CLI on
-  the ledger the server wrote, fills each example through the run wrapper with scripted
-  fulfillers, and fills a run through the tools hosted over HTTP. One agent's behavior,
-  malformed lookup arguments, a value its field's schema refuses and something that isn't an
-  offer, is played through both the tools and the run wrapper, and leaves the same ledger and
-  the same errors on both. And it promotes a population on its case's hash, then fills runs at
-  auto: a clean run settles, flagged and `as_is` runs wait, the twentieth clean run waits as a
-  spot check, a run settled with no person refuses review, and after a demotion a clean run
-  waits again.
-- **The example chain.** `npx vitest run test/e2e/chain.test.ts` fans two trips' expense splits
-  into one settle-up, in process and over MCP with the CLI: at assist the chain gets one review, a
-  correction to a trip refills the netting, which goes back to its fulfiller while approve-the-rest
-  approves the other trip, a second approve-the-rest settles all three in one append, and payment requests wait for the netting to settle. Their
-  send act is refused on a changed payload and on a used approval, and sends one request per
-  transfer under the person's approval. A clean chain at auto settles unread.
-
-### Agent evals
-
-The agent-eval harness ran ten inputs per contract through the run wrapper with six models: a
-mid and a cheap tier from each of three providers. Each run's own case was reviewed by an
-automated reviewer against the input's right values and scored into the four cells from the
-offer it reviewed, so an agent that fixed its offer after a finding can score good. The ledgers
-are committed, and `npm run replay` rebuilds this table from them with no key, judging each run
-under the contract version it ran under. A run whose input leaves no field scored, after its
-labels were withdrawn, is counted apart from the cells.
+Each contract's agent evals: ten inputs run through six models, a mid and a cheap tier from each of three providers, every run scored from the offer it was reviewed on. `npm run replay` rebuilds the table from the committed ledgers with no key; [outcomes](docs/outcomes.md) explains the cells and holds the rest of the record.
 
 <!-- agent-evals:start -->
 | Contract             | Provider  | Model                               | Passed the checks, still wrong | Caught | False alarm | Good | Nothing scored | Unfinished | Runs | Cost (USD) |
@@ -633,201 +597,8 @@ labels were withdrawn, is counted apart from the cells.
 | meeting_action_items | openai    | gpt-6-luna, gpt-6.2-sol             |                              0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.13 |
 | **Total**            |           |                                     |                              0 |      4 |          40 |  290 |             15 |         11 |  360 |       4.67 |
 
-Unscored fields have no right value to compare, so they count neither as right nor as wrong:
-
-- `donor_thank_you`: `letter`
-- `expense_split`: `transfers`
-- `invoice_from_po`: none
-- `meeting_action_items`: `items.quote`, `items.task`
-
-Labels withdrawn after the run, so those fields are unscored on those runs:
-
-- `invoice_from_po`: `lines`, `subtotalCents`, `totalCents`, `freightCents` on 18 runs of job-001-first, job-007-first, job-010-first. An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill, or which invoice bills the quoted freight; the subtotal and total follow from the lines.
-- `invoice_from_po`: `lines`, `subtotalCents`, `totalCents` on 6 runs of job-002-closing. The earlier invoice's subtotal matches more than one set of the estimate's lines, and the billing lookup gave only subtotals, so which lines are left to bill isn't known; the subtotal and total follow from the lines.
-- `invoice_from_po`: `lines`, `subtotalCents`, `totalCents` on 12 runs of job-004-first, job-009-first. An invoice that doesn't close the job may bill any of the estimate's lines, and nothing in the input says which are ready to bill; the subtotal and total follow from the lines.
-
-Blockers and flags that fired only at unscored fields, which stay out of the cells, by contract:
-
-- `donor_thank_you`: 11 (judgment ×11)
-- `expense_split`: 3 (derived_has_citation ×3)
-- `invoice_from_po`: none
-- `meeting_action_items`: none
-
-The blockers and flags behind the false alarms, each counted once per run it objected to:
-
-- `expense_split`: 1 run (derived_has_citation ×1)
-- `invoice_from_po@1`: 10 runs (closing_leaves_po_unbilled ×10)
-- `invoice_from_po@2`: 12 runs (closing_leaves_po_unbilled ×12)
-- `meeting_action_items`: 17 runs (at_most_ten_items ×11; item_has_due_date ×6)
-
-Unfinished runs, by provider and reason:
-
-- google: 11 unfinished, after 12 attempts (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×10; provider error: google: HTTP 503: UNAVAILABLE: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. ×1; provider error: google: HTTP 503: UNAVAILABLE: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.; retried as run-20261207T131946221Z-025-google-gift-004 ×1); 32 finished on a later attempt (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×30; provider error: google: HTTP 503: UNAVAILABLE: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.; retried as run-20261207T131946221Z-029-google-gift-007 ×1; provider error: google: the request failed: fetch failed; retried as run-20261207T132319501Z-022-google-gift-001 ×1)
-
 A full run of each contract's latest version, 240 runs in 263 attempts, cost $3.57 at the list prices it used, under the $40.00 spend cap. With the 120 runs of earlier versions, the table's 360 runs in 393 attempts cost $4.67.
 <!-- agent-evals:end -->
-
-Every false alarm in the table but one is a flag its input was written to raise: a closing
-invoice that leaves part of its PO unbilled (job-001 and job-006), a meeting that agreed eleven
-items (mtg-002), and an item with no due date (mtg-003). The other is a derived expense-split
-value left without a citation. The 10 unfinished runs are Gemini 4 Neon's on invoice version 1,
-left by a depleted prepaid credit; version 2's runs replace them. Across the milestone the runs
-and a $0.0552 smoke check kept out of the table spent $3.8228 of the $40 cap, as the spend log
-records and `npm run agent-evals -- --dry-run` reports.
-
-#### The gate comparison, against its bar
-
-`npm run gates` judges each run's first offer again under three gates: schema only, schema and
-citations, and all of stillpoint ([report](evals/gates/report.md)). Its bar, committed before
-the first full live run ([bar](evals/gates/README.md)), applies only once the schema accepts at
-least 20 wrong first offers across all providers and tiers.
-
-**Too few errors to judge; the inputs were too easy.** Of 274 first offers judged, the schema
-refused 1 and accepted 18 whose scored values were wrong, short of the 20 the bar needs, so it
-claims nothing. For the record, outside the bar: the gates beyond the schema stopped all 18, 3
-by the citation checks and 15 by the contracts' checks, and 16 of those runs ended right after
-the finding; they also objected to 61 of the 255 right first offers, far more than the 1 in 10
-the bar would allow.
-
-Those 61 false alarms, by cause, from the report's count by check:
-
-- **Designed flag cases, 35:** `closing_leaves_po_unbilled` 20, `at_most_ten_items` 10 and
-  `item_has_due_date` 5, the flags the inputs above were written to raise.
-- **The citation-path habit, 23:** `cites_recorded_source` on right offers whose citations began
-  `result.`, the wrapper clients show around a lookup's result; 22 of them were GPT-6 Luna's.
-- **The rest, 3:** one each from `derived_has_citation`, `extracted_matches_source` and
-  `goods_or_services_statement`.
-
-#### What changed after the runs
-
-- **Labels no input determined.** The rule adopted after the full run: a right value is scored
-  only if the input determines it. An audit of every scored field of every input found the
-  donor letter, expense split and meeting actions determined, and three gaps in invoice
-  version 1. An invoice that doesn't close the job could bill any of the estimate's lines, and
-  nothing said which invoice bills the quoted freight; and one closing invoice's earlier billing
-  was given only as a subtotal that two sets of lines match. Those labels are withdrawn on 36
-  version 1 runs, with the reasons listed under the table, leaving 15 runs with nothing scored.
-  The one wrong-but-valid case of the full run, an agent billing two of five lines on a
-  non-closing invoice, was among them, and replay moved it to good.
-- **Invoice version 2 on the same jobs.** It adds which lines are delivered and what each
-  earlier invoice billed, and states the rules in its field descriptions; its right values are
-  computed from the data ([`right.ts`](examples/invoice/right.ts)). Its 60 runs on the same ten
-  inputs replace the withdrawn labels: 48 good and 12 false alarms, every one the designed
-  closing flag, and none wrong but valid. Version 1 is kept frozen so its runs are still judged
-  by the code that ran them.
-- **A scoring bug.** A finding outside every field, as when an agent put its citations among its
-  values and the schema refused them, was excused like a finding at an unscored field, so that
-  case scored wrong but valid though the checks had blocked it. Fixed after the run; replay moved
-  exactly that one case, to caught.
-- **The citation-path ambiguity.** Clients show a lookup's result as `{"sourceId", "result"}`,
-  and the harness asked for a path "in that result", which some agents read as starting at
-  `result.`. The offer tool now says a path starts inside the result, a finding on a `result.`
-  path names the path meant, and the prompt says the same; such paths are still refused. The
-  prompt change raised the agent fulfillers' versions, so it applies to future runs only; the
-  committed runs above are the record.
-
-#### Caveats
-
-The offers came from agents asked to cite and shown the full tools, so an agent asked only for
-schema-valid output might behave differently; the comparison measures what each gate catches in
-the same offers, not what each setup would have produced. And the inputs and the checks were
-both written for these examples.
-
-### Judgment on the donor letter
-
-The donor letter's judgment, answered by Claude Sonnet 5.5, ran live with version 2 on both
-tiers: the table's 60 runs, each submit's answers put to the model under the same spend cap. It
-flagged 11 letters (`judgment ×11` above), all for the two gifts of $1,000 or more, where the
-contract allows no miss. Every one of those runs still scored good: no right value scores a
-letter's tone, so a flag there stays out of the cells.
-
-The 60 runs recorded under version 1 got their answers once, in a live backfill, committed in
-[`evals/judgment/answers.jsonl`](evals/judgment/answers.jsonl), so replay and the promotion
-cases judge them with no key; `npm run judgments` finds none left to answer. Judged again under
-version 2, 9 of them draw the flag and stop counting as clean. The backfill, the 63 attempts and
-their judgment calls brought the spend log to $4.9618 of the $40 cap, as
-`npm run agent-evals -- --dry-run` reports.
-
-A scoring bug, fixed after the run: the table first ignored judgment flags. Scoring judged each
-run by its checks alone, so the table showed no flag at the letter. Runs are now scored with the
-answers their ledgers recorded, and replay moved exactly the 11 flagged runs, each still good,
-with its flag counted at an unscored field.
-
-Versions 3 and 4 replace version 2's three questions with one warmth question on a scale from 1
-to 5, each level written as what the letter does. A large gift's letter needs level 4, any other
-gift's level 3, and a person's answer agrees with the model's within one level. Neither version
-changes what the agent sees, so the recorded runs carry over through replay once they have
-answers, and each version got its answers once, in a live pass under the cap, for the runs' 118
-distinct judgment requests.
-
-Version 3 put 115 of the 118 letters at level 2 and 3 at level 3. Its wording contradicted
-itself: level 3 gave "its work" as an example of what a letter may say the gift supports, while
-its criteria sent a letter that fell between two levels to the lower one, so a generic line such
-as "your support helps us carry out our work" read as short of level 3. Under its bars nearly
-every run drew the flag: its promotion report showed a clean run in 1 of 12 populations, and the
-never-varies reading named warmth in 9 (`git show 2c3ffed:evals/promotion/report.md`).
-
-Version 4 fixes the contradiction without lowering the bar. Level 3 says outright that a generic
-mention of the Fund's work or mission counts, and the lower of two levels applies only when a
-letter matches neither level's text; the bars don't change. It puts 61 letters at level 3, 56 at
-level 2 and 1 at level 4 (`npm run judgments`, which tallies each version's answers from the
-committed cache). The letters left at 2 thank the donor with a line such as "your support makes a
-real difference", which names nothing the gift goes to. Ten of the 12 populations now have clean
-runs. Both Claude Sonnet 5.5 populations still have none: the judge put all 10 of each one's
-letters at level 2, and the never-varies reading names them, along with one Claude Haiku 5.5 and
-one Gemini 4 Neon population whose letters all sit at level 3 (`npm run promotion`). Version 3
-stays frozen under [`examples/donor-letter/v3/`](examples/donor-letter/v3/README.md), replayable
-with its own answers. The two passes cost $0.6335 together, bringing the spend log to $5.5953 of
-the $40 cap (`npm run agent-evals -- --dry-run`).
-
-Only a gift with items or a donor's note gives a letter something particular to say, so a large
-gift's letter rarely reaches level 4. Inputs that give the agent real material, such as the
-Fund's programs and donors' notes, are left for the harder eval inputs before the public release.
-
-The judge is an Anthropic model for every letter, including those Claude models wrote, Claude
-Sonnet 5.5's own among them. A model may favor writing like its own, and nothing here measures
-whether it does. The check on that is agreement with people, and it isn't measured yet: the
-automated reviewer gives no answers to the questions and no person has reviewed these runs, so
-every judged case reports its agreement as unmeasured until real reviews answer.
-
-### Promotion cases on the eval ledgers
-
-`npm run promotion` builds each population's promotion case from the committed agent-eval
-ledgers, with no key, and CI fails if the committed [report](evals/promotion/report.md) is
-stale. The report gives each case in full with its hash, and what it shows for and against
-promotion; it weighs nothing, since a person decides.
-
-Across the 42 cases, 41 with a clean run, all 342 clean runs were approved unchanged, so no case
-is held back by a correction; the donor letter's 51 earlier runs still clean under version 2
-count in both versions' cases. Each case shows why that isn't yet enough:
-
-- **No person reviewed any of them.** The agreement is the automated reviewer's, against right
-  values labeled before the runs, and sits in its own row.
-- **The counts are small.** Each population with a reviewed run has 6 to 10 clean runs, so the lower bound on
-  agreement is 60.7% to 74.1%; the case's table puts 95% at 59 clean runs, all agreed.
-- **The donor letter's judgment is unmeasured.** Its 12 version 2 cases list the letter as
-  judged by the model, apart from the code-checked fields, and count against promotion that no
-  review has answered the judgment's questions yet.
-- **Fields auto would settle unread.** The automated reviewer didn't judge the donor letter's
-  `letter`, the expense split's `transfers` or the meeting actions' `items.task` and
-  `items.quote`, and on invoice version 1 the labels withdrawn after the run leave `lines`,
-  `freightCents`, `subtotalCents` and `totalCents` unjudged. Invoice version 2 is the only
-  contract version with every field checked and judged.
-- **Invoice version 1's evidence stays beside version 2's.** The agent's view changed between
-  them, so version 1's runs don't carry over; judged again under version 2, 38 of its 50 reviewed
-  runs move, since they never called the delivery lookup version 2 added. Its five corrections made
-  against withdrawn labels are shown and not counted. Gemini 4 Neon's version 1 population has
-  no case to read: all 10 of its runs were left unfinished.
-
-### Plain code in place of the agent
-
-`npx vitest run evals/qualify` replays every generated eval of the expense split, version 1,
-offline through the plain splitter, with no key: the 60 labeled cases in the committed agent-eval
-ledgers, all settled. It reproduced 60 of 60, so it qualifies and starts at assist as a swap. The
-balances match exactly; the transfers have many right answers, so they count when the checks
-raise nothing at them. Held value for value, the transfers would miss on 33 of the 60; as an
-unordered set, they equal the accepted ones in 60 of 60, which is reported, not required. The
-numbers are in [`evals/qualify/report.md`](evals/qualify/report.md).
 
 ## Development
 

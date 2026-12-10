@@ -5,13 +5,24 @@ import { LEDGERS_DIR, RESULTS_FILE, type Results, resultsSchema } from "../agent
 import { biomeFormat } from "../format.ts";
 import { loadContracts, readJson } from "../load.ts";
 import { formatReport, type ReplayReport, replay } from "./replay.ts";
-import { renderTable, tableIn, withTable } from "./table.ts";
+import {
+  blockIn,
+  NOTES_END,
+  NOTES_START,
+  renderTable,
+  splitTable,
+  tableIn,
+  withBlock,
+  withTable,
+} from "./table.ts";
 
 /** Where replay reads, and with `--write` rewrites. */
 export interface ReplayFiles {
   readonly resultsFile: string;
   readonly ledgersDir: string;
   readonly readmeFile: string;
+  /** Holds the table's notes between its own markers. */
+  readonly outcomesFile: string;
   readonly contracts: readonly AnyContract[];
 }
 
@@ -21,6 +32,7 @@ export async function committedFiles(): Promise<ReplayFiles> {
     resultsFile: fileURLToPath(RESULTS_FILE),
     ledgersDir: fileURLToPath(LEDGERS_DIR),
     readmeFile: fileURLToPath(new URL("../../README.md", import.meta.url)),
+    outcomesFile: fileURLToPath(new URL("../../docs/outcomes.md", import.meta.url)),
     contracts: await loadContracts(new URL("../../examples/", import.meta.url)),
   };
 }
@@ -32,14 +44,18 @@ export interface Replayed {
   readonly table: string;
   /** What README holds between its markers now. */
   readonly readmeTable: string;
+  /** The notes the table rebuilt, and what outcomes holds between its markers now. */
+  readonly notes: string;
+  readonly outcomesNotes: string;
 }
 
 export async function replayFiles(files: ReplayFiles): Promise<Replayed> {
   const results = await readJson(files.resultsFile, resultsSchema);
   const report = replay({ ...files, results: results.runs });
-  const table = renderTable(report.rescored);
+  const { readme: table, notes } = splitTable(renderTable(report.rescored));
   const readmeTable = tableIn(readFileSync(files.readmeFile, "utf8"));
-  return { results, report, table, readmeTable };
+  const outcomesNotes = blockIn(readFileSync(files.outcomesFile, "utf8"), NOTES_START, NOTES_END);
+  return { results, report, table, readmeTable, notes, outcomesNotes };
 }
 
 export interface CommandResult {
@@ -64,12 +80,14 @@ export async function replayCommand(
       exitCode: 2,
     };
   }
-  const { results, report, table, readmeTable } = await replayFiles(files);
-  const tableIsCurrent = readmeTable === table;
+  const { results, report, table, readmeTable, notes, outcomesNotes } = await replayFiles(files);
+  const tableIsCurrent = readmeTable === table && outcomesNotes === notes;
   const lines = [formatReport(report)];
   if (!args.includes("--write")) {
     if (!tableIsCurrent) {
-      lines.push("README.md's agent-eval table isn't the one the ledgers rebuild.");
+      lines.push(
+        "README.md's agent-eval table, or its notes in outcomes, isn't what the ledgers rebuild.",
+      );
     }
     const stale = report.moved.length > 0 || !tableIsCurrent;
     if (stale) lines.push("After a deliberate check change, run replay with --write.");
@@ -81,8 +99,12 @@ export async function replayCommand(
   }
   writeResults(files.resultsFile, { ...results, runs: [...report.rescored] });
   writeFileSync(files.readmeFile, withTable(readFileSync(files.readmeFile, "utf8"), table));
+  writeFileSync(
+    files.outcomesFile,
+    withBlock(readFileSync(files.outcomesFile, "utf8"), NOTES_START, NOTES_END, notes),
+  );
   lines.push(
-    `Wrote the current scores to ${files.resultsFile} and rebuilt the table in ${files.readmeFile}.`,
+    `Wrote the current scores to ${files.resultsFile} and rebuilt the table in ${files.readmeFile} and its notes in ${files.outcomesFile}.`,
   );
   return { output: lines.join("\n"), exitCode: 0 };
 }
