@@ -5,31 +5,39 @@ committed eval output, with the command that reproduces it, and is the record of
 names: the eval inputs are synthetic, written for the examples, and the agents ran on them
 under a spend cap. The [evidence page](evidence/index.html) shows every run behind the numbers.
 
-Two terms recur. A run **passed the schema, still wrong** when its values had the right shape
-and were wrong. It **passed the checks, still wrong** when every check stillpoint ran, code and
-judgment alike, passed it and a reviewer still changed it: only a person caught it.
+Two short terms recur, beside the two numbers the README's chart names. A **check miss** is
+unflagged output requiring correction: a clean run that every check stillpoint ran, code and
+judgment alike, passed and a reviewer still changed, so only a person caught it. A **schema
+miss** is an offer whose values had the right shape and were wrong: schema validation alone
+would have accepted it. **Output flagged for review** counts the runs whose final offer carries
+a flag or a judgment finding, so a person sees them even at auto.
 
 ## The two numbers on the eval data
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/measured-dark.svg">
-  <img alt="Per population: clean runs that passed the checks and were still wrong, with a 95% bound, and runs needing a person" src="img/measured-light.svg">
+  <img alt="Per contract version, live runs only, the range across models: unflagged output requiring correction as a dot with a line to its 95% bound, and output flagged for review as a bar" src="img/measured-light.svg">
 </picture>
 
-No clean run on the eval data passed the checks and was still wrong. That isn't yet evidence
+The dot is what was measured; the line is the highest the rate could still be at 95%
+confidence, and it shortens as clean runs build up. The chart leaves out later versions'
+replayed runs, as the README's headline does; the [evidence page](evidence/index.html) shows
+every population, replayed ones included.
+
+No clean run on the eval data was a check miss. That isn't yet evidence
 that any population can stop being reviewed: each has only a handful of clean runs, so the most
 the miss rate could be, at 95% confidence, is still large, and the reviewer was automated, not a
-person ([the promotion cases](#promotion-cases-on-the-eval-ledgers)). Runs needing a person rose
-across the donor letter's versions, because each version added judgment
+person ([the promotion cases](#promotion-cases-on-the-eval-ledgers)). Output flagged for review
+rose across the donor letter's versions, because each version added judgment
 ([why](how-it-works.md#the-two-numbers)). `npm run evidence` rebuilds the chart.
 
 ## Check evals
 
 - **Golden offers.** 121 hand-written offers across the six examples, each held to its exact
   findings, outcome and route: 32 for the donor letter, 16 for the expense split, 24 for the
-  invoice, 23 for the meeting actions, 14 for settle-up and 12 for payment requests. Each example's offers settle, go to review and block.
-  The counts are in each contract's coverage report under [`evals/coverage/`](../evals/coverage/),
-  which `npx vitest run evals` checks.
+  invoice, 23 for the meeting actions, 14 for settle-up and 12 for payment requests. Each example's
+  offers settle, go to review and block. The counts are in each contract's coverage report under
+  [`evals/coverage/`](../evals/coverage/), which `npx vitest run evals` checks.
 - **Proven coverage.** Break-one-field proves every `covers` claim on all six examples, and the
   same reports list the fields no check covers: none, on any of the six.
 - **Scripted outcomes.** `npx vitest run test/e2e` drives the real server over stdio with a
@@ -44,12 +52,13 @@ across the donor letter's versions, because each version added judgment
   auto: a clean run settles, flagged and `as_is` runs wait, the twentieth clean run waits as a
   spot check, a run settled with no person refuses review, and after a demotion a clean run
   waits again.
-- **The example chain.** `npx vitest run test/e2e/chain.test.ts` fans two trips' expense splits
-  into one settle-up, in process and over MCP with the CLI: at assist the chain gets one review, a
+- **The example chain.** `npx vitest run test/e2e/chain.test.ts` fans two trips' expense splits into
+  one settle-up, in process and over MCP with the CLI: at assist the chain gets one review, a
   correction to a trip refills the netting, which goes back to its fulfiller while approve-the-rest
-  approves the other trip, a second approve-the-rest settles all three in one append, and payment requests wait for the netting to settle. Their
-  send act is refused on a changed payload and on a used approval, and sends one request per
-  transfer under the person's approval. A clean chain at auto settles unread.
+  approves the other trip, a second approve-the-rest settles all three in one append, and payment
+  requests wait for the netting to settle. Their send act is refused on a changed payload and on a
+  used approval, and sends one request per transfer under the person's approval. A clean chain at
+  auto settles unread.
 
 ## Agent evals
 
@@ -96,37 +105,40 @@ Unfinished runs, by provider and reason:
 - google: 11 unfinished, after 12 attempts (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×10; provider error: google: HTTP 503: UNAVAILABLE: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. ×1; provider error: google: HTTP 503: UNAVAILABLE: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.; retried as run-20261207T131946221Z-025-google-gift-004 ×1); 32 finished on a later attempt (provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay. ×30; provider error: google: HTTP 503: UNAVAILABLE: This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.; retried as run-20261207T131946221Z-029-google-gift-007 ×1; provider error: google: the request failed: fetch failed; retried as run-20261207T132319501Z-022-google-gift-001 ×1)
 <!-- agent-evals-notes:end -->
 
-Every false alarm in the table but one is a flag its input was written to raise: a closing
-invoice that leaves part of its PO unbilled (job-001 and job-006), a meeting that agreed eleven
-items (mtg-002), and an item with no due date (mtg-003). The other is a derived expense-split
-value left without a citation. The 10 unfinished runs are Gemini 4 Neon's on invoice version 1,
-left by a depleted prepaid credit; version 2's runs replace them. Together, the runs and a $0.0552 smoke check kept out of the table spent $3.8228 of the $40 cap, as the spend log
-records and `npm run agent-evals -- --dry-run` reports.
+Every false alarm in the table but one is a flag its input was written to raise: a closing invoice
+that leaves part of its PO unbilled (job-001 and job-006), a meeting that agreed eleven items
+(mtg-002), and an item with no due date (mtg-003). The other is a derived expense-split value left
+without a citation. Of the 11 unfinished runs, 10 are Gemini 4 Neon's on invoice version 1, left by
+a depleted prepaid credit, and version 2's runs replace them; the other is a donor letter version 2
+run whose attempt and retry both met a provider outage. The full run and a $0.0552 smoke check kept
+out of the table spent $3.8228 of the $40 cap. The spend log now holds $6.1116, as `npm run
+agent-evals -- --dry-run` reports: that $3.8228, then $1.1390 for the donor letter's judgment
+backfill and its version 2 runs, $0.6335 for the two warmth passes, and $0.5163 for the [Gemini CLI
+hand trial](trials/gemini-cli-expense-split.md).
 
 ### The gate comparison, against its bar
 
 `npm run gates` judges each run's first offer again under three gates: schema only, schema and
-citations, and all of stillpoint ([report](../evals/gates/report.md)). Its bar, committed before
-the first full live run ([bar](../evals/gates/README.md)), applies only once at least 20 first offers
-pass the schema and are still wrong, across all providers and tiers. A false alarm is a false
+citations, and all of stillpoint ([report](../evals/gates/report.md)). Its bar, committed before the
+first full live run ([bar](../evals/gates/README.md)), applies only once there are at least 20
+schema misses among the first offers, across all providers and tiers. A false alarm is a false
 positive: a check objecting to a right answer.
 
-**Too few errors to judge; the inputs were too easy.** Of 274 first offers judged, 1 failed the
-schema and 18 passed the schema and were still wrong, short of the 20 the bar needs, so it
-claims nothing. For the record, outside the bar: the gates beyond the schema stopped all 18, 3
-by the citation checks and 15 by the contracts' checks, and 16 of those runs ended right after
-the finding; they also raised false alarms on 61 of the 255 first offers that passed the schema and
-were right, far more than the 1 in 10
-the bar would allow.
+**Too few errors to judge; the inputs were too easy.** Of 333 first offers judged, 1 failed the
+schema and 18 were schema misses, short of the 20 the bar needs, so it claims nothing. For the
+record, outside the bar: the gates beyond the schema stopped all 18, 3 by the citation checks and 15
+by the contracts' checks, and 16 of those runs ended right after the finding; they also raised false
+alarms on 70 of the 314 first offers that passed the schema and were right, far more than the 1 in
+10 the bar would allow.
 
-Those 61 false alarms, by cause, from the report's count by check:
+Those 70 false alarms, by cause, from the report's count by check:
 
 - **Designed flag cases, 35:** `closing_leaves_po_unbilled` 20, `at_most_ten_items` 10 and
   `item_has_due_date` 5, the flags the inputs above were written to raise.
-- **The citation-path habit, 23:** `cites_recorded_source` on right offers whose citations began
-  `result.`, the wrapper clients show around a lookup's result; 22 of them were GPT-6 Luna's.
-- **The rest, 3:** one each from `derived_has_citation`, `extracted_matches_source` and
-  `goods_or_services_statement`.
+- **The citation-path habit, 30:** `cites_recorded_source` on right offers whose citations began
+  `result.`, the wrapper clients show around a lookup's result; 29 of them were GPT-6 Luna's.
+- **The rest, 5:** `goods_or_services_statement` on 2 offers, and `derived_has_citation`,
+  `extracted_matches_source` or both on 3.
 
 ### What changed after the runs
 
@@ -137,17 +149,18 @@ Those 61 false alarms, by cause, from the report's count by check:
   nothing said which invoice bills the quoted freight; and one closing invoice's earlier billing
   was given only as a subtotal that two sets of lines match. Those labels are withdrawn on 36
   version 1 runs, with the reasons listed under the table, leaving 15 runs with nothing scored.
-  The one run of the full run that passed the checks and was still wrong, an agent billing two of five lines on a
+  The one check miss of the full run, an agent billing two of five lines on a
   non-closing invoice, was among them, and replay moved it to good.
 - **Invoice version 2 on the same jobs.** It adds which lines are delivered and what each
   earlier invoice billed, and states the rules in its field descriptions; its right values are
   computed from the data ([`right.ts`](../examples/invoice/right.ts)). Its 60 runs on the same ten
   inputs replace the withdrawn labels: 48 good and 12 false alarms, every one the designed
-  closing flag, and none that passed the checks and was still wrong. Version 1 is kept frozen so its runs are still judged
+  closing flag, and no check miss. Version 1 is kept frozen so its runs are still judged
   by the code that ran them.
 - **A scoring bug.** A finding outside every field, as when an agent put its citations among its
-  values and the schema refused them, was excused like a finding at an unscored field, so that case scored as passing the checks though they had blocked it. Fixed after the run; replay moved
-  exactly that one case, to caught.
+  values and the schema refused them, was excused like a finding at an unscored field, so that case
+  scored as passing the checks though they had blocked it. Fixed after the run; replay moved exactly
+  that one case, to caught.
 - **The citation-path ambiguity.** Clients show a lookup's result as `{"sourceId", "result"}`,
   and the harness asked for a path "in that result", which some agents read as starting at
   `result.`. The offer tool now says a path starts inside the result, a finding on a `result.`
@@ -165,12 +178,12 @@ both written for these examples.
 ### What the checks stopped
 
 The README's exhibit, freight billed on top of a PO that already includes it, comes from invoice
-version 1 (job-004-first); no version 2 run drew such an offer. Only its freight correction
-counts as a label: the total follows from the freight and the agent's own lines, and version 1's
-labels for lines, subtotal and total on jobs that don't close were withdrawn after the run. How it works shows a
-[second exhibit](how-it-works.md#checks-and-routing), where the agent fixes its own offer.
+version 1 (job-004-first); no version 2 run drew such an offer. Only its freight correction counts
+as a label: the total follows from the freight and the agent's own lines, and version 1's labels for
+lines, subtotal and total on jobs that don't close were withdrawn after the run. How it works shows
+a [second exhibit](how-it-works.md#checks-and-routing), where the agent fixes its own offer.
 
-Most of the first offers that passed the schema and were still wrong were one mistake, made by
+Most of the schema misses among first offers were one mistake, made by
 every model on the same trip: which person absorbs an odd cent.
 
 <!-- exhibit:one-cent:start -->
@@ -201,11 +214,11 @@ contract allows no miss. Every one of those runs still scored good: no right val
 letter's tone, so a flag there stays out of the cells.
 
 The 60 runs recorded under version 1 got their answers once, in a live backfill, committed in
-[`evals/judgment/answers.jsonl`](../evals/judgment/answers.jsonl), so replay and the promotion
-cases judge them with no key; `npm run judgments` finds none left to answer. Judged again under
-version 2, 9 of them draw the flag and stop counting as clean. The backfill, the 63 attempts and
-their judgment calls brought the spend log to $4.9618 of the $40 cap, as
-`npm run agent-evals -- --dry-run` reports.
+[`evals/judgment/answers.jsonl`](../evals/judgment/answers.jsonl), so replay and the promotion cases
+judge them with no key; `npm run judgments` finds none left to answer. Judged again under version 2,
+9 of them drew the flag and stopped counting as clean (`git show 83e326f:evals/promotion/report.md`,
+read before version 2 had runs of its own). The backfill, the 63 attempts and their judgment calls
+brought the spend log to $4.9618 of the $40 cap, as `npm run agent-evals -- --dry-run` reports.
 
 A scoring bug, fixed after the run: the table first ignored judgment flags. Scoring judged each
 run by its checks alone, so the table showed no flag at the letter. Runs are now scored with the
