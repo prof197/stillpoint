@@ -17,14 +17,15 @@ acceptance boxes.
 ## The goal
 
 The aim is earned automation: a step stops being reviewed only once the evidence says people
-have stopped changing its output, and the evidence keeps coming after. Two numbers measure it.
-A run **passed the checks, still wrong** when every check stillpoint ran, code and judgment
-alike, passed it and a person still changed it; that rate, over clean runs, is what a promotion
-rests on, and auto would let every such run through. **Runs needing a person** are those whose
-final offer drew a finding, so a person sees them even at auto; that share is the cost the
-checks put on review. A third term names what the checks are for: a run **passed the schema,
-still wrong** when its values had the right shape and were wrong, which is all structured output
-alone can promise.
+have stopped changing its output, and the evidence keeps coming after. Two numbers measure it,
+named as the README's chart names them. **Unflagged output requiring correction** is the share
+of clean runs that every check stillpoint ran, code and judgment alike, passed and a person
+still changed; each such run is a **check miss**. That rate is what a promotion rests on, since
+auto would let every such run through. **Output flagged for review** is the share of runs whose
+final offer carries a flag or a judgment finding, so a person sees them even at auto; it is the
+cost the checks put on review. A third term names what the checks are for: a **schema miss** is
+an offer whose values had the right shape and were wrong, which is all structured output alone
+can catch. Earlier documents and code identifiers call a check miss "wrong but valid".
 
 Everything below follows from treating the person's review as the scarce resource. Checks catch
 what code can catch before a person looks; the review queue says why each run is waiting; and
@@ -340,6 +341,13 @@ A client we don't control carries a call-out that its regressions can't be predi
 minor-version change, and shows its previous major version's evidence beside its own.
 
 ### Version bumps
+
+A version changes for one of two reasons. A **validation change**, a check or a judgment
+question, raises the contract's version; an **execution change**, a prompt, more reasoning or a
+model, raises the fulfiller's version or changes its configuration hash. Either way the runs
+after it form a new population, which starts at assist. What carries over differs: an execution
+change carries nothing, since the recorded runs show what the old configuration produced, and a
+validation change carries what replay still judges clean, as follows.
 
 Each run records a hash of what the agent sees: the contract's name, description and input, each
 field's kind, the offer's JSON Schema with every field's description, and each lookup's schemas.

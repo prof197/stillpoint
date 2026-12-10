@@ -51,7 +51,8 @@ A check's severity decides where the run goes:
 
 A run with nothing standing settles on its own, but only once its population has been promoted;
 until then every run waits for a person. Here a blocker sends work back and the agent fixes it
-before anyone looks:
+before anyone looks. Its first offer is a **schema miss**: its values had the right shape, so
+structured output alone would have accepted it, and they were wrong.
 
 <!-- exhibit:attendee:start -->
 An agent pulls action items from a meeting. One line of the transcript reads “Foxtrot couldn't make it, but Foxtrot has agreed to draft the survey questions.” The attendees were Alpha, Delta and Echo.
@@ -75,9 +76,9 @@ still needs a citation. Each review is kept as a labeled case: the run's input, 
 what it returned, the agent's values, the values the person accepted, and what changed.
 
 Those cases are the evals. A correction the current checks would have passed points to a check
-that's missing, and `stillpoint evals backlog` lists them for a person to file; the same cases measure the agent, and any
-cheaper fulfiller that might replace it. Everything is kept in an append-only ledger, in memory
-or in SQLite, where triggers refuse every update and delete.
+that's missing, and `stillpoint evals backlog` lists them for a person to file; the same cases
+measure the agent, and any cheaper fulfiller that might replace it. Everything is kept in an
+append-only ledger, in memory or in SQLite, where triggers refuse every update and delete.
 
 Over MCP, an agent's tools can't decide a run. An agent that also has a shell and can reach the
 ledger can, so keep that boundary outside the library ([the warning](usage.md#reviewing)).
@@ -87,20 +88,21 @@ ledger can, so keep that boundary outside the library ([the warning](usage.md#re
 Two numbers say how a step is doing, each per population: one contract version filled by one
 configuration, such as a model and its prompt, or one MCP client's major version.
 
-- **Passed the checks, still wrong.** Of the clean runs, the ones the checks would let settle
-  unread, the share a person still changed or rejected: a wrong answer that passed every check,
-  code and judgment alike, so only a person caught it. This is the number that has to be low,
-  and shown to be low, before review stops.
-- **Runs needing a person.** Runs whose final offer carries a flag or a judgment finding, so
+- **Unflagged output requiring correction.** Of the clean runs, the ones the checks would let
+  settle unread, the share a person still changed or rejected: a wrong answer that passed every
+  check, code and judgment alike, so only a person caught it. Each such run is a **check miss**.
+  This is the number that has to be low, and shown to be low, before review stops.
+- **Output flagged for review.** Runs whose final offer carries a flag or a judgment finding, so
   they wait for a person even at auto. This is the number that comes down as a step's first
   offers get cleaner.
 
-The second is never lowered by letting the first rise. Adding a check or a judgment can only
-send more runs to a person, and replay judges every recorded run again under a new version, so
-a change that would have passed something people had corrected shows up as a moved run in the
-case. The donor letter shows the trade: runs needing a person rose across its versions, because
-each version added judgment that flags letters the code checks pass. That's the library working
-as intended: a new check costs review time first and earns it back as first offers improve.
+The second is never lowered by letting the first rise. A validation change, a new check or judgment
+question, can only send more runs to a person or back to the agent, and replay judges every recorded
+run again under a new version, so a change that would have passed something people had corrected
+shows up as a moved run in the case. The donor letter shows the trade: its output flagged for review
+rose across its versions, because each version added judgment that flags letters the code checks
+pass. That's the library working as intended: a new check costs review time first and earns it back
+as first offers improve.
 
 **Promotion.** A population starts at assist, where every run waits for a person. A named
 person moves it to auto, where clean runs settle unread, on a promotion case built from the
@@ -123,10 +125,11 @@ model, turns the answers into flags or info, so a model's opinion can send work 
 never block or settle it. The answers are recorded before they're read and cached by what was
 asked, so replay and CI judge without calling a model.
 
-The donor letter is the case for it. Every letter that reached review passed the schema and the
-code checks: it names the donor and the amount, and says what the donor received in return. The
-judgment's warmth scale then flagged the letters that thank the donor without saying what the
-gift supports, letters that could have gone to any donor ([outcomes](outcomes.md#judgment-on-the-donor-letter)).
+The donor letter is the case for it. Every letter that reached review passed the schema and the code
+checks: it names the donor and the amount, and says what the donor received in return. The
+judgment's warmth scale then flagged the letters that thank the donor without saying what the gift
+supports, letters that could have gone to any donor
+([outcomes](outcomes.md#judgment-on-the-donor-letter)).
 
 A model grading writing shows consistency, not correctness, until people agree with it. So
 agreement with people is measured per question, from the answers reviewers give and from blind
@@ -148,11 +151,18 @@ payload, only once every run it draws on has settled, and only once per approval
 ## Replay and swaps
 
 The ledger stores what each lookup returned, so any reviewed case can be replayed offline.
-Replay judges recorded runs again under new checks, which is how a version bump carries
-evidence over when the agent's view of the contract didn't change, and shows which runs moved
-when the checks did. It also qualifies a replacement: a cheaper model, or plain code, fills every
-reviewed case again and must reproduce the accepted values. One that qualifies still starts at
-assist and earns its own promotion.
+
+A **validation change**, a new check or judgment question, raises the contract's version, and
+the new version is a new population that starts at assist. Replay judges the recorded runs
+again under it: when the agent's view of the contract didn't change, the runs still clean carry
+over as evidence and the case lists the ones that moved, so a person can promote the new
+version on what the old one earned.
+
+An **execution change**, a new prompt, more reasoning or a different model behind the run wrapper,
+is a new configuration and so also a new population at assist, but nothing carries over, since the
+recorded runs show what the old configuration produced, not the new one. Replay can still test it
+first: a cheaper model, or plain code, fills every reviewed case again, and one started as a swap
+may take over only once it reproduces the accepted values. It then earns its own promotion.
 
 ## Where it fits
 
