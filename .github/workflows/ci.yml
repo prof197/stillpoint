@@ -64,6 +64,18 @@ jobs:
       # Each population's promotion case built from the committed eval ledgers, with no key;
       # fails when the committed report isn't the one the ledgers build.
       - run: npm run promotion
+      # The charts, the evidence page and the README's generated blocks, built from the
+      # committed eval ledgers with no key; fails when a committed copy isn't what they build.
+      - run: npm run evidence
+      # GitHub shows an HTML file as its source, so the page goes up to open locally, with the
+      # ledgers its links point into, at the same paths.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evidence
+          path: |
+            docs/evidence/
+            evals/agent/ledgers/
+          if-no-files-found: error
 
   text-guard:
     runs-on: ubuntu-latest

@@ -192,7 +192,8 @@ approve its own work: [keep that boundary outside stillpoint](docs/usage.md#revi
 - [Using stillpoint](docs/usage.md): the API and the commands.
 - [DESIGN.md](DESIGN.md): why each piece is built as it is, and what's out of scope.
 - [Outcomes](docs/outcomes.md): the measured results, with their caveats.
-- [The evidence page](docs/evidence/index.html): every population's case and runs.
+- [The evidence page](docs/evidence/index.html): every population's case and runs, to open
+  from a clone, since GitHub shows a page's source.
 - [The roadmap](docs/roadmap.md): each milestone's acceptance boxes, with their evidence.
 
 ## Development
