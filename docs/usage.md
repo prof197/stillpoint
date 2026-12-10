@@ -10,7 +10,7 @@ Nothing is published to npm yet. Install from the repository, which builds the p
 installs:
 
 ```sh
-npm install <repository URL> zod
+npm install git+https://github.com/prof197/stillpoint.git zod
 ```
 
 Zod is a peer dependency, so your contracts and the library share one copy. `better-sqlite3` is

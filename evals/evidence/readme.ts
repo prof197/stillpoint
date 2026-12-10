@@ -20,8 +20,8 @@ export function headlineBlock(rows: readonly MeasuredRow[], gates: GateReport): 
   const sum = (pick: (row: MeasuredRow) => number) => live.reduce((n, row) => n + pick(row), 0);
   const stopped = gates.total.stoppedByCitations + gates.total.stoppedByContract;
   return [
-    `- **Passed the checks, still wrong:** ${sum((r) => r.checkMisses)} of ${sum((r) => r.clean)} clean runs, judged against labeled right values across ${live.length} populations of live eval runs ([why that isn't enough to promote any of them](docs/outcomes.md#promotion-cases-on-the-eval-ledgers)).`,
-    `- **Runs needing a person:** ${sum((r) => r.needPerson)} of ${sum((r) => r.runs)} finished runs drew a finding that sends them to a person even at auto ([per population](docs/outcomes.md#the-two-numbers-on-the-eval-data)).`,
+    `- **Unflagged output requiring correction:** ${sum((r) => r.checkMisses)} of ${sum((r) => r.clean)} clean runs, judged against labeled right values across ${live.length} populations of live eval runs ([why that isn't enough to promote any of them](docs/outcomes.md#promotion-cases-on-the-eval-ledgers)).`,
+    `- **Output flagged for review:** ${sum((r) => r.needPerson)} of ${sum((r) => r.runs)} finished runs, each with a finding that sends it to a person even at auto ([per population](docs/outcomes.md#the-two-numbers-on-the-eval-data)).`,
     `- **Passed the schema, still wrong:** ${gates.total.wrongAccepted} first offers, of which the checks beyond the schema stopped ${stopped} ([the gate comparison](docs/outcomes.md#the-gate-comparison-against-its-bar)).`,
   ].join("\n");
 }

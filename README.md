@@ -12,11 +12,30 @@ a step moves to auto only when a named person decides so on that evidence; after
 checks keep measuring it, and each new version is judged on its own.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/illustrative-dark.svg">
-  <img src="docs/img/illustrative-light.svg" alt="Illustrative chart of one AI step over time. The share of runs needing a person falls from most to few, rises briefly when a second version adds a check, then falls again; runs that passed the checks and were still wrong stay near none. The step is promoted to auto, and spot checks continue after.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/methodology-dark.svg">
+  <img src="docs/assets/methodology-light.svg" alt="Illustrative chart, not measured data. One AI step across eight versions, each marked as an execution change (improved prompt, more reasoning, smaller model) or a validation change (added check, added judgment question). Before promotion, at assist, a person reviews all output; after it, at auto, a person reviews only flagged output. Unflagged output requiring correction falls from about 12 percent to near zero before promotion. Output flagged for review rises when checks are added and falls with execution changes, ending under 20 percent.">
 </picture>
 
-_Illustrative, not data: the shape stillpoint is built to produce. The measured results are in
+- **Output flagged for review** (blue): output a person has to look at. At auto, it's the only
+  output a person sees, apart from spot checks of clean output.
+- **Unflagged output requiring correction** (orange): output that passed every check but still
+  needed a fix. Every correction becomes a test case. A person promotes the step to auto once
+  this has stayed near zero across enough runs.
+- **Validation changes** add a check or a judgment question. They usually raise the blue line and
+  lower the orange: what reviewers used to catch now gets flagged first.
+- **Execution changes** improve the step itself. Each one is tested against the cases earlier
+  reviews captured before it ships, so the blue line keeps falling after auto.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/model-cost-dark.svg">
+  <img src="docs/assets/model-cost-light.svg" alt="Illustrative chart, not measured data. Model cost per run for the same AI step and versions as the chart above, compared with the first version. Cost holds at 1 times through the first prompt change and the added check, rises to about 1.6 times with more reasoning and about 1.9 times with an added judgment question, holds through promotion to auto and the next prompt change, then falls to about 0.7 times when a smaller model takes over.">
+</picture>
+
+Execution changes also move cost. More reasoning and an added judgment question cost more per run
+while the step is being proven. After auto, a smaller model takes over only once it reproduces
+the accepted answers on the captured cases.
+
+_Both charts are illustrative, not measured data. The measured results are in
 [outcomes](docs/outcomes.md)._
 
 ## What a check catches
@@ -24,9 +43,9 @@ _Illustrative, not data: the shape stillpoint is built to produce. The measured 
 <!-- exhibit:freight:start -->
 An agent drafts an invoice from a purchase order. The PO is $5,000.00 and includes freight; the estimate quotes $300.00 of freight.
 
-| Passed the schema, still wrong                  | Stopped by code                                                    | Fixed in review                |
-| ----------------------------------------------- | ------------------------------------------------------------------ | ------------------------------ |
-| Freight $300.00, total $4,800.00, citing the PO | `freight_already_in_po`, a flag: “The PO already includes freight” | Freight $0.00, total $4,500.00 |
+| Passed the schema, still wrong                  | Stopped by code                                                    | Fixed in review |
+| ----------------------------------------------- | ------------------------------------------------------------------ | --------------- |
+| Freight $300.00, total $4,800.00, citing the PO | `freight_already_in_po`, a flag: “The PO already includes freight” | Freight $0.00   |
 
 A flag sends the run to a person instead of back to the agent. This is a [committed eval run](evals/agent/ledgers/invoice_from_po/run-20261206T190816228Z-024-anthropic-job-004-first.jsonl), where an automated reviewer holding the labeled right values stands in for the person; `npm run replay` judges it again with no key.
 <!-- exhibit:freight:end -->
@@ -39,7 +58,7 @@ from the repository, which builds the package as it installs.
 <!-- Once it's on npm: npm install stillpoint zod better-sqlite3 -->
 
 ```sh
-npm install <repository URL> zod better-sqlite3
+npm install git+https://github.com/prof197/stillpoint.git zod better-sqlite3
 ```
 
 A contract names the fields a finished piece of work holds and the checks code runs on them.
@@ -134,27 +153,27 @@ from each of three providers, every run scored from the offer it was reviewed on
 `npm run replay` rebuilds the table from the committed ledgers with no key.
 
 <!-- agent-evals:start -->
-| Contract             | Provider  | Model                               | Passed the checks, still wrong | Caught | False alarm | Good | Nothing scored | Unfinished | Runs | Cost (USD) |
-| -------------------- | --------- | ----------------------------------- | -----------------------------: | -----: | ----------: | ---: | -------------: | ---------: | ---: | ---------: |
-| donor_thank_you@1    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                              0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
-| donor_thank_you@1    | google    | gemini-4-hydrogen, gemini-4-neon    |                              0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.40 |
-| donor_thank_you@1    | openai    | gpt-6-luna, gpt-6.2-sol             |                              0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.07 |
-| donor_thank_you@2    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                              0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
-| donor_thank_you@2    | google    | gemini-4-hydrogen, gemini-4-neon    |                              0 |      0 |           0 |   19 |              0 |          1 |   20 |       0.68 |
-| donor_thank_you@2    | openai    | gpt-6-luna, gpt-6.2-sol             |                              0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.08 |
-| expense_split        | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                              0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
-| expense_split        | google    | gemini-4-hydrogen, gemini-4-neon    |                              0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.51 |
-| expense_split        | openai    | gpt-6-luna, gpt-6.2-sol             |                              0 |      0 |           1 |   19 |              0 |          0 |   20 |       0.06 |
-| invoice_from_po@1    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                              0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.20 |
-| invoice_from_po@1    | google    | gemini-4-hydrogen, gemini-4-neon    |                              0 |      0 |           2 |    5 |              3 |         10 |   20 |       0.19 |
-| invoice_from_po@1    | openai    | gpt-6-luna, gpt-6.2-sol             |                              0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.10 |
-| invoice_from_po@2    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                              0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.20 |
-| invoice_from_po@2    | google    | gemini-4-hydrogen, gemini-4-neon    |                              0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.61 |
-| invoice_from_po@2    | openai    | gpt-6-luna, gpt-6.2-sol             |                              0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.12 |
-| meeting_action_items | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                              0 |      2 |           5 |   13 |              0 |          0 |   20 |       0.21 |
-| meeting_action_items | google    | gemini-4-hydrogen, gemini-4-neon    |                              0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.69 |
-| meeting_action_items | openai    | gpt-6-luna, gpt-6.2-sol             |                              0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.13 |
-| **Total**            |           |                                     |                              0 |      4 |          40 |  290 |             15 |         11 |  360 |       4.67 |
+| Contract             | Provider  | Model                               | Unflagged output requiring correction | Caught | False alarm | Good | Nothing scored | Unfinished | Runs | Cost (USD) |
+| -------------------- | --------- | ----------------------------------- | ------------------------------------: | -----: | ----------: | ---: | -------------: | ---------: | ---: | ---------: |
+| donor_thank_you@1    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
+| donor_thank_you@1    | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.40 |
+| donor_thank_you@1    | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.07 |
+| donor_thank_you@2    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
+| donor_thank_you@2    | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           0 |   19 |              0 |          1 |   20 |       0.68 |
+| donor_thank_you@2    | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.08 |
+| expense_split        | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
+| expense_split        | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.51 |
+| expense_split        | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           1 |   19 |              0 |          0 |   20 |       0.06 |
+| invoice_from_po@1    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.20 |
+| invoice_from_po@1    | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           2 |    5 |              3 |         10 |   20 |       0.19 |
+| invoice_from_po@1    | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.10 |
+| invoice_from_po@2    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.20 |
+| invoice_from_po@2    | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.61 |
+| invoice_from_po@2    | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.12 |
+| meeting_action_items | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      2 |           5 |   13 |              0 |          0 |   20 |       0.21 |
+| meeting_action_items | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.69 |
+| meeting_action_items | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.13 |
+| **Total**            |           |                                     |                                     0 |      4 |          40 |  290 |             15 |         11 |  360 |       4.67 |
 
 A full run of each contract's latest version, 240 runs in 263 attempts, cost $3.57 at the list prices it used, under the $40.00 spend cap. With the 120 runs of earlier versions, the table's 360 runs in 393 attempts cost $4.67.
 <!-- agent-evals:end -->
@@ -162,8 +181,8 @@ A full run of each contract's latest version, 240 runs in 263 attempts, cost $3.
 Read from the same ledgers by `npm run evidence`:
 
 <!-- outcomes-headline:start -->
-- **Passed the checks, still wrong:** 0 of 291 clean runs, judged against labeled right values across 35 populations of live eval runs ([why that isn't enough to promote any of them](docs/outcomes.md#promotion-cases-on-the-eval-ledgers)).
-- **Runs needing a person:** 58 of 349 finished runs drew a finding that sends them to a person even at auto ([per population](docs/outcomes.md#the-two-numbers-on-the-eval-data)).
+- **Unflagged output requiring correction:** 0 of 291 clean runs, judged against labeled right values across 35 populations of live eval runs ([why that isn't enough to promote any of them](docs/outcomes.md#promotion-cases-on-the-eval-ledgers)).
+- **Output flagged for review:** 58 of 349 finished runs, each with a finding that sends it to a person even at auto ([per population](docs/outcomes.md#the-two-numbers-on-the-eval-data)).
 - **Passed the schema, still wrong:** 18 first offers, of which the checks beyond the schema stopped 18 ([the gate comparison](docs/outcomes.md#the-gate-comparison-against-its-bar)).
 <!-- outcomes-headline:end -->
 

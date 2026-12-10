@@ -56,7 +56,7 @@ export function evidencePage({ built, rows, results, ledgersHref }: PageInput): 
     const line =
       row === undefined
         ? "No reviewed runs."
-        : `${row.clean} clean of ${row.runs} reviewed · ${row.checkMisses} passed the checks, still wrong${row.upperBound === undefined ? "" : ` (at most ${percent(row.upperBound)})`} · ${row.needPerson} needed a person`;
+        : `${row.clean} clean of ${row.runs} reviewed · ${row.checkMisses} needed correction${row.upperBound === undefined ? "" : ` (at most ${percent(row.upperBound)})`} · ${row.needPerson} flagged for review`;
     return `<details id="${anchor(summary.population)}"><summary><strong>${escapeHtml(title)}</strong> <span class="muted">${escapeHtml(line)}</span></summary><h3>The runs</h3>${runList}<h3>The promotion case</h3><pre>${escapeHtml(formatCase(shown).join("\n"))}</pre></details>`;
   });
 
@@ -88,12 +88,12 @@ svg{max-width:100%;height:auto}dt{font-weight:600}dd{margin:0 0 8px 0}
 <p class="muted">Every number here is built from the committed agent-eval ledgers, read at ${escapeHtml(built.report.at)}, the last instant they record. <code>npm run evidence</code> rebuilds this page; CI fails when the committed copy is stale. The inputs are synthetic, written for the examples.</p>
 <h2>The two numbers</h2>
 <dl>
-<dt>Passed the checks, still wrong</dt><dd>A clean run, one auto would have settled unread, that a reviewer then changed or rejected: only a person caught it. The line beside each dot is the case's own bound, the most this share could be at 95% confidence, given how few clean runs there are.</dd>
-<dt>Runs needing a person</dt><dd>Runs whose final offer carries a flag or a judgment finding, so they would wait for a person even at auto. Adding a check or a judgment can raise it; nothing here lowers it by letting more misses through.</dd>
+<dt>Unflagged output requiring correction</dt><dd>The check misses: clean runs, ones auto would have settled unread, that a reviewer then changed or rejected, so only a person caught them. The line beside each dot is the case's own bound, the most this share could be at 95% confidence, given how few clean runs there are.</dd>
+<dt>Output flagged for review</dt><dd>Runs whose final offer carries a flag or a judgment finding, so they would wait for a person even at auto. Adding a check or a judgment can raise it; nothing here lowers it by letting more misses through.</dd>
 </dl>
 ${measuredChart(rows, "auto")}
 <h2>Per population</h2>
-<table><thead><tr><th>Contract</th><th>Provider</th><th>Model</th><th>Rung</th><th class="n">Runs</th><th class="n">Clean</th><th class="n">Passed the checks, still wrong</th><th class="n">At most, at 95%</th><th class="n">Needed a person</th><th>Rests on</th></tr></thead><tbody>${summaryRows}</tbody></table>
+<table><thead><tr><th>Contract</th><th>Provider</th><th>Model</th><th>Rung</th><th class="n">Runs</th><th class="n">Clean</th><th class="n">Needed correction</th><th class="n">At most, at 95%</th><th class="n">Flagged for review</th><th>Rests on</th></tr></thead><tbody>${summaryRows}</tbody></table>
 <h2>Each case and its runs</h2>
 ${sections.join("\n")}
 </body>

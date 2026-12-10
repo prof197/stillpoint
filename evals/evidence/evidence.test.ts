@@ -6,28 +6,8 @@ import { describe, expect, it } from "vitest";
 import { LEDGERS_DIR } from "../agent/results.ts";
 import { evidenceCommand, evidenceOutputs } from "./command.ts";
 import { attendeeExhibit, dollars, freightExhibit } from "./exhibits.ts";
-import { illustrativeChart, SERIES } from "./illustrative.ts";
-import { type MeasuredRow, measuredChart } from "./measured.ts";
+import { compactChart, compactRows, type MeasuredRow, measuredChart } from "./measured.ts";
 import { headlineBlock, quickstartBlock, statusBlock } from "./readme.ts";
-
-describe("the illustrative chart", () => {
-  for (const theme of ["light", "dark"] as const) {
-    it(`says it's illustrative inside the ${theme} image and prints no number`, () => {
-      const svg = illustrativeChart(theme);
-      expect(svg).toContain("ILLUSTRATIVE");
-      expect(svg).toContain('<title id="title">Illustrative');
-      // Digits belong to the markup's attributes, never to text a reader sees as a measure.
-      const text = svg.replace(/<style>.*?<\/style>/s, "");
-      const shown = [...text.matchAll(/>([^<]+)</g)].map((match) => match[1] ?? "").join(" ");
-      // Version names are the only digits allowed: they label the bump, not a measurement.
-      expect(shown.replaceAll(/version \d/g, "")).not.toMatch(/\d/);
-    });
-  }
-
-  it("holds check misses under runs needing a person at every point", () => {
-    for (const point of SERIES) expect(point.miss).toBeLessThan(point.person);
-  });
-});
 
 describe("the measured chart", () => {
   const row = (over: Partial<MeasuredRow>): MeasuredRow => ({
@@ -50,10 +30,8 @@ describe("the measured chart", () => {
 
   it("titles each mark with its counts and says whose reviews the bound reads", () => {
     const svg = measuredChart([row({}), noBound(row({ model: "n", clean: 0 }))], "light");
-    expect(svg).toContain(
-      "0 of 8 clean runs passed the checks and were still wrong; at most 31.2%",
-    );
-    expect(svg).toContain("2 of 10 runs needed a person");
+    expect(svg).toContain("0 of 8 clean runs needed correction; at most 31.2%");
+    expect(svg).toContain("2 of 10 runs were flagged for review");
     expect(svg).toContain("no clean run");
     expect(svg).toContain("No population has been promoted.");
     expect(svg).toContain("no person has reviewed these runs");
@@ -67,6 +45,37 @@ describe("the measured chart", () => {
     expect(svg).toContain("1 of 2 populations are at auto.");
     expect(svg).toContain("1 of 2 bounds read people's reviews");
   });
+
+  it("colors check misses orange and flagged output blue, as the README's charts do", () => {
+    const svg = measuredChart([row({})], "light");
+    expect(svg).toContain(".miss{fill:#f47230}");
+    expect(svg).toContain(".person{fill:#257de0}");
+  });
+
+  it("compacts each contract version to the range across its models, leaving out replayed rows", () => {
+    const compact = compactRows([
+      row({ model: "a", clean: 10, upperBound: 0.259, needPerson: 0 }),
+      row({ model: "b", clean: 6, upperBound: 0.393, needPerson: 4 }),
+      row({ contract: "c@2", replayedFrom: [1] }),
+    ]);
+    expect(compact).toEqual([
+      {
+        contract: "c@1",
+        models: 2,
+        miss: [0, 0],
+        bound: [0.259, 0.393],
+        flagged: [0, 0.4],
+        clean: [6, 10],
+        byPeople: 0,
+        promoted: 0,
+      },
+    ]);
+    const svg = compactChart(compact, "light");
+    expect(svg).toContain("2 models, 6 to 10 clean runs each");
+    expect(svg).toContain("the 95% bound runs 25.9% to 39.3% across models");
+    expect(svg).toContain("0.0% to 40.0% of runs flagged for review");
+    expect(svg).not.toContain("c@2");
+  });
 });
 
 describe("the exhibits, read from committed runs", () => {
@@ -77,7 +86,9 @@ describe("the exhibits, read from committed runs", () => {
     expect(shown).toContain("The PO is $5,000.00 and includes freight");
     expect(shown).toContain("| Freight $300.00, total $4,800.00, citing the PO |");
     expect(shown).toContain("`freight_already_in_po`, a flag: “The PO already includes freight”");
-    expect(shown).toContain("| Freight $0.00, total $4,500.00 |");
+    // The total's correction was a label withdrawn after the run, so the fix shows freight alone.
+    expect(shown).toMatch(/\| Freight \$0\.00 \|$/m);
+    expect(shown).not.toContain("$4,500.00");
   });
 
   it("shows an owner who wasn't at the meeting, and the agent's own fix", () => {

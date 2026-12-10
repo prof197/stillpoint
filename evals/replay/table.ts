@@ -172,7 +172,7 @@ export function renderTable(results: readonly RunResult[]): string {
       "Contract",
       "Provider",
       "Model",
-      "Passed the checks, still wrong",
+      "Unflagged output requiring correction",
       "Caught",
       "False alarm",
       "Good",

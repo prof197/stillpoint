@@ -10,8 +10,7 @@ import { promotionCases } from "../promotion/cases.ts";
 import { committedPromotionFiles } from "../promotion/command.ts";
 import { withBlock } from "../replay/table.ts";
 import { attendeeExhibit, freightExhibit, oneCentExhibit, rebased } from "./exhibits.ts";
-import { illustrativeChart } from "./illustrative.ts";
-import { measuredChart, measuredRows } from "./measured.ts";
+import { compactChart, compactRows, measuredRows } from "./measured.ts";
 import { evidencePage } from "./page.ts";
 import { headlineBlock, quickstartBlock, statusBlock } from "./readme.ts";
 import { THEMES } from "./svg.ts";
@@ -66,8 +65,10 @@ const ROOT = new URL("../../", import.meta.url);
 const at = (path: string) => fileURLToPath(new URL(path, ROOT));
 
 /**
- * Every file the evidence builds: the README's illustrative chart, the measured chart that
- * outcomes shows, each in a light and a dark file, and the evidence page.
+ * Every file the evidence builds: the compact measured chart that outcomes shows, in a light
+ * and a dark file; the evidence page, with the full chart inline; and the generated blocks in
+ * the README, how-it-works and outcomes. The README's illustrative charts aren't built: they're
+ * static files under docs/assets/, since no data lies behind them.
  */
 export async function evidenceOutputs(): Promise<Output[]> {
   const files = await committedPromotionFiles();
@@ -88,12 +89,8 @@ export async function evidenceOutputs(): Promise<Output[]> {
   const ledgersHref = `${relative(dirname(page), files.ledgersDir)}/`;
   return [
     ...THEMES.map((theme) => ({
-      file: at(`docs/img/illustrative-${theme}.svg`),
-      content: illustrativeChart(theme),
-    })),
-    ...THEMES.map((theme) => ({
       file: at(`docs/img/measured-${theme}.svg`),
-      content: measuredChart(rows, theme),
+      content: compactChart(compactRows(rows), theme),
     })),
     { file: page, content: evidencePage({ built, rows, results, ledgersHref }) },
     { file: readme, block: "exhibit:freight", inner: freightExhibit(files.ledgersDir) },

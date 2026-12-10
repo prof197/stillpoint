@@ -110,6 +110,8 @@ export function freightExhibit(ledgersDir: string): string {
   );
   const review = events.find((event) => event.type === "reviewed");
   if (review?.type !== "reviewed") throw new Error("No review");
+  // Only freight's correction is shown: the review also corrected the total, but that label was
+  // withdrawn after the run, since the input doesn't say which lines this invoice bills.
   const after = (field: string) =>
     z.number().parse(review.changes.find((c) => c.field === field)?.after);
   return [
@@ -117,7 +119,7 @@ export function freightExhibit(ledgersDir: string): string {
     "",
     "| Passed the schema, still wrong | Stopped by code | Fixed in review |",
     "| --- | --- | --- |",
-    `| Freight ${dollars(values.freightCents)}, total ${dollars(values.totalCents)}${citesPo ? ", citing the PO" : ""} | ${stoppedBy(finding(first, "freight_already_in_po"))} | Freight ${dollars(after("freightCents"))}, total ${dollars(after("totalCents"))} |`,
+    `| Freight ${dollars(values.freightCents)}, total ${dollars(values.totalCents)}${citesPo ? ", citing the PO" : ""} | ${stoppedBy(finding(first, "freight_already_in_po"))} | Freight ${dollars(after("freightCents"))} |`,
     "",
     `A flag sends the run to a person instead of back to the agent. This is a [committed eval run](${ledgerLink(contract, runId)}), where an automated reviewer holding the labeled right values stands in for the person; \`npm run replay\` judges it again with no key.`,
   ].join("\n");

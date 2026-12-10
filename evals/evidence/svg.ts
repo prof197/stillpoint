@@ -1,5 +1,5 @@
 /**
- * What the charts share: two themes, one per GitHub color scheme, and escaping. A README image
+ * What the measured charts share: two themes, one per GitHub color scheme, and escaping. A README image
  * can't follow GitHub's theme setting from inside one file, since a media query in an SVG reads
  * the operating system's, so each chart is written once per theme and a `<picture>` picks one.
  * The page inlines a third form, `auto`, whose colors follow the browser.
@@ -13,31 +13,33 @@ interface Palette {
   readonly muted: string;
   readonly grid: string;
   readonly axis: string;
-  /** Check misses: the number held near zero. */
+  /** Unflagged output requiring correction, the check misses: the number held near zero. */
   readonly miss: string;
-  /** Runs needing a person: the number that comes down. */
+  /** Output flagged for review: the number that comes down. */
   readonly person: string;
 }
 
 // The two series colors are the first two slots of a categorical palette checked for color
-// blindness on both surfaces; orange sits just under 3:1 on white, so every series also carries
-// a direct text label. Backgrounds stay transparent, so the image sits on GitHub's own page.
+// blindness on both surfaces, assigned as the README's illustrative chart assigns them: orange
+// for check misses, blue for flagged output. Orange sits just under 3:1 on white, so every
+// series also carries a direct text label. Backgrounds stay transparent, so the image sits on
+// GitHub's own page.
 const PALETTES: Record<Theme, Palette> = {
   light: {
     text: "#191919",
     muted: "#666666",
     grid: "#e6e6e6",
     axis: "#bdbdbd",
-    miss: "#257de0",
-    person: "#f47230",
+    miss: "#f47230",
+    person: "#257de0",
   },
   dark: {
     text: "#efefef",
     muted: "#9c9c9c",
     grid: "#2e2e2e",
     axis: "#5c5c5c",
-    miss: "#338ced",
-    person: "#e76624",
+    miss: "#e76624",
+    person: "#338ced",
   },
 };
 
