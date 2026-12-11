@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -81,14 +82,27 @@ function importsOf(file: string): string[] {
   return [...text.matchAll(IMPORT)].map((m) => m[1] ?? m[2] ?? m[3] ?? "");
 }
 
-/** Every module an entry loads through relative imports, the entry included. */
+const TYPE_ONLY = /^\s*(?:import|export)\s+type\b/;
+
+/**
+ * The imports that load when the module does: no dynamic import, which loads only when its
+ * line runs, and no type-only import, which the build erases.
+ */
+function loadedOnImport(file: string): string[] {
+  const text = readFileSync(file, "utf8");
+  return [...text.matchAll(IMPORT)].flatMap((m) =>
+    m[2] !== undefined || TYPE_ONLY.test(m[0]) ? [] : [m[1] ?? m[3] ?? ""],
+  );
+}
+
+/** Every module that loads when the entry does, through relative imports, the entry included. */
 function reachable(entry: string): Set<string> {
   const seen = new Set<string>();
   const queue = [entry];
   for (let file = queue.pop(); file !== undefined; file = queue.pop()) {
     if (seen.has(file)) continue;
     seen.add(file);
-    for (const specifier of importsOf(file)) {
+    for (const specifier of loadedOnImport(file)) {
       if (specifier.startsWith(".")) queue.push(resolve(dirname(file), specifier));
     }
   }
@@ -200,6 +214,23 @@ describe("the layering rule", () => {
     expect(loadsDriver("src/ledger/sqlite/index.ts")).toEqual([
       "src/ledger/sqlite/better-sqlite3.ts",
     ]);
+  });
+
+  it("follows only the imports that load with the module", () => {
+    const dir = mkdtempSync(join(tmpdir(), "layering-"));
+    try {
+      writeFileSync(
+        join(dir, "entry.ts"),
+        'import type { T } from "./typed.ts";\nexport type { U } from "./typed2.ts";\nimport { a } from "./a.ts";\nexport async function load() {\n  return import("./lazy.ts");\n}\n',
+      );
+      for (const name of ["typed", "typed2", "a", "lazy"]) {
+        writeFileSync(join(dir, `${name}.ts`), "export {};\n");
+      }
+      const names = [...reachable(join(dir, "entry.ts"))].map((file) => relative(dir, file));
+      expect(names.sort()).toEqual(["a.ts", "entry.ts"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("reads every form of import", () => {

@@ -120,16 +120,6 @@ export async function run(
 /** The ledger file a run given no api records to, in the working directory, as the CLI's is. */
 export const DEFAULT_LEDGER = "stillpoint.db";
 
-/** What the default ledger needs of the SQLite entry, which it loads only when a run needs it. */
-interface SqliteEntry {
-  readonly SqliteLedger: { open(path: string): Ledger & { close(): void } };
-}
-
-// The SQLite entry, by a name the import below doesn't spell out, so the main entry's static
-// graph of imports, which test/layering.test.ts walks, leaves out the driver this loads only at
-// a run given no api. The build rewrites the extension where the import runs.
-const SQLITE_ENTRY = "../ledger/sqlite/index.ts";
-
 interface DefaultLedger {
   readonly ledger: Ledger & { close(): void };
   // One loop per contract object, so two versions of one contract each get theirs: a loop
@@ -171,9 +161,10 @@ async function defaultLoop(contract: AnyContract): Promise<RunApi> {
 async function openDefault(): Promise<DefaultLedger> {
   // Resolved now, not on import, so a program that changes directory first records there.
   const path = resolve(process.cwd(), DEFAULT_LEDGER);
-  let sqlite: SqliteEntry;
+  let sqlite: typeof import("../ledger/sqlite/index.ts");
   try {
-    sqlite = (await import(SQLITE_ENTRY)) as SqliteEntry;
+    // Imported here, not at the top, so the native driver loads only for a run given no api.
+    sqlite = await import("../ledger/sqlite/index.ts");
   } catch (error) {
     if ((error as { code?: unknown }).code !== "ERR_MODULE_NOT_FOUND") throw error;
     throw new Error(
