@@ -362,7 +362,12 @@ describe("the case's replay row", () => {
       runId: "r-4",
       of: { runId: "run-d", reviewSeq: 5 },
       fields: ["tone"],
+      judgedWrong: { by: reviewer.name, fields: ["tone"] },
     });
+    // A person's call reads apart from a field that differed from the accepted value.
+    expect(formatCase(overruled)).toContain(
+      `  r-4 (case run-d review 5): judged wrong by ${reviewer.name} at tone`,
+    );
   });
 
   it("is absent until a pass is recorded, and the hash covers it", async () => {

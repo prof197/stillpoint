@@ -866,7 +866,7 @@ describe("buildCase: coverage, the table and the instant", () => {
     const lines = formatCase(await buildCase(ledger, P1, options([v1])));
     const order = [
       "Agreement, people (reviewer-one): 1 of 1 clean run approved unchanged; at least 5.0% at 95% confidence",
-      "1 clean run, all live: no earlier version of the contract has runs in this population.",
+      "1 clean run, all live: no earlier version has runs in this population.",
       "Moved by replay: none",
       "Settled unread at auto:",
       "  checked by nothing: note",

@@ -413,15 +413,24 @@ async function replayRow(
       waiting += 1;
       continue;
     }
-    const wrong = [
-      ...automated.fields.filter((score) => score.outcome === "differed"),
-      ...(fresh.length > 0 ? (person?.fields ?? []) : []).filter(
-        (score) => score.outcome === "wrong",
-      ),
-    ].map((score) => score.field);
+    const differed = automated.fields
+      .filter((score) => score.outcome === "differed")
+      .map((score) => score.field);
+    const judgedWrong = (fresh.length > 0 ? (person?.fields ?? []) : [])
+      .filter((score) => score.outcome === "wrong")
+      .map((score) => score.field);
+    const wrong = [...differed, ...judgedWrong];
     if (wrong.length === 0) agreed += 1;
     else {
-      disagreed.push({ runId, of: { runId: of.runId, reviewSeq: of.reviewSeq }, fields: wrong });
+      disagreed.push({
+        runId,
+        of: { runId: of.runId, reviewSeq: of.reviewSeq },
+        fields: wrong,
+        // A person's call reads apart from a difference: one is a judgment, the other a fact.
+        ...(judgedWrong.length === 0 || person === undefined
+          ? {}
+          : { judgedWrong: { by: person.by.name, fields: judgedWrong } }),
+      });
     }
   }
   // A case not replayable left no run here, but its own run may be in this ledger.
@@ -931,7 +940,9 @@ function carryoverLine(
     );
   } else if (stop === undefined) {
     parts.push(
-      `${live} ${plural(live, "clean run")}, all live: no earlier version of the contract has runs in this population.`,
+      live === 0
+        ? "No clean runs: no earlier version has runs in this population."
+        : `${live} ${plural(live, "clean run")}, all live: no earlier version has runs in this population.`,
     );
   } else {
     parts.push(`${live} ${plural(live, "clean run")}, all live.`);

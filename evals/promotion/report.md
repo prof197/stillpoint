@@ -15,7 +15,7 @@ Each population's promotion case, built from the committed agent-eval ledgers al
 
 ### anthropic claude-haiku-5-5
 
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -28,7 +28,7 @@ Against:
 
 ### anthropic claude-sonnet-5-5
 
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -41,7 +41,7 @@ Against:
 
 ### google gemini-4-hydrogen
 
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -54,7 +54,7 @@ Against:
 
 ### google gemini-4-neon
 
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -67,7 +67,7 @@ Against:
 
 ### openai gpt-6-luna
 
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -80,7 +80,7 @@ Against:
 
 ### openai gpt-6.2-sol
 
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -104,7 +104,7 @@ Against:
 
 ### anthropic claude-haiku-5-5
 
-9 clean runs, all live: no earlier version of the contract has runs in this population.
+9 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -119,7 +119,7 @@ Against:
 
 ### anthropic claude-sonnet-5-5
 
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -134,7 +134,7 @@ Against:
 
 ### google gemini-4-hydrogen
 
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -148,7 +148,7 @@ Against:
 
 ### google gemini-4-neon
 
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -163,7 +163,7 @@ Against:
 
 ### openai gpt-6-luna
 
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -180,7 +180,7 @@ Against:
 
 ### openai gpt-6.2-sol
 
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -410,7 +410,7 @@ Against:
 
 ### anthropic claude-haiku-5-5
 
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -423,7 +423,7 @@ Against:
 
 ### anthropic claude-sonnet-5-5
 
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -436,7 +436,7 @@ Against:
 
 ### google gemini-4-hydrogen
 
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -449,7 +449,7 @@ Against:
 
 ### google gemini-4-neon
 
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -462,7 +462,7 @@ Against:
 
 ### openai gpt-6-luna
 
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -475,7 +475,7 @@ Against:
 
 ### openai gpt-6.2-sol
 
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -501,7 +501,7 @@ Against:
 
 ### anthropic claude-haiku-5-5
 
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 
 For:
 
@@ -565,7 +565,7 @@ Against:
 
 ### openai gpt-6-luna
 
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 
 For:
 
@@ -614,7 +614,7 @@ Against:
 
 ### anthropic claude-haiku-5-5
 
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -627,7 +627,7 @@ Against:
 
 ### anthropic claude-sonnet-5-5
 
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -641,7 +641,7 @@ Against:
 
 ### google gemini-4-hydrogen
 
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -654,7 +654,7 @@ Against:
 
 ### google gemini-4-neon
 
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 
 For:
 
@@ -667,7 +667,7 @@ Against:
 
 ### openai gpt-6-luna
 
-6 clean runs, all live: no earlier version of the contract has runs in this population.
+6 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -681,7 +681,7 @@ Against:
 
 ### openai gpt-6.2-sol
 
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -721,7 +721,7 @@ Against:
 
 ### anthropic claude-haiku-5-5
 
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 
 For:
 
@@ -789,7 +789,7 @@ Against:
 
 ### openai gpt-6-luna
 
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 
 For:
 
@@ -826,7 +826,7 @@ Against:
 
 ### anthropic claude-haiku-5-5
 
-6 clean runs, all live: no earlier version of the contract has runs in this population.
+6 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -839,7 +839,7 @@ Against:
 
 ### anthropic claude-sonnet-5-5
 
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -852,7 +852,7 @@ Against:
 
 ### google gemini-4-hydrogen
 
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -865,7 +865,7 @@ Against:
 
 ### google gemini-4-neon
 
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -878,7 +878,7 @@ Against:
 
 ### openai gpt-6-luna
 
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -891,7 +891,7 @@ Against:
 
 ### openai gpt-6.2-sol
 
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 For:
 
@@ -917,7 +917,7 @@ Against:
 
 ### anthropic claude-haiku-5-5
 
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 
 For:
 
@@ -982,7 +982,7 @@ Against:
 
 ### openai gpt-6-luna
 
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 
 For:
 
@@ -1029,7 +1029,7 @@ donor_thank_you version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -1076,7 +1076,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 27d68f7c51b0d1e21899937a15d6760ecce4696bf1e5ae3c4ac828f600e0cd98
+Case d7fb2fa7025e376b8c58450fc4e491c979b1228afbd2e033595fe576ee5f1074
 ```
 
 ### donor_thank_you@1 anthropic claude-sonnet-5-5
@@ -1087,7 +1087,7 @@ donor_thank_you version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -1134,7 +1134,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 08e561722f34a7fbc9bf84ba8dffa80f21494ccf2bc0f6a94b5659b30479fa51
+Case 948fdba6bcc65e28b2955ad52e21c2be214fd9a25999b9da1fda0297241fcd50
 ```
 
 ### donor_thank_you@1 google gemini-4-hydrogen
@@ -1145,7 +1145,7 @@ donor_thank_you version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -1192,7 +1192,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 17bbac99e6c5901fffeb452d68555570f5aba11b00cde5778d397617fca69535
+Case d92eb5d897cf1da44af7501826cc3f8e9a3e2d57ca76f0b07e89aae6fbd3f678
 ```
 
 ### donor_thank_you@1 google gemini-4-neon
@@ -1203,7 +1203,7 @@ donor_thank_you version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -1250,7 +1250,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case af420e166e3c77dec4685fd92653bbf6541a6a7e9c69a69fae1b6fb8adf8e84b
+Case 08971416476d5b83b6d36f67703b59e3d92ad8f1f8f56b57b124d968f07baa0c
 ```
 
 ### donor_thank_you@1 openai gpt-6-luna
@@ -1261,7 +1261,7 @@ donor_thank_you version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -1308,7 +1308,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case b573b885b461b518d51c69e76581a0d112fe8c2c0b6eb99592214b2762812016
+Case 6aa315903006f0d43438a9efa837bc46905d7a28952912a968723c16b4d36166
 ```
 
 ### donor_thank_you@1 openai gpt-6.2-sol
@@ -1319,7 +1319,7 @@ donor_thank_you version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -1366,7 +1366,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case ee43ee1d357c526a221792f86dca81ff79ba7b36c39170cd1d5d585a3ed3753e
+Case 55ec08ca869bde189eec31316a44575eeb1ee87f136ec30f7f6147d65d49bc82
 ```
 
 ### donor_thank_you@2 anthropic claude-haiku-5-5
@@ -1377,7 +1377,7 @@ donor_thank_you version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 9 of 9 clean runs approved unchanged; at least 71.7% at 95% confidence
-9 clean runs, all live: no earlier version of the contract has runs in this population.
+9 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -1433,7 +1433,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 86bc1b19a3000a8541146951eeac41efd5090e9b113088718dd9012e5264246c
+Case 06ecc4e6b5656e564f902aeca1e4d220be1405d59d36d8d441ae0568fd884149
 ```
 
 ### donor_thank_you@2 anthropic claude-sonnet-5-5
@@ -1444,7 +1444,7 @@ donor_thank_you version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -1500,7 +1500,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 799679716c939caa4698380a8511e926a0f6030245787a2ec4017ad4a308b05e
+Case 67d8d17fb0f5cf2bb40efd086246fd08f27fb2d310f3f85e71a0710719f4e1d5
 ```
 
 ### donor_thank_you@2 google gemini-4-hydrogen
@@ -1511,7 +1511,7 @@ donor_thank_you version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -1567,7 +1567,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 398844b18aa801a98cce4f466fc0a80da7de5c6e6f8d611486d4a115ef989983
+Case 55088b4a0b1375488b5ea190dd5c12e607770f56ccea605e2a7203801326f4d5
 ```
 
 ### donor_thank_you@2 google gemini-4-neon
@@ -1578,7 +1578,7 @@ donor_thank_you version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -1634,7 +1634,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 2210248fe7e04e9c51f9b81139bb73a001715b9989b757637f361d582492dce3
+Case 813dd8057d87b6c44c3b93baa59a5d933e886347eaefaf7887e3c0cdccb9e2a4
 ```
 
 ### donor_thank_you@2 openai gpt-6-luna
@@ -1645,7 +1645,7 @@ donor_thank_you version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -1703,7 +1703,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 19f87392d8217b22bec2f31c20334de5db19ed9840a67f1ef5ce5e737e45a3c1
+Case a94671b6c169a94ff67f052242cc1ff732b7351c2b06e6c632949471ebbe1786
 ```
 
 ### donor_thank_you@2 openai gpt-6.2-sol
@@ -1714,7 +1714,7 @@ donor_thank_you version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -1772,7 +1772,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case f521cc6ab464e22e810a650531cfb433c95eceeef1f56d54c7b337bec371d35c
+Case 9c89e60fa5db4324c04862bcdbfc4a0601461b036a31dd38ddc18176a6363313
 ```
 
 ### donor_thank_you@5 anthropic claude-haiku-5-5
@@ -2625,7 +2625,7 @@ expense_split version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -2666,7 +2666,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case f69f9bbfb1383a907f2f7e2b8d206cc4a3903647fcea104e819cbf94dcfef2ad
+Case db382162a175d33d08d589b1e57fbb213a89c615f32d377e580390669fa5621a
 ```
 
 ### expense_split@1 anthropic claude-sonnet-5-5
@@ -2677,7 +2677,7 @@ expense_split version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -2718,7 +2718,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 5503982171564d845fc9b17747d424d48a43c1650d10426b687145464a3ee164
+Case fc99c7bd43772c2b7a25da6876fd0e5bbf8781b1e967e14610cdec2588b82c6c
 ```
 
 ### expense_split@1 google gemini-4-hydrogen
@@ -2729,7 +2729,7 @@ expense_split version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -2770,7 +2770,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 61707b2917eebde228cf8e54a4e693f16819ad7b5524c0d2b3cf3e3c371c770d
+Case 0cdc67d2f844197decaff907662440ea540688bbad3d0a0d364a988a85b94608
 ```
 
 ### expense_split@1 google gemini-4-neon
@@ -2781,7 +2781,7 @@ expense_split version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -2822,7 +2822,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 2e6d2b68d502931a7106a2d20784f8cab5006aea5d1c35ffde1319334e71f4b5
+Case a7e83b1106b3f23804a833d2e231dc68924ea3c69abacb9e5d07d9c16b85ace2
 ```
 
 ### expense_split@1 openai gpt-6-luna
@@ -2833,7 +2833,7 @@ expense_split version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -2874,7 +2874,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case bb3b99a9e42c35d215940d7b57d4716e74b0cd67dbffdda8870acac1ca60c0f0
+Case 6b555e132a8916de296b66a5e9b345aa6aa201b05ca68131e26cacf963d88f1c
 ```
 
 ### expense_split@1 openai gpt-6.2-sol
@@ -2885,7 +2885,7 @@ expense_split version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
-10 clean runs, all live: no earlier version of the contract has runs in this population.
+10 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -2926,7 +2926,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case c9bc8343f98d2e415b65bd6c14fe2717a0efb242550b2a2153f14a71386e0b4c
+Case 471763d423682fd603ace0a2b2ebfad33c58f87daf14c86f3b3b0e417b0f6be8
 ```
 
 ### expense_split@2 anthropic claude-haiku-5-5
@@ -2936,7 +2936,7 @@ Promotion case for expense_split@2 fulfiller=anthropic_agent@2#1682f4a58f60f40b0
 expense_split version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 Replayed: 60 of 60 captured cases (2026-12-11T15:44:28.012Z, by agent-eval-replay), scored by the automated reviewer "replay", never pooled
   cases from version 1, captured 2026-12-06T18:56:11.409Z to 2026-12-06T20:46:10.068Z
   agreement, replay (automated): 57 of 57 clean replays matched; at least 94.9% at 95% confidence
@@ -2976,7 +2976,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case a3e15e9de2af3625dabcfd3e2f4f43f8b550ba18cec8729905f7b873362b4fcd
+Case 115992486020a45909075e101e2fdb4146c4ba217c91d0e7105e47efbaadd1a5
 ```
 
 ### expense_split@2 anthropic claude-haiku-5-5
@@ -3194,7 +3194,7 @@ Promotion case for expense_split@2 fulfiller=openai_agent@2#28ea1500654701f61ea7
 expense_split version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 Replayed: 60 of 60 captured cases (2026-12-11T15:54:14.217Z, by agent-eval-replay), scored by the automated reviewer "replay", never pooled
   cases from version 1, captured 2026-12-06T18:56:11.409Z to 2026-12-06T20:46:10.068Z
   agreement, replay (automated): 28 of 28 clean replays matched; at least 89.9% at 95% confidence
@@ -3234,7 +3234,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case ead98456fa71725dd65316ed57c4f664dd1eb7e1568977cf3f0f42bdd304d306
+Case 18b2aa09ca56872e08d6b9c77efef577bfd750aa35576f8d3f6bdb2961a45668
 ```
 
 ### expense_split@2 openai gpt-6-luna
@@ -3349,7 +3349,7 @@ invoice_from_po version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -3395,7 +3395,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case a8fb812053fd3b018ff0160c6c3a2b191926efc5cda07681e32f8467d18fa32f
+Case 484ac47dc8babcca00369e91adc2cf665e9949aba543578538962557861decf2
 ```
 
 ### invoice_from_po@1 anthropic claude-sonnet-5-5
@@ -3406,7 +3406,7 @@ invoice_from_po version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -3453,7 +3453,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 6e93c7e1fafa4debb83c7179026182fbb0ceb959238a97bbb380622da71290a5
+Case 97f68539b7492a5fd9c6955a4e8afadf4ab16a49ddb97bb3b9f5c6451a30976d
 ```
 
 ### invoice_from_po@1 google gemini-4-hydrogen
@@ -3464,7 +3464,7 @@ invoice_from_po version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -3510,7 +3510,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 4739702a43360c9a6e8c9180f423a63f7a9cb72f1427737bbe571c884d759abb
+Case 219bbf663fc88eebea322eca3d9cf7e16676b0b57f53c02108d0fed3b2df384a
 ```
 
 ### invoice_from_po@1 google gemini-4-neon
@@ -3520,7 +3520,7 @@ Promotion case for invoice_from_po@1 fulfiller=google_agent@1#75d443568ba92b37eb
 invoice_from_po version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -3559,7 +3559,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 98ba1419e8cdf898fbef9178cefd9ca25bc0eebcb7e377a3ed7757b16ea572bf
+Case c38b271be76b20485eb16b9f5e0b074dbff24a3e26b13ee0816cc241cac14a91
 ```
 
 ### invoice_from_po@1 openai gpt-6-luna
@@ -3570,7 +3570,7 @@ invoice_from_po version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 6 of 6 clean runs approved unchanged; at least 60.7% at 95% confidence
-6 clean runs, all live: no earlier version of the contract has runs in this population.
+6 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -3620,7 +3620,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 739a0f20f1a332312f52dc4b262120311a6f5d945214018133ff901d7dc47f3b
+Case 227d6e6ef9986933586d4dc5f52850c8c639f87420cbac92c210a5f38c6d9e0a
 ```
 
 ### invoice_from_po@1 openai gpt-6.2-sol
@@ -3631,7 +3631,7 @@ invoice_from_po version 1, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
-8 clean runs, all live: no earlier version of the contract has runs in this population.
+8 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -3677,7 +3677,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 86496362716f4fbe5adfeae75d956717751b8db021817e3a22449645c1deae87
+Case fb4c21a315a24c49473a6ea2757493116d8c5effd142a8ac4971675d5e2290f7
 ```
 
 ### invoice_from_po@2 anthropic claude-haiku-5-5
@@ -3748,7 +3748,7 @@ Promotion case for invoice_from_po@2 fulfiller=anthropic_agent@2#1682f4a58f60f40
 invoice_from_po version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 Replayed: 60 of 60 captured cases (2026-12-11T15:44:28.012Z, by agent-eval-replay), scored by the automated reviewer "replay", never pooled
   cases from version 2, captured 2026-12-06T20:49:49.188Z to 2026-12-06T20:57:51.340Z
   agreement, replay (automated): 48 of 48 clean replays matched; at least 93.9% at 95% confidence
@@ -3790,7 +3790,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case f8e78381cb6bbb80a7d2ded0a814814bafbdab4e71add2daeacc8d42f514d437
+Case d678fd67fcb0699418340d0279acec41772e77227ba6905c870081e01e1d9535
 ```
 
 ### invoice_from_po@2 anthropic claude-sonnet-5-5
@@ -4043,7 +4043,7 @@ Promotion case for invoice_from_po@2 fulfiller=openai_agent@2#28ea1500654701f61e
 invoice_from_po version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 Replayed: 60 of 60 captured cases (2026-12-11T15:54:14.217Z, by agent-eval-replay), scored by the automated reviewer "replay", never pooled
   cases from version 2, captured 2026-12-06T20:49:49.188Z to 2026-12-06T20:57:51.340Z
   agreement, replay (automated): 48 of 48 clean replays matched; at least 93.9% at 95% confidence
@@ -4085,7 +4085,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case e0d876e35294faf29fdceaaeedaf136c50ed89347d70c7b92a0fde7f090a58c6
+Case e2b457e31f32ae915840d9d1014379a3d4c164d4e52b81713038ae6393a5f54d
 ```
 
 ### invoice_from_po@2 openai gpt-6.2-sol
@@ -4157,7 +4157,7 @@ meeting_action_items version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 6 of 6 clean runs approved unchanged; at least 60.7% at 95% confidence
-6 clean runs, all live: no earlier version of the contract has runs in this population.
+6 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -4197,7 +4197,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 7c38229f7316debf191f49313ca1294779a3262d5516dfa25e1d6d659ca7bf67
+Case 3ec763fced77e8cab287937a4ee10829c962928a5930b9d3799044da9bb363ad
 ```
 
 ### meeting_action_items@2 anthropic claude-sonnet-5-5
@@ -4208,7 +4208,7 @@ meeting_action_items version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -4248,7 +4248,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 51bcceb88d87a5047aaeba66e826d9ed7e0ea47a69f86592d59b304210167198
+Case 6920486c20bb273b8e5da0ae06c699de1d8fa4202e3f63caea6831f8e733efa6
 ```
 
 ### meeting_action_items@2 google gemini-4-hydrogen
@@ -4259,7 +4259,7 @@ meeting_action_items version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -4299,7 +4299,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 350a982b61a39e85bd40bc20e241571c220984a350a60d6296291e4411f8bb51
+Case c107fb5b8054ba3ad5a9c4c10a717d75fe6abcaba0192838e943a01443bc6e4d
 ```
 
 ### meeting_action_items@2 google gemini-4-neon
@@ -4310,7 +4310,7 @@ meeting_action_items version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -4350,7 +4350,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case bc771d64867b56c876b9d864a962edbed1fe949a908b73e8b5d665645fad5315
+Case 94adbc9b4be478bca51c400ef4484b1a397d9736bb1f9d153f376a9be716913f
 ```
 
 ### meeting_action_items@2 openai gpt-6-luna
@@ -4361,7 +4361,7 @@ meeting_action_items version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -4401,7 +4401,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case f1840e4c685f447d9ad21768fc264b31fda53387fa4050c0bd3644e335a7c9bc
+Case fc4c31f7daff2723333e0617f846490fb4e8f7d612faa84c1f88a07e6391f161
 ```
 
 ### meeting_action_items@2 openai gpt-6.2-sol
@@ -4412,7 +4412,7 @@ meeting_action_items version 2, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
-7 clean runs, all live: no earlier version of the contract has runs in this population.
+7 clean runs, all live: no earlier version has runs in this population.
 
 Moved by replay: none
 
@@ -4452,7 +4452,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 4629f259ee2d31d26ecb0ced7ae37c95e49eeaba3e40f8046a6be6480aa44226
+Case db0823de9c04b094d85db825a0fdd9690cee56f58a4919b51419315db4f7bde8
 ```
 
 ### meeting_action_items@3 anthropic claude-haiku-5-5
@@ -4462,7 +4462,7 @@ Promotion case for meeting_action_items@3 fulfiller=anthropic_agent@2#1682f4a58f
 meeting_action_items version 3, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 Replayed: 60 of 60 captured cases (2026-12-11T15:44:28.012Z, by agent-eval-replay), scored by the automated reviewer "replay", never pooled
   cases from version 2, captured 2026-12-06T18:57:54.928Z to 2026-12-06T20:49:33.426Z
   agreement, replay (automated): 33 of 40 clean replays matched; at least 69.6% at 95% confidence
@@ -4508,7 +4508,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 5f3923f325ebe03954b1e0eff4e10d33261e075b3cf70a9c8828b27a9095f1e5
+Case 2cd427132cceab323d8615394b003a45f70b9c9358b4ee5f07f402ad013fdaa3
 ```
 
 ### meeting_action_items@3 anthropic claude-haiku-5-5
@@ -4722,7 +4722,7 @@ Promotion case for meeting_action_items@3 fulfiller=openai_agent@2#28ea150065470
 meeting_action_items version 3, at assist, read at 2026-12-11T15:54:14.218Z
 
 Agreement, people: no clean runs reviewed
-0 clean runs, all live: no earlier version of the contract has runs in this population.
+No clean runs: no earlier version has runs in this population.
 Replayed: 60 of 60 captured cases (2026-12-11T15:54:14.218Z, by agent-eval-replay), scored by the automated reviewer "replay", never pooled
   cases from version 2, captured 2026-12-06T18:57:54.928Z to 2026-12-06T20:49:33.426Z
   agreement, replay (automated): 35 of 42 clean replays matched; at least 71.0% at 95% confidence
@@ -4768,7 +4768,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case e65fbe4d21390fdbe003520828cdeb4528d172323c031c417288420f9df130de
+Case 3333e298bdd254857bc5fafc310b0971498cef26643787b25f4f918212828c7f
 ```
 
 ### meeting_action_items@3 openai gpt-6-luna

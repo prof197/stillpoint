@@ -133,6 +133,11 @@ export interface CaseReplay {
     readonly runId: string;
     readonly of: { readonly runId: string; readonly reviewSeq: number };
     readonly fields: readonly string[];
+    /**
+     * Of those fields, the new ones a person judged wrong, and who: the rest differed from the
+     * case's accepted value. Absent when a person judged none wrong.
+     */
+    readonly judgedWrong?: { readonly by: string; readonly fields: readonly string[] };
   }[];
 }
 

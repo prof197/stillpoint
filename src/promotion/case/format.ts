@@ -260,8 +260,16 @@ function replayLines(replay: PromotionCase["replay"]): string[] {
     );
   }
   for (const run of replay.disagreed) {
+    const judged = new Set(run.judgedWrong?.fields ?? []);
+    const differed = run.fields.filter((field) => !judged.has(field));
+    const parts = [
+      ...(differed.length === 0 ? [] : [`differs at ${differed.join(", ")}`]),
+      ...(run.judgedWrong === undefined
+        ? []
+        : [`judged wrong by ${run.judgedWrong.by} at ${run.judgedWrong.fields.join(", ")}`]),
+    ];
     lines.push(
-      `  ${run.runId} (case ${run.of.runId} review ${run.of.reviewSeq}): differs at ${run.fields.join(", ")}`,
+      `  ${run.runId} (case ${run.of.runId} review ${run.of.reviewSeq}): ${parts.join("; ")}`,
     );
   }
   for (const missed of replay.notReplayable) {
