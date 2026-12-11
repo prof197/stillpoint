@@ -368,7 +368,7 @@ export function reconcile(options: {
     for (const name of Object.keys(lock?.[SECTION[kind]] ?? {})) {
       if (!seen.has(`${kind} ${name}`)) {
         notes.push(
-          `${kind} "${name}" is in ${lockPath} but no module checked exports it; its entry stays, so its version can't start over`,
+          `note: ${kind} "${name}" wasn't among the modules checked, so its entry in ${lockPath} is kept as it is, with its version`,
         );
       }
     }
@@ -460,7 +460,7 @@ export function rehash(options: {
         // Kept as it was: should it come back, its old fingerprint can only fail to match and
         // ask for a new version, never pass a change.
         notes.push(
-          `${kind} "${name}" is in ${lockPath} but no module checked exports it; it keeps its old fingerprint`,
+          `note: ${kind} "${name}" wasn't among the modules checked, so its entry in ${lockPath} keeps its old fingerprint`,
         );
       }
     }

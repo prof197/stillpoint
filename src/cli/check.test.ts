@@ -373,7 +373,7 @@ describe("stillpoint check", () => {
     const result = await check({ "rules.ts": { b: contract("refund", 1, src) } }, ws.lock, true);
     expect(result.problems).toEqual([]);
     expect(result.lines[0]).toBe(
-      `contract "order_total" is in ${ws.lock} but no module checked exports it; its entry stays, so its version can't start over`,
+      `note: contract "order_total" wasn't among the modules checked, so its entry in ${ws.lock} is kept as it is, with its version`,
     );
     expect(JSON.parse(readFileSync(ws.lock, "utf8")).contracts.order_total.version).toBe(4);
     const restarted = { "rules.ts": { a: contract("order_total", 1, src) } };
@@ -595,7 +595,7 @@ describe("stillpoint check --rehash", () => {
     const kept = await check({ "rules.ts": { order } }, ws.lock, false, true);
     expect(kept.problems).toEqual([]);
     expect(kept.lines).toContain(
-      `contract "refund" is in ${ws.lock} but no module checked exports it; it keeps its old fingerprint`,
+      `note: contract "refund" wasn't among the modules checked, so its entry in ${ws.lock} keeps its old fingerprint`,
     );
     expect(JSON.parse(readFileSync(ws.lock, "utf8")).contracts.refund.fingerprint).toBe(
       "a".repeat(64),
