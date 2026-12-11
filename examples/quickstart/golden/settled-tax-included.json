@@ -1,0 +1,27 @@
+{
+  "description": "No tax added for a client whose proposals already include it.",
+  "fixture": "prop-124",
+  "offer": {
+    "values": {
+      "taxCents": 0,
+      "totalCents": 80000
+    },
+    "citations": {
+      "taxCents": [
+        {
+          "source": "client-1"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "proposal-1"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}

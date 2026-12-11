@@ -22,6 +22,11 @@
       "sourceHash": "68cb4e91edd87bb5d96bbc98d5869e758def0512bc59ae881470c6500f84bde5",
       "version": 4
     },
+    "draft_invoice": {
+      "fingerprint": "84003c79ef5736a9a7cb3e72a4d46b5d9a8c7201feb5f42e2b740a87fa84b309",
+      "sourceHash": "0ee04d455f33e4d9a3f81677d93f8b6178cdf8a89f7e8f80cb5b01a7548103ef",
+      "version": 1
+    },
     "expense_split": {
       "fingerprint": "d17feb396cbc0fa58d3e4833341633bdc1097edf86a27811a5688f1fbce5f23e",
       "sourceHash": "8504a2d3a18d59a5a4e81c37874dc6f601dd25797ca487850fcd35e3bdf8a6aa",
@@ -79,6 +84,11 @@
       "fingerprint": "0a9c1b044a3743ef049a7b1cfdb347a058ecd1b43186fddead5fa5ac4b4b0eb2",
       "sourceHash": "93d73658a9f5175f4a8117eca516a3bf5c0c037046842809b50e66a76fda1924",
       "version": 2
+    },
+    "invoice_drafter": {
+      "fingerprint": "4600beeda6732b4f5289ddfc78220b83ced3eb5ccf032edb217d5ca345e8c977",
+      "sourceHash": "3cb21c7e092bfc83f71b587dc4cc581862110703bbed6477f5f76df170e60e2f",
+      "version": 1
     },
     "openai_agent": {
       "earlier": [

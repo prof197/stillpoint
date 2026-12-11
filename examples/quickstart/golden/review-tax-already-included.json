@@ -1,0 +1,33 @@
+{
+  "description": "Tax added on top of a proposal that already includes it.",
+  "fixture": "prop-124",
+  "offer": {
+    "values": {
+      "taxCents": 6400,
+      "totalCents": 86400
+    },
+    "citations": {
+      "taxCents": [
+        {
+          "source": "client-1"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "proposal-1"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": [
+      {
+        "checkId": "taxIncluded",
+        "path": ["taxCents"],
+        "severity": "flag"
+      }
+    ]
+  }
+}

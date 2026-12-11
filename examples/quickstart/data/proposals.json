@@ -1,0 +1,4 @@
+{
+  "prop-123": { "clientId": "client-001", "subtotalCents": 120000 },
+  "prop-124": { "clientId": "client-002", "subtotalCents": 80000 }
+}

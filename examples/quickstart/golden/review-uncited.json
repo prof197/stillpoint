@@ -1,0 +1,27 @@
+{
+  "description": "Right values with no citations: each derived field raises the built-in flag.",
+  "fixture": "prop-123",
+  "offer": {
+    "values": {
+      "taxCents": 9600,
+      "totalCents": 129600
+    },
+    "citations": {}
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": [
+      {
+        "checkId": "derived_has_citation",
+        "path": ["taxCents"],
+        "severity": "flag"
+      },
+      {
+        "checkId": "derived_has_citation",
+        "path": ["totalCents"],
+        "severity": "flag"
+      }
+    ]
+  }
+}

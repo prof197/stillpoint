@@ -1,0 +1,33 @@
+{
+  "description": "Half a cent of tax fails the schema, and validation stops there.",
+  "fixture": "prop-123",
+  "offer": {
+    "values": {
+      "taxCents": 9600.5,
+      "totalCents": 129600
+    },
+    "citations": {
+      "taxCents": [
+        {
+          "source": "client-1"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "proposal-1"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "schema",
+        "path": ["taxCents"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

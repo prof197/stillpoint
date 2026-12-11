@@ -1,0 +1,17 @@
+{
+  "description": "A proposal whose client adds tax at invoice time.",
+  "input": "prop-123",
+  "startedAt": "2026-06-01T09:00:00Z",
+  "lookups": [
+    {
+      "source": "proposal-1",
+      "lookup": "proposal",
+      "args": "prop-123"
+    },
+    {
+      "source": "client-1",
+      "lookup": "client",
+      "args": "client-001"
+    }
+  ]
+}

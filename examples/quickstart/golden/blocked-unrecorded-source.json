@@ -1,0 +1,33 @@
+{
+  "description": "The tax cites a client this run never read.",
+  "fixture": "prop-123",
+  "offer": {
+    "values": {
+      "taxCents": 9600,
+      "totalCents": 129600
+    },
+    "citations": {
+      "taxCents": [
+        {
+          "source": "client-2"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "proposal-1"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "cites_recorded_source",
+        "path": ["taxCents"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

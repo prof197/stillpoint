@@ -1,0 +1,34 @@
+{
+  "description": "A value for a field the contract doesn't have fails the schema.",
+  "fixture": "prop-123",
+  "offer": {
+    "values": {
+      "taxCents": 9600,
+      "totalCents": 129600,
+      "subtotalCents": 120000
+    },
+    "citations": {
+      "taxCents": [
+        {
+          "source": "client-1"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "proposal-1"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "invalid",
+    "route": "blocked",
+    "findings": [
+      {
+        "checkId": "schema",
+        "path": ["subtotalCents"],
+        "severity": "blocker"
+      }
+    ]
+  }
+}

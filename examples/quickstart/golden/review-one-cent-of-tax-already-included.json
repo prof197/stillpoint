@@ -1,0 +1,33 @@
+{
+  "description": "Any tax at all on a proposal that already includes it is flagged.",
+  "fixture": "prop-124",
+  "offer": {
+    "values": {
+      "taxCents": 1,
+      "totalCents": 80001
+    },
+    "citations": {
+      "taxCents": [
+        {
+          "source": "client-1"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "proposal-1"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": [
+      {
+        "checkId": "taxIncluded",
+        "path": ["taxCents"],
+        "severity": "flag"
+      }
+    ]
+  }
+}

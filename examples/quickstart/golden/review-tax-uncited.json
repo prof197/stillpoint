@@ -1,0 +1,28 @@
+{
+  "description": "The tax alone, uncited, raises the built-in flag on that field only.",
+  "fixture": "prop-123",
+  "offer": {
+    "values": {
+      "taxCents": 9600,
+      "totalCents": 129600
+    },
+    "citations": {
+      "totalCents": [
+        {
+          "source": "proposal-1"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "review",
+    "findings": [
+      {
+        "checkId": "derived_has_citation",
+        "path": ["taxCents"],
+        "severity": "flag"
+      }
+    ]
+  }
+}

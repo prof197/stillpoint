@@ -1,0 +1,17 @@
+{
+  "description": "A proposal whose client's proposals already include tax.",
+  "input": "prop-124",
+  "startedAt": "2026-06-01T09:00:00Z",
+  "lookups": [
+    {
+      "source": "proposal-1",
+      "lookup": "proposal",
+      "args": "prop-124"
+    },
+    {
+      "source": "client-1",
+      "lookup": "client",
+      "args": "client-002"
+    }
+  ]
+}

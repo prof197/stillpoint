@@ -1,0 +1,27 @@
+{
+  "description": "Tax added at 8% for a client whose proposals leave it out.",
+  "fixture": "prop-123",
+  "offer": {
+    "values": {
+      "taxCents": 9600,
+      "totalCents": 129600
+    },
+    "citations": {
+      "taxCents": [
+        {
+          "source": "client-1"
+        }
+      ],
+      "totalCents": [
+        {
+          "source": "proposal-1"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "outcome": "valid",
+    "route": "settled",
+    "findings": []
+  }
+}
