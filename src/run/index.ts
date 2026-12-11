@@ -26,6 +26,12 @@ export {
   replayCase,
   tryReplay,
 } from "./replay.ts";
+export {
+  type ReplayCasesOptions,
+  type ReplayedRun,
+  type ReplayPass,
+  replayCases,
+} from "./replays.ts";
 export { type ResumeOptions, resume } from "./resume.ts";
 export {
   closeDefaultLedger,
