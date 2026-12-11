@@ -36,6 +36,7 @@
     "release": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/release.ts",
     "evals": "vitest run --project evals",
     "agent-evals": "node --conditions=source --experimental-strip-types --disable-warning=ExperimentalWarning evals/agent/main.ts",
+    "agent-replays": "node --conditions=source --experimental-strip-types --disable-warning=ExperimentalWarning evals/agent/replays.ts",
     "replay": "node --conditions=source --experimental-strip-types --disable-warning=ExperimentalWarning evals/replay/main.ts",
     "gates": "node --conditions=source --experimental-strip-types --disable-warning=ExperimentalWarning evals/gates/main.ts",
     "promotion": "node --conditions=source --experimental-strip-types --disable-warning=ExperimentalWarning evals/promotion/main.ts",
