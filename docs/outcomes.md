@@ -366,7 +366,8 @@ The passes cost $1.15: $0.52 for the agents' calls and $0.63 for the judgment's,
 <!-- agent-replays:end -->
 
 Every replayed case was replayable. A replay with findings isn't clean, so it isn't scored, as at
-auto it would go to a person. The meeting actions' disagreements are listed in each case: most
+auto it would go to a person. Replays the letter's judgment flagged aren't clean either, which is
+why the two models' clean donor counts differ. The meeting actions' disagreements are listed in each case: most
 are the quote, where the replay quoted another line of the same exchange, such as the answer
 "Yes, November 9." for the question that set the date. The quote is extracted, so it can't be
 declared free and is held word for word; whether another line will do is a person's call,
