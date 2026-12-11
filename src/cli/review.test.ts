@@ -122,7 +122,7 @@ describe("review show", () => {
       "run-001  order_total@2  review",
       "population  order_total@2 label=trial",
       "",
-      "Values (offer 3, by the agent)",
+      "Values (offer 1, by the agent)",
       "  totalCents  5000",
       '    from src-1 (recorded by lookup get_order {"orderId":"order-001"})',
       "  freightCents  0",
@@ -139,7 +139,7 @@ describe("review show", () => {
       "  flag total_is_round at totalCents: total_is_round looks off",
       "  flag qty_sane at lines.0.qty: qty_sane looks off",
       "",
-      "To approve offer 3: stillpoint approve run-001 --by <name> --offer 3",
+      "To approve offer 1: stillpoint approve run-001 --by <name> --offer 1",
     ]);
   });
 
@@ -155,7 +155,7 @@ describe("review show", () => {
     });
     await handlers.reviewShow({ db: "queue.db", runId: "run-001" });
     expect(lines.slice(3, 9)).toEqual([
-      "Values (offer 3, by the agent)",
+      "Values (offer 1, by the agent)",
       "  totalCents  5000",
       "    from src-9 (a source this run never recorded)",
       "  freightCents  0",
@@ -201,7 +201,7 @@ describe("review show", () => {
       history: [...run.history, correction],
     });
     await handlers.reviewShow({ db: "queue.db", runId: "run-001" });
-    expect(lines).toContain("Values (offer 5, by reviewer-one)");
+    expect(lines).toContain("Values (offer 2, by reviewer-one)");
     expect(lines).toContain("    from note-1 (supplied by the agent)");
     expect(lines.join("\n")).not.toMatch(/To approve/);
   });
@@ -218,14 +218,14 @@ describe("review show on a judged run", () => {
       "  info  judgment (on register)  letter  The letter is formal",
       "",
       "Judgment",
-      "  offer 3  synthetic/judge-1  answered, $0.0120",
-      "  offer 6  synthetic/judge-1  answered from the cache, $0.0000",
+      "  offer 1  synthetic/judge-1  answered, $0.0120",
+      "  offer 2  synthetic/judge-1  answered from the cache, $0.0000",
       "  Pass --contracts with the run's contract to see each question and how to answer it.",
       "",
       "Revised",
-      "  sent back at offer 3",
+      "  sent back at offer 1",
       "    flag  judgment (on namesDonor)  letter  The letter doesn't name the donor [the agent may revise]",
-      "    changed by offer 6:",
+      "    changed by offer 2:",
       '      letter  "Thank you for your gift." -> "Thank you for your gift, Donor 1."',
       "",
       "Reasons",
@@ -233,8 +233,8 @@ describe("review show on a judged run", () => {
       "  revised: the agent revised against judgment at letter, so a person sees what fired and what changed",
       "  assist: every run in this population waits for a person",
       "",
-      "To approve offer 6: stillpoint approve run-002 --by <name> --offer 6",
-      "To approve it with your own judgment: stillpoint approve run-002 --by <name> --offer 6 --answer <question>=<value> --contracts <modules...>",
+      "To approve offer 2: stillpoint approve run-002 --by <name> --offer 2",
+      "To approve it with your own judgment: stillpoint approve run-002 --by <name> --offer 2 --answer <question>=<value> --contracts <modules...>",
     ]);
   });
 
@@ -244,8 +244,8 @@ describe("review show on a judged run", () => {
     await handlers.reviewShow({ db: "queue.db", runId: "run-002", contracts: ["note.ts"] });
     expect(lines.slice(lines.indexOf("Judgment"), lines.indexOf("Revised") - 1)).toEqual([
       "Judgment",
-      "  offer 3  synthetic/judge-1  answered, $0.0120",
-      "  offer 6  synthetic/judge-1  answered from the cache, $0.0000",
+      "  offer 1  synthetic/judge-1  answered, $0.0120",
+      "  offer 2  synthetic/judge-1  answered from the cache, $0.0000",
       "  warmth  How warm is the note? (1 to 3, within 1)",
       "    criteria  What the note does, not how it feels.",
       "    1  Cold.",
@@ -260,7 +260,7 @@ describe("review show on a judged run", () => {
     ]);
     // approve refuses --answer without the contract, so the line carries --contracts.
     expect(lines.at(-1)).toBe(
-      "To approve it with your own judgment: stillpoint approve run-002 --by <name> --offer 6 --answer warmth=<value> --answer register=<value> --answer namesDonor=<value> --contracts <modules...>",
+      "To approve it with your own judgment: stillpoint approve run-002 --by <name> --offer 2 --answer warmth=<value> --answer register=<value> --answer namesDonor=<value> --contracts <modules...>",
     );
   });
 
@@ -293,7 +293,7 @@ describe("review show on a judged run", () => {
       ),
     });
     await handlers.reviewShow({ db: "queue.db", runId: "run-002" });
-    expect(lines).toContain("  offer 6  synthetic/judge-1  failed, $0.0010: Rate limited");
+    expect(lines).toContain("  offer 2  synthetic/judge-1  failed, $0.0010: Rate limited");
   });
 
   it("says when a revision changed nothing", async () => {
@@ -305,6 +305,6 @@ describe("review show on a judged run", () => {
     );
     review.details.set("run-002", { ...run, offerSeq: 3, history });
     await handlers.reviewShow({ db: "queue.db", runId: "run-002" });
-    expect(lines).toContain("    nothing changed by offer 3");
+    expect(lines).toContain("    nothing changed by offer 1");
   });
 });

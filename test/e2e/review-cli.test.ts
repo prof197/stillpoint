@@ -45,6 +45,10 @@ const runs = {
   judged: { runId: "", offerSeq: 0 },
 };
 
+// Each run here makes one offer, which the CLI numbers 1 within its run; the server's offerSeq
+// is the ledger's event number, which also counts the run's start and lookups.
+const ONLY_OFFER = "1";
+
 /** Fills one golden offer through the server's tools and submits it `times` times. */
 async function fill(server: StdioServer, on: Example, id: string, times = 1) {
   const started = await startOverTools(server, on, { id, golden: goldenNamed(on, id) });
@@ -112,30 +116,30 @@ describe("reviewing runs with the CLI", () => {
     );
   });
 
-  it("shows a run with the offer seq an approval names", async () => {
-    const { runId, offerSeq } = runs.clean;
+  it("shows a run with the offer number an approval names, counted within the run", async () => {
+    const { runId } = runs.clean;
     const lines = await cli("review", "show", runId);
     expect(lines[0]).toBe(`${runId}  expense_split@${expenseSplit.version}  review`);
-    expect(lines).toContain(`Values (offer ${offerSeq}, by the agent)`);
+    expect(lines).toContain(`Values (offer ${ONLY_OFFER}, by the agent)`);
     expect(lines).toContain("  assist: every run in this population waits for a person");
     expect(lines.at(-1)).toBe(
-      `To approve offer ${offerSeq}: stillpoint approve ${runId} --by <name> --offer ${offerSeq}`,
+      `To approve offer ${ONLY_OFFER}: stillpoint approve ${runId} --by <name> --offer ${ONLY_OFFER}`,
     );
   });
 
   it("approves the offer a person saw, settling the run", async () => {
-    const { runId, offerSeq } = runs.clean;
-    const lines = await cli("approve", runId, "--offer", String(offerSeq), "--by", REVIEWER);
+    const { runId } = runs.clean;
+    const lines = await cli("approve", runId, "--offer", ONLY_OFFER, "--by", REVIEWER);
     expect(lines[0]).toBe(`${runId} settled by ${REVIEWER}.`);
   });
 
   it("approves a flagged run with a verdict on its flag", async () => {
-    const { runId, offerSeq } = runs.flagged;
+    const { runId } = runs.flagged;
     const lines = await cli(
       "approve",
       runId,
       "--offer",
-      String(offerSeq),
+      ONLY_OFFER,
       "--by",
       REVIEWER,
       "--verdict",
@@ -145,8 +149,8 @@ describe("reviewing runs with the CLI", () => {
   });
 
   it("takes a person's answers to a judged run only with its contract", async () => {
-    const { runId, offerSeq } = runs.judged;
-    const approve = ["approve", runId, "--offer", String(offerSeq), "--by", REVIEWER];
+    const { runId } = runs.judged;
+    const approve = ["approve", runId, "--offer", ONLY_OFFER, "--by", REVIEWER];
     const answers = ["--answer", "warmth=4"];
     const refused = await runCli([...approve, ...answers, "--db", db]);
     expect(refused.code).toBe(1);
@@ -164,12 +168,12 @@ describe("reviewing runs with the CLI", () => {
   });
 
   it("refuses to approve over a blocker", async () => {
-    const { runId, offerSeq } = runs.exhausted;
+    const { runId } = runs.exhausted;
     const result = await runCli([
       "approve",
       runId,
       "--offer",
-      String(offerSeq),
+      ONLY_OFFER,
       "--by",
       REVIEWER,
       "--db",

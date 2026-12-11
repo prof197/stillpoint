@@ -97,7 +97,8 @@ beforeAll(async () => {
   for (const filled of atAssist) {
     expect(filled.submitted.result).toBe("review");
     expect(kinds(filled)).toEqual(["assist"]);
-    await cli("approve", filled.runId, "--offer", String(filled.offerSeq), "--by", REVIEWER);
+    // Each run makes one offer, number 1 within its run as the CLI counts.
+    await cli("approve", filled.runId, "--offer", "1", "--by", REVIEWER);
   }
   const ledger = SqliteLedger.open(db);
   try {
@@ -174,9 +175,9 @@ describe("promotion through the server and the CLI", () => {
   });
 
   it("holds settlement final at auto: a run settled with no person can't be approved or rejected", async () => {
-    const { runId, offerSeq } = atAuto.clean as Filled;
+    const { runId } = atAuto.clean as Filled;
     const late = [
-      ["approve", runId, "--offer", String(offerSeq), "--by", REVIEWER],
+      ["approve", runId, "--offer", "1", "--by", REVIEWER],
       ["reject", runId, "--reason", "Synthetic: too late.", "--by", REVIEWER],
     ];
     for (const args of late) {

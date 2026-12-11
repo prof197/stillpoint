@@ -64,13 +64,14 @@ export function formatRun(detail: RunDetail, contracts?: readonly AnyContract[])
     `population  ${view.population}`,
   ];
   const offer = offerAt(history, offerSeq);
+  const offerNo = offerNumber(history, offerSeq) ?? offerSeq;
 
   lines.push("");
   if (draft === undefined || offerSeq === undefined) {
     lines.push("No offer yet.");
   } else {
     lines.push(
-      `Values (offer ${offerSeq}${offer === undefined ? "" : `, by ${actorOf(offer.by)}`})`,
+      `Values (offer ${offerNo}${offer === undefined ? "" : `, by ${actorOf(offer.by)}`})`,
     );
     const sources = sourcesOf(history);
     const paths = Object.keys(draft.citations).sort();
@@ -116,7 +117,7 @@ export function formatRun(detail: RunDetail, contracts?: readonly AnyContract[])
     // What the model was asked and what it cost, but never its answers: a reviewer who gives
     // their own with --answer should give them unswayed, or agreement measures nothing.
     lines.push("", "Judgment");
-    for (const event of judged) lines.push(`  ${describeJudged(event)}`);
+    for (const event of judged) lines.push(`  ${describeJudged(event, history)}`);
     lines.push(...formatQuestions(view, contracts, contract));
   }
 
@@ -132,7 +133,7 @@ export function formatRun(detail: RunDetail, contracts?: readonly AnyContract[])
   if (view.status === "review" && offerSeq !== undefined) {
     lines.push(
       "",
-      `To approve offer ${offerSeq}: stillpoint approve ${view.runId} --by <name> --offer ${offerSeq}`,
+      `To approve offer ${offerNo}: stillpoint approve ${view.runId} --by <name> --offer ${offerNo}`,
     );
     if (judges) {
       // approve reads answers by the questions' own schemas, so it refuses them without the
@@ -141,7 +142,7 @@ export function formatRun(detail: RunDetail, contracts?: readonly AnyContract[])
         .map((question) => `--answer ${question}=<value>`)
         .join(" ");
       lines.push(
-        `To approve it with your own judgment: stillpoint approve ${view.runId} --by <name> --offer ${offerSeq} ${answers} --contracts <modules...>`,
+        `To approve it with your own judgment: stillpoint approve ${view.runId} --by <name> --offer ${offerNo} ${answers} --contracts <modules...>`,
       );
     }
   } else if (refilled) {
@@ -247,12 +248,12 @@ function describeFinding(finding: StoredFinding): string {
   return `${finding.severity}  ${finding.checkId}${questions}  ${finding.path.join(", ")}  ${finding.message}${revise}`;
 }
 
-function describeJudged(event: StoredEventOf<"judged">): string {
+function describeJudged(event: StoredEventOf<"judged">, history: readonly StoredEvent[]): string {
   const cost = `$${event.costUsd.toFixed(4)}`;
   const what = event.result.ok
     ? `answered${event.result.cached ? " from the cache" : ""}, ${cost}`
     : `failed, ${cost}: ${event.result.error}`;
-  return `offer ${event.offerSeq}  ${event.by.name}  ${what}`;
+  return `offer ${offerNumber(history, event.offerSeq) ?? event.offerSeq}  ${event.by.name}  ${what}`;
 }
 
 /**
@@ -274,11 +275,14 @@ function formatRevisions(
     if (revised.length === 0) continue;
     if (lines.length === 0) lines.push("", "Revised");
     const before = offerAt(history, submitted.offerSeq);
-    lines.push(`  sent back at offer ${submitted.offerSeq ?? "none"}`);
+    lines.push(
+      `  sent back at offer ${offerNumber(history, submitted.offerSeq) ?? submitted.offerSeq ?? "none"}`,
+    );
     for (const { finding } of revised) lines.push(`    ${describeFinding(finding)}`);
     const changes = before === undefined ? [] : changedValues(before, offer);
-    if (changes.length === 0) lines.push(`    nothing changed by offer ${offer.seq}`);
-    else lines.push(`    changed by offer ${offer.seq}:`);
+    const after = offerNumber(history, offer.seq) ?? offer.seq;
+    if (changes.length === 0) lines.push(`    nothing changed by offer ${after}`);
+    else lines.push(`    changed by offer ${after}:`);
     for (const change of changes) lines.push(`      ${change}`);
   }
   return lines;
@@ -301,6 +305,25 @@ function changedValues(
 }
 
 /** The offer event a seq names: the offer an approval covers. */
+/**
+ * An offer's number within its run, counted from 1 among its offers, which is what a person
+ * reads and types; the ledger numbers every event of the run, so its seq skips the lookups.
+ */
+export function offerNumber(
+  history: readonly StoredEvent[],
+  seq: number | undefined,
+): number | undefined {
+  if (seq === undefined) return undefined;
+  const offers = history.filter((event) => event.type === "offer_made");
+  const index = offers.findIndex((event) => event.seq === seq);
+  return index < 0 ? undefined : index + 1;
+}
+
+/** The seq of the run's offer with that number, counted from 1 among its offers. */
+export function offerSeqOf(history: readonly StoredEvent[], number: number): number | undefined {
+  return history.filter((event) => event.type === "offer_made")[number - 1]?.seq;
+}
+
 export function offerAt(
   history: readonly StoredEvent[],
   seq: number | undefined,

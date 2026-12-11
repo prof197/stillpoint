@@ -69,7 +69,7 @@ describe("reviewing a chain from the command line", () => {
 
   it("reports an approval that waits for the chain as done, not as a failure", async () => {
     const { handlers, lines, a, b, sum, ledger } = await setup();
-    await handlers.approve({ db: "x.db", runId: a, by: "reviewer-one", offer: 3, verdicts: [] });
+    await handlers.approve({ db: "x.db", runId: a, by: "reviewer-one", offer: 1, verdicts: [] });
     expect(lines).toEqual([
       `${a} approved by reviewer-one.`,
       `${a} settles with its chain, which waits on:`,

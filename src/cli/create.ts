@@ -11,7 +11,7 @@ import { loadContracts, loadContractVersions } from "./contracts.ts";
 import { evalsHandlers } from "./evals.ts";
 import { CommandFailure, type Handlers, type Output, UNBUILT } from "./handlers.ts";
 import { replayHandlers } from "./replay.ts";
-import { findingsOn, formatRun, formatWaiting, type OpenReview } from "./review.ts";
+import { findingsOn, formatRun, formatWaiting, type OpenReview, offerSeqOf } from "./review.ts";
 import type { ReadAtRevision } from "./revision.ts";
 import { rungHandlers } from "./rungs.ts";
 import { statsHandlers } from "./stats.ts";
@@ -80,11 +80,24 @@ export function createHandlers(options: HandlerOptions): Handlers {
       }
       const loaded = contracts.length === 0 ? [] : await loadContracts(contracts, importModule);
       const review = await openReview(db, loaded);
+      // People number offers within the run, as review show prints them; the ledger names an
+      // offer by its event's seq.
+      const offers = (await review.show(runId)).history.filter(
+        (event) => event.type === "offer_made",
+      );
+      const offerSeq = offerSeqOf(offers, offer);
+      if (offerSeq === undefined) {
+        throw new CommandFailure([
+          offers.length === 0
+            ? `${runId} has no offer to approve`
+            : `${runId} has ${offers.length === 1 ? "one offer" : `${offers.length} offers`}: --offer is ${offers.length === 1 ? "1" : `1 to ${offers.length}`}, as review show numbers them`,
+        ]);
+      }
       const result = await review.approve(runId, {
         by,
-        offerSeq: offer,
+        offerSeq,
         // Verdicts are on the flags of the offer approved, which is the one the person saw.
-        verdicts: await verdictsOn(review, runId, offer, verdicts),
+        verdicts: await verdictsOn(review, runId, offerSeq, verdicts),
         ...answersOf(answers),
       });
       print(reportReview(runId, by, result, "approve"));

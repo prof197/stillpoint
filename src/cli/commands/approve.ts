@@ -8,7 +8,11 @@ export function registerApprove(program: Command, handlers: Handlers): void {
     .description("Approve the offer you saw and settle the run.")
     .argument("<run>", "The run id.")
     .requiredOption("--by <name>", "Who is approving.")
-    .requiredOption("--offer <seq>", "The offer you saw, from review show.", positiveInt)
+    .requiredOption(
+      "--offer <n>",
+      "The offer you saw, numbered within the run as review show prints it.",
+      positiveInt,
+    )
     .option(`--verdict ${VERDICT_SYNTAX}`, VERDICT_HELP, [])
     .option(
       "--answer <question=value...>",

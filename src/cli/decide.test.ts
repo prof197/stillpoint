@@ -61,10 +61,12 @@ describe("approve", () => {
       db: "x.db",
       runId: "run-001",
       by: "reviewer-one",
-      offer: 3,
+      offer: 1,
       verdicts: [],
     });
+    // The run is read to find the offer by its number within the run.
     expect(review.calls).toEqual([
+      ["show", "run-001"],
       ["approve", "run-001", { by: "reviewer-one", offerSeq: 3, verdicts: [] }],
     ]);
     expect(lines).toEqual(["run-001 settled by reviewer-one.", "  totalCents  5000"]);
@@ -76,7 +78,7 @@ describe("approve", () => {
       db: "x.db",
       runId: "run-001",
       by: "reviewer-one",
-      offer: 3,
+      offer: 1,
       verdicts: ["total_is_round=wrong", "qty_sane@lines.0.qty=right"],
     });
     expect(review.calls.at(-1)).toEqual([
@@ -96,7 +98,7 @@ describe("approve", () => {
   it("fails with the blockers that stood, and says how to settle anyway", async () => {
     const { review, handlers } = setup();
     review.result = { status: "review", blockers: [BLOCKER], missing: [] };
-    const args = { db: "x.db", runId: "run-001", by: "r", offer: 3, verdicts: [] };
+    const args = { db: "x.db", runId: "run-001", by: "r", offer: 1, verdicts: [] };
     expect(await problemsOf(handlers.approve(args))).toEqual([
       "run-001 isn't settled: it is review.",
       "  blocker total_matches_lines at totalCents: The total isn't the sum of the lines",
@@ -106,9 +108,27 @@ describe("approve", () => {
 
   it("lets the API's own refusals through", async () => {
     const { review, handlers } = setup();
-    review.approve = () => Promise.reject(new Error("offer 2 is stale"));
-    const args = { db: "x.db", runId: "run-001", by: "r", offer: 2, verdicts: [] };
+    review.approve = () => Promise.reject(new Error("offer 3 is stale"));
+    const args = { db: "x.db", runId: "run-001", by: "r", offer: 1, verdicts: [] };
     await expect(handlers.approve(args)).rejects.toThrow(/stale/);
+  });
+
+  it("takes the offer's number within the run, and refuses one the run doesn't have", async () => {
+    const { review, handlers } = setup();
+    review.details.set("run-002", sampleJudgedRun("run-002"));
+    const args = { db: "x.db", runId: "run-002", by: "r", verdicts: [] };
+    await handlers.approve({ ...args, offer: 1 });
+    expect(review.calls.at(-1)).toEqual([
+      "approve",
+      "run-002",
+      { by: "r", offerSeq: 3, verdicts: [] },
+    ]);
+    expect(await problemsOf(handlers.approve({ ...args, offer: 3 }))).toEqual([
+      "run-002 has 2 offers: --offer is 1 to 2, as review show numbers them",
+    ]);
+    expect(await problemsOf(handlers.approve({ ...args, runId: "run-001", offer: 2 }))).toEqual([
+      "run-001 has one offer: --offer is 1, as review show numbers them",
+    ]);
   });
 });
 
@@ -442,7 +462,7 @@ describe("--verdict", () => {
       db: "x.db",
       runId: "run-002",
       by: "reviewer-one",
-      offer: 6,
+      offer: 2,
       verdicts: ["judgment:readsWarm=wrong"],
     });
     expect(review.calls.at(-1)).toEqual([
@@ -466,7 +486,7 @@ describe("--answer", () => {
       db: "x.db",
       runId: "run-001",
       by: "r",
-      offer: 3,
+      offer: 1,
       verdicts: [],
       answers: { readsWarm: false, register: "formal" },
       contracts: ["invoice.ts"],
@@ -484,7 +504,8 @@ describe("--answer", () => {
       verdicts: [],
       answers: { readsWarm: true },
     });
-    expect(review.calls.map(([, , input]) => (input as { answers?: unknown }).answers)).toEqual([
+    const decisions = review.calls.filter(([call]) => call !== "show");
+    expect(decisions.map(([, , input]) => (input as { answers?: unknown }).answers)).toEqual([
       { readsWarm: false, register: "formal" },
       { readsWarm: true },
     ]);
@@ -492,7 +513,7 @@ describe("--answer", () => {
 
   it("refuses answers to approve without the run's contract", async () => {
     const { review, handlers } = setup();
-    const args = { db: "x.db", runId: "run-001", by: "r", offer: 3, verdicts: [] };
+    const args = { db: "x.db", runId: "run-001", by: "r", offer: 1, verdicts: [] };
     expect(await problemsOf(handlers.approve({ ...args, answers: { readsWarm: true } }))).toEqual([
       "--answer needs --contracts: the modules that export the run's contract, whose questions read your answers",
     ]);
@@ -501,7 +522,7 @@ describe("--answer", () => {
 
   it("sends no answers when none are given", async () => {
     const { review, handlers } = setup();
-    const args = { db: "x.db", runId: "run-001", by: "r", offer: 3, verdicts: [] };
+    const args = { db: "x.db", runId: "run-001", by: "r", offer: 1, verdicts: [] };
     await handlers.approve({ ...args, answers: {} });
     expect(review.calls.at(-1)?.[2]).not.toHaveProperty("answers");
   });
