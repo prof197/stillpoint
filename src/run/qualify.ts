@@ -8,7 +8,8 @@ import {
   type StoredQualification,
 } from "../ledger/index.ts";
 import { type AnyFulfiller, isFulfiller } from "./fulfiller.ts";
-import { type Replay, type ReplayOptions, replayCase } from "./replay.ts";
+import { type ReplayOptions, tryReplay } from "./replay.ts";
+import { settledCases } from "./replays.ts";
 import { differences, freeRules } from "./score.ts";
 
 export interface QualifyOptions extends ReplayOptions {
@@ -32,11 +33,14 @@ export interface QualifyOptions extends ReplayOptions {
 
 /**
  * Qualifies a fulfiller to take over a contract version: replays each labeled case whose review
- * settled through it, offline (see `replayCase`), and compares its values with the accepted
- * ones. A rejected case has no accepted values and doesn't count. The result is recorded in the
- * ledger under the fulfiller's population, each case it missed named with the fields that
- * differed or the error that left it none. A fulfiller started as a swap fills the contract only
- * while its latest qualification missed nothing.
+ * settled through it, offline, under this version (see `tryReplay`), and compares its values
+ * with the accepted ones. The cases may be this version's or an earlier one's. A rejected case
+ * has no accepted values and doesn't count. The result is recorded in the ledger under the
+ * fulfiller's population, each case it missed named with the fields that differed or the error
+ * that left it none. A case replay can't fill counts as a miss, its reason the error: a swap
+ * must reproduce every case, and one it can't be shown to reproduce isn't reproduced. A
+ * fulfiller started as a swap fills the contract only while its latest qualification missed
+ * nothing.
  */
 export async function qualify(
   contract: AnyContract,
@@ -49,35 +53,21 @@ export async function qualify(
     throw new Error("qualify needs a fulfiller made by defineFulfiller.");
   }
   const free = freeRules(contract, options.free ?? contract.free ?? []);
-  const seen = new Set<string>();
-  for (const labeled of cases) {
-    const named = `${labeled.runId}.${labeled.reviewSeq}`;
-    // A qualification is for one contract version, so a case from another can't count toward it.
-    if (labeled.contract.name !== contract.name || labeled.contract.version !== contract.version) {
-      throw new Error(
-        `Case ${named} fills ${labeled.contract.name} version ${labeled.contract.version}, not ${contract.name} version ${contract.version}`,
-      );
-    }
-    if (seen.has(named)) throw new Error(`Case ${named} is given twice`);
-    seen.add(named);
-  }
-  const settled = cases.filter((labeled) => labeled.acceptedValues !== undefined);
-  if (settled.length === 0) {
-    throw new Error(
-      `No case of ${contract.name} settled, so there are no accepted values to match`,
-    );
-  }
+  const settled = settledCases(contract, cases);
 
   const misses: Qualification["misses"] = [];
   for (const labeled of settled) {
     const { runId, reviewSeq } = labeled;
-    let replay: Replay;
-    try {
-      replay = await replayCase(contract, labeled, fulfiller, options);
-    } catch (error) {
-      misses.push({ runId, reviewSeq, fields: [], error: messageOf(error) });
+    const outcome = await tryReplay(contract, labeled, fulfiller, {
+      ...(options.answers === undefined ? {} : { answers: options.answers }),
+      ...(options.judgment === undefined ? {} : { judgment: options.judgment }),
+      ...(options.label === undefined ? {} : { label: options.label }),
+    });
+    if (!outcome.replayable) {
+      misses.push({ runId, reviewSeq, fields: [], error: outcome.reason });
       continue;
     }
+    const { replay } = outcome;
     if (replay.error !== undefined) {
       misses.push({ runId, reviewSeq, fields: [], error: replay.error });
       continue;
@@ -122,8 +112,4 @@ function caseSetHash(cases: readonly LabeledCase[]): string {
     .map(({ runId, reviewSeq }) => ({ runId, reviewSeq }))
     .sort((a, b) => (a.runId < b.runId ? -1 : a.runId > b.runId ? 1 : a.reviewSeq - b.reviewSeq));
   return hashJson(names);
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

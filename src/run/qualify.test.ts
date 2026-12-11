@@ -265,12 +265,22 @@ describe("qualify", () => {
     ).rejects.toThrow(/neither a field/);
   });
 
-  it("refuses cases of another version, a case given twice, or no settled case", async () => {
+  it("refuses cases of a later version, a case given twice, or no settled case", async () => {
     const cases = await generatedEvals();
     const swap = scriptedFulfiller({ name: "plain_note", steps: [noteStep(agentWording)] });
     const options = { ledger: new MemoryLedger(), at: AT, by: CI };
-    const next = defineContract({ ...itemNote, version: 2 });
-    await expect(qualify(next, cases, swap, options)).rejects.toThrow(/not item_note version 2/);
+    const later = cases.map((labeled) => ({
+      ...labeled,
+      contract: { name: "item_note", version: 2 },
+    }));
+    await expect(qualify(itemNote, later, swap, options)).rejects.toThrow(
+      /fills item_note version 2, not item_note version 1 or earlier/,
+    );
+    const other = cases.map((labeled) => ({
+      ...labeled,
+      contract: { name: "other_note", version: 1 },
+    }));
+    await expect(qualify(itemNote, other, swap, options)).rejects.toThrow(/fills other_note/);
     const [first] = cases;
     if (first === undefined) throw new Error("No case");
     await expect(qualify(itemNote, [first, first], swap, options)).rejects.toThrow(/twice/);
@@ -278,6 +288,48 @@ describe("qualify", () => {
     const { acceptedValues: _, ...unsettled } = rejected;
     await expect(qualify(itemNote, [unsettled], swap, options)).rejects.toThrow(/No case/);
     expect(await options.ledger.qualifications()).toEqual([]);
+  });
+
+  it("qualifies on an earlier version's cases, a case it can't replay counting as a miss", async () => {
+    const cases = await generatedEvals();
+    const swap = scriptedFulfiller({ name: "plain_note", steps: [noteStep(agentWording)] });
+    const next = defineContract({
+      ...itemNote,
+      version: 2,
+      input: z.object({ itemId: z.string(), shelf: z.string().default("front") }),
+    });
+    const recorded = await qualify(next, cases, swap, {
+      ledger: new MemoryLedger(),
+      at: AT,
+      by: CI,
+    });
+    expect(recorded).toMatchObject({
+      contract: { name: "item_note", version: 2 },
+      cases: { count: 3 },
+      reproduced: 3,
+      misses: [],
+    });
+
+    const strict = defineContract({
+      ...itemNote,
+      version: 2,
+      input: z.object({ itemId: z.string(), shelf: z.string() }),
+    });
+    const missed = await qualify(strict, cases, swap, {
+      ledger: new MemoryLedger(),
+      at: AT,
+      by: CI,
+    });
+    expect(missed.reproduced).toBe(0);
+    expect(missed.misses).toEqual(
+      cases.map(({ runId, reviewSeq }) => ({
+        runId,
+        reviewSeq,
+        fields: [],
+        error: expect.stringMatching(/^Its input doesn't parse under version 2: .*shelf/s),
+      })),
+    );
+    expect(qualifies(missed)).toBe(false);
   });
 
   it("lets a swap fill the contract only while its latest replay missed nothing", async () => {
