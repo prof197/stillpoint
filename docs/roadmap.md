@@ -605,55 +605,161 @@ notice.
 
 Replay
 
-- [ ] A new version replays earlier versions' captured cases offline: each case's input and
+- [x] A new version replays earlier versions' captured cases offline: each case's input and
       recorded lookup results are served again by lookup name and arguments. A case whose input
       doesn't parse, or that calls a lookup with arguments no run recorded, is reported as not
       replayable and not counted
-- [ ] Replays are recorded in the ledger under their own population, each marked with the case
+
+      Evidence: `npm test`: `src/run/replay.test.ts` "serves the case's recorded results again,
+      calling nothing live", "matches arguments as canonical JSON, after the lookup's schema
+      parses them", "fills an earlier version's case under this one, from what the case
+      recorded", "reports a case whose input doesn't parse under this version, running nothing"
+      and "reports a case the fulfiller called a lookup on with arguments it never recorded"
+      pass, and `src/run/replays.test.ts` "records a case it can't replay only in the pass's
+      record, with why" passes.
+- [x] Replays are recorded in the ledger under their own population, each marked with the case
       it replays. They never settle, and they are left out of every live count: stats, readings,
       spot checks, the evidence charts and the headline
-- [ ] An automated reviewer scores each replay against the case's accepted values, exactly or by
+
+      Evidence: `npm test`: `src/run/replays.test.ts` "records each replay under the fulfiller's
+      replay population, marked with its case", `src/stats/stats.test.ts` "counts no replay run,
+      whatever population is asked for", `src/stats/readings/readings.test.ts` "lists no replay
+      population: a replay is never reviewed, so it suggests nothing",
+      `evals/evidence/evidence.test.ts` "counts live runs once, leaving out a version that
+      replays them" and `evals/promotion/replays.test.ts` "leaves the measured rows and the
+      headline as they were without it" pass.
+- [x] An automated reviewer scores each replay against the case's accepted values, exactly or by
       the contract's free fields, in its own agreement row, never pooled with people's. A replay
       of a version that adds fields waits for a person, who judges only those fields
-- [ ] A contract declares its free fields, and qualification reads them from it
-- [ ] Replay judges from recorded answers. Answers it lacks come from the model only with
+
+      Evidence: `npm test`: `src/run/replays.test.ts` "scores every field matched, or differed
+      with the accepted value, as the replay reviewer", "holds the contract's free fields to its
+      checks, not word for word" and "sends a field no case had a value for to a person, who
+      judges only those fields" pass, and `evals/promotion/replays.test.ts` "shows the pass as
+      its own row of its population's case" passes.
+- [x] A contract declares its free fields, and qualification reads them from it
+
+      Evidence: `npm test`: `src/contract/contract.test.ts` "keeps a frozen copy of the free
+      fields and parts it names", and `src/run/qualify.test.ts` "compares free text by the checks
+      rather than word for word" and "refuses a free field whose values are copied from a source,
+      or that isn't a field" pass. The donor letter (version 5), expense split (version 2) and
+      meeting actions (version 3) declare theirs; `npm run fingerprints`: "14 contracts and 5
+      fulfillers match stillpoint.lock.json".
+- [x] Replay judges from recorded answers. Answers it lacks come from the model only with
       `--live`, after a dry-run estimate and under a spending limit, and are cached
-- [ ] `stillpoint replay` replays a population's captured cases through its fulfiller, and
+
+      Evidence: `npm test`: `src/run/replay.test.ts` "judges from the recorded answers for the
+      request's key", "fails the judgment, calling no model, when no answers are recorded for the
+      request" and "asks the source given only for a request the recorded answers lack" pass, and
+      `src/cli/replay.test.ts` "estimates the model calls a pass needs with --dry-run, asking no
+      model", "asks the pinned model with --live within --max-usd, keeping its answers in the
+      cache" and "sends no call whose worst case could pass the limit" pass.
+- [x] `stillpoint replay` replays a population's captured cases through its fulfiller, and
       `promote show` gains a replay row that names its case count, the versions and the dates the
       cases were captured
-- [ ] DESIGN.md states replay's limits: compiled path only, lookups called with new arguments,
+
+      Evidence: `npm test`: `src/cli/replay.test.ts` "replays the population's cases through its
+      fulfiller and records them, printing the counts", "works the population out from the
+      modules when no key is given, and prints it" and "lists the replays waiting on a person,
+      records their judgment, and promote show prints the row" pass, and
+      `src/promotion/case/replay.test.ts` "is printed under the lead, as its own row" passes,
+      requiring the row's versions and capture dates.
+- [x] DESIGN.md states replay's limits: compiled path only, lookups called with new arguments,
       one sample per replay, skew in the cases captured at auto, and overfitting to the captured
       cases
-- [ ] A live replay of the agent fulfillers' current versions on the captured cases, under an
+
+      Evidence: DESIGN.md's Replay section lists the five, and adds that an extracted field is
+      held word for word, so an equally valid alternative source counts as a disagreement.
+- [x] A live replay of the agent fulfillers' current versions on the captured cases, under an
       approved dry-run estimate, with its result in outcomes
 
+      Evidence: `npm run agent-replays -- --dry-run --tier cheap --providers anthropic,openai`:
+      598 runs, $5.11 expected, approved; `npm run agent-replays -- --live --tier cheap
+      --providers anthropic,openai`: 598 replayed, none unreplayable, $1.15, committed in
+      `evals/agent/replays/` (ceee2f2, CI run 48821653037 green). docs/outcomes.md's "Replaying
+      the captured cases with the current agents" gives the result, which `npm run evidence`
+      regenerates with no key.
 Shorthands
 
-- [ ] `defineContract` accepts a `z.object` as fields, each derived unless named extracted, and
+- [x] `defineContract` accepts a `z.object` as fields, each derived unless named extracted, and
       gives the same agent view, population and findings as the same contract written in full
-- [ ] Lookups declared as `lookup(input, output, run)` take their name from their key in
+
+      Evidence: `npm test`: `src/contract/shorthand.test.ts` "types fields from the object,
+      derived unless named extracted", "writes fields, lookups and checks out in full, in
+      declaration order" and "matches the same contract written in full" pass.
+- [x] Lookups declared as `lookup(input, output, run)` take their name from their key in
       `lookups` and their description from that name by default, and a contract declared this way
       serves over MCP
-- [ ] Checks may be declared as `checks: ({ flag, blocker }) => ({ id: flag(covers, fn) })`, where
+
+      Evidence: `npm test`: `src/contract/shorthand.test.ts` "names each lookup by its key" and
+      "refuses a lookup without its result's schema or a function to answer it",
+      `src/server/shorthand.test.ts` "serves its keyed lookups as tools and fills a run through
+      them", and `test/quickstart.test.ts` "serves as written: an MCP client sees the step's
+      tools" pass.
+- [x] Checks may be declared as `checks: ({ flag, blocker }) => ({ id: flag(covers, fn) })`, where
       `fn` returns a message or nothing, and break-one-field proves their covers
-- [ ] Shorthand checks read `recorded.<name>`. A fulfiller defined against a contract calls
+
+      Evidence: `npm test`: `src/contract/shorthand.test.ts` "takes an object of checks without
+      ids, typed by the contract" and "turns a message into one finding at every covered field,
+      and nothing into none" pass; `npm run evals`: 502 tests pass, and
+      `evals/coverage/draft_invoice.md` shows `taxIncluded` proven on `taxCents` by
+      break-one-field.
+- [x] Shorthand checks read `recorded.<name>`. A fulfiller defined against a contract calls
       lookups through `read.<name>(args)` in `fulfill(input, …)`, and cites a field by returning
       in `cite` a whole result `read` gave; nested and extracted citations go through `citations`
-- [ ] `run(contract, input, fulfiller)` opens `./stillpoint.db` on first use, not on import, and
+
+      Evidence: `npm test`: `src/contract/shorthand.test.ts` "reads only a run's recorded
+      results, and refuses a lookup the contract lacks", `src/run/read.test.ts` "calls each
+      lookup by name and returns its result as its output schema parses it", "cites each whole
+      result by the source it was read from" and "refuses a part of a result, or an equal copy,
+      pointing at citations", and `src/run/fulfiller.test.ts` "cites each value by the read it
+      came from, and the checks see it" pass. docs/usage.md shows citing extracted values through
+      `citations`.
+- [x] `run(contract, input, fulfiller)` opens `./stillpoint.db` on first use, not on import, and
       loads better-sqlite3 only then
-- [ ] The check command refuses a file that defines both a contract and a fulfiller, since a
+
+      Evidence: `npm test`: `src/run/run.test.ts` "records to stillpoint.db in the working
+      directory, opened at the first run", and `test/layering.test.ts` "keeps the native SQLite
+      driver out of the main entry" pass; `test/quickstart.test.ts` "runs as written into
+      ./stillpoint.db, and a person approves it from the CLI" passes.
+- [x] The check command refuses a file that defines both a contract and a fulfiller, since a
       change to either would bump both, and the examples keep them apart
 
+      Evidence: `npm test`: `src/cli/check.test.ts` "refuses a contract and a fulfiller defined in
+      one module, with or without --write" passes; `npm run fingerprints`, which checks every
+      example's contract and fulfiller files: "14 contracts and 5 fulfillers match
+      stillpoint.lock.json".
 README and release
 
-- [ ] README.md is rebuilt from the approved draft, with the four new images committed as given.
+- [x] README.md is rebuilt from the approved draft, with the four new images committed as given.
       The freight exhibit moves to how-it-works, and the results table and headline move to
       outcomes, all still generated; the pending comment is removed and README.draft.md deleted
-- [ ] `examples/quickstart/` is the invoice step in the shorthand API, CI runs it as written, and
-      the README links it as the full example
-- [ ] The gate report's verdict states the false alarms beside the schema misses
-- [ ] A release, 0.7.0
 
+      Evidence: 3282b59 rebuilds the README, commits the images and deletes README.draft.md, and
+      ceee2f2 commits the redrawn code image as given. docs/how-it-works.md holds the freight
+      exhibit, and docs/outcomes.md the results table and headline; `npm run replay` and
+      `npm run evidence` report them current, and fail CI when they aren't. `npm test`:
+      `test/readme.test.ts` and `test/docs.test.ts` pass.
+- [x] `examples/quickstart/` is the invoice step in the shorthand API, CI runs it as written, and
+      the README links it as the full example
+
+      Evidence: `npm test`, which CI runs: `test/quickstart.test.ts` "runs as written into
+      ./stillpoint.db, and a person approves it from the CLI", "flags tax added to a proposal
+      that already includes it, citing each value's read" and "serves as written: an MCP client
+      sees the step's tools" pass. The README links `examples/quickstart/` as the full example.
+- [x] The gate report's verdict states the false alarms beside the schema misses
+
+      Evidence: `npm test`: `evals/gates/gates.test.ts` "judges each run's first offer under each
+      gate, by contract, provider and model" passes, requiring the false alarms beside the
+      schema misses; `npm run gates`: the verdict gives 18 schema misses, and beside them false
+      alarms on 70 of 314 right first offers, 30 from citations whose path starts with
+      `result.`.
+- [x] A release, 0.7.0
+
+      Evidence: DESIGN.md's Replay section and its short forms, docs/usage.md and the README;
+      `package.json` and `STILLPOINT_VERSION` are 0.7.0, which `test/version.test.ts` holds
+      equal; `npm run release -- 0.7.0 --push` tags this commit `v0.7.0` after the full check
+      passes on it, and pushes main and the tag together
 ## Before the public release
 
 - [ ] A harder set of eval inputs, so the gate comparison can reach its bar

@@ -60,7 +60,7 @@ Any AI step that ends in something a person can judge: a record such as an invoi
 ## Status and limits
 
 <!-- status:start -->
-Version 0.6.1, a reference implementation: tested, with no promise of support, and not on npm yet.
+Version 0.7.0, a reference implementation: tested, with no promise of support, and not on npm yet.
 <!-- status:end -->
 
 - Promotion and demotion are always a person's call. stillpoint builds the case; it never moves a step on its own.
