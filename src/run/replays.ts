@@ -14,85 +14,83 @@ import {
 } from "../ledger/index.ts";
 import { type AnyFulfiller, isFulfiller } from "./fulfiller.ts";
 import { type Replay, type ReplayOptions, tryReplay } from "./replay.ts";
-import { freeRules, scoreFields } from "./score.ts";
+import { type FieldScore, freeRules, scoreFields } from "./score.ts";
 
 /** The automated reviewer that scores replays against the cases' accepted values. */
 export const REPLAY_REVIEWER = Object.freeze({ kind: "automated", name: "replay" } as const);
 
-export interface ReplayCasesOptions extends ReplayOptions {
+export interface ReplayPreviewOptions extends ReplayOptions {
   /**
-   * Where the replays are recorded, under the fulfiller's replay population. Its judged events
-   * answer the judgment beside `answers`: a key names the same request whichever run put it.
+   * A ledger whose judged events answer the judgment beside `answers`: a key names the same
+   * request whichever run put it, under any version.
    */
+  readonly ledger?: ReadonlyLedger;
+  /** The label the fulfiller's live runs carry, which is part of its populations' keys. */
+  readonly label?: string;
+}
+
+export interface ReplayCasesOptions extends ReplayPreviewOptions {
+  /** Where the replays are recorded, under the fulfiller's replay population. */
   readonly ledger: Ledger;
   /** When the replay ran, ISO 8601 with an offset. */
   readonly at: string;
   /** Who ran it: a person, by name, or an automated actor such as CI. */
   readonly by: string | Automated;
-  /** The label the fulfiller's live runs carry, which is part of its populations' keys. */
-  readonly label?: string;
 }
 
-/** One case replayed and recorded: the replay run, the case it fills again, and what it did. */
-export interface ReplayedRun {
-  /** The replay run's id in the ledger. */
-  readonly runId: string;
-  /** The case, by its run, the review that labeled it and the version it ran under. */
-  readonly of: ReplayRecord["runs"][number]["of"];
-  /** The replay as it ran, in a ledger of its own, before it was recorded. */
+/** The case a replay fills again: its run, the review that labeled it and its version. */
+export type ReplayOf = ReplayRecord["runs"][number]["of"];
+
+/** One case replayed offline, and its score, before anything is recorded. */
+export interface PreviewedRun {
+  readonly of: ReplayOf;
+  /** The replay as it ran, in a ledger of its own. */
   readonly replay: Replay;
   /**
-   * The automated score of its last offer, field by field; absent when it never offered, which
-   * leaves nothing to score. A score with a `new` field waits for a person (see `judgeReplay`).
+   * Its last offer's score, field by field; absent when it never offered, which leaves nothing
+   * to score. A score with a `new` field waits for a person (see `judgeReplay`).
    */
-  readonly scored?: StoredEventOf<"replay_scored">;
+  readonly scores?: readonly FieldScore[];
 }
 
-/** A pass of replay over captured cases, as recorded. */
-export interface ReplayPass {
-  /** The record of the pass, under the replay population: its runs and the cases not replayable. */
-  readonly record: StoredReplayRecord;
-  readonly runs: readonly ReplayedRun[];
+/** A pass of replay worked out offline: what it would record. */
+export interface ReplayPreview {
+  /** The replay population the pass would record its runs under. */
+  readonly population: string;
+  readonly runs: readonly PreviewedRun[];
+  readonly notReplayable: ReplayRecord["notReplayable"];
 }
 
 /**
- * Replays captured cases through a fulfiller under this version of their contract, offline, and
- * records each replay in the ledger under the fulfiller's replay population (its live
- * population's key with ` replay` at the end), marked with the case it fills again. Each case
- * replays first in a ledger of its own (see `tryReplay`); only a replayable one is copied in,
- * so a case replay can't fill leaves no run behind, only its reason in the pass's record.
- * Replay runs never settle and are never reviewed, so no live count can take one for a run.
+ * Replays captured cases through a fulfiller under this version of their contract, offline,
+ * and scores each, recording nothing: what a pass would record, for a dry run. Each case replays
+ * in a ledger of its own (see `tryReplay`), and each replay's last offer is scored against its
+ * case's accepted values (see `scoreFields`), its free fields read from the contract.
  *
  * Cases of this version or an earlier one count; a case without accepted values, a rejected
  * one, has nothing to replay against and is passed over.
  */
-export async function replayCases(
+export async function previewReplay(
   contract: AnyContract,
   cases: readonly LabeledCase[],
   fulfiller: AnyFulfiller,
-  options: ReplayCasesOptions,
-): Promise<ReplayPass> {
-  if (!isContract(contract)) {
-    throw new Error("replayCases needs a contract made by defineContract.");
-  }
-  if (!isFulfiller(fulfiller)) {
-    throw new Error("replayCases needs a fulfiller made by defineFulfiller.");
-  }
+  options: ReplayPreviewOptions = {},
+): Promise<ReplayPreview> {
+  if (!isContract(contract)) throw new Error("replay needs a contract made by defineContract.");
+  if (!isFulfiller(fulfiller)) throw new Error("replay needs a fulfiller made by defineFulfiller.");
   const settled = settledCases(contract, cases);
   const free = freeRules(contract, contract.free ?? []);
-  const { ledger } = options;
-  const recorded = await answersIn(ledger, contract.name);
+  const recorded =
+    options.ledger === undefined ? new Map() : await answersIn(options.ledger, contract.name);
   const answers = (key: string) => options.answers?.(key) ?? recorded.get(key);
   const label = options.label === undefined ? {} : { label: options.label };
-  const { name, version, configHash } = fulfiller.identity;
-  const contractRef = { name: contract.name, version: contract.version };
   const population = replayPopulationKey({
-    contract: contractRef,
-    fulfiller: { name, version, configHash },
+    contract: { name: contract.name, version: contract.version },
+    fulfiller: { ...fulfiller.identity },
     ...label,
   });
 
-  const runs: ReplayedRun[] = [];
+  const runs: PreviewedRun[] = [];
   const notReplayable: ReplayRecord["notReplayable"][number][] = [];
   for (const labeled of settled) {
     const of = {
@@ -110,10 +108,63 @@ export async function replayCases(
       continue;
     }
     const { unserved: _, ...replay } = outcome.replay;
-    const runId = await freeRunId(ledger, `replay-${labeled.runId}-${labeled.reviewSeq}`);
+    runs.push({
+      of,
+      replay,
+      ...(replay.draft === undefined
+        ? {}
+        : { scores: scoreFields(contract, labeled.acceptedValues ?? {}, replay, free) }),
+    });
+  }
+  return { population, runs, notReplayable };
+}
+
+/** One case replayed and recorded: the replay run, the case it fills again, and what it did. */
+export interface ReplayedRun {
+  /** The replay run's id in the ledger. */
+  readonly runId: string;
+  readonly of: ReplayOf;
+  /** The replay as it ran, in a ledger of its own, before it was recorded. */
+  readonly replay: Replay;
+  /**
+   * The automated score of its last offer, as recorded; absent when it never offered. A score
+   * with a `new` field waits for a person (see `judgeReplay`).
+   */
+  readonly scored?: StoredEventOf<"replay_scored">;
+}
+
+/** A pass of replay over captured cases, as recorded. */
+export interface ReplayPass {
+  /** The record of the pass, under the replay population: its runs and the cases not replayable. */
+  readonly record: StoredReplayRecord;
+  readonly runs: readonly ReplayedRun[];
+}
+
+/**
+ * Replays captured cases through a fulfiller under this version of their contract, offline (see
+ * `previewReplay`), and records the pass: each replay goes into the ledger under the
+ * fulfiller's replay population (its live population's key with ` replay` at the end), marked
+ * with the case it fills again, and its score as the automated reviewer `replay`. Only a
+ * replayable case is copied in, so a case replay can't fill leaves no run behind, only its
+ * reason in the pass's record. Replay runs never settle and are never reviewed, so no live count
+ * can take one for a run. The ledger's own judged events answer the judgment beside `answers`.
+ */
+export async function replayCases(
+  contract: AnyContract,
+  cases: readonly LabeledCase[],
+  fulfiller: AnyFulfiller,
+  options: ReplayCasesOptions,
+): Promise<ReplayPass> {
+  const preview = await previewReplay(contract, cases, fulfiller, options);
+  const { ledger } = options;
+  const { population } = preview;
+
+  const runs: ReplayedRun[] = [];
+  for (const { of, replay, scores } of preview.runs) {
+    const runId = await freeRunId(ledger, `replay-${of.runId}-${of.reviewSeq}`);
     await ledger.appendAll(copied(replay.events, runId, population, of));
     const offer = replay.events.findLast((event) => event.type === "offer_made");
-    if (offer === undefined) {
+    if (offer === undefined || scores === undefined) {
       runs.push({ runId, of, replay });
       continue;
     }
@@ -124,7 +175,7 @@ export async function replayCases(
       at: options.at,
       by: { ...REPLAY_REVIEWER },
       offerSeq: offer.seq,
-      fields: scoreFields(contract, labeled.acceptedValues ?? {}, replay, free),
+      fields: scores.map((score) => ({ ...score })),
     })) as StoredEventOf<"replay_scored">;
     runs.push({ runId, of, replay, scored });
   }
@@ -134,10 +185,10 @@ export async function replayCases(
     population,
     at: options.at,
     by: reviewerOf(options.by),
-    contract: contractRef,
-    fulfiller: { name, version, configHash },
+    contract: { name: contract.name, version: contract.version },
+    fulfiller: { ...fulfiller.identity },
     runs: runs.map(({ runId, of }) => ({ runId, of: { ...of } })),
-    notReplayable,
+    notReplayable: preview.notReplayable.map((missed) => ({ ...missed })),
   });
   return { record, runs };
 }
@@ -172,7 +223,7 @@ export function settledCases(
  * key: equal keys put the same questions to the same model about the same work.
  */
 async function answersIn(
-  ledger: Ledger,
+  ledger: ReadonlyLedger,
   name: string,
 ): Promise<ReadonlyMap<string, Readonly<Record<string, unknown>>>> {
   const answers = new Map<string, Readonly<Record<string, unknown>>>();
@@ -207,7 +258,7 @@ function copied(
   events: readonly StoredEvent[],
   runId: string,
   population: string,
-  of: ReplayedRun["of"],
+  of: ReplayOf,
 ): LedgerEvent[] {
   return events.map((stored) => {
     const { seq: _, ...event } = stored;
@@ -226,7 +277,7 @@ function reviewerOf(by: string | Automated): Reviewer {
 export interface ReplayAwaiting {
   readonly runId: string;
   readonly population: string;
-  readonly of: ReplayedRun["of"];
+  readonly of: ReplayOf;
   /** The offer scored, whose values the person judges. */
   readonly offerSeq: number;
   /** Each new field, with the value the replay gave it, in contract order. */

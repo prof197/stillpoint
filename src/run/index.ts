@@ -29,11 +29,16 @@ export {
 export {
   type JudgeReplayInput,
   judgeReplay,
+  type PreviewedRun,
+  previewReplay,
   REPLAY_REVIEWER,
   type ReplayAwaiting,
   type ReplayCasesOptions,
   type ReplayedRun,
+  type ReplayOf,
   type ReplayPass,
+  type ReplayPreview,
+  type ReplayPreviewOptions,
   replayCases,
   replaysAwaiting,
 } from "./replays.ts";

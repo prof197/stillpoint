@@ -11,6 +11,7 @@ import { createLoop, type OfferInput } from "../loop/index.ts";
 import {
   type FulfillContext,
   judgeReplay,
+  previewReplay,
   replayCases,
   replaysAwaiting,
   run,
@@ -308,6 +309,32 @@ const itemNoteV4 = defineContract({
       run: (v) => (v.note.includes(v.label) ? [] : [{ path: "note", message: "Name the item." }]),
     },
   ],
+});
+
+describe("previewReplay", () => {
+  it("works a pass out offline for a dry run, recording nothing", async () => {
+    const ledger = new MemoryLedger();
+    const cases = await captured(ledger, { reject: "item-002" });
+    const runs = await ledger.runs();
+    const offByOne = noteStep(agentWording, (item) => (item.cents === 500 ? { cents: 501 } : {}));
+    const fulfiller = scriptedFulfiller<ItemInput>({ name: "off_by_one", steps: [offByOne] });
+    const preview = await previewReplay(itemNoteV2, cases, fulfiller, { label: "nightly" });
+
+    expect(preview.population).toBe(
+      replayPopulationKey({
+        contract: { name: "item_note", version: 2 },
+        fulfiller: fulfiller.identity,
+        label: "nightly",
+      }),
+    );
+    expect(preview.notReplayable).toEqual([]);
+    expect(preview.runs.map(({ of, scores }) => [of.runId, scores?.[1]])).toEqual([
+      ["run-002", { field: "cents", outcome: "matched" }],
+      ["run-004", { field: "cents", outcome: "differed", accepted: 500 }],
+    ]);
+    expect(await ledger.runs()).toEqual(runs);
+    expect(await ledger.replayRecords()).toEqual([]);
+  });
 });
 
 describe("replayCases scoring", () => {
