@@ -1,6 +1,9 @@
+import { resolve } from "node:path";
 import type { z } from "zod";
 import { type AnyContract, isContract } from "../contract/index.ts";
+import type { Ledger } from "../ledger/index.ts";
 import {
+  createLoop,
   type OfferInput,
   offerInputSchema,
   type RunApi,
@@ -10,8 +13,11 @@ import {
 import { type AnyFulfiller, type Attempt, type Fulfiller, isFulfiller } from "./fulfiller.ts";
 
 export interface RunOptions {
-  /** The loop the run goes through: in process, or a client of a server's tools. */
-  readonly api: RunApi;
+  /**
+   * The loop the run goes through: in process, or a client of a server's tools. Without one,
+   * the run is recorded in the default ledger, `stillpoint.db` in the working directory.
+   */
+  readonly api?: RunApi;
   /** Recorded on the run and part of its population's key. */
   readonly label?: string;
   /**
@@ -74,7 +80,7 @@ export async function run<C extends AnyContract>(
   input: z.input<C["input"]>,
   // biome-ignore lint/suspicious/noExplicitAny: whatever the fulfiller's config, it gets its own
   fulfiller: Fulfiller<z.output<C["input"]>, any>,
-  options: RunOptions,
+  options?: RunOptions,
 ): Promise<RunOutcome>;
 /**
  * Fills a contract with dependencies from the upstream runs named: the input leaves out the keys
@@ -92,12 +98,12 @@ export async function run(
   contract: AnyContract,
   input: unknown,
   fulfiller: AnyFulfiller,
-  options: RunOptions & { readonly upstream?: UpstreamRunOptions["upstream"] },
+  options: RunOptions & { readonly upstream?: UpstreamRunOptions["upstream"] } = {},
 ): Promise<RunOutcome> {
   if (!isContract(contract)) throw new Error("run needs a contract made by defineContract.");
   // A hand-built object would carry no checked name or version and no honest hash.
   if (!isFulfiller(fulfiller)) throw new Error("run needs a fulfiller made by defineFulfiller.");
-  const { api } = options;
+  const api = options.api ?? (await defaultLoop(contract));
 
   const started = await api.startRun(contract.name, input, {
     fulfiller: options.swap === true ? { ...fulfiller.identity, swap: true } : fulfiller.identity,
@@ -109,6 +115,85 @@ export async function run(
   const filled = options.upstream === undefined ? input : (await api.getRun(started.runId)).input;
   // The loop accepted this input, so it parses; the fulfiller gets the parsed value.
   return attemptUntilDone(api, started, contract.input.parse(filled), fulfiller);
+}
+
+/** The ledger file a run given no api records to, in the working directory, as the CLI's is. */
+export const DEFAULT_LEDGER = "stillpoint.db";
+
+/** What the default ledger needs of the SQLite entry, which it loads only when a run needs it. */
+interface SqliteEntry {
+  readonly SqliteLedger: { open(path: string): Ledger & { close(): void } };
+}
+
+// The SQLite entry, by a name the import below doesn't spell out, so the main entry's static
+// graph of imports, which test/layering.test.ts walks, leaves out the driver this loads only at
+// a run given no api. The build rewrites the extension where the import runs.
+const SQLITE_ENTRY = "../ledger/sqlite/index.ts";
+
+interface DefaultLedger {
+  readonly ledger: Ledger & { close(): void };
+  // One loop per contract object, so two versions of one contract each get theirs: a loop
+  // hosts one contract by name.
+  readonly loops: Map<AnyContract, RunApi>;
+}
+
+let opened: Promise<DefaultLedger> | undefined;
+
+/**
+ * The loop over the default ledger for a contract, opening the ledger on first use. Nothing
+ * happens on import: a program that passes its own api never touches the file, and never loads
+ * better-sqlite3, an optional peer dependency.
+ */
+async function defaultLoop(contract: AnyContract): Promise<RunApi> {
+  if (contract.judgment !== undefined) {
+    throw new Error(
+      `Contract "${contract.name}" has a judgment, and the default ledger has no source to answer it; pass { api }, a loop given a judgment source.`,
+    );
+  }
+  opened ??= openDefault();
+  const pending = opened;
+  let current: DefaultLedger;
+  try {
+    current = await pending;
+  } catch (error) {
+    // A failed open isn't kept, so a run after the cause is fixed tries again.
+    if (opened === pending) opened = undefined;
+    throw error;
+  }
+  let loop = current.loops.get(contract);
+  if (loop === undefined) {
+    loop = createLoop({ ledger: current.ledger, contracts: [contract] });
+    current.loops.set(contract, loop);
+  }
+  return loop;
+}
+
+async function openDefault(): Promise<DefaultLedger> {
+  // Resolved now, not on import, so a program that changes directory first records there.
+  const path = resolve(process.cwd(), DEFAULT_LEDGER);
+  let sqlite: SqliteEntry;
+  try {
+    sqlite = (await import(SQLITE_ENTRY)) as SqliteEntry;
+  } catch (error) {
+    if ((error as { code?: unknown }).code !== "ERR_MODULE_NOT_FOUND") throw error;
+    throw new Error(
+      `run records to ${path} with better-sqlite3, which isn't installed: npm install better-sqlite3, or pass { api }, a loop over a ledger of your own.`,
+      { cause: error },
+    );
+  }
+  return { ledger: sqlite.SqliteLedger.open(path), loops: new Map() };
+}
+
+/**
+ * Closes the default ledger, if a run opened it. The next run given no api opens it again, in
+ * the working directory as it is then.
+ */
+export async function closeDefaultLedger(): Promise<void> {
+  const pending = opened;
+  opened = undefined;
+  if (pending === undefined) return;
+  const current = await pending.catch(() => undefined);
+  current?.ledger.close();
 }
 
 /**

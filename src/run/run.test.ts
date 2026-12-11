@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   type AnyContract,
@@ -16,6 +20,7 @@ import {
   type Reason,
   recordFinding,
 } from "../ledger/index.ts";
+import { SqliteLedger } from "../ledger/sqlite/index.ts";
 import {
   createLoop,
   EMPTY_DRAFT,
@@ -30,8 +35,11 @@ import {
   routeOf,
   type SubmitResult,
 } from "../loop/index.ts";
+import { part, partOffer, total, totalOffer } from "../loop/toy-chain.ts";
 import { coverage, validate } from "../validate/index.ts";
 import {
+  closeDefaultLedger,
+  DEFAULT_LEDGER,
   defineFulfiller,
   type FulfillContext,
   RunAttemptError,
@@ -697,5 +705,237 @@ describe("run's types", () => {
     });
     // @ts-expect-error: the fulfiller expects another contract's input
     await run(itemNote, input, other, { api }).catch(() => undefined);
+  });
+});
+
+describe("run with no api", () => {
+  const roots: string[] = [];
+  const home = process.cwd();
+  /** A fresh working directory, as a program run elsewhere would have. */
+  const elsewhere = () => {
+    const root = mkdtempSync(join(tmpdir(), "stillpoint-run-"));
+    roots.push(root);
+    return root;
+  };
+  afterEach(async () => {
+    await closeDefaultLedger();
+    process.chdir(home);
+  });
+  afterAll(() => {
+    for (const root of roots) rmSync(root, { recursive: true, force: true });
+  });
+
+  /** Every run the ledger file holds, with what its start recorded. */
+  const recorded = async (file: string) => {
+    const ledger = SqliteLedger.open(file);
+    try {
+      return await ledger.runs();
+    } finally {
+      ledger.close();
+    }
+  };
+
+  /** A part's offer of its looked-up amount, citing the lookup. */
+  const partStep: ScriptStep<{ partId: string }> = async ({ input, lookup }) => {
+    const { result } = await lookup("get_part", { partId: input.partId });
+    return partOffer((result as { amount: number }).amount);
+  };
+
+  it("records to stillpoint.db in the working directory, opened at the first run", async () => {
+    const dir = elsewhere();
+    process.chdir(dir);
+    const fulfiller = scriptedFulfiller({ steps: [goodOffer] });
+    const outcome = await run(itemNote, input, fulfiller, { label: "nightly" });
+    // A new population starts at assist, where every run waits for a person.
+    expect(outcome.submit.result).toBe("review");
+    expect(DEFAULT_LEDGER).toBe("stillpoint.db");
+    await closeDefaultLedger();
+    expect(await recorded(join(dir, "stillpoint.db"))).toEqual([
+      expect.objectContaining({
+        runId: outcome.runId,
+        contract: { name: "item_note", version: 1 },
+        fulfiller: fulfiller.identity,
+        label: "nightly",
+      }),
+    ]);
+  });
+
+  it("keeps the file it opened until it's closed, then opens the one where it runs next", async () => {
+    const [first, second] = [elsewhere(), elsewhere()];
+    process.chdir(first);
+    const a = await run(itemNote, input, scriptedFulfiller({ steps: [goodOffer] }));
+    process.chdir(second);
+    const b = await run(itemNote, input, scriptedFulfiller({ steps: [goodOffer] }));
+    expect(existsSync(join(second, "stillpoint.db"))).toBe(false);
+    await closeDefaultLedger();
+    const c = await run(itemNote, input, scriptedFulfiller({ steps: [goodOffer] }));
+    await closeDefaultLedger();
+    const ids = async (dir: string) =>
+      (await recorded(join(dir, "stillpoint.db"))).map((start) => start.runId);
+    expect(await ids(first)).toEqual([a.runId, b.runId]);
+    expect(await ids(second)).toEqual([c.runId]);
+    // Closing again, or with nothing open, does nothing.
+    await closeDefaultLedger();
+  });
+
+  it("keeps one loop per contract on the one ledger, two versions of a name included", async () => {
+    process.chdir(elsewhere());
+    const next = defineContract({ ...itemNote, version: 2 });
+    const fulfiller = scriptedFulfiller({ steps: [goodOffer] });
+    const runs = [
+      await run(itemNote, input, fulfiller),
+      await run(next, input, fulfiller),
+      await run(itemNote, input, fulfiller),
+      await run(part, { partId: "part-001" }, scriptedFulfiller({ steps: [partStep] })),
+    ];
+    expect(runs.map((outcome) => outcome.submit.result)).toEqual([
+      "review",
+      "review",
+      "review",
+      "review",
+    ]);
+    await closeDefaultLedger();
+    expect(
+      (await recorded(join(process.cwd(), "stillpoint.db"))).map((start) => start.contract),
+    ).toEqual([
+      { name: "item_note", version: 1 },
+      { name: "item_note", version: 2 },
+      { name: "item_note", version: 1 },
+      { name: "toy_part", version: 1 },
+    ]);
+  });
+
+  it("fills a run from upstream runs in the same ledger", async () => {
+    process.chdir(elsewhere());
+    const a = await run(part, { partId: "part-001" }, scriptedFulfiller({ steps: [partStep] }));
+    const b = await run(part, { partId: "part-002" }, scriptedFulfiller({ steps: [partStep] }));
+    const given: unknown[] = [];
+    const summed = await run(
+      total,
+      {},
+      scriptedFulfiller({
+        steps: [
+          (context) => {
+            given.push(context.input);
+            return totalOffer(700, 2);
+          },
+        ],
+      }),
+      { upstream: { parts: [a.runId, b.runId] } },
+    );
+    expect(given).toEqual([{ parts: [{ amount: 300 }, { amount: 400 }] }]);
+    expect(summed.attempts[0]?.offerResult.findings).toEqual([]);
+  });
+
+  it("refuses a swap that hasn't qualified, as the loop does", async () => {
+    process.chdir(elsewhere());
+    const fulfiller = scriptedFulfiller({ steps: [goodOffer] });
+    await expect(run(itemNote, input, fulfiller, { swap: true })).rejects.toMatchObject({
+      code: "unqualified",
+    });
+  });
+
+  it("refuses a contract with a judgment, which it has no source to answer", async () => {
+    const dir = elsewhere();
+    process.chdir(dir);
+    const judged = defineContract({
+      ...itemNote,
+      judgment: {
+        model: { provider: "anthropic", id: "model-a" },
+        questions: { clear: { ask: "Is the note clear?", answer: z.boolean(), covers: ["note"] } },
+        judge: () => [],
+      },
+    });
+    await expect(run(judged, input, scriptedFulfiller({ steps: [goodOffer] }))).rejects.toThrow(
+      'Contract "item_note" has a judgment, and the default ledger has no source to answer it; pass { api }, a loop given a judgment source.',
+    );
+    expect(existsSync(join(dir, "stillpoint.db"))).toBe(false);
+  });
+});
+
+describe("importing stillpoint", () => {
+  // A child process of its own, in a directory of its own, so what it loads and the files it
+  // leaves are its alone. It sees each module better-sqlite3 is asked for, and can hide it.
+  const probe = `
+import { existsSync } from "node:fs";
+import { registerHooks } from "node:module";
+const asked = [];
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === "better-sqlite3") {
+      asked.push(specifier);
+      if (process.env.HIDE_SQLITE === "1") {
+        const error = new Error("Cannot find package 'better-sqlite3'");
+        error.code = "ERR_MODULE_NOT_FOUND";
+        throw error;
+      }
+    }
+    return next(specifier, context);
+  },
+});
+const stillpoint = await import(process.env.STILLPOINT);
+const { z } = await import(process.env.ZOD);
+const report = { imported: { sqlite: asked.length > 0, file: existsSync("stillpoint.db") } };
+const contract = stillpoint.defineContract({
+  name: "toy_note", version: 1, source: import.meta.url, description: "A note.",
+  input: z.string(), fields: { note: stillpoint.derived(z.string()) }, checks: [],
+});
+const fulfiller = stillpoint.defineFulfiller({
+  name: "toy_bot", version: 1, source: import.meta.url, config: {},
+  fulfill: () => ({ values: { note: "A synthetic note." } }),
+});
+try {
+  report.run = (await stillpoint.run(contract, "note-001", fulfiller)).submit.result;
+} catch (error) {
+  report.run = error.message;
+}
+report.ran = { sqlite: asked.length > 0, file: existsSync("stillpoint.db") };
+await stillpoint.closeDefaultLedger();
+console.log(JSON.stringify(report));
+`;
+  const roots: string[] = [];
+  afterAll(() => {
+    for (const root of roots) rmSync(root, { recursive: true, force: true });
+  });
+
+  function inChild(env: Record<string, string> = {}) {
+    const cwd = mkdtempSync(join(tmpdir(), "stillpoint-import-"));
+    roots.push(cwd);
+    writeFileSync(join(cwd, "probe.mjs"), probe);
+    const out = execFileSync(
+      process.execPath,
+      ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", "probe.mjs"],
+      {
+        cwd,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          STILLPOINT: new URL("../index.ts", import.meta.url).href,
+          ZOD: import.meta.resolve("zod"),
+          ...env,
+        },
+      },
+    );
+    return { cwd, report: JSON.parse(out) as Record<string, unknown> };
+  }
+
+  it("neither opens the ledger file nor loads better-sqlite3 until a run needs them", () => {
+    const { cwd, report } = inChild();
+    expect(report).toEqual({
+      imported: { sqlite: false, file: false },
+      run: "review",
+      ran: { sqlite: true, file: true },
+    });
+    expect(existsSync(join(cwd, "stillpoint.db"))).toBe(true);
+  });
+
+  it("says to install better-sqlite3 or pass an api when it's missing", () => {
+    const { cwd, report } = inChild({ HIDE_SQLITE: "1" });
+    // The child's working directory, as it reads it: a temp folder's real path.
+    const file = join(realpathSync(cwd), "stillpoint.db");
+    expect(report.run).toBe(
+      `run records to ${file} with better-sqlite3, which isn't installed: npm install better-sqlite3, or pass { api }, a loop over a ledger of your own.`,
+    );
+    expect(report.ran).toEqual({ sqlite: true, file: false });
   });
 });

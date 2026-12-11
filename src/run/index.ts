@@ -23,6 +23,8 @@ export {
 } from "./replay.ts";
 export { type ResumeOptions, resume } from "./resume.ts";
 export {
+  closeDefaultLedger,
+  DEFAULT_LEDGER,
   RunAttemptError,
   type RunOptions,
   type RunOutcome,
