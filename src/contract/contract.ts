@@ -1,9 +1,34 @@
 import type { z } from "zod";
-import { BUILTIN_CHECK_IDS, type Check, type CheckContext, type Recorded } from "./checks.ts";
+import {
+  BUILTIN_CHECK_IDS,
+  CHECK_HELPERS,
+  type Check,
+  type CheckContext,
+  type CheckHelpers,
+  type KeyedCheck,
+  type Recorded,
+} from "./checks.ts";
 import type { Dependencies } from "./dependencies.ts";
-import type { Fields, FreePath } from "./fields.ts";
+import {
+  derived,
+  extracted,
+  type Fields,
+  type FieldsFrom,
+  type FreePath,
+  type ObjectFields,
+  type ShapeKey,
+} from "./fields.ts";
 import { answerKindOf, JUDGMENT_CHECK_ID, type Judgment, type Questions } from "./judgment.ts";
-import { type AnyLookup, NAME_PATTERN } from "./lookup.ts";
+import {
+  type AnyKeyedLookup,
+  type AnyLookup,
+  ID_PATTERN,
+  isSchema,
+  type KeyedLookups,
+  type LookupsFrom,
+  lookup,
+  NAME_PATTERN,
+} from "./lookup.ts";
 import type { RunContext } from "./sources.ts";
 
 const FIELD_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -72,27 +97,154 @@ export interface Contract<
 // biome-ignore lint/suspicious/noExplicitAny: any contract, whatever its types
 export type AnyContract = Contract<string, any, Fields, readonly AnyLookup[]>;
 
+/**
+ * What defineContract takes: a contract definition, where three parts may also be written
+ * short. Fields may be a `z.object`, each key a derived field unless `extracted` names it.
+ * Lookups may be an object, each key naming the lookup it holds. Checks may be an object of
+ * checks without ids, or a function given `flag` and `blocker` that returns one: each key is
+ * its check's id, and the keys' order is the order the checks run in.
+ */
+export type ContractInput<
+  N extends string,
+  I extends z.ZodType,
+  D extends Fields | ObjectFields,
+  X extends readonly ShapeKey<D>[],
+  LD extends readonly AnyLookup[] | KeyedLookups,
+  Q extends Questions<FieldsFrom<D, X[number]>>,
+> = Omit<
+  ContractDefinition<N, I, FieldsFrom<D, X[number]>, LookupsFrom<LD>, Q>,
+  "fields" | "lookups" | "checks"
+> & {
+  readonly fields: D;
+  /** With fields as a `z.object`: the keys whose values are copied from a source. */
+  readonly extracted?: X;
+  readonly lookups?: LD;
+  readonly checks:
+    | readonly Check<FieldsFrom<D, X[number]>, z.output<I>, LookupsFrom<LD>>[]
+    | Readonly<Record<string, KeyedCheck<FieldsFrom<D, X[number]>, z.output<I>, LookupsFrom<LD>>>>
+    | ((
+        helpers: CheckHelpers<FieldsFrom<D, X[number]>, z.output<I>, LookupsFrom<LD>>,
+      ) => Readonly<
+        Record<string, KeyedCheck<FieldsFrom<D, X[number]>, z.output<I>, LookupsFrom<LD>>>
+      >);
+};
+
 export function defineContract<
   const N extends string,
   I extends z.ZodType,
-  F extends Fields,
-  const L extends readonly AnyLookup[] = readonly [],
+  D extends Fields | ObjectFields,
+  const X extends readonly ShapeKey<D>[] = readonly [],
+  const LD extends readonly AnyLookup[] | KeyedLookups = readonly [],
   // No questions unless a judgment names some, so a contract without one can be spread into
   // another with different fields.
-  const Q extends Questions<F> = Readonly<Record<never, never>>,
->(definition: ContractDefinition<N, I, F, L, Q>): Contract<N, I, F, L, Q> {
-  const lookups = (definition.lookups ?? []) as L;
-  assertWellFormed(
-    definition as unknown as ContractDefinition<string, z.ZodType, Fields, readonly AnyLookup[]>,
-    lookups,
+  const Q extends Questions<FieldsFrom<D, X[number]>> = Readonly<Record<never, never>>,
+>(
+  definition: ContractInput<N, I, D, X, LD, Q>,
+): Contract<N, I, FieldsFrom<D, X[number]>, LookupsFrom<LD>, Q> {
+  const full = written(
+    definition as unknown as ContractInput<string, z.ZodType, Fields, [], [], Questions>,
   );
+  assertWellFormed(full, full.lookups);
   const contract = {
-    ...definition,
-    lookups,
-    ...(definition.free === undefined ? {} : { free: Object.freeze([...definition.free]) }),
+    ...full,
+    ...(full.free === undefined ? {} : { free: Object.freeze([...full.free]) }),
   };
   Object.defineProperty(contract, BRAND, { value: true });
-  return Object.freeze(contract);
+  return Object.freeze(contract) as unknown as Contract<
+    N,
+    I,
+    FieldsFrom<D, X[number]>,
+    LookupsFrom<LD>,
+    Q
+  >;
+}
+
+/** The definition with its short parts written out, as everything that reads a contract sees it. */
+function written(
+  input: ContractInput<string, z.ZodType, Fields, [], [], Questions>,
+): Contract<string, z.ZodType, Fields, readonly AnyLookup[]> {
+  const fail = (problem: string): never => {
+    throw new Error(`Contract "${String(input.name)}": ${problem}`);
+  };
+  const { extracted: copied, ...definition } = input as typeof input & {
+    readonly extracted?: unknown;
+  };
+  const declared: unknown = definition.fields;
+  let fields: Fields;
+  if (isSchema(declared)) {
+    const shape = (declared as { shape?: unknown }).shape;
+    if (typeof shape !== "object" || shape === null) {
+      fail("its fields must be a z.object or an object of fields.");
+    }
+    const keys = Object.keys(shape as object);
+    const named = copied ?? [];
+    if (!Array.isArray(named)) fail("its extracted fields must be a list of the object's keys.");
+    const seen = new Set<string>();
+    for (const key of named as unknown[]) {
+      if (typeof key !== "string" || !keys.includes(key)) {
+        fail(`extracted field "${String(key)}" isn't a key of its fields.`);
+      }
+      if (seen.has(key as string)) fail(`extracted field "${String(key)}" is named twice.`);
+      seen.add(key as string);
+    }
+    fields = Object.fromEntries(
+      Object.entries(shape as Record<string, z.ZodType>).map(([key, schema]) => [
+        key,
+        seen.has(key) ? extracted(schema) : derived(schema),
+      ]),
+    );
+  } else {
+    if (copied !== undefined) {
+      fail("only fields given as a z.object take extracted; use extracted() on each field.");
+    }
+    fields = declared as Fields;
+  }
+
+  const given: unknown = definition.lookups ?? [];
+  let lookups: readonly AnyLookup[];
+  if (Array.isArray(given)) {
+    lookups = given as readonly AnyLookup[];
+  } else {
+    if (typeof given !== "object" || given === null)
+      fail("its lookups must be a list or an object.");
+    lookups = Object.entries(given as Record<string, AnyKeyedLookup & { name?: unknown }>).map(
+      ([name, keyed]) => {
+        if (keyed.name !== undefined && keyed.name !== name) {
+          fail(`lookup "${name}" is named "${String(keyed.name)}"; its key names it.`);
+        }
+        return lookup({
+          name,
+          description: keyed.description ?? name,
+          input: keyed.input,
+          output: keyed.output,
+          run: keyed.run,
+        });
+      },
+    );
+  }
+
+  const declaredChecks: unknown = definition.checks;
+  const checks: unknown =
+    typeof declaredChecks === "function" ? declaredChecks(CHECK_HELPERS) : declaredChecks;
+  const listed = Array.isArray(checks)
+    ? (checks as readonly Check[])
+    : typeof checks === "object" && checks !== null
+      ? Object.entries(checks as Record<string, KeyedCheck & { id?: unknown }>).map(
+          ([id, check]) => {
+            if (check.id !== undefined && check.id !== id) {
+              fail(`check "${id}" has the id "${String(check.id)}"; its key is its id.`);
+            }
+            return { ...check, id } as Check;
+          },
+        )
+      : fail("its checks must be a list or an object.");
+
+  return { ...definition, fields, lookups, checks: listed } as Contract<
+    string,
+    z.ZodType,
+    Fields,
+    readonly AnyLookup[]
+  >;
 }
 
 // A registered symbol, so a contract is recognized even by another copy of stillpoint, as when
@@ -134,6 +286,7 @@ function assertWellFormed(
 
   const lookupNames = new Set<string>();
   for (const { name } of lookups) {
+    if (!ID_PATTERN.test(name)) fail(`lookup name "${name}" must be lower camel or snake case.`);
     if (lookupNames.has(name)) fail(`lookup "${name}" is declared twice.`);
     lookupNames.add(name);
   }
@@ -141,7 +294,7 @@ function assertWellFormed(
   const checkIds = new Set<string>();
   for (const check of definition.checks) {
     const { id, severity } = check as { id: string; severity: string };
-    if (!NAME_PATTERN.test(id)) fail(`check id "${id}" must be lower snake case.`);
+    if (!ID_PATTERN.test(id)) fail(`check id "${id}" must be lower camel or snake case.`);
     if (BUILTIN_CHECK_IDS.has(id)) fail(`check id "${id}" is reserved for a built-in check.`);
     if (checkIds.has(id)) fail(`check id "${id}" is used twice.`);
     checkIds.add(id);

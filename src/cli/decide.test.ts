@@ -304,6 +304,11 @@ describe("--verdict", () => {
       path: "lines.0.qty",
       verdict: "wrong",
     });
+    expect(verdictArgSchema.parse("taxIncluded@taxCents=right")).toEqual({
+      checkId: "taxIncluded",
+      path: "taxCents",
+      verdict: "right",
+    });
   });
 
   it("refuses anything else", () => {

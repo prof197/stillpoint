@@ -40,6 +40,27 @@ export type FreePath<F extends Fields> = {
 /** A field, or a place inside one: `balances.alice`, `lines.2.quantity`. */
 export type FieldPath<F extends Fields> = FieldName<F> | `${FieldName<F>}.${string}`;
 
+// biome-ignore lint/suspicious/noExplicitAny: any z.object, whatever its shape
+export type ObjectFields = z.ZodObject<any>;
+
+/** The keys of fields given as a `z.object`; nothing for fields given in full. */
+export type ShapeKey<D> = D extends z.ZodObject<infer S> ? keyof S & string : never;
+
+/**
+ * Fields as a contract holds them. Given as a `z.object`, each key is a derived field of its
+ * schema, unless it's among the keys `X` that are extracted.
+ */
+export type FieldsFrom<D, X extends string> =
+  D extends z.ZodObject<infer S>
+    ? {
+        readonly [K in keyof S & string]: S[K] extends z.ZodType
+          ? LeafField<K extends X ? "extracted" : "derived", S[K]>
+          : never;
+      }
+    : D extends Fields
+      ? D
+      : never;
+
 /** A value copied from a source. Its description is the schema's own `.describe()`. */
 export function extracted<S extends z.ZodType>(schema: S): LeafField<"extracted", S> {
   return Object.freeze({ kind: "extracted", schema });

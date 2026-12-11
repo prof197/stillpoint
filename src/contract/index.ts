@@ -3,17 +3,24 @@ export {
   BUILTIN_CHECKS,
   type Check,
   type CheckContext,
+  type CheckHelpers,
   type CheckKind,
   type Finding,
   findingPaths,
+  type KeyedCheck,
+  type KeyedChecks,
   type Recorded,
   type RecordedFinding,
+  type RecordedResults,
   type Severity,
+  type ShortCheckContext,
+  type ShortCheckResult,
 } from "./checks.ts";
 export {
   type AnyContract,
   type Contract,
   type ContractDefinition,
+  type ContractInput,
   createCheckContext,
   defineContract,
   isContract,
@@ -33,12 +40,15 @@ export {
   type FieldName,
   type FieldPath,
   type Fields,
+  type FieldsFrom,
   type FieldValue,
   type FreePath,
   type LeafField,
   type ListField,
   type ListParts,
   list,
+  type ObjectFields,
+  type ShapeKey,
   type Values,
 } from "./fields.ts";
 export {
@@ -81,11 +91,15 @@ export {
   toleranceOf,
 } from "./judgment.ts";
 export {
+  type AnyKeyedLookup,
   type AnyLookup,
+  type KeyedLookup,
+  type KeyedLookups,
   type Lookup,
   type LookupArgs,
   type LookupNamed,
   type LookupResult,
+  type LookupsFrom,
   lookup,
 } from "./lookup.ts";
 export type { Citation, Citations, RunContext, Source } from "./sources.ts";

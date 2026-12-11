@@ -19,7 +19,7 @@ export const VERDICT_HELP =
 const ID = "[A-Za-z_][A-Za-z0-9_]*";
 
 /**
- * One `--verdict` as written. Check ids are lower snake case, question ids are identifiers, and
+ * One `--verdict` as written. Check ids are lower camel or snake case, question ids are identifiers, and
  * a path is field names and list indexes joined by dots, so none can hold the `:`, `,`, `@` or
  * `=` that separate them. A flag at several paths is named by any one of them.
  */
@@ -27,7 +27,7 @@ export const verdictArgSchema = z
   .string()
   .regex(
     new RegExp(
-      `^[a-z][a-z0-9_]*(:${ID}(,${ID})*)?(@[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*)?=(right|wrong)$`,
+      `^[a-z][A-Za-z0-9_]*(:${ID}(,${ID})*)?(@[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*)?=(right|wrong)$`,
     ),
     "expected check=right|wrong, check@path=right|wrong, or judgment:question[,question][@path]=right|wrong",
   )
