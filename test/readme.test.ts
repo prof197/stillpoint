@@ -8,6 +8,8 @@ describe("the usage guide", () => {
     "examples/donor-letter/quickstart.ts",
     "test/e2e/http-host.ts",
     "examples/expense-split/fulfiller.ts",
+    "examples/quickstart/contract.ts",
+    "examples/quickstart/fulfiller.ts",
   ]) {
     it(`quotes ${file} exactly as the tested file has it`, () => {
       const usage = readFileSync("docs/usage.md", "utf8");

@@ -157,6 +157,65 @@ Validation runs in fixed stages:
 The outcome is `invalid` on any blocker, otherwise `incomplete` if a field is missing, otherwise
 `valid`. Fields no check covers come back as `unchecked`.
 
+### The short forms
+
+A contract can be written shorter. The quickstart's invoice step
+([`examples/quickstart/`](../examples/quickstart/)) uses every short form, and builds the same
+contract the full forms would:
+
+```ts
+import { defineContract, lookup } from "stillpoint";
+import { z } from "zod";
+import { Client, db, Proposal } from "./db.ts";
+
+// Your schema, unchanged: what a finished invoice holds.
+export const Invoice = z.object({
+  taxCents: z.number().int(),
+  totalCents: z.number().int(),
+});
+
+export const contract = defineContract({
+  name: "draft_invoice",
+  version: 1,
+  source: import.meta.url,
+  description: "An invoice for one proposal, with tax added unless the proposal includes it.",
+  input: z.string().describe("The proposal's id."),
+  // Your reads, declared once, so every call and result is recorded and a value can cite one.
+  lookups: {
+    proposal: lookup(z.string(), Proposal, db.proposal, "One proposal, by id."),
+    client: lookup(z.string(), Client, db.client, "One client's billing terms, by id."),
+  },
+  fields: Invoice,
+  // Your check, reading what the run recorded rather than calling the database again.
+  checks: ({ flag }) => ({
+    taxIncluded: flag(["taxCents"], ({ values, recorded }) => {
+      if (recorded.client[0]?.taxIncluded && values.taxCents > 0) return "Tax already in proposal";
+      return undefined;
+    }),
+  }),
+});
+```
+
+- **`fields`** may be one `z.object`. Each of its keys is a derived field; list the keys copied
+  from a source in `extracted: [...]` to make those extracted. Lists with parts of each kind
+  still need the full form.
+- **`lookups`** may be an object of `lookup(input, output, run, description?)`. Each lookup takes
+  its name from its key, and its description defaults to that name, so a short contract still
+  serves over MCP; a real description tells an agent more.
+- **`checks`** may be a function that receives `flag` and `blocker` and returns checks keyed by
+  id. `flag(covers, check)` sends the run to a person when `check` returns a message, and
+  `blocker(covers, check)` sends the offer back to the agent; each takes `{ description }`, and
+  `revise` or `gate` as the full form does. `check` gets `{ values, recorded, input, startedAt }`,
+  where `recorded.<name>` lists the results of that lookup this run recorded, in call order. It
+  returns a message, which becomes a finding at the fields it covers, a full finding, or
+  nothing. Checks are written as a function rather than an object of `flag(...)` calls because
+  TypeScript types a call inside the contract's definition before it knows the contract's
+  fields; given `flag` by the contract, `values` and `recorded` are typed.
+- Lookup names and check ids may be camelCase, as `taxIncluded` is.
+
+The short and full forms of one contract give the same agent view, the same population and the
+same findings, so changing a contract's form alone changes nothing a run records.
+
 ### Judgment
 
 Some things no check can decide, such as whether a letter's tone suits its reader. A contract may
@@ -404,6 +463,58 @@ function settleUp(balances: Readonly<Record<string, number>>) {
 The file is [`examples/expense-split/fulfiller.ts`](../examples/expense-split/fulfiller.ts), and its
 test fills two trips.
 
+### Your own step, wrapped
+
+A fulfiller can also be written against its contract, which types its input, its reads and its
+values. The quickstart's:
+
+```ts
+import { defineFulfiller, run } from "stillpoint";
+import { contract, Invoice } from "./contract.ts";
+import { llm } from "./llm.ts";
+
+export const fulfiller = defineFulfiller(contract, {
+  name: "invoice_drafter",
+  version: 1,
+  source: import.meta.url,
+  config: { model: "your-model" },
+  // Your reads and model call, unchanged, each value citing the read it came from.
+  async fulfill(id, { read }) {
+    const proposal = await read.proposal(id);
+    const client = await read.client(proposal.clientId);
+    const invoice = await llm.parse(Invoice, { proposal, client });
+    return {
+      values: invoice,
+      cite: { taxCents: client, totalCents: proposal },
+    };
+  },
+});
+
+// Run as a script, it drafts one invoice into ./stillpoint.db; `stillpoint check` imports the
+// module without running it.
+if (import.meta.main) {
+  const outcome = await run(contract, "prop-123", fulfiller);
+  console.log(outcome.runId, outcome.submit.result);
+}
+```
+
+- **`fulfill(input, { read })`** gets the run's parsed input first. `read.<name>(args)` calls
+  the contract's lookup through the run, so the call and its result are recorded as a source, and
+  returns the result its output schema parses. A failed lookup throws.
+- **`cite`** cites a field by the very object `read` returned: `{ taxCents: client }` cites the
+  whole `client` source. Only a whole result resolves, never an object nested inside one or an
+  equal copy. A citation at a place inside a source, as an extracted value needs, goes through
+  `citations` by source id, from the `lookup(name, args)` helper, which returns the id with the
+  result; the two add up field by field.
+- **`run(contract, input, fulfiller)`**, given no `api`, records to `./stillpoint.db` in the
+  working directory, opened on the first such run and not on import, so better-sqlite3 loads
+  only then. `closeDefaultLedger()` closes it. A contract with judgment needs a loop given a
+  judgment source, so it takes `{ api }`.
+- **Keep the contract and the fulfiller in separate files.** A fingerprint covers a whole module,
+  so in one file a change to either would raise both versions; `stillpoint check` refuses a file
+  that defines both. The script's own run sits behind `import.meta.main`, so `stillpoint check`
+  and `stillpoint serve` can import the module without filling a run.
+
 ### Taking over from the agent
 
 Every review keeps what each lookup returned, so a labeled case can be replayed offline through
@@ -534,7 +645,8 @@ failed one needs a new approval.
 
 ## Examples
 
-Six contracts, from fully checkable to mostly judgment, two of them built on others' work. Each README names the rules its contract
+Six contracts, from fully checkable to mostly judgment, two of them built on others' work, and
+the quickstart's invoice step. Each README names the rules its contract
 implements and nothing more; the examples illustrate the library and don't cover their domains.
 
 | Example                                               | Checks can see                                                                      | No check can see                          |
@@ -545,6 +657,7 @@ implements and nothing more; the examples illustrate the library and don't cover
 | [Meeting action items](../examples/meeting-actions/)  | Owners attended, due dates follow the meeting, quotes are in the transcript         | Whether every action item was caught      |
 | [Settle up across trips](../examples/settle-up/)      | Every value: net balances and transfers follow from the trips' balances             | Nothing                                   |
 | [Payment requests](../examples/payment-requests/)     | One request per settled transfer, copied from it; each note names payee and amount  | Whether a note reads well                 |
+| [Quickstart invoice step](../examples/quickstart/)    | Tax added to a proposal that already includes it                                    | The total                                 |
 
 ## Evals
 

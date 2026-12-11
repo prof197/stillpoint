@@ -55,6 +55,19 @@ A contract is one object built with `defineContract`:
   its input, the lookup results recorded in it, and its start time. It never reads the clock,
   the network or a live lookup, so replaying a run gives the same findings.
 
+**Short forms.** `fields` may be one `z.object`, each key a derived field unless `extracted`
+names it; `lookups` may be an object of `lookup(input, output, run)`, each named by its key and
+described by its name unless given a description; and `checks` may be a function that gets
+`flag` and `blocker` and returns checks keyed by id, each a function of the values and the
+results recorded per lookup that returns a message or nothing. They are sugar: `defineContract`
+writes each out in full before it validates the contract, so a contract's form changes nothing
+it serves, records or finds. Checks are a function because TypeScript types a generic call nested
+in a generic call's argument before it infers that call's type parameters: a `flag(...)` written
+straight into the definition would see `values` as `unknown`. Built from the helpers the contract
+hands it, it is typed by the contract's fields and lookups. A shorthand that drops lookup schemas
+or descriptions was rejected: every lookup still serves over MCP, and its output schema is what
+types `recorded` and `read`.
+
 `covers` names every field whose change can make the check fire. It is typed against the
 contract's field names, and the break-one-field eval proves it in both directions: some change to
 each covered field fires the check, and no change to an uncovered field does. A field no check
@@ -433,6 +446,16 @@ configuration (model, prompt, tools), and makes whatever call it likes; the wrap
 calls a model. The wrapper offers each attempt and submits it; when a submit is blocked, it feeds
 the findings back and tries again, until the run settles, waits for review, or reaches the limit.
 
+A fulfiller can also be written against its contract: `defineFulfiller(contract, { fulfill })`
+types `fulfill(input, { read })` by the contract. `read.<name>(args)` calls a lookup through the
+run, so it is recorded as any other call, and returns the parsed result; returning that object
+in `cite` cites the source it was read from, looked up by identity in a weak map. Identity, not
+equality, because two calls can return equal results under different source ids, and a copy or
+a nested part has no place in the source that could be stated. Citations at a place inside a
+source, which extracted values need, still go by source id. Given no `api`, `run` records to
+`./stillpoint.db`, opened on the first such run, never on import: better-sqlite3 is an optional
+peer dependency, and a program that passes its own loop never needs it.
+
 Both ways in reach the same loop, which parses everything an agent sends, so the same behavior
 leaves the same record. Each tool advertises its full input schema, field schemas included, but
 the MCP SDK is given one that lets any object through: were the SDK to refuse a bad value first,
@@ -460,6 +483,12 @@ Its fingerprint stops at any module that defines a contract, keeping only the co
 because the contract carries its own version: a fulfiller that imports a contract needs no bump
 when only the contract's rules change. And it skips type-only imports, which load nothing at run
 time.
+
+Because a fingerprint covers whole modules, a contract and a fulfiller defined in one module would
+share one: a change to the check would bump the fulfiller, and a change to the prompt the
+contract, starting both populations' evidence over. The check command refuses such a module, and
+the examples keep each in its own file. Splitting a module's fingerprint by definition was the
+alternative; it is parked until people ask to keep both in one file.
 
 The check fails when a fingerprint changed but the version didn't, or a version went down. `--write`
 records new entries and raised versions, and never records a changed fingerprint at an unchanged
@@ -526,6 +555,17 @@ makes on it. Everything else is left to what's built on top, through a seam the 
 - **Replaying chained cases.** A case filled from upstream runs isn't replayed yet: its replay
   needs the upstream runs' recorded values seeded into its own ledger. Reopens when a cheaper
   fulfiller of a dependent contract needs to qualify.
+- **Citing inside a result with `cite`.** `cite` takes only whole results `read` returned; an
+  object nested inside one, or a value copied from one, is cited by source id and path through
+  `citations`. Reopens when an example with extracted fields is filled by a fulfiller written
+  against its contract.
+- **Model-written citations.** A helper that asks the model to return a source and a path for
+  each value, for extracted fields filled from one model call, is parked. Reopens when a
+  contract filled that way has extracted fields that need the model to point at exact source
+  text.
+- **One fingerprint per definition.** A module that defines both a contract and a fulfiller is
+  refused rather than fingerprinted per definition. Reopens if people ask to keep the two in one
+  file.
 
 ## Known limits
 
