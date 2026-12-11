@@ -598,8 +598,10 @@ makes on it. Everything else is left to what's built on top, through a seam the 
   fulfiller of a dependent contract needs to qualify.
 - **Citing inside a result with `cite`.** `cite` takes only whole results `read` returned; an
   object nested inside one, or a value copied from one, is cited by source id and path through
-  `citations`. Reopens when an example with extracted fields is filled by a fulfiller written
-  against its contract.
+  `citations`. The `lookup` helper that gives the source id returns its result untyped, so a
+  fulfiller parses it with the lookup's exported schema; typed access to the id through `read`
+  is parked with it. Both reopen when an example with extracted fields is filled by a fulfiller
+  written against its contract.
 - **Model-written citations.** A helper that asks the model to return a source and a path for
   each value, for extracted fields filled from one model call, is parked. Reopens when a
   contract filled that way has extracted fields that need the model to point at exact source

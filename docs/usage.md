@@ -517,11 +517,43 @@ if (import.meta.main) {
   whole `client` source. Only a whole result resolves, never an object nested inside one or an
   equal copy. A citation at a place inside a source, as an extracted value needs, goes through
   `citations` by source id, from the `lookup(name, args)` helper, which returns the id with the
-  result; the two add up field by field.
+  result; the two add up field by field. `lookup` returns the result as plain JSON, untyped, so
+  export the lookup's result schema from the contract's module and parse the result with it, as
+  below.
 - **`run(contract, input, fulfiller)`**, given no `api`, records to `./stillpoint.db` in the
   working directory, opened on the first such run and not on import, so better-sqlite3 loads
   only then. `closeDefaultLedger()` closes it. A contract with judgment needs a loop given a
   judgment source, so it takes `{ api }`.
+- **Citing extracted values.** A shipping label whose `recipient` and `city` are extracted
+  from an order, with `Order`, the order lookup's result schema, exported beside the contract:
+
+  ```ts
+  import { defineFulfiller } from "stillpoint";
+  import { contract, Order } from "./contract.ts";
+
+  export const fulfiller = defineFulfiller(contract, {
+    name: "label_maker",
+    version: 1,
+    source: import.meta.url,
+    config: {},
+    async fulfill(id, { lookup }) {
+      const { sourceId, result } = await lookup("order", id);
+      const order = Order.parse(result); // typed by the same schema the lookup declares
+      const service: "standard" | "freight" = order.weightGrams > 30_000 ? "freight" : "standard";
+      return {
+        values: { recipient: order.customer.name, city: order.customer.city, service },
+        citations: {
+          recipient: [{ source: sourceId, at: "customer.name" }],
+          city: [{ source: sourceId, at: "customer.city" }],
+          service: [{ source: sourceId }],
+        },
+      };
+    },
+  });
+  ```
+
+  Each extracted value cites the place it was copied from with `at`, a path inside the result.
+  `service` is derived, so it cites the whole source.
 - **Keep the contract and the fulfiller in separate files.** A fingerprint covers a whole module,
   so in one file a change to either would raise both versions; `stillpoint check` refuses a file
   that defines both. A fulfiller of a few lines still gets a file of its own, beside the contract
