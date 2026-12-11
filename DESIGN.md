@@ -364,7 +364,9 @@ question, raises the contract's version; an **execution change**, a prompt, more
 model, raises the fulfiller's version or changes its configuration hash. Either way the runs
 after it form a new population, which starts at assist. What carries over differs: an execution
 change carries nothing, since the recorded runs show what the old configuration produced, and a
-validation change carries what replay still judges clean, as follows.
+validation change carries what replay still judges clean, as follows. An execution change can
+still be judged before its first live run: replaying the captured cases through the new
+fulfiller fills its case's replay row (see Replay, below).
 
 Each run records a hash of what the agent sees: the contract's name, description and input, each
 field's kind, the offer's JSON Schema with every field's description, and each lookup's schemas.
@@ -396,13 +398,44 @@ Each reading fires at a count and a share, and those are defaults to tune, not f
 were chosen before any population had people's reviews to read, and the library's `statsOf`
 and `readingsOf` take others in their place.
 
-## Taking over from the agent
+## Replay
 
-A labeled case records what every lookup returned, so it can be replayed offline: `replayCase`
-fills the case again with any fulfiller, in a ledger of its own, on the case's input, each
-lookup serving the results the case recorded for the same arguments in the order it made them.
-A call the case never made fails like a live lookup. Judgment is answered only from recorded
-answers, so a replay never calls a model.
+A labeled case records what every lookup returned, so it can be filled again offline:
+`replayAgain` runs any fulfiller on the case's input, parsed by the version replaying it, in a
+ledger of its own, each lookup serving the results the case recorded for the same arguments in
+the order it made them. A call the case never made fails like a live lookup, and the case is
+reported as not replayable, never counted: a fulfiller that asks something new has no recorded
+answer, and judging it on a made-up one would measure nothing. Judgment is answered from
+recorded answers; a missing one comes from the pinned model only when the person asks for it,
+after a dry-run estimate and under a spending limit.
+
+A pass over a population's captured cases (`replayCases`, `stillpoint replay`) records each
+replay under the population's replay key, marked with its case, and scores it field by field as
+the automated reviewer `replay`: matched or differed against the accepted value, or new where no
+case labeled one, which only a person can judge. Replays never settle and are never reviewed, so
+no live count can mistake one for a run. The promotion case shows the latest pass as its own row,
+never pooled with live agreement: it's evidence about the new version that a person reads beside
+the live runs, not a substitute for them.
+
+Replay's limits, each a reason the row stands apart:
+
+- **The compiled path only.** Replay calls a fulfiller, so it covers steps filled from code. An
+  agent over MCP is a client stillpoint doesn't drive; its new version gets live runs.
+- **Lookups called with new arguments.** A version that reads differently, a new lookup or new
+  arguments, leaves those cases unreplayable. The more a version changes what it reads, the less
+  of the captured set it can be judged on.
+- **One sample per replay.** A model is called once per case. A match says it can reproduce the
+  answer, not that it will each time; the live runs after promotion measure that.
+- **Skew in cases captured at auto.** Once a step is at auto, only flagged runs and spot checks
+  are reviewed, so later cases lean toward what the checks already catch.
+- **Overfitting to the captured cases.** A version tuned until it reproduces every captured case
+  can pass replay and still miss new inputs. Replay shows a version holds on the past; promotion
+  still rests on a person reading the case.
+- **Cases filled from upstream runs** aren't replayed yet (below, under parked).
+
+The row reads only the latest pass, so a pass over a fuller case set replaces the earlier one.
+
+### Taking over from the agent
 
 `qualify` replays the settled cases of one contract version through a fulfiller and records the
 result under the fulfiller's population: the cases, how many it reproduced, and each miss with

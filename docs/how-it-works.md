@@ -172,9 +172,15 @@ version on what the old one earned.
 
 An **execution change**, a new prompt, more reasoning or a different model behind the run wrapper,
 is a new configuration and so also a new population at assist, but nothing carries over, since the
-recorded runs show what the old configuration produced, not the new one. Replay can still test it
-first: a cheaper model, or plain code, fills every reviewed case again, and one started as a swap
-may take over only once it reproduces the accepted values. It then earns its own promotion.
+recorded runs show what the old configuration produced, not the new one. Replay tests it before
+its first live run instead: `stillpoint replay` fills every captured case again through the new
+fulfiller, each lookup serving what the case recorded, and an automated reviewer scores each field
+against the accepted value. The pass is recorded apart from live runs and shown as its own row of
+the promotion case, so a person can promote on it without waiting for dozens of fresh runs; a
+field the new version added has no accepted value, so a person judges just that field. A cheaper
+model, or plain code, started as a swap may take over only once it reproduces every accepted
+value, and then earns its own promotion. Replay's limits are in
+[DESIGN.md](../DESIGN.md#replay).
 
 ## Where it fits
 

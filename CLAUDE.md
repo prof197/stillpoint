@@ -25,7 +25,7 @@ npm run evidence       # the charts and evidence page built from the committed e
 npm run evidence -- --write   # after the runs, a check change or a change to the charts: rewrite them
 npm run fingerprints   # each example contract's and fulfiller's code against stillpoint.lock.json
 npm run fingerprints -- --write   # record a new entry or a raised version
-npm run stillpoint -- <command>   # the CLI from source: serve, review, approve, correct, reject
+npm run stillpoint -- <command>   # the CLI from source: serve, review, approve, correct, reject, replay
 npx vitest run evals -u   # rewrite evals/coverage/ after a deliberate change to checks or covers
 npx vitest <pattern>   # one test file or folder, watching
 npm run guard          # the text guard over every tracked file and commit message

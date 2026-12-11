@@ -519,6 +519,39 @@ if (import.meta.main) {
   that defines both. The script's own run sits behind `import.meta.main`, so `stillpoint check`
   and `stillpoint serve` can import the module without filling a run.
 
+### Replaying a new version
+
+A new version doesn't wait for fresh live runs to say anything. Every review keeps the run's
+input and what each lookup returned, so `stillpoint replay` fills the captured cases again
+through a population's fulfiller, offline, each lookup serving the result the case recorded for
+the same arguments:
+
+```sh
+npx stillpoint replay "draft_invoice@2 fulfiller=invoice_drafter@2#…" \
+  --contracts contract.ts --fulfiller fulfiller.ts --dry-run   # what a pass would record
+npx stillpoint replay "draft_invoice@2 fulfiller=invoice_drafter@2#…" \
+  --contracts contract.ts --fulfiller fulfiller.ts             # record it
+npx stillpoint replay waiting                                   # replays with fields no case labeled
+npx stillpoint replay judge <run> --by reviewer-one --right newField
+```
+
+- Cases of the population's contract version and every earlier one count. A case whose input
+  doesn't parse under the new version, or that would call a lookup with arguments no run
+  recorded, is reported as not replayable and never counted.
+- The automated reviewer `replay` scores each field of the replay's offer against the case's
+  accepted value: matched, differed, or new where the case accepted no value, as for a field the
+  new version added. Free fields are held to the checks and the judgment instead. A replay with a
+  new field waits for a person, who judges only that field: `replay judge` with `--right` and
+  `--wrong`.
+- Replays are recorded under their own population, the live key with ` replay` at the end, each
+  marked with the case it fills again. They never settle and never count in stats, readings,
+  spot checks, the evidence charts or the headline. `promote show` gives the latest pass its own
+  row: how many cases it replayed, from which versions and capture dates, and how they agreed.
+- A judged contract's questions are answered from recorded answers. Answers it lacks come from
+  the pinned model only with `--live`, after the dry-run estimate and within `--max-usd`, and are
+  kept in the answers file. The same pass is available in code as `replayCases`, with
+  `previewReplay` for the dry run.
+
 ### Taking over from the agent
 
 Every review keeps what each lookup returned, so a labeled case can be replayed offline through
