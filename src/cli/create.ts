@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { AnyContract } from "../contract/index.ts";
+import type { LiveJudgmentOptions } from "../judgment/index.ts";
 import type { Ledger } from "../ledger/index.ts";
 import type { correctInputSchema, ReviewApi, ReviewResult } from "../loop/index.ts";
 import { actHandlers } from "./acts.ts";
@@ -9,6 +10,7 @@ import { parseCites } from "./citations.ts";
 import { loadContracts, loadContractVersions } from "./contracts.ts";
 import { evalsHandlers } from "./evals.ts";
 import { CommandFailure, type Handlers, type Output, UNBUILT } from "./handlers.ts";
+import { replayHandlers } from "./replay.ts";
 import { findingsOn, formatRun, formatWaiting, type OpenReview } from "./review.ts";
 import type { ReadAtRevision } from "./revision.ts";
 import { rungHandlers } from "./rungs.ts";
@@ -35,6 +37,8 @@ export interface HandlerOptions {
   readonly importModule?: ImportModule;
   /** How check --since reads the lockfile at a revision; tests pass one without git. */
   readonly readAtRevision?: ReadAtRevision;
+  /** How `replay --live` reaches the pinned model; tests pass a fake provider. */
+  readonly live?: LiveJudgmentOptions;
 }
 
 /** The handlers the `stillpoint` command runs, over the review API that `openReview` opens. */
@@ -51,6 +55,7 @@ export function createHandlers(options: HandlerOptions): Handlers {
     ...caseHandlers(options),
     ...rungHandlers(options),
     ...actHandlers(options),
+    ...replayHandlers(options),
 
     async reviewList({ db, population }) {
       const review = await openReview(db, []);

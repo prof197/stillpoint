@@ -8,7 +8,6 @@ import { serveStdio } from "../server/index.ts";
 import { createHandlers } from "./create.ts";
 import { CommandFailure } from "./handlers.ts";
 import { buildProgram } from "./program.ts";
-import { replayHandlers } from "./replay.ts";
 
 // The command's entry point. It isn't exported from the library, so using stillpoint as a
 // library never loads the CLI's parser. Here, and only here, the real clock, run ids and the
@@ -100,10 +99,8 @@ const handlers = createHandlers({
   output,
 });
 
-const replay = replayHandlers({ openLedger, now, output });
-
 try {
-  await buildProgram({ ...handlers, ...replay }).parseAsync(process.argv);
+  await buildProgram(handlers).parseAsync(process.argv);
 } catch (error) {
   // A CommandFailure is the person's to act on, one line each; anything else is a fault.
   const lines =
