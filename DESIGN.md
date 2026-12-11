@@ -609,6 +609,8 @@ makes on it. Everything else is left to what's built on top, through a seam the 
   longer counts as a disagreement. Reopens when a cheaper fulfiller fails to qualify only on
   extracted fields with more than one valid source; the promotion report then gains a count of
   replay disagreements per field, since telling that case apart needs the count.
+- **A CommonJS build.** The package ships ES modules only, so a project that uses it sets
+  `"type": "module"`. Reopens when someone asks for a CommonJS build.
 - **One fingerprint per definition.** A module that defines both a contract and a fulfiller is
   refused rather than fingerprinted per definition. Reopens if people ask to keep the two in one
   file.

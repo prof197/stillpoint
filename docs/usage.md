@@ -10,12 +10,20 @@ Nothing is published to npm yet. Install from the repository, which builds the p
 installs:
 
 ```sh
-npm install git+https://github.com/prof197/stillpoint.git zod
+npm install git+https://github.com/prof197/stillpoint.git zod better-sqlite3
 ```
 
 Zod is a peer dependency, so your contracts and the library share one copy. `better-sqlite3` is
-an optional peer dependency, needed only for the SQLite ledger (`stillpoint/sqlite`) and the CLI
-commands that record or review runs. Node 24.11 or later.
+an optional peer dependency, needed for the SQLite ledger: `stillpoint/sqlite`, the CLI commands
+that record or review runs, and `run()`'s default ledger, `./stillpoint.db`. Node 24.11 or later.
+
+stillpoint is ES modules only, so your project must be too: set `"type": "module"` in its
+`package.json`. Node then runs `.ts` files that import stillpoint by stripping their types, as
+the examples run.
+
+The commands below run the CLI your project installed, as `npx stillpoint`, from the project's
+folder, and record to `./stillpoint.db` unless given `--db`. Run `npx` from that folder: the name
+`stillpoint` on npm belongs to an unrelated package, which `npx` elsewhere would offer to fetch.
 
 ## Checking offers directly
 
@@ -285,35 +293,35 @@ coverage report and the promotion case.
 
 ### Over MCP
 
-`stillpoint serve` hosts contracts over stdio and records every run in a SQLite ledger. From a
-clone, after `npm ci`:
+`stillpoint serve` hosts contracts over stdio and records every run in a SQLite ledger:
 
 ```sh
-npm run stillpoint -- serve examples/expense-split/contract.ts --db runs.db --label trial
+npx stillpoint serve contract.ts                          # records to ./stillpoint.db
+npx stillpoint serve contract.ts --db runs.db --label trial
 ```
 
-An MCP client starts it as a command. In a client's JSON configuration, with your clone's path:
+An MCP client starts it as a command, from a working directory of its own, so its configuration
+names the CLI your project installed and every file by its absolute path:
 
 ```json
 {
   "mcpServers": {
     "stillpoint": {
-      "command": "node",
+      "command": "/path/to/your-project/node_modules/.bin/stillpoint",
       "args": [
-        "--conditions=source",
-        "--experimental-strip-types",
-        "/path/to/stillpoint/src/cli/main.ts",
         "serve",
-        "/path/to/stillpoint/examples/expense-split/contract.ts",
+        "/path/to/your-project/contract.ts",
         "--db",
-        "/path/to/runs.db",
-        "--label",
-        "trial"
+        "/path/to/your-project/stillpoint.db"
       ]
     }
   }
 }
 ```
+
+In a clone of this repository, the repo's own script runs the CLI from source:
+`npm run stillpoint -- serve examples/expense-split/contract.ts`. An MCP client starts that as
+`node --conditions=source --experimental-strip-types /path/to/stillpoint/src/cli/main.ts serve …`.
 
 For a contract with a judgment, `serve` answers from a cache, `stillpoint-answers.jsonl` by
 default (`--answers <path>`). With `--live-judgment` it asks the pinned model on a miss, with the
@@ -528,13 +536,18 @@ through a population's fulfiller, offline, each lookup serving the result the ca
 the same arguments:
 
 ```sh
-npx stillpoint replay "draft_invoice@2 fulfiller=invoice_drafter@2#…" \
-  --contracts contract.ts --fulfiller fulfiller.ts --dry-run   # what a pass would record
-npx stillpoint replay "draft_invoice@2 fulfiller=invoice_drafter@2#…" \
-  --contracts contract.ts --fulfiller fulfiller.ts             # record it
-npx stillpoint replay waiting                                   # replays with fields no case labeled
+npx stillpoint replay --contracts contract.ts --fulfiller fulfiller.ts --dry-run   # what a pass would record
+npx stillpoint replay --contracts contract.ts --fulfiller fulfiller.ts             # record it
+npx stillpoint replay waiting                     # replays with fields no case labeled
 npx stillpoint replay judge <run> --by reviewer-one --right newField
 ```
+
+- A new version has no runs, so nothing prints its population key yet. Given no key, `replay`
+  works it out from the modules: the latest version of the one contract `--contracts` exports,
+  filled by the one fulfiller `--fulfiller` exports. It prints the key and replays that
+  population. When the modules export more than one of either, it asks for the key and lists the
+  candidates. A population that already has runs can be named by its key, as `stats` and
+  `review list` print it: `npx stillpoint replay "<population>" --contracts … --fulfiller …`.
 
 - Cases of the population's contract version and every earlier one count. A case whose input
   doesn't parse under the new version, or that would call a lookup with arguments no run
@@ -591,15 +604,16 @@ Every decision names a person, and each review is kept as a labeled case: the ru
 lookup and what it returned, the agent's values, the values the person accepted, and what changed.
 
 ```sh
-npm run stillpoint -- review list --db runs.db          # runs waiting, by population, with why
-npm run stillpoint -- review show <run> --db runs.db    # values, findings, the source behind each value
-npm run stillpoint -- approve <run> --offer <n> --by <name> --db runs.db
-npm run stillpoint -- correct <run> <field>=<value> --by <name> --contracts <module> --db runs.db
-npm run stillpoint -- reject <run> --reason "<why>" --by <name> --db runs.db
-npm run stillpoint -- approve-rest <run> --by <name> --db runs.db   # every clean, undecided run in its chain
+npx stillpoint review list                     # runs waiting, by population, with why
+npx stillpoint review show <run>               # values, findings, the source behind each value
+npx stillpoint approve <run> --offer <n> --by <name>
+npx stillpoint correct <run> <field>=<value> --by <name> --contracts <module>
+npx stillpoint reject <run> --reason "<why>" --by <name>
+npx stillpoint approve-rest <run> --by <name>  # every clean, undecided run in its chain
 ```
 
-An approval names the offer the person saw, so a newer offer needs a new review, and it records a
+Each reads and writes `./stillpoint.db`; `--db <path>` names another ledger. An approval names
+the offer the person saw, numbered within the run as `review show` prints it, so a newer offer needs a new review, and it records a
 verdict, right or wrong, on each flag it clears (`--verdict check=right`). A correction is stored
 as the person's own offer and validated like the agent's: an extracted value needs a citation
 (`--cite donorName=find_gift-1@donorName`), and each change can carry a note. A correction settles the
@@ -641,10 +655,10 @@ A population moves from assist to auto, where clean runs settle without review, 
 person decides it on a case built from the ledger:
 
 ```sh
-npm run stillpoint -- promote show "<population>" --contracts <module> --db runs.db
-npm run stillpoint -- promote "<population>" --by <name> --reason "<why>" --case <hash> --contracts <module> --db runs.db
-npm run stillpoint -- keep "<population>" --by <name> --reason "<why>" --case <hash> --contracts <module> --db runs.db
-npm run stillpoint -- demote "<population>" --by <name> --reason "<why>" --case <hash> --contracts <module> --db runs.db
+npx stillpoint promote show "<population>" --contracts <module>
+npx stillpoint promote "<population>" --by <name> --reason "<why>" --case <hash> --contracts <module>
+npx stillpoint keep "<population>" --by <name> --reason "<why>" --case <hash> --contracts <module>
+npx stillpoint demote "<population>" --by <name> --reason "<why>" --case <hash> --contracts <module>
 ```
 
 The case leads with one number: of the clean runs, those auto would have settled, how many were
@@ -671,8 +685,8 @@ An act does something that can't be taken back, such as sending payment requests
 declared as code, a name, a Zod payload and `perform`, and only the act runner calls it:
 
 ```sh
-npm run stillpoint -- act approve <run> --act send_payment_requests --acts <module> --payload requests.json --input <netting> --by <name> --db runs.db
-npm run stillpoint -- act show <run> --db runs.db
+npx stillpoint act approve <run> --act send_payment_requests --acts <module> --payload requests.json --input <netting> --by <name>
+npx stillpoint act show <run>
 ```
 
 A person approves the act on a run once it and every run the payload draws on (`--input`) have

@@ -35,6 +35,8 @@ Imagine an agent drafts invoices from proposals. For some clients, tax is alread
 npm install git+https://github.com/prof197/stillpoint.git zod better-sqlite3
 ```
 
+stillpoint is ES modules only, so your project needs `"type": "module"` in its `package.json`.
+
 Your schema, your reads, your check and your model call all carry over. stillpoint wraps them in a contract, which declares what a finished invoice holds and how to check it, and a fulfiller, which produces it and cites the read each value came from:
 
 <picture>
