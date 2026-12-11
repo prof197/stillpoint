@@ -4,14 +4,20 @@ import {
   type LabeledCase,
   type Ledger,
   type LedgerEvent,
+  type ReadonlyLedger,
   type ReplayRecord,
   type Reviewer,
   replayPopulationKey,
   type StoredEvent,
+  type StoredEventOf,
   type StoredReplayRecord,
 } from "../ledger/index.ts";
 import { type AnyFulfiller, isFulfiller } from "./fulfiller.ts";
 import { type Replay, type ReplayOptions, tryReplay } from "./replay.ts";
+import { freeRules, scoreFields } from "./score.ts";
+
+/** The automated reviewer that scores replays against the cases' accepted values. */
+export const REPLAY_REVIEWER = Object.freeze({ kind: "automated", name: "replay" } as const);
 
 export interface ReplayCasesOptions extends ReplayOptions {
   /**
@@ -35,6 +41,11 @@ export interface ReplayedRun {
   readonly of: ReplayRecord["runs"][number]["of"];
   /** The replay as it ran, in a ledger of its own, before it was recorded. */
   readonly replay: Replay;
+  /**
+   * The automated score of its last offer, field by field; absent when it never offered, which
+   * leaves nothing to score. A score with a `new` field waits for a person (see `judgeReplay`).
+   */
+  readonly scored?: StoredEventOf<"replay_scored">;
 }
 
 /** A pass of replay over captured cases, as recorded. */
@@ -61,12 +72,14 @@ export async function replayCases(
   fulfiller: AnyFulfiller,
   options: ReplayCasesOptions,
 ): Promise<ReplayPass> {
-  if (!isContract(contract))
+  if (!isContract(contract)) {
     throw new Error("replayCases needs a contract made by defineContract.");
+  }
   if (!isFulfiller(fulfiller)) {
     throw new Error("replayCases needs a fulfiller made by defineFulfiller.");
   }
   const settled = settledCases(contract, cases);
+  const free = freeRules(contract, contract.free ?? []);
   const { ledger } = options;
   const recorded = await answersIn(ledger, contract.name);
   const answers = (key: string) => options.answers?.(key) ?? recorded.get(key);
@@ -99,7 +112,21 @@ export async function replayCases(
     const { unserved: _, ...replay } = outcome.replay;
     const runId = await freeRunId(ledger, `replay-${labeled.runId}-${labeled.reviewSeq}`);
     await ledger.appendAll(copied(replay.events, runId, population, of));
-    runs.push({ runId, of, replay });
+    const offer = replay.events.findLast((event) => event.type === "offer_made");
+    if (offer === undefined) {
+      runs.push({ runId, of, replay });
+      continue;
+    }
+    // The copy keeps the order of the replay's events, so the offer keeps its seq there.
+    const scored = (await ledger.append({
+      type: "replay_scored",
+      runId,
+      at: options.at,
+      by: { ...REPLAY_REVIEWER },
+      offerSeq: offer.seq,
+      fields: scoreFields(contract, labeled.acceptedValues ?? {}, replay, free),
+    })) as StoredEventOf<"replay_scored">;
+    runs.push({ runId, of, replay, scored });
   }
 
   const record = await ledger.recordReplay({
@@ -193,4 +220,116 @@ function copied(
 
 function reviewerOf(by: string | Automated): Reviewer {
   return typeof by === "string" ? { kind: "person", name: by } : { ...by };
+}
+
+/** A replay with fields only a person can judge: those its case accepted no value for. */
+export interface ReplayAwaiting {
+  readonly runId: string;
+  readonly population: string;
+  readonly of: ReplayedRun["of"];
+  /** The offer scored, whose values the person judges. */
+  readonly offerSeq: number;
+  /** Each new field, with the value the replay gave it, in contract order. */
+  readonly fields: readonly { readonly field: string; readonly value: unknown }[];
+}
+
+/**
+ * The replays waiting for a person, in the order they started: each whose latest automated
+ * score has a new field and no person's score since. A replay with no new field needs no one.
+ */
+export async function replaysAwaiting(
+  ledger: ReadonlyLedger,
+  filter: { readonly population?: string } = {},
+): Promise<ReplayAwaiting[]> {
+  const waiting: ReplayAwaiting[] = [];
+  for (const start of await ledger.runs(filter)) {
+    if (start.replayOf === undefined) continue;
+    const events = await ledger.events(start.runId);
+    const automated = latestScore(events, "automated");
+    if (automated === undefined) continue;
+    const fresh = automated.fields.filter((score) => score.outcome === "new");
+    const person = latestScore(events, "person");
+    if (fresh.length === 0 || (person !== undefined && person.seq > automated.seq)) continue;
+    const offer = events.find(
+      (event): event is StoredEventOf<"offer_made"> =>
+        event.type === "offer_made" && event.seq === automated.offerSeq,
+    );
+    waiting.push({
+      runId: start.runId,
+      population: start.population,
+      of: { ...start.replayOf },
+      offerSeq: automated.offerSeq,
+      fields: fresh.map(({ field }) => ({ field, value: offer?.draft.values[field] })),
+    });
+  }
+  return waiting;
+}
+
+export interface JudgeReplayInput {
+  /** The person judging, by name: only a person judges a field no case accepted a value for. */
+  readonly by: string;
+  /** When, ISO 8601 with an offset. */
+  readonly at: string;
+  /** The new fields the person judges right, and those they judge wrong: every one, once. */
+  readonly right: readonly string[];
+  readonly wrong: readonly string[];
+}
+
+/**
+ * Records a person's judgment of a replay's new fields, right or wrong, as a score of their
+ * own beside the automated one. They judge exactly the fields the automated score found new:
+ * every other field has an accepted value it was already scored against. A later judgment
+ * stands in place of an earlier one.
+ */
+export async function judgeReplay(
+  ledger: Ledger,
+  runId: string,
+  input: JudgeReplayInput,
+): Promise<StoredEventOf<"replay_scored">> {
+  const events = await ledger.events(runId);
+  const [start] = events;
+  if (start?.type !== "run_started") throw new Error(`There is no run "${runId}"`);
+  if (start.replayOf === undefined) throw new Error(`Run "${runId}" isn't a replay`);
+  const automated = latestScore(events, "automated");
+  const fresh = (automated?.fields ?? [])
+    .filter((score) => score.outcome === "new")
+    .map((score) => score.field);
+  if (automated === undefined || fresh.length === 0) {
+    throw new Error(`Replay "${runId}" has no new field for a person to judge`);
+  }
+  const problems: string[] = [];
+  const both = input.right.filter((field) => input.wrong.includes(field));
+  if (both.length > 0) problems.push(`judged both right and wrong: ${both.join(", ")}`);
+  const given = new Set([...input.right, ...input.wrong]);
+  const notNew = [...given].filter((field) => !fresh.includes(field));
+  if (notNew.length > 0) {
+    problems.push(`not new in this replay, so already scored: ${notNew.join(", ")}`);
+  }
+  const unjudged = fresh.filter((field) => !given.has(field));
+  if (unjudged.length > 0) problems.push(`not judged: ${unjudged.join(", ")}`);
+  if (problems.length > 0) {
+    throw new Error(`Replay "${runId}" can't be judged so: ${problems.join("; ")}`);
+  }
+  return (await ledger.append({
+    type: "replay_scored",
+    runId,
+    at: input.at,
+    by: { kind: "person", name: input.by },
+    offerSeq: automated.offerSeq,
+    fields: fresh.map((field) => ({
+      field,
+      outcome: input.right.includes(field) ? ("right" as const) : ("wrong" as const),
+    })),
+  })) as StoredEventOf<"replay_scored">;
+}
+
+/** A replay's latest score by an automated reviewer, or by a person. */
+function latestScore(
+  events: readonly StoredEvent[],
+  kind: Reviewer["kind"],
+): StoredEventOf<"replay_scored"> | undefined {
+  return events.findLast(
+    (event): event is StoredEventOf<"replay_scored"> =>
+      event.type === "replay_scored" && event.by.kind === kind,
+  );
 }

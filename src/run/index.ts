@@ -27,10 +27,15 @@ export {
   tryReplay,
 } from "./replay.ts";
 export {
+  type JudgeReplayInput,
+  judgeReplay,
+  REPLAY_REVIEWER,
+  type ReplayAwaiting,
   type ReplayCasesOptions,
   type ReplayedRun,
   type ReplayPass,
   replayCases,
+  replaysAwaiting,
 } from "./replays.ts";
 export { type ResumeOptions, resume } from "./resume.ts";
 export {
@@ -42,4 +47,5 @@ export {
   run,
   type UpstreamRunOptions,
 } from "./run.ts";
+export type { FieldScore } from "./score.ts";
 export { type ScriptedOptions, type ScriptStep, scriptedFulfiller } from "./scripted.ts";

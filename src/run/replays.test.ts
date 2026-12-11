@@ -10,7 +10,9 @@ import {
 import { createLoop, type OfferInput } from "../loop/index.ts";
 import {
   type FulfillContext,
+  judgeReplay,
   replayCases,
+  replaysAwaiting,
   run,
   type ScriptStep,
   scriptedFulfiller,
@@ -79,12 +81,15 @@ const itemNoteV2 = defineContract({
 
 type ItemInput = { readonly itemId: string };
 
-function noteStep(wording: (label: string) => string): ScriptStep<ItemInput> {
+function noteStep(
+  wording: (label: string) => string,
+  change: (item: { label: string; cents: number }) => Record<string, unknown> = (i) => i,
+): ScriptStep<ItemInput> {
   return async ({ input, lookup: call }: FulfillContext<ItemInput>): Promise<OfferInput> => {
     const { sourceId, result } = await call("find_item", { id: input.itemId });
     const item = result as { label: string; cents: number };
     return {
-      values: { label: item.label, cents: item.cents, note: wording(item.label) },
+      values: { label: item.label, cents: item.cents, note: wording(item.label), ...change(item) },
       citations: {
         label: [{ source: sourceId, at: "label" }],
         cents: [{ source: sourceId, at: "cents" }],
@@ -187,6 +192,7 @@ describe("replayCases", () => {
       "lookup_called",
       "offer_made",
       "submitted",
+      "replay_scored",
     ]);
     expect(events.every((event) => event.runId === "replay-run-002-5")).toBe(true);
   });
@@ -256,5 +262,186 @@ describe("replayCases", () => {
     const { acceptedValues: _, ...unsettled } = { ...first, action: "reject" as const };
     await expect(replayCases(itemNoteV2, [unsettled], swap, options)).rejects.toThrow(/No case/);
     expect(await ledger.replayRecords()).toEqual([]);
+  });
+});
+
+/** Version 3 holds the note to its checks rather than its words, and flags a long one. */
+const itemNoteV3 = defineContract({
+  name: "item_note",
+  version: 3,
+  source: import.meta.url,
+  description: "A short note on one catalog item.",
+  input: z.object({ itemId: z.string() }),
+  lookups: [findItem],
+  fields,
+  free: ["note"],
+  checks: [
+    {
+      id: "note_names_label",
+      severity: "blocker",
+      covers: ["label", "note"],
+      run: (v) => (v.note.includes(v.label) ? [] : [{ path: "note", message: "Name the item." }]),
+    },
+    {
+      id: "note_is_short",
+      severity: "flag",
+      covers: ["note"],
+      run: (v) => (v.note.length <= 40 ? [] : [{ path: "note", message: "Keep it short." }]),
+    },
+  ],
+});
+
+/** Version 4 adds a tone the cases, captured under version 1, never had a value for. */
+const itemNoteV4 = defineContract({
+  name: "item_note",
+  version: 4,
+  source: import.meta.url,
+  description: "A short note on one catalog item.",
+  input: z.object({ itemId: z.string() }),
+  lookups: [findItem],
+  fields: { ...fields, tone: derived(z.enum(["plain", "warm"])) },
+  checks: [
+    {
+      id: "note_names_label",
+      severity: "blocker",
+      covers: ["label", "note"],
+      run: (v) => (v.note.includes(v.label) ? [] : [{ path: "note", message: "Name the item." }]),
+    },
+  ],
+});
+
+describe("replayCases scoring", () => {
+  it("scores every field matched, or differed with the accepted value, as the replay reviewer", async () => {
+    const ledger = new MemoryLedger();
+    const cases = await captured(ledger);
+    const offByOne = noteStep(agentWording, (item) => (item.cents === 900 ? { cents: 901 } : {}));
+    const fulfiller = scriptedFulfiller<ItemInput>({ name: "off_by_one", steps: [offByOne] });
+    const pass = await replayCases(itemNoteV2, cases, fulfiller, { ledger, at: AT, by: CI });
+
+    expect(pass.runs.map((replayed) => replayed.scored)).toMatchObject([
+      {
+        type: "replay_scored",
+        at: AT,
+        by: { kind: "automated", name: "replay" },
+        offerSeq: 3,
+        fields: [
+          { field: "label", outcome: "matched" },
+          { field: "cents", outcome: "matched" },
+          { field: "note", outcome: "matched" },
+        ],
+      },
+      {
+        fields: [
+          { field: "label", outcome: "matched" },
+          { field: "cents", outcome: "differed", accepted: 900 },
+          { field: "note", outcome: "matched" },
+        ],
+      },
+      { fields: [{ outcome: "matched" }, { outcome: "matched" }, { outcome: "matched" }] },
+    ]);
+    const stored = await ledger.events(pass.runs[1]?.runId ?? "");
+    expect(stored.at(-1)).toEqual(pass.runs[1]?.scored);
+    // With nothing new in any replay, no one need look at them.
+    expect(await replaysAwaiting(ledger)).toEqual([]);
+  });
+
+  it("holds the contract's free fields to its checks, not word for word", async () => {
+    const ledger = new MemoryLedger();
+    const cases = await captured(ledger);
+    const reworded = scriptedFulfiller<ItemInput>({
+      name: "reworded",
+      steps: [noteStep((label) => `${label}: available now.`)],
+    });
+    const wordy = scriptedFulfiller<ItemInput>({
+      name: "wordy",
+      steps: [noteStep((label) => `${label} is in stock and ships within the week.`)],
+    });
+    const scoresOf = async (fulfiller: typeof reworded) =>
+      (await replayCases(itemNoteV3, cases, fulfiller, { ledger, at: AT, by: CI })).runs.map(
+        (replayed) => replayed.scored?.fields.find((score) => score.field === "note"),
+      );
+
+    expect(await scoresOf(reworded)).toEqual([
+      { field: "note", outcome: "matched" },
+      { field: "note", outcome: "matched" },
+      { field: "note", outcome: "matched" },
+    ]);
+    // The flag stands at the note, so it isn't reproduced however close its words.
+    expect(await scoresOf(wordy)).toEqual(
+      cases.map((labeled) => ({
+        field: "note",
+        outcome: "differed",
+        accepted: labeled.acceptedValues?.note,
+      })),
+    );
+  });
+
+  it("scores nothing when the replay never offered", async () => {
+    const ledger = new MemoryLedger();
+    const cases = await captured(ledger);
+    const broken = scriptedFulfiller<ItemInput>({
+      name: "broken",
+      steps: [
+        () => {
+          throw new Error("The model timed out");
+        },
+      ],
+    });
+    const pass = await replayCases(itemNoteV2, cases, broken, { ledger, at: AT, by: CI });
+    expect(pass.runs).toHaveLength(3);
+    expect(pass.runs.map((replayed) => replayed.scored)).toEqual([undefined, undefined, undefined]);
+    expect(pass.runs[0]?.replay.error).toBe("The model timed out");
+  });
+
+  it("sends a field no case had a value for to a person, who judges only those fields", async () => {
+    const ledger = new MemoryLedger();
+    const cases = await captured(ledger);
+    const toned = scriptedFulfiller<ItemInput>({
+      name: "toned",
+      steps: [noteStep(agentWording, (item) => (item.cents > 1000 ? { tone: "warm" } : {}))],
+    });
+    const pass = await replayCases(itemNoteV4, cases, toned, { ledger, at: AT, by: CI });
+    const [first, second] = pass.runs;
+    expect(first?.scored?.fields.at(-1)).toEqual({ field: "tone", outcome: "new" });
+    // A field neither the case nor the replay gives has nothing to judge, though it's missing.
+    expect(second?.scored?.fields.at(-1)).toEqual({ field: "tone", outcome: "matched" });
+
+    const runId = first?.runId ?? "";
+    expect(await replaysAwaiting(ledger)).toEqual([
+      {
+        runId,
+        population: pass.record.population,
+        of: { runId: "run-002", reviewSeq: 5, version: 1 },
+        offerSeq: 3,
+        fields: [{ field: "tone", value: "warm" }],
+      },
+    ]);
+    expect(await replaysAwaiting(ledger, { population: "elsewhere" })).toEqual([]);
+
+    const judge = (right: string[], wrong: string[]) =>
+      judgeReplay(ledger, runId, { by: "reviewer-one", at: AT, right, wrong });
+    await expect(judge([], [])).rejects.toThrow(/not judged: tone/);
+    await expect(judge(["tone", "cents"], [])).rejects.toThrow(/already scored: cents/);
+    await expect(judge(["tone"], ["tone"])).rejects.toThrow(/both right and wrong: tone/);
+    await expect(
+      judgeReplay(ledger, second?.runId ?? "", {
+        by: "reviewer-one",
+        at: AT,
+        right: [],
+        wrong: [],
+      }),
+    ).rejects.toThrow(/no new field/);
+    await expect(
+      judgeReplay(ledger, "run-002", { by: "reviewer-one", at: AT, right: [], wrong: [] }),
+    ).rejects.toThrow(/isn't a replay/);
+
+    const judged = await judge([], ["tone"]);
+    expect(judged).toMatchObject({
+      type: "replay_scored",
+      by: { kind: "person", name: "reviewer-one" },
+      offerSeq: 3,
+      fields: [{ field: "tone", outcome: "wrong" }],
+    });
+    expect(await replaysAwaiting(ledger)).toEqual([]);
   });
 });
