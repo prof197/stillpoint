@@ -1,6 +1,6 @@
 # Roadmap
 
-stillpoint is built in seven milestones. Each ends with a review against its boxes, and every
+stillpoint is built in eight milestones. Each ends with a review against its boxes, and every
 milestone from M2 on ends with a release. A box is ticked only with its evidence: the command
 that shows it and that command's result. Boxes marked "Build only" hold the build to its own
 rules and aren't features.
@@ -601,6 +601,59 @@ notice.
       "Judgment on the donor letter" under Outcomes; `package.json` and `STILLPOINT_VERSION` are
       0.6.0, which `test/version.test.ts` holds equal; `npm run release -- 0.6.0 --push` tags this
       commit `v0.6.0` after the full check passes on it, and pushes main and the tag together
+## M8: Replay and shorthands
+
+Replay
+
+- [ ] A new version replays earlier versions' captured cases offline: each case's input and
+      recorded lookup results are served again by lookup name and arguments. A case whose input
+      doesn't parse, or that calls a lookup with arguments no run recorded, is reported as not
+      replayable and not counted
+- [ ] Replays are recorded in the ledger under their own population, each marked with the case
+      it replays. They never settle, and they are left out of every live count: stats, readings,
+      spot checks, the evidence charts and the headline
+- [ ] An automated reviewer scores each replay against the case's accepted values, exactly or by
+      the contract's free fields, in its own agreement row, never pooled with people's. A replay
+      of a version that adds fields waits for a person, who judges only those fields
+- [ ] A contract declares its free fields, and qualification reads them from it
+- [ ] Replay judges from recorded answers. Answers it lacks come from the model only with
+      `--live`, after a dry-run estimate and under a spending limit, and are cached
+- [ ] `stillpoint replay` replays a population's captured cases through its fulfiller, and
+      `promote show` gains a replay row that names its case count, the versions and the dates the
+      cases were captured
+- [ ] DESIGN.md states replay's limits: compiled path only, lookups called with new arguments,
+      one sample per replay, skew in the cases captured at auto, and overfitting to the captured
+      cases
+- [ ] A live replay of the agent fulfillers' current versions on the captured cases, under an
+      approved dry-run estimate, with its result in outcomes
+
+Shorthands
+
+- [ ] `defineContract` accepts a `z.object` as fields, each derived unless named extracted, and
+      gives the same agent view, population and findings as the same contract written in full
+- [ ] Lookups declared as `lookup(input, output, run)` take their name from their key in
+      `lookups` and their description from that name by default, and a contract declared this way
+      serves over MCP
+- [ ] Checks may be an object of `flag(covers, fn)` and `blocker(covers, fn)` keyed by id, where
+      `fn` returns a message or nothing, and break-one-field proves their covers
+- [ ] Shorthand checks read `recorded.<name>`. A fulfiller defined against a contract calls
+      lookups through `read.<name>(args)` in `fulfill(input, …)`, and cites a field by returning
+      in `cite` a whole result `read` gave; nested and extracted citations go through `citations`
+- [ ] `run(contract, input, fulfiller)` opens `./stillpoint.db` on first use, not on import, and
+      loads better-sqlite3 only then
+- [ ] The check command refuses a file that defines both a contract and a fulfiller, since a
+      change to either would bump both, and the examples keep them apart
+
+README and release
+
+- [ ] README.md is rebuilt from the approved draft, with the four new images committed as given.
+      The freight exhibit moves to how-it-works, and the results table and headline move to
+      outcomes, all still generated; the pending comment is removed and README.draft.md deleted
+- [ ] `examples/quickstart/` is the invoice step in the shorthand API, CI runs it as written, and
+      the README links it as the full example
+- [ ] The gate report's verdict states the false alarms beside the schema misses
+- [ ] A release, 0.7.0
+
 ## Before the public release
 
 - [ ] A harder set of eval inputs, so the gate comparison can reach its bar
