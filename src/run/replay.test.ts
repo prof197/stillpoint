@@ -11,6 +11,7 @@ import {
   run,
   type ScriptStep,
   scriptedFulfiller,
+  tryReplay,
 } from "./index.ts";
 
 // The live catalog: replay must never reach it, so every call is counted.
@@ -415,6 +416,92 @@ describe("replayAgain under a later version", () => {
     // The fulfiller went on without it, but what it offered rests on a call replay couldn't serve.
     expect(replay.draft).toBeDefined();
     expect(replay.unserved).toMatch(/never called find_stock with \{"id":"item-001"\}/);
+  });
+
+  describe("tryReplay", () => {
+    it("replays a case whose input parses and whose calls were all recorded", async () => {
+      const labeled = await labeledCase("item-001");
+      const outcome = await tryReplay(itemNoteV2, labeled, warm);
+      expect(outcome).toMatchObject({ replayable: true, replay: { runId: expect.any(String) } });
+    });
+
+    it("reports a case whose input doesn't parse under this version, running nothing", async () => {
+      const labeled = await labeledCase("item-001");
+      const strict = defineContract({
+        ...itemNoteV2,
+        input: z.object({
+          itemId: z.string(),
+          currency: z.string().default("USD"),
+          shelfId: z.string(),
+        }),
+      });
+      let fulfilled = 0;
+      const counting = scriptedFulfiller<ItemInputV2>({
+        name: "counting",
+        steps: [
+          (context) => {
+            fulfilled += 1;
+            return warm.fulfill(context);
+          },
+        ],
+      });
+      const outcome = await tryReplay(strict, labeled, counting);
+      expect(outcome).toEqual({
+        replayable: false,
+        reason: expect.stringMatching(/^Its input doesn't parse under version 2: .*shelfId/s),
+      });
+      expect(fulfilled).toBe(0);
+    });
+
+    it("reports a case the fulfiller called a lookup on with arguments it never recorded", async () => {
+      const labeled = await labeledCase("item-001");
+      const elsewhere = scriptedFulfiller<ItemInputV2>({
+        name: "elsewhere",
+        steps: [(context) => noteFor(context as never, { id: "item-002" })],
+      });
+      expect(await tryReplay(itemNoteV2, labeled, elsewhere)).toEqual({
+        replayable: false,
+        reason: expect.stringMatching(/never called find_item with \{"id":"item-002"/),
+      });
+    });
+
+    it("reports a case filled from upstream runs", async () => {
+      const labeled = await labeledCase("item-001");
+      const downstream: LabeledCase = {
+        ...labeled,
+        upstream: [
+          {
+            dependency: "item",
+            runId: "run-upstream",
+            offerSeq: 3,
+            values: { label: "Item item-001" },
+            sourceId: "upstream-item",
+            requirePriorSettlement: true,
+          },
+        ],
+      };
+      expect(await tryReplay(itemNoteV2, downstream, warm)).toEqual({
+        replayable: false,
+        reason: expect.stringMatching(/upstream runs/),
+      });
+    });
+
+    it("keeps a case replayable when the fulfiller fails on its own", async () => {
+      const labeled = await labeledCase("item-001");
+      const broken = scriptedFulfiller<ItemInputV2>({
+        name: "broken",
+        steps: [
+          () => {
+            throw new Error("The model timed out");
+          },
+        ],
+      });
+      const outcome = await tryReplay(itemNoteV2, labeled, broken);
+      expect(outcome).toMatchObject({
+        replayable: true,
+        replay: { draft: undefined, error: "The model timed out" },
+      });
+    });
   });
 
   it("refuses a case of a later version or another contract", async () => {

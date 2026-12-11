@@ -21,8 +21,10 @@ export {
   type ReplayAgainOptions,
   type ReplayAttempt,
   type ReplayOptions,
+  type ReplayOutcome,
   replayAgain,
   replayCase,
+  tryReplay,
 } from "./replay.ts";
 export { type ResumeOptions, resume } from "./resume.ts";
 export {

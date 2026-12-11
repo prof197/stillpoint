@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   type AnyContract,
   type AnyLookup,
@@ -170,6 +171,51 @@ export async function replayAgain(
     ...(error === undefined ? {} : { error }),
     ...(firstUnserved === undefined ? {} : { unserved: firstUnserved }),
   };
+}
+
+/**
+ * A case replayed, or why it can't be. A case that can't be replayed says nothing about the
+ * fulfiller, so it's reported with its reason and never counted, as a match or as a miss.
+ */
+export type ReplayOutcome =
+  | { readonly replayable: true; readonly replay: ReplayAttempt }
+  | { readonly replayable: false; readonly reason: string };
+
+/**
+ * Replays a case under this version of its contract, or says why it can't be replayed: it was
+ * filled from upstream runs, which the loop can't start a run from; its input doesn't parse
+ * under this version; or the fulfiller called a lookup with arguments the case never recorded,
+ * a lookup the case never called included, so what it offered rests on a result replay never
+ * had. Any other failure, a fulfiller that throws or never offers, is the fulfiller's, and the
+ * case stays replayable: a swap must handle every case.
+ */
+export async function tryReplay(
+  contract: AnyContract,
+  labeled: LabeledCase,
+  fulfiller: AnyFulfiller,
+  options: ReplayAgainOptions = {},
+): Promise<ReplayOutcome> {
+  if (!isContract(contract)) throw new Error("replay needs a contract made by defineContract.");
+  if (labeled.upstream !== undefined) {
+    return {
+      replayable: false,
+      reason: "It was filled from upstream runs, which replay can't start a run from",
+    };
+  }
+  const input = contract.input.safeParse(labeled.input);
+  if (!input.success) {
+    return {
+      replayable: false,
+      reason: `Its input doesn't parse under version ${contract.version}: ${z.prettifyError(input.error)}`,
+    };
+  }
+  const replay = await replayAgain(contract, labeled, fulfiller, options);
+  if (replay.unserved !== undefined) return { replayable: false, reason: replay.unserved };
+  // The input parsed, so only the loop's own refusal leaves no run; there's nothing to count.
+  if (replay.runId === undefined) {
+    return { replayable: false, reason: replay.error ?? "The loop started no run" };
+  }
+  return { replayable: true, replay };
 }
 
 /**
