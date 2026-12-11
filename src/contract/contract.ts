@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import { BUILTIN_CHECK_IDS, type Check, type CheckContext, type Recorded } from "./checks.ts";
 import type { Dependencies } from "./dependencies.ts";
-import type { Fields } from "./fields.ts";
+import type { Fields, FreePath } from "./fields.ts";
 import { answerKindOf, JUDGMENT_CHECK_ID, type Judgment, type Questions } from "./judgment.ts";
 import { type AnyLookup, NAME_PATTERN } from "./lookup.ts";
 import type { RunContext } from "./sources.ts";
@@ -49,6 +49,14 @@ export interface ContractDefinition<
    * fields still types its fields from the new list.
    */
   readonly judgment?: Judgment<NoInfer<F>, Q>;
+  /**
+   * The fields with no one right value, or parts of a list's items as `items.task`: free text,
+   * such as a letter, or a value with many right answers, such as a set of transfers that
+   * settles everyone. Replay and qualification count one as reproduced when it's given and no
+   * blocker or flag stands at it; every other field must equal its accepted value. An extracted
+   * value is copied from a source, so it has one right value and can't be free.
+   */
+  readonly free?: readonly FreePath<NoInfer<F>>[];
 }
 
 export interface Contract<
@@ -78,7 +86,11 @@ export function defineContract<
     definition as unknown as ContractDefinition<string, z.ZodType, Fields, readonly AnyLookup[]>,
     lookups,
   );
-  const contract = { ...definition, lookups };
+  const contract = {
+    ...definition,
+    lookups,
+    ...(definition.free === undefined ? {} : { free: Object.freeze([...definition.free]) }),
+  };
   Object.defineProperty(contract, BRAND, { value: true });
   return Object.freeze(contract);
 }
@@ -118,6 +130,7 @@ function assertWellFormed(
   }
 
   assertDependencies(definition, fail);
+  assertFree(definition, fail);
 
   const lookupNames = new Set<string>();
   for (const { name } of lookups) {
@@ -193,6 +206,39 @@ function assertWellFormed(
     }
   }
   if (typeof judgment.judge !== "function") fail("its judgment needs a judge.");
+}
+
+function assertFree(
+  definition: ContractDefinition<string, z.ZodType, Fields, readonly AnyLookup[]>,
+  fail: (problem: string) => never,
+): void {
+  const free: unknown = definition.free;
+  if (free === undefined) return;
+  if (!Array.isArray(free)) fail("its free fields must be a list.");
+  const seen = new Set<string>();
+  for (const path of free as unknown[]) {
+    if (typeof path !== "string") fail(`free field "${String(path)}" must be a field's name.`);
+    const named = path as string;
+    if (seen.has(named)) fail(`free field "${named}" is named twice.`);
+    seen.add(named);
+    const [field = "", part, ...rest] = named.split(".");
+    const declared = Object.hasOwn(definition.fields, field) ? definition.fields[field] : undefined;
+    const leaf =
+      part === undefined
+        ? declared
+        : declared?.kind === "list" && Object.hasOwn(declared.parts, part)
+          ? declared.parts[part]
+          : undefined;
+    if (leaf === undefined || rest.length > 0) {
+      fail(`free field "${named}" is neither a field nor a part of a list's items.`);
+    }
+    const copied =
+      leaf?.kind === "list"
+        ? Object.values(leaf.parts).some((p) => p.kind === "extracted")
+        : leaf?.kind === "extracted";
+    if (copied)
+      fail(`free field "${named}" holds values copied from a source, so it can't be free.`);
+  }
 }
 
 function assertDependencies(

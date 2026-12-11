@@ -116,4 +116,19 @@ describe("defineContract types", () => {
       ],
     });
   });
+
+  it("types free fields as the contract's fields or its lists' parts", () => {
+    const toy = {
+      name: "toy",
+      version: 1,
+      source: import.meta.url,
+      description: "Toy.",
+      input: z.object({}),
+      fields,
+      checks: [],
+    } as const;
+    defineContract({ ...toy, free: ["transfers"] });
+    // @ts-expect-error: "transfer" is not a field
+    expect(() => defineContract({ ...toy, free: ["transfer"] })).toThrow(/neither a field/);
+  });
 });

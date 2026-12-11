@@ -29,6 +29,14 @@ export type FieldValue<F extends Field> = z.output<F["schema"]>;
 export type Values<F extends Fields> = { readonly [K in keyof F]: FieldValue<F[K]> };
 export type FieldName<F extends Fields> = keyof F & string;
 
+/**
+ * A field with no one right value, or a part of a list's items as `items.task`: what a contract
+ * may declare free.
+ */
+export type FreePath<F extends Fields> = {
+  [K in FieldName<F>]: F[K] extends ListField<infer P> ? K | `${K}.${keyof P & string}` : K;
+}[FieldName<F>];
+
 /** A field, or a place inside one: `balances.alice`, `lines.2.quantity`. */
 export type FieldPath<F extends Fields> = FieldName<F> | `${FieldName<F>}.${string}`;
 

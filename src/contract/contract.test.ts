@@ -7,6 +7,7 @@ import {
   derived,
   extracted,
   isContract,
+  list,
   lookup,
 } from "./index.ts";
 
@@ -90,8 +91,43 @@ describe("defineContract", () => {
       /identifier/,
     ],
     ["a lookup declared twice", { lookups: [findThing, findThing] }, /declared twice/],
+    ["a free field that isn't a field", { free: ["memo"] }, /neither a field/],
+    ["a free extracted field", { free: ["label"] }, /copied from a source/],
+    ["a free field named twice", { free: ["summary", "summary"] }, /named twice/],
+    ["a free part of a field that isn't a list", { free: ["summary.words"] }, /neither a field/],
   ])("rejects %s", (_name, overrides, message) => {
     expect(() => defineLoosely(overrides)).toThrow(message);
+  });
+});
+
+describe("free fields", () => {
+  const items = list({ sku: extracted(z.string()), blurb: derived(z.string()) });
+
+  it("keeps a frozen copy of the free fields and parts it names", () => {
+    const free = ["summary"];
+    const contract = defineContract({ ...base, free: ["summary"] });
+    free.push("label");
+    expect(contract.free).toEqual(["summary"]);
+    expect(Object.isFrozen(contract.free)).toBe(true);
+    const listed = defineContract({
+      ...base,
+      fields: { items },
+      checks: [],
+      free: ["items.blurb"],
+    });
+    expect(listed.free).toEqual(["items.blurb"]);
+  });
+
+  it("refuses a list whose parts are copied, or a part that's copied or missing", () => {
+    const listed = { fields: { items }, checks: [] };
+    expect(() => defineLoosely({ ...listed, free: ["items"] })).toThrow(/copied from a source/);
+    expect(() => defineLoosely({ ...listed, free: ["items.sku"] })).toThrow(/copied from a source/);
+    expect(() => defineLoosely({ ...listed, free: ["items.note"] })).toThrow(/neither a field/);
+    expect(() => defineLoosely({ ...listed, free: ["items.blurb.x"] })).toThrow(/neither a field/);
+  });
+
+  it("leaves a contract without free fields without the key", () => {
+    expect(Object.hasOwn(defineContract(base), "free")).toBe(false);
   });
 });
 

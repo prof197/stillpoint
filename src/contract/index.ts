@@ -34,6 +34,7 @@ export {
   type FieldPath,
   type Fields,
   type FieldValue,
+  type FreePath,
   type LeafField,
   type ListField,
   type ListParts,

@@ -25,12 +25,11 @@ export interface QualifyOptions extends ReplayOptions {
   /** Who ran it: a person, by name, or an automated actor such as CI. */
   readonly by: string | Automated;
   /**
-   * The fields with no one right value, or parts of a list's items as `items.task`: free text,
-   * such as a letter, or a value with many right answers, such as a set of transfers that
-   * settles everyone. One counts as reproduced when the fulfiller gives it and no blocker or
-   * flag stands at it, from the checks or the judgment; a judged one needs the judgment's
-   * answers too. Every other field must equal its accepted value. An extracted value is copied
-   * from a source, so it has one right value and can't be named here.
+   * The fields compared by the checks rather than value for value, in place of the contract's
+   * own `free`. One counts as reproduced when the fulfiller gives it and no blocker or flag
+   * stands at it, from the checks or the judgment; a judged one needs the judgment's answers
+   * too. Every other field must equal its accepted value. An extracted value is copied from a
+   * source, so it has one right value and can't be named here.
    */
   readonly free?: readonly string[];
   /** The label the fulfiller's runs carry, which is part of its population's key. */
@@ -55,7 +54,7 @@ export async function qualify(
   if (!isFulfiller(fulfiller)) {
     throw new Error("qualify needs a fulfiller made by defineFulfiller.");
   }
-  const free = freeRules(contract, options.free ?? []);
+  const free = freeRules(contract, options.free ?? contract.free ?? []);
   const seen = new Set<string>();
   for (const labeled of cases) {
     const named = `${labeled.runId}.${labeled.reviewSeq}`;

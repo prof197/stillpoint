@@ -198,6 +198,21 @@ describe("qualify", () => {
     expect(free.misses).toEqual([]);
   });
 
+  it("reads the free fields the contract declares", async () => {
+    const cases = await generatedEvals();
+    const reworded = scriptedFulfiller({
+      name: "reworded",
+      steps: [noteStep((label) => `${label}: available now.`)],
+    });
+    const declared = defineContract({ ...itemNote, free: ["note"] });
+    const recorded = await qualify(declared, cases, reworded, {
+      ledger: new MemoryLedger(),
+      at: AT,
+      by: CI,
+    });
+    expect(recorded.misses).toEqual([]);
+  });
+
   it("misses free text a check objects to, a flag included", async () => {
     const cases = await generatedEvals();
     const wordy = scriptedFulfiller({

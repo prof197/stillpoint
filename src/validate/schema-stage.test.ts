@@ -100,7 +100,7 @@ describe("the schema stage", () => {
   });
 
   it("reports a schema that can't run synchronously against its field instead of throwing", () => {
-    const { judgment: _, ...rules } = contract;
+    const { judgment: _, free: __, ...rules } = contract;
     const slow = defineContract({
       ...rules,
       fields: { note: derived(z.string().refine(async () => true)) },
