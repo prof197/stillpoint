@@ -64,6 +64,18 @@ An agent pulls action items from a meeting. One line of the transcript reads “
 A blocker goes back to the agent with its message, so the agent fixed this before any person looked ([the run](../evals/agent/ledgers/meeting_action_items/run-20261206T190816228Z-074-openai-mtg-004.jsonl)).
 <!-- exhibit:attendee:end -->
 
+A flag stops a schema miss too, for a person to fix:
+
+<!-- exhibit:freight:start -->
+An agent drafts an invoice from a purchase order. The PO is $5,000.00 and includes freight; the estimate quotes $300.00 of freight.
+
+| Passed the schema, still wrong                  | Stopped by code                                                    | Fixed in review |
+| ----------------------------------------------- | ------------------------------------------------------------------ | --------------- |
+| Freight $300.00, total $4,800.00, citing the PO | `freight_already_in_po`, a flag: “The PO already includes freight” | Freight $0.00   |
+
+A flag sends the run to a person instead of back to the agent. This is a [committed eval run](../evals/agent/ledgers/invoice_from_po/run-20261206T190816228Z-024-anthropic-job-004-first.jsonl), where an automated reviewer holding the labeled right values stands in for the person; `npm run replay` judges it again with no key.
+<!-- exhibit:freight:end -->
+
 A check that objects to a right answer is a false alarm, a false positive. It costs a person's
 time, never a wrong result, and a flag people keep marking wrong shows up in the readings
 `stillpoint stats` gives.

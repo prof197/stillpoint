@@ -292,19 +292,19 @@ describe("renderTable", () => {
 });
 
 describe("splitTable", () => {
-  it("keeps the table and the cost for the README, and the notes between them for outcomes", () => {
+  it("keeps the table with the cost of a full run, and the notes between them apart", () => {
     expect(splitTable("| t |\n\nnote one\n\n- a\n\nA full run cost $1.")).toEqual({
-      readme: "| t |\n\nA full run cost $1.",
+      table: "| t |\n\nA full run cost $1.",
       notes: "note one\n\n- a",
     });
   });
 
   it("leaves a block with no notes whole", () => {
-    expect(splitTable(NO_RUNS)).toEqual({ readme: NO_RUNS, notes: "" });
+    expect(splitTable(NO_RUNS)).toEqual({ table: NO_RUNS, notes: "" });
   });
 });
 
-describe("README's block", () => {
+describe("the table's block", () => {
   const readme = `# Title\n\nBefore.\n\n${TABLE_START}\n${NO_RUNS}\n${TABLE_END}\n\nAfter.\n`;
 
   it("reads the text between the markers", () => {
@@ -319,7 +319,7 @@ describe("README's block", () => {
     expect(tableIn(next)).toBe("| a |\n| - |");
   });
 
-  it("refuses a README without exactly one pair of markers", () => {
+  it("refuses a file without exactly one pair of markers", () => {
     expect(() => tableIn("# Title\n")).toThrow(/needs one/);
     expect(() => tableIn(`${TABLE_END}\n${TABLE_START}\n`)).toThrow(/needs one/);
     expect(() => tableIn(`${readme}${TABLE_START}\n`)).toThrow(/needs one/);

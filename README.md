@@ -1,59 +1,34 @@
 # stillpoint
 
-stillpoint tells you when it's safe to stop reviewing an AI step, and keeps proving it.
+**stillpoint tells you when it's safe to stop reviewing an AI step, and keeps proving it.**
 
-An AI step that drafts a record, a letter or an action usually starts with a person reading
-every run, and often stays that way, because nothing says when it's safe to stop. Schema
-validation says an answer has the right shape, and evals say how often a model is right on a
-test set; neither says when this step, as configured, can go unread. stillpoint wraps the step
-in a contract: the fields a finished piece of work holds, each value citing where it came from,
-and checks that run before anyone looks. Every run a person reviews becomes a labeled case, and
-a step moves to auto only when a named person decides so on that evidence; after that, spot
-checks keep measuring it, and each new version is judged on its own.
+An AI step that drafts a record, a letter or an action usually starts with a person reviewing every output. You can add checks, but a check only catches what you thought of, and you can't measure what it misses, so you never know when you can rely on it and review never ends. stillpoint measures it: every review is recorded against the version that produced it, so you can see how often output that passed every check still needed a fix. When that holds near zero, a person promotes the step to run on its own, and stillpoint keeps measuring after that.
+
+## How a step earns auto
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/methodology-dark.svg">
-  <img src="docs/assets/methodology-light.svg" alt="Illustrative chart, not measured data. One AI step across eight versions, each marked as an execution change (improved prompt, more reasoning, smaller model) or a validation change (added check, added judgment question). Before promotion, at assist, a person reviews all output; after it, at auto, a person reviews only flagged output. Unflagged output requiring correction falls from about 12 percent to near zero before promotion. Output flagged for review rises when checks are added and falls with execution changes, ending under 20 percent.">
+  <img src="docs/assets/methodology-light.svg" alt="Illustrative chart, not measured data. One AI step across eight versions, each marked as an execution change or a validation change. At assist a person reviews all output; at auto, only flagged output. Unflagged output requiring correction falls to near zero before promotion. Output flagged for review rises when checks are added and falls with execution changes.">
 </picture>
 
-- **Output flagged for review** (blue): output a person has to look at. At auto, it's the only
-  output a person sees, apart from spot checks of clean output.
-- **Unflagged output requiring correction** (orange): output that passed every check but still
-  needed a fix. Every correction becomes a test case. A person promotes the step to auto once
-  this has stayed near zero across enough runs.
-- **Validation changes** add a check or a judgment question. They usually raise the blue line and
-  lower the orange: what reviewers used to catch now gets flagged first.
-- **Execution changes** improve the step itself. Each one is tested against the cases earlier
-  reviews captured before it ships, so the blue line keeps falling after auto.
+- **Output flagged for review** (blue): what a person has to look at. At auto, it's all a person sees, apart from spot checks.
+- **Unflagged output requiring correction** (orange): output that passed every check and still needed a fix. Each one is kept as a labeled case, ready to file as a test. A person promotes the step once this stays near zero.
+- **Validation changes** add a check or a judgment question, so what reviewers used to catch gets flagged first.
+- **Execution changes** improve the step itself. Each new version starts back at assist, and a person promotes it again once its runs on the captured cases convince them.
+<!-- pending: confirm how a new version's promotion case is filled before this wording ships -->
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/model-cost-dark.svg">
-  <img src="docs/assets/model-cost-light.svg" alt="Illustrative chart, not measured data. Model cost per run for the same AI step and versions as the chart above, compared with the first version. Cost holds at 1 times through the first prompt change and the added check, rises to about 1.6 times with more reasoning and about 1.9 times with an added judgment question, holds through promotion to auto and the next prompt change, then falls to about 0.7 times when a smaller model takes over.">
+  <img src="docs/assets/model-cost-light.svg" alt="Illustrative chart, not measured data. Model cost per run for the same step, compared with the first version: it rises with more reasoning and an added judgment question, then falls below where it started when a smaller model takes over after auto.">
 </picture>
 
-Execution changes also move cost. More reasoning and an added judgment question cost more per run
-while the step is being proven. After auto, a smaller model takes over only once it reproduces
-the accepted answers on the captured cases.
+More reasoning or a judgment question costs more while the step is being proven. Once a step is at auto, a smaller model can take over: it reproduces the accepted answers on the captured cases, and earns auto with its replays.
 
-_Both charts are illustrative, not measured data. The measured results are in
-[outcomes](docs/outcomes.md)._
-
-## What a check catches
-
-<!-- exhibit:freight:start -->
-An agent drafts an invoice from a purchase order. The PO is $5,000.00 and includes freight; the estimate quotes $300.00 of freight.
-
-| Passed the schema, still wrong                  | Stopped by code                                                    | Fixed in review |
-| ----------------------------------------------- | ------------------------------------------------------------------ | --------------- |
-| Freight $300.00, total $4,800.00, citing the PO | `freight_already_in_po`, a flag: “The PO already includes freight” | Freight $0.00   |
-
-A flag sends the run to a person instead of back to the agent. This is a [committed eval run](evals/agent/ledgers/invoice_from_po/run-20261206T190816228Z-024-anthropic-job-004-first.jsonl), where an automated reviewer holding the labeled right values stands in for the person; `npm run replay` judges it again with no key.
-<!-- exhibit:freight:end -->
+_Both charts are illustrative._
 
 ## Adding it to a step
 
-Install it beside Zod; `better-sqlite3` holds the ledger. Nothing is on npm yet, so install
-from the repository, which builds the package as it installs.
+Imagine an agent drafts invoices from proposals. For some clients, tax is already included in the proposal; for others, it's added at invoice time. Structured output guarantees each invoice has the right shape, not that it's right: an invoice that adds tax to a proposal that already includes it passes validation. You can add a check for that rule, but you can't measure what it misses.
 
 <!-- Once it's on npm: npm install stillpoint zod better-sqlite3 -->
 
@@ -61,152 +36,47 @@ from the repository, which builds the package as it installs.
 npm install git+https://github.com/prof197/stillpoint.git zod better-sqlite3
 ```
 
-A contract names the fields a finished piece of work holds and the checks code runs on them.
-`run()` wraps the step you already have, here plain code that reads one lookup and cites it:
+Your schema, your reads, your check and your model call all carry over. stillpoint wraps them in a contract, which declares what a finished invoice holds and how to check it, and a fulfiller, which produces it and cites the read each value came from:
 
-<!-- quickstart:start -->
-```ts
-import { createLoop, defineContract, defineFulfiller, derived, lookup, run } from "stillpoint";
-import { SqliteLedger } from "stillpoint/sqlite";
-import { z } from "zod";
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/code-compare-dark.svg">
+  <img src="docs/assets/code-compare-light.svg" alt="Two code blocks side by side, trimmed to what changes. Without stillpoint, in one file: a Zod schema for the invoice, reads of the proposal and the client, a model call that parses the invoice, and an if statement that sends invoices with tax already in the proposal to a review queue. With stillpoint, in two files: contract.ts holds the same schema and a contract whose fields are that schema and whose check is the same if statement, now returning a message; fulfiller.ts holds a fulfiller for that contract, whose fulfill function makes the same reads and model call and cites the reads each value came from, and one call that runs them. Comments stand in for each definition's name, version, source, description, input, lookups and model configuration.">
+</picture>
 
-// What the step reads, served as a lookup: every call is recorded, so a value can cite it.
-const order = z.object({ chargedCents: z.number().int(), refundedCents: z.number().int() });
-const getOrder = lookup({
-  name: "get_order",
-  description: "One order: what was charged, and what was refunded already.",
-  input: z.object({ orderId: z.string() }),
-  output: order,
-  run: () => ({ chargedCents: 12000, refundedCents: 2000 }),
-});
+The image trims each definition to what changes; [the full example](examples/quickstart/) shows everything and runs as written.
 
-// The contract: what a finished refund holds, and a rule code checks before anyone looks.
-export const refund = defineContract({
-  name: "refund",
-  version: 1,
-  source: import.meta.url,
-  description: "The amount to refund on one order.",
-  input: z.object({ orderId: z.string() }),
-  lookups: [getOrder],
-  fields: { refundCents: derived(z.number().int().positive()) },
-  checks: [
-    {
-      id: "not_more_than_left",
-      severity: "blocker",
-      covers: ["refundCents"],
-      run: (v, context) => {
-        const found = context.recorded("get_order").at(-1)?.result;
-        const left = found === undefined ? 0 : found.chargedCents - found.refundedCents;
-        return v.refundCents <= left ? [] : [{ path: "refundCents", message: `${left} is left` }];
-      },
-    },
-  ],
-});
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/outcome-dark.svg">
+  <img src="docs/assets/outcome-light.svg" alt="Illustrative comparison of 150 invoice runs. Today: one check, then two; flags missed are unknown, so a person reviews all 150. With stillpoint: 2 flags missed in the first 50 runs became a second check, then none; after promotion to auto for runs 101 to 150, a person reviews only the 9 flagged runs and 2 spot checks, 111 in all.">
+</picture>
 
-// Your existing step, wrapped: a model call, plain code, anything async.
-const refundStep = defineFulfiller({
-  name: "refund_step",
-  version: 1,
-  source: import.meta.url,
-  config: { model: "your-model" },
-  fulfill: async ({ input, lookup }) => {
-    const { sourceId, result } = await lookup("get_order", input);
-    const { chargedCents, refundedCents } = order.parse(result);
-    const values = { refundCents: chargedCents - refundedCents };
-    return { values, citations: { refundCents: [{ source: sourceId }] } };
-  },
-});
-
-// Run as a script, it fills one refund; `stillpoint serve` imports it for the contract alone.
-if (import.meta.main) {
-  const api = createLoop({ ledger: SqliteLedger.open("runs.db"), contracts: [refund] });
-  const filled = await run(refund, { orderId: "order-001" }, refundStep, { api });
-  console.log(filled.runId, filled.submit.result);
-}
-```
-<!-- quickstart:end -->
-
-Run it, and review the run it leaves. A new contract starts at assist, so a person settles every
-run until a promotion case says otherwise; `review show` names the offer to approve.
-
-```sh
-node quickstart.ts                         # prints the run id, and "review"
-npx stillpoint review show <run id> --db runs.db
-npx stillpoint approve <run id> --offer <n> --by <your name> --db runs.db
-```
-
-To have an agent fill it instead, add `npx stillpoint serve quickstart.ts --db runs.db` to any
-MCP client as a stdio server. [Using stillpoint](docs/usage.md) covers the rest.
+A new step starts at assist, so a person approves each run until they promote it. To have an agent fill the same step over MCP, serve it with `npx stillpoint serve examples/quickstart/contract.ts`. [Using stillpoint](docs/usage.md) covers the rest.
 
 ## Where it fits
 
-Anything that ends in something a person can judge: records such as invoice lines or CRM
-updates, drafts that must get their facts right, gated actions such as payments, and a cheaper
-model or plain code taking over once it reproduces accepted work. It fits poorly where there's
-no deliverable, where volume is high and stakes are low, or where no person can say what right
-is. [How it works](docs/how-it-works.md) is the longer read for deciding.
-
-## Results
-
-Each example contract's agent evals: ten inputs run through six models, a mid and a cheap tier
-from each of three providers, every run scored from the offer it was reviewed on.
-`npm run replay` rebuilds the table from the committed ledgers with no key.
-
-<!-- agent-evals:start -->
-| Contract             | Provider  | Model                               | Unflagged output requiring correction | Caught | False alarm | Good | Nothing scored | Unfinished | Runs | Cost (USD) |
-| -------------------- | --------- | ----------------------------------- | ------------------------------------: | -----: | ----------: | ---: | -------------: | ---------: | ---: | ---------: |
-| donor_thank_you@1    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
-| donor_thank_you@1    | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.40 |
-| donor_thank_you@1    | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.07 |
-| donor_thank_you@2    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
-| donor_thank_you@2    | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           0 |   19 |              0 |          1 |   20 |       0.68 |
-| donor_thank_you@2    | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.08 |
-| expense_split        | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
-| expense_split        | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.51 |
-| expense_split        | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           1 |   19 |              0 |          0 |   20 |       0.06 |
-| invoice_from_po@1    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.20 |
-| invoice_from_po@1    | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           2 |    5 |              3 |         10 |   20 |       0.19 |
-| invoice_from_po@1    | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.10 |
-| invoice_from_po@2    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.20 |
-| invoice_from_po@2    | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.61 |
-| invoice_from_po@2    | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.12 |
-| meeting_action_items | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      2 |           5 |   13 |              0 |          0 |   20 |       0.21 |
-| meeting_action_items | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.69 |
-| meeting_action_items | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.13 |
-| **Total**            |           |                                     |                                     0 |      4 |          40 |  290 |             15 |         11 |  360 |       4.67 |
-
-A full run of each contract's latest version, 240 runs in 263 attempts, cost $3.57 at the list prices it used, under the $40.00 spend cap. With the 120 runs of earlier versions, the table's 360 runs in 393 attempts cost $4.67.
-<!-- agent-evals:end -->
-
-Read from the same ledgers by `npm run evidence`:
-
-<!-- outcomes-headline:start -->
-- **Unflagged output requiring correction:** 0 of 291 clean runs, judged against labeled right values across 35 populations of live eval runs ([why that isn't enough to promote any of them](docs/outcomes.md#promotion-cases-on-the-eval-ledgers)).
-- **Output flagged for review:** 58 of 349 finished runs, each with a finding that sends it to a person even at auto ([per population](docs/outcomes.md#the-two-numbers-on-the-eval-data)).
-- **Passed the schema, still wrong:** 18 first offers, of which the checks beyond the schema stopped 18 ([the gate comparison](docs/outcomes.md#the-gate-comparison-against-its-bar)).
-<!-- outcomes-headline:end -->
+Any AI step that ends in something a person can judge: a record such as an invoice line or a CRM update, a draft that has to get its facts right, an action such as a payment. It fits poorly where there's no finished output, in high-volume-but-low-stakes applications, or where nobody can say what right is.
 
 ## Status and limits
 
 <!-- status:start -->
-Version 0.6.1, a reference implementation: it works and is tested, but comes with no promise of support, and nothing is published to npm yet.
+Version 0.6.1, a reference implementation: tested, with no promise of support, and not on npm yet.
 <!-- status:end -->
 
-The examples run on synthetic inputs, and none has enough runs to be promoted yet, because the
-bar is set high on purpose; [outcomes](docs/outcomes.md) has the details. Claude Code and Gemini
-CLI have filled a contract end to end; other MCP clients speak the same protocol but haven't
-been tried. A reviewer's name is taken on trust, so an agent with a shell and the ledger could
-approve its own work: [keep that boundary outside stillpoint](docs/usage.md#reviewing).
+- Promotion and demotion are always a person's call. stillpoint builds the case; it never moves a step on its own.
+- Checks catch only what they're written to catch. A wrong value no check covers gets through until a reviewer or a spot check finds it.
+- Checks that are too eager cost reviewers time: every false alarm is a run a person reads for nothing.
+- A reviewer's name is taken on trust, so an agent with a shell and the ledger could approve its own work. Keep that boundary outside stillpoint.
+- Claude Code and Gemini CLI have filled contracts over MCP; other clients haven't been tried.
+
+The evals run in CI on every push. The example contracts use synthetic inputs, and none has enough runs to be promoted yet; [outcomes](docs/outcomes.md) has the measured results.
 
 ## Docs
 
-- [How it works](docs/how-it-works.md): the loop, the two numbers, and where it fits.
-- [Using stillpoint](docs/usage.md): the API and the commands.
+- [How it works](docs/how-it-works.md): the loop, the two numbers, and what each piece is for.
+- [Using stillpoint](docs/usage.md): the full API, the CLI and serving over MCP.
 - [DESIGN.md](DESIGN.md): why each piece is built as it is, and what's out of scope.
-- [Outcomes](docs/outcomes.md): the measured results, with their caveats.
-- [The evidence page](docs/evidence/index.html): every population's case and runs, to open
-  from a clone, since GitHub shows a page's source.
-- [The roadmap](docs/roadmap.md): each milestone's acceptance boxes, with their evidence.
+- [Outcomes](docs/outcomes.md): measured results on the example contracts.
+- [Roadmap](docs/roadmap.md): each milestone's acceptance boxes, with their evidence.
 
 ## Development
 
@@ -215,12 +85,7 @@ npm ci          # also builds dist/, as a git install does
 npm run check   # strict tsc, Biome, fingerprints, unit, end-to-end, package and eval tests
 ```
 
-In the repository, the `source` export condition (`node --conditions=source`) loads the
-TypeScript under `src/`, as the `npm run stillpoint` script does; everywhere else, the package
-loads the JavaScript built into `dist/`.
-
-Node 24.11 or later. See [CLAUDE.md](CLAUDE.md) for the
-layout and conventions.
+Node 24.11 or later. See [CLAUDE.md](CLAUDE.md) for the layout and conventions.
 
 ## License
 

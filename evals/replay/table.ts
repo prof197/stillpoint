@@ -35,7 +35,7 @@ interface Unfinished {
 }
 
 /**
- * README's agent-eval results: a table with one row per contract and provider, runs that passed
+ * Outcomes' agent-eval results: a table with one row per contract and provider, runs that passed
  * the checks and were still wrong first, since it's the cell the checks can't tell from right, then a total; each contract's
  * unscored fields, and the blockers and flags that fired only there; what was left unfinished, by provider and reason; and the cost of the run.
  * Built from rescored results, so it always says what the committed ledgers say under the
@@ -383,26 +383,26 @@ function markdownTable(header: string[], rows: string[][], firstNumber: number):
 }
 
 /**
- * The rendered block in two parts: the README keeps the table and the cost of a full run, and
- * outcomes keeps the notes between them, which explain the cells to someone reading the record.
+ * The rendered block in two parts, each between its own markers: the table with the cost of a
+ * full run, and the notes between them, which explain the cells to someone reading the record.
  */
-export function splitTable(block: string): { readme: string; notes: string } {
+export function splitTable(block: string): { table: string; notes: string } {
   const parts = block.split("\n\n");
-  if (parts.length < 3) return { readme: block, notes: "" };
+  if (parts.length < 3) return { table: block, notes: "" };
   return {
-    readme: [parts[0], parts.at(-1)].join("\n\n"),
+    table: [parts[0], parts.at(-1)].join("\n\n"),
     notes: parts.slice(1, -1).join("\n\n"),
   };
 }
 
-/** The text between README's markers, without the line breaks that set it off. */
-export function tableIn(readme: string): string {
-  return blockIn(readme, TABLE_START, TABLE_END);
+/** The text between the table's markers, without the line breaks that set it off. */
+export function tableIn(text: string): string {
+  return blockIn(text, TABLE_START, TABLE_END);
 }
 
-/** README with the text between its markers replaced by `table`. */
-export function withTable(readme: string, table: string): string {
-  return withBlock(readme, TABLE_START, TABLE_END, table);
+/** `text` with what's between the table's markers replaced by `table`. */
+export function withTable(text: string, table: string): string {
+  return withBlock(text, TABLE_START, TABLE_END, table);
 }
 
 /** The text between one pair of markers, without the line breaks that set it off. */

@@ -35,7 +35,7 @@ export interface EvalRuns {
   readonly example: Example;
   readonly ledgersDir: string;
   readonly resultsFile: string;
-  readonly readmeFile: string;
+  readonly tableFile: string;
   readonly outcomesFile: string;
   readonly results: readonly RunResult[];
 }
@@ -72,7 +72,7 @@ const OTHER_TRANSFERS = [
 ];
 
 /**
- * Seven runs written under `root` as `ledgers/`, `results.json` and a README whose table still
+ * Seven runs written under `root` as `ledgers/`, `results.json` and a table file whose table still
  * says no runs are recorded: one in each cell, a provider error the harness retried and the
  * retry that finished with a field unscored, and one stopped at the spend cap.
  */
@@ -155,11 +155,11 @@ export async function writeEvalRuns(root: string): Promise<EvalRuns> {
   await writeRunFiles(ledger, join(ledgersDir, example.contract.name));
   const resultsFile = join(root, "results.json");
   writeFileSync(resultsFile, `${JSON.stringify({ runs: results }, null, 2)}\n`);
-  const readmeFile = join(root, "README.md");
-  writeFileSync(readmeFile, `# Results\n\n${TABLE_START}\n${NO_RUNS}\n${TABLE_END}\n`);
+  const tableFile = join(root, "table.md");
+  writeFileSync(tableFile, `# Results\n\n${TABLE_START}\n${NO_RUNS}\n${TABLE_END}\n`);
   const outcomesFile = join(root, "outcomes.md");
   writeFileSync(outcomesFile, `# Outcomes\n\n${NOTES_START}\n\n${NOTES_END}\n`);
-  return { example, ledgersDir, resultsFile, readmeFile, outcomesFile, results };
+  return { example, ledgersDir, resultsFile, tableFile, outcomesFile, results };
 }
 
 /**

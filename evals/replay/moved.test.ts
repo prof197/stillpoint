@@ -251,7 +251,7 @@ describe("replay errors", () => {
     const files = {
       resultsFile: runs.resultsFile,
       ledgersDir: runs.ledgersDir,
-      readmeFile: runs.readmeFile,
+      tableFile: runs.tableFile,
       outcomesFile: runs.outcomesFile,
       contracts: [],
     };

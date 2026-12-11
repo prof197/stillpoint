@@ -85,7 +85,7 @@ const stoppedBy = (f: z.output<typeof findingSchema>) =>
 const ledgerLink = (contract: string, runId: string) =>
   `evals/agent/ledgers/${contract}/${runId}.jsonl`;
 
-/** The README's exhibit: freight billed on top of a PO that already includes it. */
+/** How-it-works' flag exhibit: freight billed on top of a PO that already includes it. */
 export const FREIGHT_RUN = {
   contract: "invoice_from_po",
   runId: "run-20261206T190816228Z-024-anthropic-job-004-first",

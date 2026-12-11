@@ -12,7 +12,7 @@ import { withBlock } from "../replay/table.ts";
 import { attendeeExhibit, freightExhibit, oneCentExhibit, rebased } from "./exhibits.ts";
 import { compactChart, compactRows, measuredRows } from "./measured.ts";
 import { evidencePage } from "./page.ts";
-import { headlineBlock, quickstartBlock, statusBlock } from "./readme.ts";
+import { headlineBlock, statusBlock } from "./readme.ts";
 import { THEMES } from "./svg.ts";
 
 /**
@@ -93,19 +93,18 @@ export async function evidenceOutputs(): Promise<Output[]> {
       content: compactChart(compactRows(rows), theme),
     })),
     { file: page, content: evidencePage({ built, rows, results, ledgersHref }) },
-    { file: readme, block: "exhibit:freight", inner: freightExhibit(files.ledgersDir) },
-    {
-      file: readme,
-      block: "quickstart",
-      inner: quickstartBlock(readFileSync(at("examples/quickstart.ts"), "utf8")),
-    },
-    { file: readme, block: "outcomes-headline", inner: headlineBlock(rows, gates) },
     { file: readme, block: "status", inner: statusBlock(version) },
     {
       file: at("docs/how-it-works.md"),
       block: "exhibit:attendee",
       inner: rebased(attendeeExhibit(files.ledgersDir), 1),
     },
+    {
+      file: at("docs/how-it-works.md"),
+      block: "exhibit:freight",
+      inner: rebased(freightExhibit(files.ledgersDir), 1),
+    },
+    { file: at("docs/outcomes.md"), block: "outcomes-headline", inner: headlineBlock(rows, gates) },
     {
       file: at("docs/outcomes.md"),
       block: "exhibit:one-cent",

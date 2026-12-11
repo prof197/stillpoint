@@ -21,19 +21,19 @@ const read = (file: string) => readFileSync(file, "utf8");
 const resultsIn = (file: string) => resultsSchema.parse(JSON.parse(read(file))).runs;
 
 describe("the replay command", () => {
-  it("fails on a README table the ledgers don't rebuild, and --write rebuilds it", async () => {
+  it("fails on a table the ledgers don't rebuild, and --write rebuilds it", async () => {
     const at = await files();
     const stale = await replayCommand(at, []);
     expect(stale.exitCode).toBe(1);
     expect(stale.output).toContain(
-      "README.md's agent-eval table, or its notes in outcomes, isn't what the ledgers rebuild.",
+      "The agent-eval table in outcomes, or its notes, isn't what the ledgers rebuild.",
     );
 
     const before = resultsIn(at.resultsFile);
     expect((await replayCommand(at, ["--write"])).exitCode).toBe(0);
     expect(resultsIn(at.resultsFile)).toEqual(before);
-    expect(tableIn(read(at.readmeFile))).toBe(splitTable(renderTable(before)).readme);
-    expect(read(at.readmeFile)).toBe(
+    expect(tableIn(read(at.tableFile))).toBe(splitTable(renderTable(before)).table);
+    expect(read(at.tableFile)).toBe(
       [
         "# Results",
         "",
@@ -91,7 +91,7 @@ describe("the replay command", () => {
     expect(written.output).toContain("1 case moved:");
     const run003 = resultsIn(at.resultsFile).find((result) => result.runId === "run-003");
     expect(run003?.outcome).toMatchObject({ kind: "scored", cell: "good", objections: [] });
-    expect(tableIn(read(at.readmeFile))).toMatch(
+    expect(tableIn(read(at.tableFile))).toMatch(
       /\| expense_split \| openai {4}\| model-b \|\s+0 \|\s+1 \|\s+0 \|\s+2 \|/,
     );
     expect((await replayCommand(changed, [])).exitCode).toBe(0);
@@ -112,12 +112,12 @@ describe("the replay command", () => {
   it("writes nothing while a result can't be replayed", async () => {
     const at = await files();
     rmSync(join(at.ledgersDir, "expense_split", "run-001.jsonl"));
-    const [results, readme] = [read(at.resultsFile), read(at.readmeFile)];
+    const [results, readme] = [read(at.resultsFile), read(at.tableFile)];
     const refused = await replayCommand(at, ["--write"]);
     expect(refused.exitCode).toBe(1);
     expect(refused.output).toContain("expense_split run-001: has a result but no run file");
     expect(refused.output).toContain("Nothing was written: fix the errors first.");
-    expect([read(at.resultsFile), read(at.readmeFile)]).toEqual([results, readme]);
+    expect([read(at.resultsFile), read(at.tableFile)]).toEqual([results, readme]);
   });
 
   it("refuses an argument it doesn't take", async () => {

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="628" viewBox="0 0 880 628" class="ch lt" role="img" aria-label="Two code blocks side by side, trimmed to what changes. Without stillpoint, in one file: a Zod schema for the invoice, reads of the proposal and the client, a model call that parses the invoice, and an if statement that sends invoices with tax already in the proposal to a review queue. With stillpoint, in two files: contract.ts holds the same schema and a contract whose fields are that schema and whose check is the same if statement, now returning a message; fulfiller.ts holds a fulfiller for that contract, whose fulfill function makes the same reads and model call and cites the reads each value came from, and one call that runs them. Comments stand in for each definition's name, version, source, description, input, lookups and model configuration." xmlns:c2pa="http://c2pa.org/manifest">
+<style>
+.ch{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
+.lt{--bg:#ffffff;--ink:#1f2328;--ink2:#59636e;--subtle:#f6f8fa;--edge:#d1d9e0;--g1:rgba(106,76,226,.13);--g2:rgba(0,168,136,.15);--g3:rgba(230,170,0,.22);--g4:rgba(214,51,132,.12)}
+.dk{--bg:#0d1117;--ink:#e6edf3;--ink2:#9198a1;--subtle:#151b23;--edge:#3d444d;--g1:rgba(152,135,239,.22);--g2:rgba(0,184,148,.22);--g3:rgba(240,190,40,.22);--g4:rgba(240,100,170,.2)}
+.ch .bgr{fill:var(--bg)}
+.ch .panel{fill:var(--subtle)}
+.ch .plain{fill:var(--subtle);stroke:var(--edge);stroke-width:1}
+.ch .g1{fill:var(--g1)}
+.ch .g2{fill:var(--g2)}
+.ch .g3{fill:var(--g3)}
+.ch .g4{fill:var(--g4)}
+.ch .lbl{fill:var(--ink);font-size:13px;font-weight:600}
+.ch .code{fill:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:11px}
+.ch .cmt{fill:var(--ink2)}
+.ch .mkr{fill:var(--ink2);font-size:11px;text-anchor:middle}
+.ch .key{fill:var(--ink2);font-size:12px}
+.ch .keym{fill:var(--ink);font-size:11px;text-anchor:middle}
+.ch .bgr{fill:var(--bg)}
+</style>
+<rect class="bgr" x="0" y="0" width="880" height="628"></rect>
+<rect class="bgr" x="0" y="0" width="880" height="628"></rect>
+<text class="lbl" x="12" y="22">Without stillpoint</text>
+<text class="lbl" x="400" y="22">With stillpoint</text>
+<rect class="panel" x="12" y="34" width="376" height="312" rx="6"></rect>
+<rect class="panel" x="400" y="34" width="468" height="552" rx="6"></rect>
+<rect class="g1" x="12" y="62" width="376" height="64"></rect>
+<rect class="g2" x="12" y="158" width="376" height="32"></rect>
+<rect class="g4" x="12" y="190" width="376" height="32"></rect>
+<rect class="g3" x="12" y="222" width="376" height="48"></rect>
+<text class="mkr" x="24" y="74">①</text>
+<text class="mkr" x="24" y="170">②</text>
+<text class="mkr" x="24" y="202">④</text>
+<text class="mkr" x="24" y="234">③</text>
+<text class="code cmt" x="38" y="58">// invoice.ts</text>
+<text class="code" x="38" y="74">const Invoice = z.object({</text>
+<text class="code" x="51.2" y="90">taxCents: z.number().int(),</text>
+<text class="code" x="51.2" y="106">totalCents: z.number().int(),</text>
+<text class="code" x="38" y="122">});</text>
+<text class="code" x="38" y="154">async function draftInvoice(id: string) {</text>
+<text class="code" x="51.2" y="170">const proposal = await db.proposal(id);</text>
+<text class="code" x="51.2" y="186">const client = await db.client(proposal.clientId);</text>
+<text class="code" x="51.2" y="202">const invoice = await llm.parse(Invoice,</text>
+<text class="code" x="64.4" y="218">{ proposal, client });</text>
+<text class="code" x="51.2" y="234">if (client.taxIncluded &amp;&amp; invoice.taxCents &gt; 0)</text>
+<text class="code" x="64.4" y="250">await reviewQueue.add(invoice,</text>
+<text class="code" x="77.6" y="266">"Tax already in proposal");</text>
+<text class="code" x="51.2" y="282">return invoice;</text>
+<text class="code" x="38" y="298">}</text>
+<text class="code" x="38" y="330">const invoice = await draftInvoice("prop-123");</text>
+<rect class="g1" x="400" y="62" width="468" height="64"></rect>
+<rect class="g3" x="400" y="222" width="468" height="32"></rect>
+<rect class="g2" x="400" y="382" width="468" height="32"></rect>
+<rect class="g4" x="400" y="414" width="468" height="32"></rect>
+<text class="mkr" x="412" y="74">①</text>
+<text class="mkr" x="412" y="234">③</text>
+<text class="mkr" x="412" y="394">②</text>
+<text class="mkr" x="412" y="426">④</text>
+<text class="code cmt" x="426" y="58">// contract.ts</text>
+<text class="code" x="426" y="74">const Invoice = z.object({</text>
+<text class="code" x="439.2" y="90">taxCents: z.number().int(),</text>
+<text class="code" x="439.2" y="106">totalCents: z.number().int(),</text>
+<text class="code" x="426" y="122">});</text>
+<text class="code" x="426" y="154">const contract = defineContract({</text>
+<text class="code cmt" x="439.2" y="170">// name, version, source, description, input, lookups</text>
+<text class="code" x="439.2" y="186">fields: Invoice,</text>
+<text class="code" x="439.2" y="202">checks: {</text>
+<text class="code" x="452.4" y="218">taxIncluded: flag(["taxCents"], ({ values, recorded }) =&gt; {</text>
+<text class="code" x="465.6" y="234">if (recorded.client[0]?.taxIncluded &amp;&amp; values.taxCents &gt; 0)</text>
+<text class="code" x="478.8" y="250">return "Tax already in proposal";</text>
+<text class="code" x="452.4" y="266">}),</text>
+<text class="code" x="439.2" y="282">},</text>
+<text class="code" x="426" y="298">});</text>
+<text class="code cmt" x="426" y="330">// fulfiller.ts</text>
+<text class="code" x="426" y="346">const fulfiller = defineFulfiller(contract, {</text>
+<text class="code cmt" x="439.2" y="362">// name, version, source, config</text>
+<text class="code" x="439.2" y="378">async fulfill(id, { read }) {</text>
+<text class="code" x="452.4" y="394">const proposal = await read.proposal(id);</text>
+<text class="code" x="452.4" y="410">const client = await read.client(proposal.clientId);</text>
+<text class="code" x="452.4" y="426">const invoice = await llm.parse(Invoice,</text>
+<text class="code" x="465.6" y="442">{ proposal, client });</text>
+<text class="code" x="452.4" y="458">return {</text>
+<text class="code" x="465.6" y="474">values: invoice,</text>
+<text class="code" x="465.6" y="490">cite: { taxCents: client, totalCents: proposal },</text>
+<text class="code" x="452.4" y="506">};</text>
+<text class="code" x="439.2" y="522">},</text>
+<text class="code" x="426" y="538">});</text>
+<text class="code" x="426" y="570">const outcome = await run(contract, "prop-123", fulfiller);</text>
+<rect class="g1" x="12" y="600" width="18" height="16" rx="3"></rect>
+<text class="keym" x="21" y="612">①</text>
+<text class="key" x="36" y="612">your schema</text>
+<rect class="g2" x="121" y="600" width="18" height="16" rx="3"></rect>
+<text class="keym" x="130" y="612">②</text>
+<text class="key" x="145" y="612">your reads, now recorded</text>
+<rect class="g3" x="309" y="600" width="18" height="16" rx="3"></rect>
+<text class="keym" x="318" y="612">③</text>
+<text class="key" x="333" y="612">your check</text>
+<rect class="g4" x="412" y="600" width="18" height="16" rx="3"></rect>
+<text class="keym" x="421" y="612">④</text>
+<text class="key" x="436" y="612">your model call</text>
+<rect class="plain" x="548" y="600" width="18" height="16" rx="3"></rect>
+<text class="key" x="572" y="612">unshaded: the stillpoint wrapper</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToyYWMwN2M0Ni0xZjkwLTRmZmUtYjJmZC0yMTJjOTMxNzJkMzUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaNYjLK6PMOhbjOo2hgJV7HQAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDphYjJiYWI1ZC1jODU5LTQ4NjUtYmY0Yy1hZmY3MjNiNGRmMmNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNog8mnrKUoLticjwVVhGuULwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggAIlmjN47MCuxDc1fbE+ahhl0Uqq5JoOW683EWNa9BkekZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaNcjkSv8ybSp18erOb59JH0AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIGVC2wRh8aXtXFl8L0Ji7sEANqf9jmZJphCYNZtbVlsQZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GR0VZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjJhYzA3YzQ2LTFmOTAtNGZmZS1iMmZkLTIxMmM5MzE3MmQzNS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjQ3OTZiZmIzLTEzMzktNGU2MS1hZTdmLTMzNjZjY2Q4ZmRhZHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAAiWaM3jswK7ENzV9sT5qGGXRSqrkmg5brzcRY1r0GR6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgghdoXbXkOwLskh0c+nB73Cz4vkMKY/6FjguoT4oHyYGyiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg1phl7xGJocR7yMK0Oypbhmt/8TjCuSTG19+LIFYZzvt0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQKCKhhPJunDfKyUUAFIMb71knLuhIY8MbdjmU7IqWWxTNEb+DNbE5h8XQK5RhG1klztyPM0ISmTYgTKdX/c+2/g=</c2pa:manifest></metadata></svg>

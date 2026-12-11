@@ -7,7 +7,7 @@ import { LEDGERS_DIR } from "../agent/results.ts";
 import { evidenceCommand, evidenceOutputs } from "./command.ts";
 import { attendeeExhibit, dollars, freightExhibit } from "./exhibits.ts";
 import { compactChart, compactRows, type MeasuredRow, measuredChart } from "./measured.ts";
-import { headlineBlock, quickstartBlock, statusBlock } from "./readme.ts";
+import { headlineBlock, statusBlock } from "./readme.ts";
 
 describe("the measured chart", () => {
   const row = (over: Partial<MeasuredRow>): MeasuredRow => ({
@@ -108,7 +108,7 @@ describe("the exhibits, read from committed runs", () => {
   });
 });
 
-describe("the README's generated blocks", () => {
+describe("the headline and the status line", () => {
   const row = (over: Partial<MeasuredRow>): MeasuredRow => ({
     population: "c@1 fulfiller=f@1#0",
     contract: "c@1",
@@ -123,9 +123,17 @@ describe("the README's generated blocks", () => {
     rung: "assist",
     ...over,
   });
-  const gates = (wrongAccepted: number, citations: number, contract: number) =>
+  const gates = (wrongAccepted: number, citations: number, contract: number, atWrapper = 0) =>
     ({
-      total: { wrongAccepted, stoppedByCitations: citations, stoppedByContract: contract },
+      total: {
+        wrongAccepted,
+        stoppedByCitations: citations,
+        stoppedByContract: contract,
+        rightAccepted: 40,
+        falseAlarmsByCitations: 3,
+        falseAlarmsByContract: 2,
+      },
+      citationFalseAlarmsAtWrapper: atWrapper,
     }) as Parameters<typeof headlineBlock>[1];
 
   it("counts live runs once, leaving out a version that replays them", () => {
@@ -136,11 +144,18 @@ describe("the README's generated blocks", () => {
     expect(shown).toContain("2 of 20 clean runs");
     expect(shown).toContain("across 2 populations");
     expect(shown).toContain("10 of 30 finished runs");
-    expect(shown).toContain("5 first offers, of which the checks beyond the schema stopped 4");
+    expect(shown).toContain(
+      "5 first offers, of which the checks beyond the schema stopped 4; the same checks raised false alarms on 5 of 40 right first offers (",
+    );
   });
 
-  it("quotes the quickstart whole and names the declared version", () => {
-    expect(quickstartBlock("const a = 1;\n")).toBe("```ts\nconst a = 1;\n```");
+  it("names the false alarms that came from `result.` paths, when any did", () => {
+    expect(headlineBlock([row({})], gates(5, 1, 3, 2))).toContain(
+      "false alarms on 5 of 40 right first offers, 2 of them from citations whose path starts with `result.` (",
+    );
+  });
+
+  it("names the declared version", () => {
     expect(statusBlock("9.8.7")).toMatch(/^Version 9\.8\.7,/);
   });
 });

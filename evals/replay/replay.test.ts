@@ -4,7 +4,7 @@ import { describeError, describeMoved } from "./replay.ts";
 
 // The CI replay check: every committed agent-eval run scored again under the current checks,
 // with no key. No runs recorded yet is a valid state, and passes.
-const { report, table, readmeTable } = await replayFiles(await committedFiles());
+const { report, table, committedTable } = await replayFiles(await committedFiles());
 
 describe("replaying the committed agent-eval runs", () => {
   it("finds a run file for every result, and a result for every run file", () => {
@@ -16,7 +16,7 @@ describe("replaying the committed agent-eval runs", () => {
     expect(report.moved.flatMap(describeMoved)).toEqual([]);
   });
 
-  it("rebuilds README.md's results table exactly", () => {
-    expect(readmeTable).toBe(table);
+  it("rebuilds the results table in outcomes exactly", () => {
+    expect(committedTable).toBe(table);
   });
 });

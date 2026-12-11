@@ -12,6 +12,14 @@ miss** is an offer whose values had the right shape and were wrong: schema valid
 would have accepted it. **Output flagged for review** counts the runs whose final offer carries
 a flag or a judgment finding, so a person sees them even at auto.
 
+Read from the committed eval ledgers by `npm run evidence`:
+
+<!-- outcomes-headline:start -->
+- **Unflagged output requiring correction:** 0 of 291 clean runs, judged against labeled right values across 35 populations of live eval runs ([why that isn't enough to promote any of them](#promotion-cases-on-the-eval-ledgers)).
+- **Output flagged for review:** 58 of 349 finished runs, each with a finding that sends it to a person even at auto ([per population](#the-two-numbers-on-the-eval-data)).
+- **Passed the schema, still wrong:** 18 first offers, of which the checks beyond the schema stopped 18; the same checks raised false alarms on 70 of 314 right first offers, 30 of them from citations whose path starts with `result.` ([the gate comparison](#the-gate-comparison-against-its-bar)).
+<!-- outcomes-headline:end -->
+
 ## The two numbers on the eval data
 
 <picture>
@@ -21,7 +29,7 @@ a flag or a judgment finding, so a person sees them even at auto.
 
 The dot is what was measured; the line is the highest the rate could still be at 95%
 confidence, and it shortens as clean runs build up. The chart leaves out later versions'
-replayed runs, as the README's headline does; the [evidence page](evidence/index.html) shows
+replayed runs, as the headline above does; the [evidence page](evidence/index.html) shows
 every population, replayed ones included.
 
 No clean run on the eval data was a check miss. That isn't yet evidence
@@ -70,7 +78,33 @@ are committed, and `npm run replay` rebuilds this table from them with no key, j
 under the contract version it ran under. A run whose input leaves no field scored, after its
 labels were withdrawn, is counted apart from the cells.
 
-The table itself is in the [README](../README.md#results). Its notes:
+<!-- agent-evals:start -->
+| Contract             | Provider  | Model                               | Unflagged output requiring correction | Caught | False alarm | Good | Nothing scored | Unfinished | Runs | Cost (USD) |
+| -------------------- | --------- | ----------------------------------- | ------------------------------------: | -----: | ----------: | ---: | -------------: | ---------: | ---: | ---------: |
+| donor_thank_you@1    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
+| donor_thank_you@1    | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.40 |
+| donor_thank_you@1    | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.07 |
+| donor_thank_you@2    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
+| donor_thank_you@2    | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           0 |   19 |              0 |          1 |   20 |       0.68 |
+| donor_thank_you@2    | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.08 |
+| expense_split        | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.14 |
+| expense_split        | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           0 |   20 |              0 |          0 |   20 |       0.51 |
+| expense_split        | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           1 |   19 |              0 |          0 |   20 |       0.06 |
+| invoice_from_po@1    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.20 |
+| invoice_from_po@1    | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           2 |    5 |              3 |         10 |   20 |       0.19 |
+| invoice_from_po@1    | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      1 |           4 |    9 |              6 |          0 |   20 |       0.10 |
+| invoice_from_po@2    | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.20 |
+| invoice_from_po@2    | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.61 |
+| invoice_from_po@2    | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           4 |   16 |              0 |          0 |   20 |       0.12 |
+| meeting_action_items | anthropic | claude-haiku-5-5, claude-sonnet-5-5 |                                     0 |      2 |           5 |   13 |              0 |          0 |   20 |       0.21 |
+| meeting_action_items | google    | gemini-4-hydrogen, gemini-4-neon    |                                     0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.69 |
+| meeting_action_items | openai    | gpt-6-luna, gpt-6.2-sol             |                                     0 |      0 |           6 |   14 |              0 |          0 |   20 |       0.13 |
+| **Total**            |           |                                     |                                     0 |      4 |          40 |  290 |             15 |         11 |  360 |       4.67 |
+
+A full run of each contract's latest version, 240 runs in 263 attempts, cost $3.57 at the list prices it used, under the $40.00 spend cap. With the 120 runs of earlier versions, the table's 360 runs in 393 attempts cost $4.67.
+<!-- agent-evals:end -->
+
+Its notes:
 
 <!-- agent-evals-notes:start -->
 Unscored fields have no right value to compare, so they count neither as right nor as wrong:
@@ -177,11 +211,11 @@ both written for these examples.
 
 ### What the checks stopped
 
-The README's exhibit, freight billed on top of a PO that already includes it, comes from invoice
+How it works' [flag exhibit](how-it-works.md#checks-and-routing), freight billed on top of a PO that already includes it, comes from invoice
 version 1 (job-004-first); no version 2 run drew such an offer. Only its freight correction counts
 as a label: the total follows from the freight and the agent's own lines, and version 1's labels for
-lines, subtotal and total on jobs that don't close were withdrawn after the run. How it works shows
-a [second exhibit](how-it-works.md#checks-and-routing), where the agent fixes its own offer.
+lines, subtotal and total on jobs that don't close were withdrawn after the run. Beside it, how it
+works shows a blocker, where the agent fixes its own offer.
 
 Most of the schema misses among first offers were one mistake, made by
 every model on the same trip: which person absorbs an odd cent.
