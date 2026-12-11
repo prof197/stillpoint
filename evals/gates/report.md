@@ -55,6 +55,6 @@ False alarms by the checks of the gate that raised them, each counted once per o
 
 Of the 33 citation false alarms, 30 came from offers citing a path that starts with `result.`, at the wrapper a client shows around a lookup's result.
 
-**Too few errors to judge; the inputs were too easy.** 18 first offers passed the schema and were still wrong, across all providers and tiers, short of the 20 the bar needs.
+**Too few errors to judge; the inputs were too easy.** 18 first offers passed the schema and were still wrong, across all providers and tiers, short of the 20 the bar needs. Beside them, the gates beyond the schema raised false alarms on 70 of the 314 first offers that passed the schema and were right, more than the 10% the bar allows; 30 of them came from citations whose path starts with `result.`.
 
 Caveats: the offers came from agents asked to cite and shown the full tools, so an agent asked only for schema-valid output might behave differently; and the inputs and the checks were both written for these examples.

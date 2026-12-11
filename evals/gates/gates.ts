@@ -86,7 +86,16 @@ export const barSchema = z.strictObject({
 export type Bar = z.output<typeof barSchema>;
 
 export const verdictSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("too_few"), wrongAccepted: count }),
+  /**
+   * Too few schema misses for the bar to apply. The false alarms are still counted, so the
+   * verdict never reports the misses without them.
+   */
+  z.strictObject({
+    kind: z.literal("too_few"),
+    wrongAccepted: count,
+    rightAccepted: count,
+    falseAlarms: count,
+  }),
   z.strictObject({
     kind: z.enum(["cleared", "missed"]),
     wrongAccepted: count,
@@ -319,9 +328,11 @@ function tally(row: GateRow, offer: FirstOffer): void {
  */
 export function verdictOf(total: GateRow, bar: Bar): Verdict {
   const wrongAccepted = total.wrongAccepted;
-  if (wrongAccepted < bar.minWrongFirstOffers) return { kind: "too_few", wrongAccepted };
-  const stopped = total.stoppedByCitations + total.stoppedByContract;
   const falseAlarms = total.falseAlarmsByCitations + total.falseAlarmsByContract;
+  if (wrongAccepted < bar.minWrongFirstOffers) {
+    return { kind: "too_few", wrongAccepted, rightAccepted: total.rightAccepted, falseAlarms };
+  }
+  const stopped = total.stoppedByCitations + total.stoppedByContract;
   // Compared as counts, so a share on the line isn't lost to float rounding.
   const stopsEnough = stopped >= bar.minStoppedShare * wrongAccepted - 1e-9;
   const fewFalseAlarms = falseAlarms <= bar.maxFalseAlarmShare * total.rightAccepted + 1e-9;
@@ -391,10 +402,13 @@ export function renderGates(report: GateReport): string {
       ? "_No scored agent-eval runs to compare yet._"
       : markdownTable(header, [...rows.map(cells), cells(total)], 3);
   const share = (n: number) => `${Math.round(n * 100)}%`;
+  const allowed = (falseAlarms: number, right: number) =>
+    falseAlarms <= bar.maxFalseAlarmShare * right + 1e-9 ? "within" : "more than";
+  const wrapper = report.citationFalseAlarmsAtWrapper;
   const verdictLines =
     verdict.kind === "too_few"
       ? [
-          `**Too few errors to judge; the inputs were too easy.** ${verdict.wrongAccepted} first offers passed the schema and were still wrong, across all providers and tiers, short of the ${bar.minWrongFirstOffers} the bar needs.`,
+          `**Too few errors to judge; the inputs were too easy.** ${verdict.wrongAccepted} first offers passed the schema and were still wrong, across all providers and tiers, short of the ${bar.minWrongFirstOffers} the bar needs. Beside them, the gates beyond the schema raised false alarms on ${verdict.falseAlarms} of the ${verdict.rightAccepted} first offers that passed the schema and were right, ${allowed(verdict.falseAlarms, verdict.rightAccepted)} the ${share(bar.maxFalseAlarmShare)} the bar allows${wrapper > 0 ? `; ${wrapper} of them came from citations whose path starts with \`result.\`` : ""}.`,
         ]
       : [
           `**${verdict.kind === "cleared" ? "Cleared" : "Missed"}.** ${verdict.wrongAccepted} first offers passed the schema and were still wrong, across all providers and tiers.`,

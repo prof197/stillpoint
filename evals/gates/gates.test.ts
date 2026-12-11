@@ -55,9 +55,18 @@ describe("the gate comparison", () => {
   it("says the inputs were too easy below the bar's minimum of wrong offers", async () => {
     const runs = await freshRuns();
     const report = compareGates({ ...runs, contracts: [runs.example.contract], bar: BAR });
-    expect(report.verdict).toEqual({ kind: "too_few", wrongAccepted: 2 });
+    expect(report.verdict).toEqual({
+      kind: "too_few",
+      wrongAccepted: 2,
+      rightAccepted: 3,
+      falseAlarms: report.total.falseAlarmsByCitations + report.total.falseAlarmsByContract,
+    });
     expect(renderGates(report)).toContain(
       "**Too few errors to judge; the inputs were too easy.** 2 first offers passed the schema and were still wrong",
+    );
+    // The schema misses are never reported without the false alarms beside them.
+    expect(renderGates(report)).toMatch(
+      /Beside them, the gates beyond the schema raised false alarms on \d+ of the 3 first offers that passed the schema and were right, (within|more than) the 10% the bar allows/,
     );
   });
 

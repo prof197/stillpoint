@@ -512,7 +512,9 @@
   },
   "verdict": {
     "kind": "too_few",
-    "wrongAccepted": 18
+    "wrongAccepted": 18,
+    "rightAccepted": 314,
+    "falseAlarms": 70
   },
   "withoutOffer": 1,
   "notReplayable": 0,
