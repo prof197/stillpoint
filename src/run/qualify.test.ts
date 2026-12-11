@@ -194,23 +194,9 @@ describe("qualify", () => {
     const exact = await qualify(itemNote, cases, reworded, options);
     expect(exact.misses.map((miss) => miss.fields)).toEqual([["note"], ["note"], ["note"]]);
 
-    const free = await qualify(itemNote, cases, reworded, { ...options, free: ["note"] });
-    expect(free.misses).toEqual([]);
-  });
-
-  it("reads the free fields the contract declares", async () => {
-    const cases = await generatedEvals();
-    const reworded = scriptedFulfiller({
-      name: "reworded",
-      steps: [noteStep((label) => `${label}: available now.`)],
-    });
     const declared = defineContract({ ...itemNote, free: ["note"] });
-    const recorded = await qualify(declared, cases, reworded, {
-      ledger: new MemoryLedger(),
-      at: AT,
-      by: CI,
-    });
-    expect(recorded.misses).toEqual([]);
+    const free = await qualify(declared, cases, reworded, options);
+    expect(free.misses).toEqual([]);
   });
 
   it("misses free text a check objects to, a flag included", async () => {
@@ -219,11 +205,10 @@ describe("qualify", () => {
       name: "wordy",
       steps: [noteStep((label) => `${label} is in stock and ships within the week.`)],
     });
-    const recorded = await qualify(itemNote, cases, wordy, {
+    const recorded = await qualify(defineContract({ ...itemNote, free: ["note"] }), cases, wordy, {
       ledger: new MemoryLedger(),
       at: AT,
       by: CI,
-      free: ["note"],
     });
     expect(recorded.misses.map((miss) => miss.fields)).toEqual([["note"], ["note"], ["note"]]);
   });
@@ -250,19 +235,13 @@ describe("qualify", () => {
     ]);
   });
 
-  it("refuses a free field whose values are copied from a source, or that isn't a field", async () => {
-    const cases = await generatedEvals();
-    const swap = scriptedFulfiller({ name: "plain_note", steps: [noteStep(agentWording)] });
-    const options = { ledger: new MemoryLedger(), at: AT, by: CI };
-    await expect(qualify(itemNote, cases, swap, { ...options, free: ["cents"] })).rejects.toThrow(
-      /copied from a source/,
-    );
-    await expect(qualify(itemNote, cases, swap, { ...options, free: ["memo"] })).rejects.toThrow(
-      /neither a field/,
-    );
-    await expect(
-      qualify(itemNote, cases, swap, { ...options, free: ["note.words"] }),
-    ).rejects.toThrow(/neither a field/);
+  it("refuses a free field whose values are copied from a source, or that isn't a field", () => {
+    // The contract refuses them where they're declared, before any qualification can read them.
+    const declare = (free: unknown) => () =>
+      defineContract({ ...itemNote, free: free as readonly "note"[] });
+    expect(declare(["cents"])).toThrow(/copied from a source/);
+    expect(declare(["memo"])).toThrow(/neither a field/);
+    expect(declare(["note.words"])).toThrow(/neither a field/);
   });
 
   it("refuses cases of a later version, a case given twice, or no settled case", async () => {
@@ -438,12 +417,13 @@ describe("qualify with free parts of a list", () => {
     return labeled;
   }
 
-  const options = { ledger: new MemoryLedger(), at: AT, by: CI, free: ["items.blurb"] };
+  const freeBlurbs = defineContract({ ...shelfNotes, free: ["items.blurb"] });
+  const options = { ledger: new MemoryLedger(), at: AT, by: CI };
 
   it("holds every other part to its accepted value, item by item", async () => {
     const labeled = await shelfCase();
     const reworded = await qualify(
-      shelfNotes,
+      freeBlurbs,
       [labeled],
       blurbs((sku) => `${sku}, just in.`),
       options,
@@ -451,7 +431,7 @@ describe("qualify with free parts of a list", () => {
     expect(reworded.misses).toEqual([]);
 
     const reordered = await qualify(
-      shelfNotes,
+      freeBlurbs,
       [labeled],
       blurbs((sku) => `${sku}, just in.`, ["sku-002", "sku-001"]),
       options,
@@ -462,7 +442,7 @@ describe("qualify with free parts of a list", () => {
   it("misses a free part a check objects to", async () => {
     const labeled = await shelfCase();
     const vague = await qualify(
-      shelfNotes,
+      freeBlurbs,
       [labeled],
       blurbs(() => "Just in."),
       options,
@@ -470,14 +450,11 @@ describe("qualify with free parts of a list", () => {
     expect(vague.misses).toMatchObject([{ fields: ["items.blurb"] }]);
   });
 
-  it("refuses an extracted part as free", async () => {
-    const labeled = await shelfCase();
-    await expect(
-      qualify(shelfNotes, [labeled], blurbs(agentWording), { ...options, free: ["items.sku"] }),
-    ).rejects.toThrow(/copied from a source/);
-    await expect(
-      qualify(shelfNotes, [labeled], blurbs(agentWording), { ...options, free: ["items"] }),
-    ).rejects.toThrow(/copied from a source/);
+  it("refuses an extracted part as free", () => {
+    const declare = (free: unknown) => () =>
+      defineContract({ ...shelfNotes, free: free as readonly "items.blurb"[] });
+    expect(declare(["items.sku"])).toThrow(/copied from a source/);
+    expect(declare(["items"])).toThrow(/copied from a source/);
   });
 });
 
@@ -530,15 +507,16 @@ describe("qualify on a contract with a judgment", () => {
   it("counts judged free text only with the judgment's recorded answers", async () => {
     const { cases, recorded } = await judgedCases();
     const swap = scriptedFulfiller({ name: "plain_note", steps: [noteStep(agentWording)] });
-    const base = { ledger: new MemoryLedger(), at: AT, by: CI, free: ["note"] };
+    const base = { ledger: new MemoryLedger(), at: AT, by: CI };
+    const freeNote = defineContract({ ...friendlyNote, free: ["note"] });
 
-    const answered = await qualify(friendlyNote, cases, swap, {
+    const answered = await qualify(freeNote, cases, swap, {
       ...base,
       answers: (key) => recorded.get(key),
     });
     expect(answered.misses).toEqual([]);
 
-    const unanswered = await qualify(friendlyNote, cases, swap, base);
+    const unanswered = await qualify(freeNote, cases, swap, base);
     expect(unanswered.misses).toMatchObject([
       { fields: ["note"], error: expect.stringMatching(/judgment had no answers/) },
     ]);

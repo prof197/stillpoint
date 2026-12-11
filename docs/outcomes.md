@@ -307,19 +307,22 @@ stale. The [evidence page](evidence/index.html) shows the same cases beside the 
 them. The report gives each case in full with its hash, and what it shows for and against
 promotion; it weighs nothing, since a person decides.
 
-Across the 48 cases, 45 with a clean run, all 341 clean runs were approved unchanged, so no case
-is held back by a correction. Donor letter version 4 has no runs of its own: its 12 cases replay
-version 1's and version 2's runs, and the 50 still clean under version 4 count in its cases as
-well as in their own versions'. Each case shows why that isn't yet enough:
+Across the 60 cases, 57 with a clean run, all 439 clean runs were approved unchanged, so no case
+is held back by a correction. Three current versions have no runs of their own: donor letter
+version 5, expense split version 2 and meeting actions version 3 only declare their free fields,
+which changes nothing an agent sees, so their cases judge the earlier versions' runs again. The
+runs still clean count in those cases as well as in their own versions': 50 under donor letter
+version 5, 57 under expense split version 2 and 41 under meeting actions version 3. Each case
+shows why that isn't yet enough:
 
 - **No person reviewed any of them.** The agreement is the automated reviewer's, against right
   values labeled before the runs, and sits in its own row.
 - **The counts are small.** Each population with live runs has 6 to 10 clean runs, so the lower
   bound on agreement is 60.7% to 74.1%; the case's table puts 95% at 59 clean runs, all agreed.
-  Donor letter version 4's replayed cases have 0 to 8 each: none for Claude Sonnet 5.5, whose
+  Donor letter version 5's replayed cases have 0 to 8 each: none for Claude Sonnet 5.5, whose
   letters the judge rated lowest ([above](#judgment-on-the-donor-letter)).
 - **The donor letter's judgment is unmeasured.** Its 18 judged cases, 6 for version 2 and 12
-  for version 4, list the letter as judged by the model, apart from the code-checked fields, and
+  for version 5, list the letter as judged by the model, apart from the code-checked fields, and
   count against promotion that no review has answered the judgment's questions yet.
 - **Fields auto would settle unread.** The automated reviewer didn't judge the donor letter's
   `letter`, the expense split's `transfers` or the meeting actions' `items.task` and
@@ -334,10 +337,10 @@ well as in their own versions'. Each case shows why that isn't yet enough:
 
 ## Plain code in place of the agent
 
-`npx vitest run evals/qualify` replays every generated eval of the expense split, version 1,
-offline through the plain splitter, with no key: the 60 labeled cases in the committed agent-eval
+`npx vitest run evals/qualify` replays every generated eval of the expense split, captured under
+version 1, offline under version 2 through the plain splitter, with no key: the 60 labeled cases in the committed agent-eval
 ledgers, all settled. It reproduced 60 of 60, so it qualifies and starts at assist as a swap. The
 balances match exactly; the transfers have many right answers, so they count when the checks
-raise nothing at them. Held value for value, the transfers would miss on 33 of the 60; as an
+raise nothing at them, as version 2 declares. Held value for value, the transfers would miss on 33 of the 60; as an
 unordered set, they equal the accepted ones in 60 of 60, which is reported, not required. The
 numbers are in [`evals/qualify/report.md`](../evals/qualify/report.md).

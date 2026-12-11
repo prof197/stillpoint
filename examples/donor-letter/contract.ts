@@ -64,7 +64,7 @@ const WARMTH_CRITERIA =
 
 export const contract = defineContract({
   name: "donor_thank_you",
-  version: 4,
+  version: 5,
   source: import.meta.url,
   description: "A thank-you letter for one gift to the Example Fund, ready to send.",
   input: z.object({ giftId: z.string().min(1).describe("The gift to thank, such as gift-001.") }),
@@ -89,6 +89,9 @@ export const contract = defineContract({
         .describe("The letter, ready to send. Write amounts as US dollars with cents: $1,000.00."),
     ),
   },
+  // A letter has many right wordings, so replay holds it to the checks and the judgment, not to
+  // the accepted text.
+  free: ["letter"],
   checks: [
     {
       id: "names_donor_and_amount",

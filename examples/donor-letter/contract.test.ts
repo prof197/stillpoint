@@ -29,6 +29,7 @@ import {
   WARMTH_BAR as VERSION3_WARMTH_BAR,
   contract as version3,
 } from "./v3/contract.ts";
+import { contract as version4 } from "./v4/contract.ts";
 
 const here = new URL(".", import.meta.url);
 const readJson = (path: string): unknown => JSON.parse(readFileSync(new URL(path, here), "utf8"));
@@ -252,7 +253,8 @@ describe("earlier versions", () => {
     expect(version1.version).toBe(1);
     expect(version2.version).toBe(2);
     expect(version3.version).toBe(3);
-    expect(contract.version).toBe(4);
+    expect(version4.version).toBe(4);
+    expect(contract.version).toBe(5);
     expect(Object.keys(version3.judgment?.questions ?? {})).toEqual(["warmth"]);
     expect(version1.judgment).toBeUndefined();
     expect(Object.keys(version2.judgment?.questions ?? {})).toEqual([
@@ -264,10 +266,21 @@ describe("earlier versions", () => {
 
   // Only the judgment changed at each bump, so an agent fills the same contract under every
   // version, and a run recorded under one carries its evidence to the next through replay.
-  it("show an agent the same contract as version 4", () => {
+  it("show an agent the same contract as version 5", () => {
     expect(agentViewHash(version1)).toBe(agentViewHash(contract));
     expect(agentViewHash(version2)).toBe(agentViewHash(contract));
     expect(agentViewHash(version3)).toBe(agentViewHash(contract));
+    expect(agentViewHash(version4)).toBe(agentViewHash(contract));
+  });
+
+  // Version 5 only declares the letter free, so replay holds it to the checks and the judgment.
+  it("differ from version 5 only in its free field, after version 4", () => {
+    expect(version4.free).toBeUndefined();
+    expect(contract.free).toEqual(["letter"]);
+    expect(contract.judgment?.questions).toEqual(version4.judgment?.questions);
+    expect(contract.checks.map((check) => check.id)).toEqual(
+      version4.checks.map((check) => check.id),
+    );
   });
 
   // Version 4 resolves a contradiction in version 3's wording; it doesn't lower the bar.

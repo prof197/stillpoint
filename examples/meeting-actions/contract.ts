@@ -23,7 +23,7 @@ export function latestFor<T extends { readonly args: { readonly meetingId: strin
 
 export const contract = defineContract({
   name: "meeting_action_items",
-  version: 2,
+  version: 3,
   source: import.meta.url,
   description: "The action items from one meeting, each with an owner, a task and its source.",
   input: z.object({
@@ -47,6 +47,10 @@ export const contract = defineContract({
       { description: "Every action item the meeting agreed." },
     ),
   },
+  // An item's task can be worded many right ways, so replay holds it to the checks, not to the
+  // accepted words. Its quote is copied from the transcript, so it stays exact, as do its owner
+  // and due date.
+  free: ["items.task"],
   checks: [
     {
       id: "owner_attended",

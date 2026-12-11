@@ -195,7 +195,7 @@ Against:
 - The model answered readsWarm no in all 10 runs, so it tells no work apart: a default to tune.
 - The model answered register formal in all 10 runs, so it tells no work apart: a default to tune.
 
-## donor_thank_you@4
+## donor_thank_you@5
 
 | Provider  | Model             | Runs reviewed | Unfinished | People: clean, agreed | Automated: clean, agreed | Lower bound |
 | --------- | ----------------- | ------------- | ---------- | --------------------- | ------------------------ | ----------- |
@@ -214,7 +214,7 @@ Against:
 
 ### anthropic claude-haiku-5-5
 
-0 live and 6 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 6 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -229,7 +229,7 @@ Against:
 
 ### anthropic claude-haiku-5-5
 
-0 live and 8 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 8 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -245,7 +245,7 @@ Against:
 
 ### anthropic claude-sonnet-5-5
 
-0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -261,7 +261,7 @@ Against:
 
 ### anthropic claude-sonnet-5-5
 
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -277,7 +277,7 @@ Against:
 
 ### google gemini-4-hydrogen
 
-0 live and 5 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 5 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -292,7 +292,7 @@ Against:
 
 ### google gemini-4-hydrogen
 
-0 live and 5 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 5 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -307,7 +307,7 @@ Against:
 
 ### google gemini-4-neon
 
-0 live and 8 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 8 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -322,7 +322,7 @@ Against:
 
 ### google gemini-4-neon
 
-0 live and 8 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 8 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -337,7 +337,7 @@ Against:
 
 ### openai gpt-6-luna
 
-0 live and 1 replayed clean run. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 1 replayed clean run. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -352,7 +352,7 @@ Against:
 
 ### openai gpt-6-luna
 
-0 live and 1 replayed clean run. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 1 replayed clean run. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -367,7 +367,7 @@ Against:
 
 ### openai gpt-6.2-sol
 
-0 live and 5 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 5 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -382,7 +382,7 @@ Against:
 
 ### openai gpt-6.2-sol
 
-0 live and 3 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 3 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -474,6 +474,95 @@ Against:
 ### openai gpt-6.2-sol
 
 10 clean runs, all live: no earlier version of the contract has runs in this population.
+
+For:
+
+- Every one of 10 clean runs was approved unchanged by the automated reviewer; agreement is at least 74.1% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: transfers).
+
+## expense_split@2
+
+| Provider  | Model             | Runs reviewed | Unfinished | People: clean, agreed | Automated: clean, agreed | Lower bound |
+| --------- | ----------------- | ------------- | ---------- | --------------------- | ------------------------ | ----------- |
+| anthropic | claude-haiku-5-5  | 0             | 0          | 0, 0                  | 10, 10                   | 74.1%       |
+| anthropic | claude-sonnet-5-5 | 0             | 0          | 0, 0                  | 10, 10                   | 74.1%       |
+| google    | gemini-4-hydrogen | 0             | 0          | 0, 0                  | 10, 10                   | 74.1%       |
+| google    | gemini-4-neon     | 0             | 0          | 0, 0                  | 10, 10                   | 74.1%       |
+| openai    | gpt-6-luna        | 0             | 0          | 0, 0                  | 7, 7                     | 65.2%       |
+| openai    | gpt-6.2-sol       | 0             | 0          | 0, 0                  | 10, 10                   | 74.1%       |
+
+### anthropic claude-haiku-5-5
+
+0 live and 10 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
+
+For:
+
+- Every one of 10 clean runs was approved unchanged by the automated reviewer; agreement is at least 74.1% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: transfers).
+
+### anthropic claude-sonnet-5-5
+
+0 live and 10 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
+
+For:
+
+- Every one of 10 clean runs was approved unchanged by the automated reviewer; agreement is at least 74.1% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: transfers).
+
+### google gemini-4-hydrogen
+
+0 live and 10 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
+
+For:
+
+- Every one of 10 clean runs was approved unchanged by the automated reviewer; agreement is at least 74.1% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: transfers).
+
+### google gemini-4-neon
+
+0 live and 10 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
+
+For:
+
+- Every one of 10 clean runs was approved unchanged by the automated reviewer; agreement is at least 74.1% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: transfers).
+
+### openai gpt-6-luna
+
+0 live and 7 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
+
+For:
+
+- Every one of 7 clean runs was approved unchanged by the automated reviewer; agreement is at least 65.2% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: transfers).
+
+### openai gpt-6.2-sol
+
+0 live and 10 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -749,6 +838,95 @@ Against:
 ### openai gpt-6.2-sol
 
 7 clean runs, all live: no earlier version of the contract has runs in this population.
+
+For:
+
+- Every one of 7 clean runs was approved unchanged by the automated reviewer; agreement is at least 65.2% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: items.quote, items.task).
+
+## meeting_action_items@3
+
+| Provider  | Model             | Runs reviewed | Unfinished | People: clean, agreed | Automated: clean, agreed | Lower bound |
+| --------- | ----------------- | ------------- | ---------- | --------------------- | ------------------------ | ----------- |
+| anthropic | claude-haiku-5-5  | 0             | 0          | 0, 0                  | 6, 6                     | 60.7%       |
+| anthropic | claude-sonnet-5-5 | 0             | 0          | 0, 0                  | 7, 7                     | 65.2%       |
+| google    | gemini-4-hydrogen | 0             | 0          | 0, 0                  | 7, 7                     | 65.2%       |
+| google    | gemini-4-neon     | 0             | 0          | 0, 0                  | 7, 7                     | 65.2%       |
+| openai    | gpt-6-luna        | 0             | 0          | 0, 0                  | 7, 7                     | 65.2%       |
+| openai    | gpt-6.2-sol       | 0             | 0          | 0, 0                  | 7, 7                     | 65.2%       |
+
+### anthropic claude-haiku-5-5
+
+0 live and 6 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+
+For:
+
+- Every one of 6 clean runs was approved unchanged by the automated reviewer; agreement is at least 60.7% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: items.quote, items.task).
+
+### anthropic claude-sonnet-5-5
+
+0 live and 7 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+
+For:
+
+- Every one of 7 clean runs was approved unchanged by the automated reviewer; agreement is at least 65.2% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: items.quote, items.task).
+
+### google gemini-4-hydrogen
+
+0 live and 7 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+
+For:
+
+- Every one of 7 clean runs was approved unchanged by the automated reviewer; agreement is at least 65.2% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: items.quote, items.task).
+
+### google gemini-4-neon
+
+0 live and 7 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+
+For:
+
+- Every one of 7 clean runs was approved unchanged by the automated reviewer; agreement is at least 65.2% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: items.quote, items.task).
+
+### openai gpt-6-luna
+
+0 live and 7 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+
+For:
+
+- Every one of 7 clean runs was approved unchanged by the automated reviewer; agreement is at least 65.2% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.
+
+Against:
+
+- No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.
+- Auto would settle fields unread (not judged by the automated reviewer: items.quote, items.task).
+
+### openai gpt-6.2-sol
+
+0 live and 7 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
 
 For:
 
@@ -1515,15 +1693,15 @@ Decisions
 Case f521cc6ab464e22e810a650531cfb433c95eceeef1f56d54c7b337bec371d35c
 ```
 
-### donor_thank_you@4 anthropic claude-haiku-5-5
+### donor_thank_you@5 anthropic claude-haiku-5-5
 
 ```text
-Promotion case for donor_thank_you@4 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3
-donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@5 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3
+donor_thank_you version 5, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 6 of 6 clean runs approved unchanged; at least 60.7% at 95% confidence
-0 live and 6 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 6 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 Moved by replay:
   run-20261206T185533430Z-002-anthropic-gift-002 (version 1): was clean, now findings: flag judgment at letter
@@ -1581,18 +1759,18 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 7707cd7e31222a3fcb42803aaa954806c047282f187732d30a7392c4b603996b
+Case f3ce3519f4c53cb10321f4768b7492c29025e07b792dc78b5794a8178dbb4b9f
 ```
 
-### donor_thank_you@4 anthropic claude-haiku-5-5
+### donor_thank_you@5 anthropic claude-haiku-5-5
 
 ```text
-Promotion case for donor_thank_you@4 fulfiller=anthropic_agent@2#1682f4a58f60f40b0edce805ee3e67f112e4da989151f6b31e492a495ea4a9c8
-donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@5 fulfiller=anthropic_agent@2#1682f4a58f60f40b0edce805ee3e67f112e4da989151f6b31e492a495ea4a9c8
+donor_thank_you version 5, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
-0 live and 8 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 8 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 Moved by replay:
   run-20261207T131946221Z-002-anthropic-gift-002 (version 2): was clean, now findings: flag judgment at letter
@@ -1647,18 +1825,18 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case eaa762b74dfb993fb12e12a92eabc23f7b5556d9d1d1ece70cfebca8142141b7
+Case d2881ca718e904871db1428a9e792a458f119a58cefefe754239c77fbf638675
 ```
 
-### donor_thank_you@4 anthropic claude-sonnet-5-5
+### donor_thank_you@5 anthropic claude-sonnet-5-5
 
 ```text
-Promotion case for donor_thank_you@4 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0
-donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@5 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0
+donor_thank_you version 5, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated: no clean runs reviewed
-0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 Moved by replay:
   run-20261206T190816228Z-001-anthropic-gift-001 (version 1): was clean, now findings: flag judgment at letter
@@ -1721,18 +1899,18 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case a3cddd40ffb3c48ae5633abbfb577e74dc59a61fdfbd3ca7d7017b440a662fa9
+Case 51bc14265abb08ab17e6009ed200987ca3dd9c3a0bfd25600dc536c218d2027d
 ```
 
-### donor_thank_you@4 anthropic claude-sonnet-5-5
+### donor_thank_you@5 anthropic claude-sonnet-5-5
 
 ```text
-Promotion case for donor_thank_you@4 fulfiller=anthropic_agent@2#1f513d81dbf8eefbd9c42210cb01adf1a683a1c13934864c69d3bc61625fa84d
-donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@5 fulfiller=anthropic_agent@2#1f513d81dbf8eefbd9c42210cb01adf1a683a1c13934864c69d3bc61625fa84d
+donor_thank_you version 5, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated: no clean runs reviewed
-0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 0 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 Moved by replay:
   run-20261207T132319501Z-001-anthropic-gift-001 (version 2): was clean, now findings: flag judgment at letter
@@ -1793,18 +1971,18 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 6e1dac859b260b77ff392f7996b6cf51199c7ee7ee397de2e606ffa1bf82691a
+Case 00871c387cdfc618b9cbff896bcd910b435558ec4102793b3a190aed30914ec9
 ```
 
-### donor_thank_you@4 google gemini-4-hydrogen
+### donor_thank_you@5 google gemini-4-hydrogen
 
 ```text
-Promotion case for donor_thank_you@4 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a
-donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@5 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a
+donor_thank_you version 5, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 5 of 5 clean runs approved unchanged; at least 54.9% at 95% confidence
-0 live and 5 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 5 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 Moved by replay:
   run-20261206T185533430Z-081-google-gift-001 (version 1): was clean, now findings: flag judgment at letter
@@ -1863,18 +2041,18 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 43d7e68935ebd75bea23060d810173855504f22508e1403013a4c7c2cb8513b7
+Case e29258b7e7aafdfedce58e1a9e4a53074337ea290f9e98724f223a3e273344de
 ```
 
-### donor_thank_you@4 google gemini-4-hydrogen
+### donor_thank_you@5 google gemini-4-hydrogen
 
 ```text
-Promotion case for donor_thank_you@4 fulfiller=google_agent@2#d6af8d7c228063edef6afea1cd87e5440499aa2bde371825688bd219a4e4db33
-donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@5 fulfiller=google_agent@2#d6af8d7c228063edef6afea1cd87e5440499aa2bde371825688bd219a4e4db33
+donor_thank_you version 5, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 5 of 5 clean runs approved unchanged; at least 54.9% at 95% confidence
-0 live and 5 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 5 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 Moved by replay:
   run-20261207T131946221Z-021-google-gift-001 (version 2): was clean, now findings: flag judgment at letter
@@ -1930,18 +2108,18 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case d97a36b94dfbc1a018bf87b772358e37d5623ce3bddbeddf845c80eb62ebb015
+Case 273d6a7b51ed4b777bc60c6380273a926aeff511449bbb209648863ea3f2baef
 ```
 
-### donor_thank_you@4 google gemini-4-neon
+### donor_thank_you@5 google gemini-4-neon
 
 ```text
-Promotion case for donor_thank_you@4 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757
-donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@5 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757
+donor_thank_you version 5, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
-0 live and 8 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 8 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 Moved by replay:
   run-20261206T204121846Z-002-google-gift-002 (version 1): was clean, now findings: flag judgment at letter
@@ -1997,18 +2175,18 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 3cc45c2c39d9d8d76895228fcacc11e911a30408fb44b0a58040341234e51cf3
+Case 8ccc7517c1f0df542750936d18ea2428a592a29ca063a4b5f2bf16ae98cafeac
 ```
 
-### donor_thank_you@4 google gemini-4-neon
+### donor_thank_you@5 google gemini-4-neon
 
 ```text
-Promotion case for donor_thank_you@4 fulfiller=google_agent@2#34f50d7bcced853ac3a817eaae242cf324ab5343f12b790ae6f041154e6149d7
-donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@5 fulfiller=google_agent@2#34f50d7bcced853ac3a817eaae242cf324ab5343f12b790ae6f041154e6149d7
+donor_thank_you version 5, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 8 of 8 clean runs approved unchanged; at least 68.8% at 95% confidence
-0 live and 8 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 8 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 Moved by replay: none
 
@@ -2062,18 +2240,18 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 37c9e9c493ecf58383869b7aab7432f961e15f7c7ded86205f30dee2bfda2a20
+Case b6c23d16f35f757b9893e89c73bd2d9ebd7e2d0f173df8ae01b16dc4e2e24841
 ```
 
-### donor_thank_you@4 openai gpt-6-luna
+### donor_thank_you@5 openai gpt-6-luna
 
 ```text
-Promotion case for donor_thank_you@4 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a
-donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@5 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a
+donor_thank_you version 5, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 1 of 1 clean run approved unchanged; at least 5.0% at 95% confidence
-0 live and 1 replayed clean run. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 1 replayed clean run. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 Moved by replay:
   run-20261206T185533430Z-041-openai-gift-001 (version 1): was clean, now findings: flag judgment at letter
@@ -2136,18 +2314,18 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 950165144ff499a99324061986ae3744efdef80df303af0c12ff47aff71f52cd
+Case e563756d0b4f695c99012cd0f4b129046d39eb6a1c494acd4ca315e0066bf6bd
 ```
 
-### donor_thank_you@4 openai gpt-6-luna
+### donor_thank_you@5 openai gpt-6-luna
 
 ```text
-Promotion case for donor_thank_you@4 fulfiller=openai_agent@2#28ea1500654701f61ea757d909c5993a0f9418e639c58668055377bc7287c7bb
-donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@5 fulfiller=openai_agent@2#28ea1500654701f61ea757d909c5993a0f9418e639c58668055377bc7287c7bb
+donor_thank_you version 5, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 1 of 1 clean run approved unchanged; at least 5.0% at 95% confidence
-0 live and 1 replayed clean run. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 1 replayed clean run. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 Moved by replay:
   run-20261207T131946221Z-011-openai-gift-001 (version 2): was clean, now findings: flag judgment at letter
@@ -2208,18 +2386,18 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case fb5ea122a45f273d86550f45af7ae32851eee2bc71d3da036d9448682ef8d796
+Case 4792cf0596ae7e4537919413d04c188429eb0adf6cd62d0055618cb6e10a589d
 ```
 
-### donor_thank_you@4 openai gpt-6.2-sol
+### donor_thank_you@5 openai gpt-6.2-sol
 
 ```text
-Promotion case for donor_thank_you@4 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6
-donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@5 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6
+donor_thank_you version 5, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 5 of 5 clean runs approved unchanged; at least 54.9% at 95% confidence
-0 live and 5 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 5 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 Moved by replay:
   run-20261206T190816228Z-042-openai-gift-002 (version 1): was clean, now findings: flag judgment at letter
@@ -2278,18 +2456,18 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case ac588d50846a8a3d353a9be7df0c6cec8bdef86a28f8f7e10dfa6d741ea29675
+Case 27d403e0c1979f13d7b404c78155cfa398cefc79d01e8fafc8f2e2069f219d5b
 ```
 
-### donor_thank_you@4 openai gpt-6.2-sol
+### donor_thank_you@5 openai gpt-6.2-sol
 
 ```text
-Promotion case for donor_thank_you@4 fulfiller=openai_agent@2#ad4acde0f963589bf8728550fbe3d572eede3e24f302be199b9b0d24ef7726cf
-donor_thank_you version 4, at assist, read at 2026-12-07T13:35:51.507Z
+Promotion case for donor_thank_you@5 fulfiller=openai_agent@2#ad4acde0f963589bf8728550fbe3d572eede3e24f302be199b9b0d24ef7726cf
+donor_thank_you version 5, at assist, read at 2026-12-07T13:35:51.507Z
 
 Agreement, people: no clean runs reviewed
 Agreement, automated (known-values): 3 of 3 clean runs approved unchanged; at least 36.8% at 95% confidence
-0 live and 3 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 4; they count because the agent saw the same contract: only checks or code changed.
+0 live and 3 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed.
 
 Moved by replay:
   run-20261207T132319501Z-011-openai-gift-001 (version 2): was clean, now findings: flag judgment at letter
@@ -2348,7 +2526,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case ddb64b8c62989d1a1876ed415c0fbb6811c7c596d228a0ae557853f5a5dd97d4
+Case 92ed9a0f852211a8c3d288d6f08f390b63a4154b991132ec57d1d4979ff329d6
 ```
 
 ### expense_split@1 anthropic claude-haiku-5-5
@@ -2661,6 +2839,318 @@ Decisions
   none
 
 Case c9bc8343f98d2e415b65bd6c14fe2717a0efb242550b2a2153f14a71386e0b4c
+```
+
+### expense_split@2 anthropic claude-haiku-5-5
+
+```text
+Promotion case for expense_split@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3
+expense_split version 2, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
+0 live and 10 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: transfers
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 10 clean (0 live, 10 replayed), 10 approved unchanged
+    approved by: known-values 10
+    not judged: transfers
+
+Coverage
+  balances: balances_sum_to_zero (blocker), balance_is_paid_minus_share (blocker)
+  transfers: transfers_settle_everyone (blocker), minimal_transfers (flag)
+  checked by nothing: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-06T18:56:11.409Z to 2026-12-06T18:56:50.764Z; last review 2026-12-06T18:56:56.616Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  balances (automated): 0/10
+
+Decisions
+  none
+
+Case 3c62ab30e2a39a8482a8868c2077d7d6480e8daf627331d0d05cb56088921666
+```
+
+### expense_split@2 anthropic claude-sonnet-5-5
+
+```text
+Promotion case for expense_split@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0
+expense_split version 2, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
+0 live and 10 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: transfers
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 10 clean (0 live, 10 replayed), 10 approved unchanged
+    approved by: known-values 10
+    not judged: transfers
+
+Coverage
+  balances: balances_sum_to_zero (blocker), balance_is_paid_minus_share (blocker)
+  transfers: transfers_settle_everyone (blocker), minimal_transfers (flag)
+  checked by nothing: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-06T19:08:54.137Z to 2026-12-06T19:09:32.995Z; last review 2026-12-06T19:09:37.828Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  balances (automated): 0/10
+
+Decisions
+  none
+
+Case bb1ce7db3d907b9f683bac84180ced5e62efa8a8859f724cce6bd0739ccc6d92
+```
+
+### expense_split@2 google gemini-4-hydrogen
+
+```text
+Promotion case for expense_split@2 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a
+expense_split version 2, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
+0 live and 10 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: transfers
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 10 clean (0 live, 10 replayed), 10 approved unchanged
+    approved by: known-values 10
+    not judged: transfers
+
+Coverage
+  balances: balances_sum_to_zero (blocker), balance_is_paid_minus_share (blocker)
+  transfers: transfers_settle_everyone (blocker), minimal_transfers (flag)
+  checked by nothing: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-06T19:03:35.453Z to 2026-12-06T19:04:51.305Z; last review 2026-12-06T19:04:59.759Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  balances (automated): 0/10
+
+Decisions
+  none
+
+Case 5a6398ef69cb9d410f350683e4ee4742d7864a181b8ebd1e3f1a9d7aae0dbfe6
+```
+
+### expense_split@2 google gemini-4-neon
+
+```text
+Promotion case for expense_split@2 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757
+expense_split version 2, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
+0 live and 10 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: transfers
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 10 clean (0 live, 10 replayed), 10 approved unchanged
+    approved by: known-values 10
+    not judged: transfers
+
+Coverage
+  balances: balances_sum_to_zero (blocker), balance_is_paid_minus_share (blocker)
+  transfers: transfers_settle_everyone (blocker), minimal_transfers (flag)
+  checked by nothing: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-06T20:43:47.061Z to 2026-12-06T20:46:10.068Z; last review 2026-12-06T20:46:25.048Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  balances (automated): 0/10
+
+Decisions
+  none
+
+Case a0c7aa290fe22a54ce243979299c6e19883f925bb61665c946dbe76149ea9f06
+```
+
+### expense_split@2 openai gpt-6-luna
+
+```text
+Promotion case for expense_split@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a
+expense_split version 2, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
+0 live and 7 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: transfers
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 7 clean (0 live, 7 replayed), 7 approved unchanged
+    approved by: known-values 7
+    not judged: transfers
+
+Coverage
+  balances: balances_sum_to_zero (blocker), balance_is_paid_minus_share (blocker)
+  transfers: transfers_settle_everyone (blocker), minimal_transfers (flag)
+  checked by nothing: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-06T18:59:45.640Z to 2026-12-06T19:00:22.228Z; last review 2026-12-06T19:00:25.239Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  balances (automated): 0/10
+
+Decisions
+  none
+
+Case 8da6dc1021e986427ff8f5600328b289b558dd180d0686189ec1a9ec959fd24c
+```
+
+### expense_split@2 openai gpt-6.2-sol
+
+```text
+Promotion case for expense_split@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6
+expense_split version 2, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 10 of 10 clean runs approved unchanged; at least 74.1% at 95% confidence
+0 live and 10 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: transfers
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 10 clean (0 live, 10 replayed), 10 approved unchanged
+    approved by: known-values 10
+    not judged: transfers
+
+Coverage
+  balances: balances_sum_to_zero (blocker), balance_is_paid_minus_share (blocker)
+  transfers: transfers_settle_everyone (blocker), minimal_transfers (flag)
+  checked by nothing: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-06T19:12:21.727Z to 2026-12-06T19:12:52.746Z; last review 2026-12-06T19:12:55.965Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  balances (automated): 0/10
+
+Decisions
+  none
+
+Case 279b5c2307f40f307c6f115f37842d7edde22970a959c493621962322920bed7
 ```
 
 ### invoice_from_po@1 anthropic claude-haiku-5-5
@@ -3671,4 +4161,310 @@ Decisions
   none
 
 Case 4629f259ee2d31d26ecb0ced7ae37c95e49eeaba3e40f8046a6be6480aa44226
+```
+
+### meeting_action_items@3 anthropic claude-haiku-5-5
+
+```text
+Promotion case for meeting_action_items@3 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3
+meeting_action_items version 3, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 6 of 6 clean runs approved unchanged; at least 60.7% at 95% confidence
+0 live and 6 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: items.quote, items.task
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 6 clean (0 live, 6 replayed), 6 approved unchanged
+    approved by: known-values 6
+    not judged: items.quote, items.task
+
+Coverage
+  items: extracted_matches_source (blocker), owner_attended (blocker), due_not_before_meeting (blocker), item_has_due_date (flag), at_most_ten_items (flag)
+  checked by nothing: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-06T18:57:54.928Z to 2026-12-06T18:58:55.446Z; last review 2026-12-06T18:59:00.712Z
+
+Corrections
+  run-20261206T185533430Z-039-anthropic-mtg-009 (replayed) items: nothing -> [{"due":"2026-10-13","owner":"Golf","quote":"I'll prepare the financial summary by October 13.","task":"Prepare the financial summary."},{"due":"2026-10-13","owner":"Bravo","quote":"I'll send the agenda to the board by October 13 as well.","task":"Send the agenda to the board."},{"due":"2026-10-05","owner":"Alpha","quote":"I'll confirm the room booking before we leave today.","task":"Confirm the room booking."}], by known-values (automated) at 2026-12-06T18:58:55.445Z
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  items (automated): 0/9
+
+Decisions
+  none
+
+Case 1846d1c0af1a79976150f573979da5915f7475b3dd8a68ea1a53534c24c91373
+```
+
+### meeting_action_items@3 anthropic claude-sonnet-5-5
+
+```text
+Promotion case for meeting_action_items@3 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0
+meeting_action_items version 3, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
+0 live and 7 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: items.quote, items.task
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 7 clean (0 live, 7 replayed), 7 approved unchanged
+    approved by: known-values 7
+    not judged: items.quote, items.task
+
+Coverage
+  items: extracted_matches_source (blocker), owner_attended (blocker), due_not_before_meeting (blocker), item_has_due_date (flag), at_most_ten_items (flag)
+  checked by nothing: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-06T19:10:37.631Z to 2026-12-06T19:11:34.540Z; last review 2026-12-06T19:11:39.470Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  items (automated): 0/10
+
+Decisions
+  none
+
+Case c215b5aec94a174b64c41e82600581000ee0bf68ada8d8d303ba1e8a11adfa99
+```
+
+### meeting_action_items@3 google gemini-4-hydrogen
+
+```text
+Promotion case for meeting_action_items@3 fulfiller=google_agent@1#c04192d4c79a8a067819a2b0700a0abb0814428d54a3bed7f2fb1b28623e3d0a
+meeting_action_items version 3, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
+0 live and 7 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: items.quote, items.task
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 7 clean (0 live, 7 replayed), 7 approved unchanged
+    approved by: known-values 7
+    not judged: items.quote, items.task
+
+Coverage
+  items: extracted_matches_source (blocker), owner_attended (blocker), due_not_before_meeting (blocker), item_has_due_date (flag), at_most_ten_items (flag)
+  checked by nothing: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-06T19:06:31.876Z to 2026-12-06T19:08:07.633Z; last review 2026-12-06T19:08:15.516Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  items (automated): 0/10
+
+Decisions
+  none
+
+Case 21c8e5cbc6b945ed32363840593412a013a8593d300ddb532bc487e16bb10f7f
+```
+
+### meeting_action_items@3 google gemini-4-neon
+
+```text
+Promotion case for meeting_action_items@3 fulfiller=google_agent@1#75d443568ba92b37eb2ff4450c269dc6ab938d0d8a9c43590f0b38e7fff91757
+meeting_action_items version 3, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
+0 live and 7 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: items.quote, items.task
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 7 clean (0 live, 7 replayed), 7 approved unchanged
+    approved by: known-values 7
+    not judged: items.quote, items.task
+
+Coverage
+  items: extracted_matches_source (blocker), owner_attended (blocker), due_not_before_meeting (blocker), item_has_due_date (flag), at_most_ten_items (flag)
+  checked by nothing: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-06T20:46:25.049Z to 2026-12-06T20:49:33.426Z; last review 2026-12-06T20:49:48.358Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  items (automated): 0/10
+
+Decisions
+  none
+
+Case d43c5e5a72cbe4d2c3e08c4db38cf2f435b72a114afb3fc8233ef70677258691
+```
+
+### meeting_action_items@3 openai gpt-6-luna
+
+```text
+Promotion case for meeting_action_items@3 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a
+meeting_action_items version 3, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
+0 live and 7 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: items.quote, items.task
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 7 clean (0 live, 7 replayed), 7 approved unchanged
+    approved by: known-values 7
+    not judged: items.quote, items.task
+
+Coverage
+  items: extracted_matches_source (blocker), owner_attended (blocker), due_not_before_meeting (blocker), item_has_due_date (flag), at_most_ten_items (flag)
+  checked by nothing: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-06T19:01:25.597Z to 2026-12-06T19:02:27.862Z; last review 2026-12-06T19:02:31.248Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  items (automated): 0/10
+
+Decisions
+  none
+
+Case 5bb243007d6bf1858ececc3be7a0975788d582cf80c7881112667826a36e6c79
+```
+
+### meeting_action_items@3 openai gpt-6.2-sol
+
+```text
+Promotion case for meeting_action_items@3 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6
+meeting_action_items version 3, at assist, read at 2026-12-07T13:35:51.507Z
+
+Agreement, people: no clean runs reviewed
+Agreement, automated (known-values): 7 of 7 clean runs approved unchanged; at least 65.2% at 95% confidence
+0 live and 7 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed.
+
+Moved by replay: none
+
+Settled unread at auto:
+  not judged by automated reviews: items.quote, items.task
+
+Agreement in detail
+  people: 0 clean (0 live, 0 replayed), 0 approved unchanged
+    approved by: nobody
+    not judged: none
+  automated: 7 clean (0 live, 7 replayed), 7 approved unchanged
+    approved by: known-values 7
+    not judged: items.quote, items.task
+
+Coverage
+  items: extracted_matches_source (blocker), owner_attended (blocker), due_not_before_meeting (blocker), item_has_due_date (flag), at_most_ten_items (flag)
+  checked by nothing: none
+
+Clean runs it takes, every one agreed, at 95% confidence
+  90.0% agreement: 29 clean runs
+  95.0% agreement: 59 clean runs
+  98.0% agreement: 149 clean runs
+  99.0% agreement: 299 clean runs
+
+Recency
+  runs from 2026-12-06T19:14:05.858Z to 2026-12-06T19:15:34.814Z; last review 2026-12-06T19:15:42.885Z
+
+Corrections
+  none
+
+Rejects
+  none
+
+Correction rate by field, in windows of reviews in run order
+  items (automated): 0/10
+
+Decisions
+  none
+
+Case d0fe7f6e04e943fdf4676f9780cd30dfea4007bdf0057e3e98e6adab2a3cfd93
 ```

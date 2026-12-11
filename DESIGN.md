@@ -50,6 +50,10 @@ A contract is one object built with `defineContract`:
   becomes the JSON Schema of the `offer` tool, so the agent sees the shape the checks enforce.
 - **`lookups`**: tools the contract serves, each with Zod arguments and a Zod result. Every
   successful call is recorded as a source.
+- **`free`**: the fields, or parts of a list's items, with no one right value, such as a letter
+  or a set of transfers. Replay and qualification hold them to the checks and the judgment
+  rather than to the accepted value. Declaring them is part of the contract, so it raises the
+  version, but it changes nothing an agent sees, so the earlier version's runs carry over.
 - **`checks`**: plain objects with an `id`, a `severity` (blocker, flag or info), the fields it
   `covers`, an optional `gate`, and `run`. `run` reads the offer's values and the run's context:
   its input, the lookup results recorded in it, and its start time. It never reads the clock,
@@ -403,7 +407,7 @@ answers, so a replay never calls a model.
 `qualify` replays the settled cases of one contract version through a fulfiller and records the
 result under the fulfiller's population: the cases, how many it reproduced, and each miss with
 the fields that differed or the error. Values must match the accepted ones exactly, except fields
-the caller names free because the input doesn't determine them, such as a set of transfers; a
+the contract declares free because the input doesn't determine them, such as a set of transfers; a
 free field counts when it's given and no check or judgment raises anything at it. An extracted
 value is copied from a source, so it can't be named free.
 

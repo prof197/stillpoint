@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { type LabeledCase, offerResultSchema, submitResultSchema } from "stillpoint";
 import { SqliteLedger } from "stillpoint/sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { contract as donorLetter } from "../../examples/donor-letter/contract.ts";
+import { contract as expenseSplit } from "../../examples/expense-split/contract.ts";
 import {
   contractModule,
   type Example,
@@ -97,19 +99,23 @@ describe("reviewing runs with the CLI", () => {
     const lines = await cli("review", "list");
     expect(lines[0]).toBe("5 runs wait for review.");
     const row = (runId: string) => lines.find((line) => line.includes(runId));
-    expect(row(runs.clean.runId)).toMatch(/expense_split@1 +assist$/);
+    expect(row(runs.clean.runId)).toMatch(
+      new RegExp(`expense_split@${expenseSplit.version} +assist$`),
+    );
     expect(row(runs.flagged.runId)).toMatch(/flag minimal_transfers at transfers; assist$/);
     expect(row(runs.exhausted.runId)).toMatch(
       /invoice_from_po@2 +blocker billed_within_po at lines; exhausted after 3 of 3 blocked submits$/,
     );
     expect(row(runs.rejected.runId)).toMatch(/flag at_most_ten_items at items; assist$/);
-    expect(row(runs.judged.runId)).toMatch(/donor_thank_you@4 +flag judgment at letter; assist$/);
+    expect(row(runs.judged.runId)).toMatch(
+      new RegExp(`donor_thank_you@${donorLetter.version} +flag judgment at letter; assist$`),
+    );
   });
 
   it("shows a run with the offer seq an approval names", async () => {
     const { runId, offerSeq } = runs.clean;
     const lines = await cli("review", "show", runId);
-    expect(lines[0]).toBe(`${runId}  expense_split@1  review`);
+    expect(lines[0]).toBe(`${runId}  expense_split@${expenseSplit.version}  review`);
     expect(lines).toContain(`Values (offer ${offerSeq}, by the agent)`);
     expect(lines).toContain("  assist: every run in this population waits for a person");
     expect(lines.at(-1)).toBe(

@@ -1,6 +1,6 @@
 # Coverage: meeting_action_items
 
-Version 2. Written by the check evals; `npx vitest run evals -u` rewrites it.
+Version 3. Written by the check evals; `npx vitest run evals -u` rewrites it.
 
 | Field   | Kind                                                                      | `owner_attended` | `due_not_before_meeting` | `item_has_due_date` | `at_most_ten_items` | `extracted_matches_source` |
 | ------- | ------------------------------------------------------------------------- | ---------------- | ------------------------ | ------------------- | ------------------- | -------------------------- |

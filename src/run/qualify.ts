@@ -19,14 +19,6 @@ export interface QualifyOptions extends ReplayOptions {
   readonly at: string;
   /** Who ran it: a person, by name, or an automated actor such as CI. */
   readonly by: string | Automated;
-  /**
-   * The fields compared by the checks rather than value for value, in place of the contract's
-   * own `free`. One counts as reproduced when the fulfiller gives it and no blocker or flag
-   * stands at it, from the checks or the judgment; a judged one needs the judgment's answers
-   * too. Every other field must equal its accepted value. An extracted value is copied from a
-   * source, so it has one right value and can't be named here.
-   */
-  readonly free?: readonly string[];
   /** The label the fulfiller's runs carry, which is part of its population's key. */
   readonly label?: string;
 }
@@ -52,7 +44,7 @@ export async function qualify(
   if (!isFulfiller(fulfiller)) {
     throw new Error("qualify needs a fulfiller made by defineFulfiller.");
   }
-  const free = freeRules(contract, options.free ?? contract.free ?? []);
+  const free = freeRules(contract, contract.free ?? []);
   const settled = settledCases(contract, cases);
 
   const misses: Qualification["misses"] = [];

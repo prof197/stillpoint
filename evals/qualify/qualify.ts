@@ -3,16 +3,17 @@ import { fileURLToPath } from "node:url";
 import {
   type Automated,
   canonicalJson,
+  defineContract,
   type LabeledCase,
   loadRunFiles,
   MemoryLedger,
   populationKey,
   qualify,
-  replayCase,
+  replayAgain,
   type StoredQualification,
 } from "stillpoint";
+import { contract } from "../../examples/expense-split/contract.ts";
 import { splitter } from "../../examples/expense-split/fulfiller.ts";
-import { evalContract } from "../agent/contracts.ts";
 import { byCodePoint } from "../load.ts";
 
 const LEDGERS_DIR = fileURLToPath(new URL("../agent/ledgers/", import.meta.url));
@@ -25,10 +26,12 @@ export interface QualificationResult {
   /** Runs in the committed ledgers for the contract, and those that reached a review. */
   readonly runs: number;
   readonly reviewed: number;
-  /** Labeled cases of the contract version, and those whose review settled. */
+  /** Labeled cases of the contract, this version or an earlier one, and those that settled. */
   readonly cases: number;
   readonly settled: number;
-  /** The fields compared by the checks rather than value for value. */
+  /** The versions the cases were captured under, ascending. */
+  readonly capturedUnder: readonly number[];
+  /** The fields the contract declares free, compared by the checks rather than value for value. */
   readonly free: readonly string[];
   /** The qualification as the ledger recorded it. */
   readonly qualification: StoredQualification;
@@ -49,13 +52,11 @@ export interface QualificationResult {
  * rebuilt from those runs. It reads only committed files and calls nothing live.
  */
 export async function qualifyExpenseSplit(): Promise<QualificationResult> {
-  const entry = evalContract("expense_split");
-  const { contract } = entry;
   const ledger = new MemoryLedger();
   const runs = await loadRunFiles(join(LEDGERS_DIR, contract.name), ledger);
   const all = (await ledger.cases()).filter(
     (labeled) =>
-      labeled.contract.name === contract.name && labeled.contract.version === contract.version,
+      labeled.contract.name === contract.name && labeled.contract.version <= contract.version,
   );
   const reviewed = new Set(all.map((labeled) => labeled.runId)).size;
   // The last instant the ledgers record, so the report is the same on every run.
@@ -65,9 +66,10 @@ export async function qualifyExpenseSplit(): Promise<QualificationResult> {
     ledger,
     at,
     by: QUALIFIER,
-    free: entry.freeFields,
   });
-  const exact = await qualify(contract, all, splitter, {
+  // The contract as it would be had it declared no free field.
+  const held = defineContract({ ...contract, free: [] });
+  const exact = await qualify(held, all, splitter, {
     ledger: new MemoryLedger(),
     at,
     by: QUALIFIER,
@@ -89,7 +91,7 @@ export async function qualifyExpenseSplit(): Promise<QualificationResult> {
       ({ runId, reviewSeq }) => runId === miss.runId && reviewSeq === miss.reviewSeq,
     );
     if (labeled === undefined) continue;
-    const replay = await replayCase(contract, labeled, splitter);
+    const replay = await replayAgain(contract, labeled, splitter);
     if (asSet(replay.draft?.values.transfers) === asSet(labeled.acceptedValues?.transfers)) {
       transfersAsSet += 1;
     }
@@ -100,7 +102,10 @@ export async function qualifyExpenseSplit(): Promise<QualificationResult> {
     reviewed,
     cases: all.length,
     settled: all.filter((labeled: LabeledCase) => labeled.acceptedValues !== undefined).length,
-    free: entry.freeFields,
+    capturedUnder: [...new Set(all.map((labeled) => labeled.contract.version))].sort(
+      (a, b) => a - b,
+    ),
+    free: contract.free ?? [],
     qualification,
     exactMisses,
     transfersAsSet,
@@ -137,13 +142,13 @@ export function qualificationReport(result: QualificationResult): string {
     "",
     `Version ${contract.version}. Written by the qualification eval; \`npx vitest run evals -u\` rewrites it.`,
     "",
-    `\`${q.fulfiller.name}\` version ${q.fulfiller.version}, plain code with no model, replayed every generated eval of \`${contract.name}\` version ${contract.version} offline: the labeled cases in the committed agent-eval ledgers (\`evals/agent/ledgers/${contract.name}/\`), each lookup served the result the case recorded.`,
+    `\`${q.fulfiller.name}\` version ${q.fulfiller.version}, plain code with no model, replayed every generated eval of \`${contract.name}\` offline under version ${contract.version}: the labeled cases in the committed agent-eval ledgers (\`evals/agent/ledgers/${contract.name}/\`), captured under ${result.capturedUnder.length === 1 ? "version" : "versions"} ${result.capturedUnder.join(" and ")}, each lookup served the result the case recorded.`,
     "",
     ...table(["Cases replayed", "Reproduced", "Missed"], [q.cases.count, q.reproduced, missed]),
     "",
     `The ledgers hold ${result.runs} runs; ${result.reviewed} reached a review, and the rest never did, so they have no case. Of the ${result.cases} cases, ${result.settled} settled; a rejected case has no accepted values and doesn't count.`,
     "",
-    `Every field is held to its accepted value exactly, except those the agent evals leave unscored because they have many right answers: ${listOf(result.free)}. A free field counts as reproduced when it is given and no blocker or flag stands at it, from the checks or a judgment. Held exactly, the replay would miss ${exact.length === 0 ? "no case" : exact.join(" and ")} of ${q.cases.count}.`,
+    `Every field is held to its accepted value exactly, except those the contract declares free because they have many right answers: ${listOf(result.free)}. A free field counts as reproduced when it is given and no blocker or flag stands at it, from the checks or a judgment. Held exactly, the replay would miss ${exact.length === 0 ? "no case" : exact.join(" and ")} of ${q.cases.count}.`,
     "",
     `The input doesn't determine the transfers, so qualifying doesn't require the accepted ones: a fulfiller that picks another valid set still qualifies. Reported beside it, not required: transfers also equal the accepted ones as an unordered set in ${result.transfersAsSet} of ${q.cases.count}.`,
     "",

@@ -7,6 +7,10 @@ the receipts, so code can check all of it.
 The example illustrates the library. It implements the rules below and nothing more: it doesn't
 handle currencies, tips, tax, partial payments or any other part of real expense sharing.
 
+This is version 2, which declares `transfers` free: many sets of transfers settle the same
+balances, so replay and qualification hold them to the checks, not to the accepted set. Version 1,
+frozen in [`v1/`](v1/README.md), is the same contract without it.
+
 ## Input
 
 | Field    | Meaning                         |

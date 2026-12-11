@@ -127,6 +127,10 @@ const contract = defineContract({
   can `gate`, stopping the checks after it. `run` reads the offer's values and its context: the
   run's input, the lookups recorded in this run, and the run's start time. It never reads the
   clock or live data, so replaying a run gives the same findings.
+- **`free`** names the fields, or parts of a list's items as `items.task`, that have no one right
+  value, such as a letter or a set of transfers. Replay and qualification hold them to the checks
+  rather than to the accepted value. An extracted value is copied from a source, so it can't be
+  free.
 - **Lookups** declare Zod arguments and a Zod result. Every call is recorded as a source that
   values can cite.
 - **`source`** is the defining module's URL, `import.meta.url`. Nothing reads it while runs are
@@ -518,10 +522,10 @@ if (import.meta.main) {
 ### Taking over from the agent
 
 Every review keeps what each lookup returned, so a labeled case can be replayed offline through
-any fulfiller. `qualify(contract, cases, fulfiller, { ledger, at, by, free })` replays a contract
-version's settled cases and records whether the fulfiller reproduced the accepted values of every
-one; `free` names the fields the input doesn't determine, which count when no check raises
-anything at them. A fulfiller started as a swap, `run(contract, input, fulfiller, { api, swap:
+any fulfiller. `qualify(contract, cases, fulfiller, { ledger, at, by })` replays the settled cases
+of a contract version and its earlier versions, and records whether the fulfiller reproduced the
+accepted values of every one. Fields the contract declares `free`, because the input doesn't
+determine them, count when they're given and no check raises anything at them. A fulfiller started as a swap, `run(contract, input, fulfiller, { api, swap:
 true })`, is refused until its latest qualification reproduced every case, then starts at
 assist, with the qualification in its promotion case. The plain splitter above qualifies on
 every generated eval of the expense split ([outcomes](outcomes.md#plain-code-in-place-of-the-agent)).

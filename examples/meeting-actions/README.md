@@ -6,6 +6,11 @@ library: a list field mixing extracted and derived parts, an optional part, and 
 a recorded transcript and attendee list. It doesn't cover taking minutes. Its rules are the ones
 listed below and no others, and the meetings and people are synthetic.
 
+This is version 3, which declares each item's `task` free: a task can be worded many right ways,
+so replay holds it to the checks, not to the accepted words. The quote is copied from the
+transcript, so it stays exact. Version 2, frozen in [`v2/`](v2/README.md), is the same contract
+without it.
+
 ## Input
 
 | Key         | Meaning                         |

@@ -5,9 +5,12 @@ its facts, works out what the donor received in return, and writes a letter read
 checks the facts and what the letter must say; a judgment asks a pinned model about the letter's
 tone, and code decides from its answers whether a person should read the letter.
 
-This is version 4. Version 3, frozen in [`v3/`](v3/README.md), asked the same warmth question,
-but its level 3 and its tie-break contradicted each other on a generic line about the Fund's work;
-version 4 says such a line counts, with the same bars. Version 2, frozen in [`v2/`](v2/README.md),
+This is version 5, which declares the letter a free field, so replay holds it to the checks and
+the judgment rather than to the accepted words; nothing an agent or the judge sees changed.
+Version 4, frozen in [`v4/`](v4/README.md), is the same contract without it. Version 3, frozen in
+[`v3/`](v3/README.md), asked the same warmth question, but its level 3 and its tie-break
+contradicted each other on a generic line about the Fund's work; version 4 says such a line
+counts, with the same bars. Version 2, frozen in [`v2/`](v2/README.md),
 had the same fields, lookup and checks, and asked the model three questions about the letter's
 tone where versions 3 and 4 ask one. Version 1, frozen in [`v1/`](v1/README.md), had no judgment.
 

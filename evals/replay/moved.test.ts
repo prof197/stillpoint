@@ -238,11 +238,11 @@ describe("replay errors", () => {
       const report = replayOver(runs, contracts);
       expect(report).toMatchObject({ errors: [], moved: [], drift: [] });
       expect(report.notReplayable).toEqual(
-        scored.map((runId) => ({ contract: "expense_split", version: 1, runId })),
+        scored.map((runId) => ({ contract: "expense_split", version: contract.version, runId })),
       );
       expect(report.rescored).toEqual(runs.results);
     }
-    const both = replayOver(runs, [{ ...contract, version: 2 }, contract]);
+    const both = replayOver(runs, [{ ...contract, version: contract.version + 1 }, contract]);
     expect(both).toMatchObject({ errors: [], moved: [], notReplayable: [] });
   });
 
@@ -258,7 +258,7 @@ describe("replay errors", () => {
     expect((await replayCommand(files, ["--write"])).exitCode).toBe(0);
     const { output, exitCode } = await replayCommand(files, []);
     expect(output).toContain(
-      "5 results ran under a contract version no example keeps, so they keep their recorded outcome, never judged under another version:\n  expense_split@1: 5 results",
+      `5 results ran under a contract version no example keeps, so they keep their recorded outcome, never judged under another version:\n  expense_split@${runs.example.contract.version}: 5 results`,
     );
     expect(exitCode).toBe(0);
   });

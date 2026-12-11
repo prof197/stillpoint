@@ -155,7 +155,7 @@ describe("the gate comparison across contract versions", () => {
   it("splits a contract's rows by version where the runs hold more than one", async () => {
     const runs = await freshRuns();
     const v1 = runs.example.contract;
-    const v2 = { ...v1, version: 2 };
+    const v2 = { ...v1, version: v1.version + 1 };
     const later = await fixedRun(runs.example, runs.ledgersDir, v2);
     const report = compareGates({
       ...runs,
@@ -164,9 +164,9 @@ describe("the gate comparison across contract versions", () => {
       bar: BAR,
     });
     expect(report.rows.map((row) => [row.contract, row.provider, row.firstOffers])).toEqual([
-      ["expense_split@1", "anthropic", 2],
-      ["expense_split@1", "openai", 3],
-      ["expense_split@2", "google", 1],
+      [`expense_split@${v1.version}`, "anthropic", 2],
+      [`expense_split@${v1.version}`, "openai", 3],
+      [`expense_split@${v2.version}`, "google", 1],
     ]);
     expect(report.notReplayable).toBe(0);
   });

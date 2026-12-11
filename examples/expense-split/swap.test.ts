@@ -1,6 +1,7 @@
 import {
   buildCase,
   createLoop,
+  defineContract,
   explainReason,
   type LabeledCase,
   MemoryLedger,
@@ -16,7 +17,6 @@ import { splitter } from "./fulfiller.ts";
 const CI = { kind: "automated", name: "ci" } as const;
 
 // The transfers have many right answers: any set that settles everyone in few enough payments.
-const FREE = ["transfers"];
 
 /**
  * The generated evals in miniature: an agent fills each trip and a reviewer approves it. The
@@ -91,7 +91,6 @@ describe("plain_splitter as a swap for the agent", () => {
       ledger,
       at: "2026-06-02T08:00:00Z",
       by: CI,
-      free: FREE,
     });
     expect(missed.population).toBe(population);
     expect(missed.reproduced).toBe(3);
@@ -105,7 +104,6 @@ describe("plain_splitter as a swap for the agent", () => {
       ledger,
       at: "2026-06-02T08:30:00Z",
       by: CI,
-      free: FREE,
     });
     expect(full.misses).toEqual([]);
     const filled = await fill();
@@ -129,7 +127,9 @@ describe("plain_splitter as a swap for the agent", () => {
 
   it("misses every case whose transfers are held to the agent's order", async () => {
     const { settled } = await generatedEvals(new MemoryLedger());
-    const exact = await qualify(contract, settled, splitter, {
+    // The contract as it would be had it declared no free field.
+    const held = defineContract({ ...contract, free: [] });
+    const exact = await qualify(held, settled, splitter, {
       ledger: new MemoryLedger(),
       at: "2026-06-02T08:00:00Z",
       by: CI,

@@ -1,6 +1,6 @@
 # Coverage: donor_thank_you
 
-Version 4. Written by the check evals; `npx vitest run evals -u` rewrites it.
+Version 5. Written by the check evals; `npx vitest run evals -u` rewrites it.
 
 | Field        | Kind      | `names_donor_and_amount` | `goods_or_services_statement` | `fits_on_one_page` | `extracted_matches_source` |
 | ------------ | --------- | ------------------------ | ----------------------------- | ------------------ | -------------------------- |

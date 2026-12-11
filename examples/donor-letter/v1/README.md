@@ -7,6 +7,7 @@ it, so the files can't change.
 
 Version 1 left the letter's tone to a person. Version 2, frozen in [`../v2/`](../v2/README.md),
 adds a judgment that asks a pinned model about it, version 3, in [`../v3/`](../v3/README.md),
-rewrites that judgment's questions as one warmth scale, and version 4, one folder up, rewords the
-scale's levels; the fields, descriptions and lookup are unchanged throughout, so an agent is shown
-the same contract under all four.
+rewrites that judgment's questions as one warmth scale, version 4, in [`../v4/`](../v4/README.md),
+rewords the scale's levels, and version 5, one folder up, declares the letter free; the fields,
+descriptions and lookup are unchanged throughout, so an agent is shown the same contract under
+all five.

@@ -16,11 +16,16 @@
           "fingerprint": "d08a07e06b680b533a4fd78d87828014c90c6d940c3d788c25574a1abca801ee",
           "sourceHash": "2e806cbdf4449bdbcc60a3b7d575beadcfe4ff278e9efae011993e56b57bd272",
           "version": 3
+        },
+        {
+          "fingerprint": "fcdca791aae5a1ed5bf312f343337b250faea2168cbb39d7e4e5369f5e55b0e1",
+          "sourceHash": "68cb4e91edd87bb5d96bbc98d5869e758def0512bc59ae881470c6500f84bde5",
+          "version": 4
         }
       ],
-      "fingerprint": "fcdca791aae5a1ed5bf312f343337b250faea2168cbb39d7e4e5369f5e55b0e1",
-      "sourceHash": "68cb4e91edd87bb5d96bbc98d5869e758def0512bc59ae881470c6500f84bde5",
-      "version": 4
+      "fingerprint": "c1bfd71327cf9b58392c2ddb0a4b2635a50f19c4a8122c26c8600a5808dff8fb",
+      "sourceHash": "b6dd651839d1941d7c4b76f56a750bac97139755dadfdc01d93b1a8605e6b10c",
+      "version": 5
     },
     "draft_invoice": {
       "fingerprint": "84003c79ef5736a9a7cb3e72a4d46b5d9a8c7201feb5f42e2b740a87fa84b309",
@@ -28,9 +33,16 @@
       "version": 1
     },
     "expense_split": {
-      "fingerprint": "d17feb396cbc0fa58d3e4833341633bdc1097edf86a27811a5688f1fbce5f23e",
-      "sourceHash": "8504a2d3a18d59a5a4e81c37874dc6f601dd25797ca487850fcd35e3bdf8a6aa",
-      "version": 1
+      "earlier": [
+        {
+          "fingerprint": "d17feb396cbc0fa58d3e4833341633bdc1097edf86a27811a5688f1fbce5f23e",
+          "sourceHash": "8504a2d3a18d59a5a4e81c37874dc6f601dd25797ca487850fcd35e3bdf8a6aa",
+          "version": 1
+        }
+      ],
+      "fingerprint": "9398ae1d00187939eb78b66b3e96c32d867160b4017ef286a17dc2546896053e",
+      "sourceHash": "4b4a5a45fe9259594e5c56cce73fff2798b53d3e4c8af3e6fd09fb902c4de186",
+      "version": 2
     },
     "invoice_from_po": {
       "earlier": [
@@ -45,9 +57,16 @@
       "version": 2
     },
     "meeting_action_items": {
-      "fingerprint": "99e0f8cda9f67c202974ac2f813a66c7589a54c0712c3fcd91499519c8c5f364",
-      "sourceHash": "37b8de14cca966d10fb1642c87e6140ef68f455dbfbe0124cb7b153061cb4e18",
-      "version": 2
+      "earlier": [
+        {
+          "fingerprint": "99e0f8cda9f67c202974ac2f813a66c7589a54c0712c3fcd91499519c8c5f364",
+          "sourceHash": "37b8de14cca966d10fb1642c87e6140ef68f455dbfbe0124cb7b153061cb4e18",
+          "version": 2
+        }
+      ],
+      "fingerprint": "a48e1e52ba7dbc0466cc276e7591f4e5fabc508d6a57554f587c0e01f2bb0e43",
+      "sourceHash": "3681e1affdddb46b3e9226c51f5e5f221ca6ffaaba58b7fc7a1b02fd33d1b174",
+      "version": 3
     },
     "payment_requests": {
       "fingerprint": "41a3e84a06c2878fee07f367db1c3b37d68f72a6b4f5bb3ffd79477e408d6cc1",
@@ -104,7 +123,7 @@
     },
     "plain_splitter": {
       "fingerprint": "d36dcfe9848b3d50920dc4c7f9befa7ccf9552df2152f957c2e5529c99a1f362",
-      "sourceHash": "c3bd855722fd299a951ac403c4b38b39d48edcebdc2848f0c2a41c99f2ffe771",
+      "sourceHash": "5161e9eb1096d0c7c38b5f76e132bd5ae7265e848476dfdb768101928a433cb8",
       "version": 1
     }
   },

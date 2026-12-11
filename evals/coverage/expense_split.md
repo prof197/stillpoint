@@ -1,6 +1,6 @@
 # Coverage: expense_split
 
-Version 1. Written by the check evals; `npx vitest run evals -u` rewrites it.
+Version 2. Written by the check evals; `npx vitest run evals -u` rewrites it.
 
 | Field       | Kind    | `balances_sum_to_zero` | `balance_is_paid_minus_share` | `transfers_settle_everyone` | `minimal_transfers` | `extracted_matches_source` |
 | ----------- | ------- | ---------------------- | ----------------------------- | --------------------------- | ------------------- | -------------------------- |
