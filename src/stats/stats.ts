@@ -3,6 +3,7 @@ import {
   type LabeledCase,
   type Ledger,
   majorOf,
+  parseReplayPopulation,
   readOnly,
   type StoredEvent,
   type StoredEventOf,
@@ -79,7 +80,11 @@ export async function statsOf(ledger: Ledger, options: StatsOptions): Promise<St
   const atMs = Date.parse(options.at);
   if (Number.isNaN(atMs)) throw new Error(`"${options.at}" isn't an ISO 8601 instant`);
   const filter = options.population === undefined ? {} : { population: options.population };
-  const starts = await ledger.runs(filter);
+  // Replays fill captured cases again and are never reviewed or settled: no measure of live
+  // work may count them, and they're scored in their own replay row instead.
+  const starts = (await ledger.runs(filter)).filter(
+    (start) => parseReplayPopulation(start.population) === undefined,
+  );
   const casesByRun = Map.groupBy(await ledger.cases(filter), (labeled) => labeled.runId);
   // Readings only suggest; they get a view that can't record, so nothing they read acts.
   const readings = await readingsOf(readOnly(ledger), options);

@@ -785,6 +785,8 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
       const starts = await ledger.runs();
       const views: RunView[] = [];
       for (const start of await ledger.runs(filter)) {
+        // A replay is scored, never reviewed: its submit routes it nowhere a person acts on.
+        if (parseReplayPopulation(start.population) !== undefined) continue;
         const state = foldRun(await ledger.events(start.runId));
         if (state !== undefined && (state.status === "review" || isStale(state))) {
           views.push(await viewOf(state, starts));

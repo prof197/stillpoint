@@ -11,6 +11,7 @@ import {
   casesOf,
   type LabeledCase,
   majorOf,
+  parseReplayPopulation,
   populationKey,
   qualifies,
   type ReadonlyLedger,
@@ -187,6 +188,12 @@ function revisedBefore(events: readonly StoredEvent[], reviewSeq: number): boole
 export const buildCase: BuildCase = async (ledger, population, options) => {
   const atMs = Date.parse(options.at);
   if (Number.isNaN(atMs)) throw new Error(`"${options.at}" isn't an ISO 8601 instant`);
+  const replays = parseReplayPopulation(population);
+  if (replays !== undefined) {
+    throw new Error(
+      `${population} is a replay population, which runs no live work: its replays show in the case for ${replays.live}`,
+    );
+  }
   const { name, version, rest } = parseKey(population);
   const contract = options.contracts.find(
     (candidate) => candidate.name === name && candidate.version === version,

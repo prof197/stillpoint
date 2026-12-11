@@ -932,7 +932,33 @@ describe("supplied-only values", () => {
   });
 });
 
+/**
+ * A run as replay records one: in the replay population of the run's own, marked with the case
+ * it fills again. Replay runs are never reviewed, so this one ends at its submit.
+ */
+function replayOf(run: RunBuilder): RunBuilder {
+  const [start] = run.events;
+  if (start?.type !== "run_started") throw new Error("A run starts with run_started");
+  run.events[0] = {
+    ...start,
+    population: `${start.population} replay`,
+    replayOf: { runId: "run-001", reviewSeq: 4, version: 1 },
+  };
+  return run;
+}
+
 describe("statsOf", () => {
+  it("counts no replay run, whatever population is asked for", async () => {
+    const live = new RunBuilder("run-001").approved({ total: 2 });
+    const replay = replayOf(new RunBuilder("replay-run-001-4"));
+    replay.submit(replay.offer({ total: 3 }), "review", [{ kind: "assist" }]);
+    const ledger = await ledgerOf(live, replay);
+
+    const stats = await statsOf(ledger, { at: AT });
+    expect(stats.populations.map((p) => [p.population, p.runs])).toEqual([["toy@1", 1]]);
+    expect((await statsOf(ledger, { at: AT, population: "toy@1 replay" })).populations).toEqual([]);
+  });
+
   it("reads one population when asked, and reports the instant it read", async () => {
     const stats = await report(
       [

@@ -1,9 +1,10 @@
 import { type AnyContract, canonicalJson } from "../../contract/index.ts";
-import type {
-  LabeledCase,
-  ReadonlyLedger,
-  StoredEvent,
-  StoredEventOf,
+import {
+  type LabeledCase,
+  parseReplayPopulation,
+  type ReadonlyLedger,
+  type StoredEvent,
+  type StoredEventOf,
 } from "../../ledger/index.ts";
 import { coverage } from "../../validate/index.ts";
 import {
@@ -53,7 +54,10 @@ export async function readingsOf(
   }
   const thresholds = { ...DEFAULT_READING_THRESHOLDS, ...options.thresholds };
   const filter = options.population === undefined ? {} : { population: options.population };
-  const starts = await ledger.runs(filter);
+  // A replay suggests nothing about the contract a person reviews: it's never reviewed.
+  const starts = (await ledger.runs(filter)).filter(
+    (start) => parseReplayPopulation(start.population) === undefined,
+  );
   const casesByRun = Map.groupBy(await ledger.cases(filter), (labeled) => labeled.runId);
 
   const groups = await Promise.all(

@@ -704,3 +704,24 @@ describe("readings in the stats report", () => {
     ]);
   });
 });
+
+describe("readings and replay runs", () => {
+  it("lists no replay population: a replay is never reviewed, so it suggests nothing", async () => {
+    const replay = new Run("replay-run-001-5");
+    const [start] = replay.events;
+    if (start?.type !== "run_started") throw new Error("A run starts with run_started");
+    replay.events[0] = {
+      ...start,
+      population: `${POPULATION} replay`,
+      replayOf: { runId: "run-001", reviewSeq: 5, version: 1 },
+    };
+    replay.submit(replay.offer(AGENT_VALUES), "review", ASSIST);
+
+    const report = await readingsFor([approved("run-001"), replay]);
+    expect(report.populations.map((p) => p.population)).toEqual([POPULATION]);
+    const asked = await readingsFor([approved("run-001"), replay], {
+      population: `${POPULATION} replay`,
+    });
+    expect(asked.populations).toEqual([]);
+  });
+});
