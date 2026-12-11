@@ -1,11 +1,18 @@
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
-import { canonicalJson, hashJson } from "../contract/index.ts";
+import { describe, expect, expectTypeOf, it } from "vitest";
+import { z } from "zod";
+import { canonicalJson, defineContract, hashJson, lookup } from "../contract/index.ts";
+import { MemoryLedger } from "../ledger/index.ts";
+import { createLoop, type StartedRun } from "../loop/index.ts";
 import {
+  type Attempt,
   defineFulfiller,
   type FulfillerConfig,
   type FulfillerDefinition,
+  type FulfillHelpers,
   isFulfiller,
+  RunAttemptError,
+  run,
 } from "./index.ts";
 
 const base = {
@@ -140,6 +147,221 @@ describe("isFulfiller", () => {
   it("is not a contract's brand", () => {
     expect(Object.getOwnPropertySymbols(defineFulfiller(base))).not.toContain(
       Symbol.for("stillpoint.contract"),
+    );
+  });
+});
+
+// A short contract, as a reader of the README would write one, and fulfillers written for it.
+const Invoice = z.object({ taxCents: z.number().int(), totalCents: z.number().int() });
+const Proposal = z.object({ clientId: z.string(), totalCents: z.number().int() });
+const Client = z.object({ taxIncluded: z.boolean() });
+const proposals: Record<string, z.input<typeof Proposal>> = {
+  "prop-001": { clientId: "client-001", totalCents: 1000 },
+};
+const clients: Record<string, z.input<typeof Client>> = {
+  "client-001": { taxIncluded: true },
+};
+const found = <T>(records: Record<string, T>, id: string): T => {
+  const record = records[id];
+  if (record === undefined) throw new Error(`No record "${id}"`);
+  return record;
+};
+
+const invoice = defineContract({
+  name: "toy_invoice",
+  version: 1,
+  source: import.meta.url,
+  description: "An invoice for one proposal.",
+  input: z.string(),
+  lookups: {
+    proposal: lookup(z.string(), Proposal, (id) => found(proposals, id)),
+    client: lookup(z.string(), Client, (id) => found(clients, id)),
+  },
+  fields: Invoice,
+  checks: ({ flag }) => ({
+    taxIncluded: flag(["taxCents"], ({ values, recorded }) =>
+      recorded.client[0]?.taxIncluded && values.taxCents > 0
+        ? "Tax already in proposal"
+        : undefined,
+    ),
+  }),
+});
+
+const short = {
+  name: "invoice_drafter",
+  version: 1,
+  source: import.meta.url,
+  config: { model: "model-a" },
+} as const;
+
+function loopFor(contract = invoice) {
+  const ledger = new MemoryLedger();
+  let runs = 0;
+  const api = createLoop({
+    ledger,
+    contracts: [contract],
+    now: () => "2026-03-01T09:00:00Z",
+    newRunId: () => `run-00${++runs}`,
+  });
+  return { api, ledger };
+}
+
+describe("defineFulfiller for a contract", () => {
+  it("types the input, the reads, the config and the values from the contract", () => {
+    const fulfiller = defineFulfiller(invoice, {
+      ...short,
+      async fulfill(id, helpers) {
+        expectTypeOf(id).toEqualTypeOf<string>();
+        expectTypeOf(helpers).toEqualTypeOf<
+          FulfillHelpers<typeof invoice, { readonly model: "model-a" }>
+        >();
+        expectTypeOf(helpers.config.model).toEqualTypeOf<"model-a">();
+        expectTypeOf(helpers.attempt).toEqualTypeOf<number>();
+        expectTypeOf(helpers.previous).toEqualTypeOf<Attempt | undefined>();
+        expectTypeOf(helpers.run).toEqualTypeOf<StartedRun>();
+        const proposal = await helpers.read.proposal(id);
+        expectTypeOf(proposal).toEqualTypeOf<{ clientId: string; totalCents: number }>();
+        const client = await helpers.read.client(proposal.clientId);
+        expectTypeOf(client).toEqualTypeOf<{ taxIncluded: boolean }>();
+        // @ts-expect-error: the contract has no lookup named invoice
+        helpers.read.invoice;
+        // @ts-expect-error: the proposal lookup takes an id
+        helpers.read.proposal(1);
+        // @ts-expect-error: no lookup is named invoice
+        helpers.lookup("invoice", id);
+        return { values: { taxCents: 0, totalCents: proposal.totalCents } };
+      },
+    });
+    expectTypeOf(fulfiller.config).toEqualTypeOf<{ readonly model: "model-a" }>();
+    expectTypeOf<Parameters<typeof fulfiller.fulfill>[0]["input"]>().toEqualTypeOf<string>();
+  });
+
+  it("refuses values that aren't the contract's fields, at compile time", () => {
+    defineFulfiller(invoice, {
+      ...short,
+      // @ts-expect-error: tax is not a field
+      fulfill: () => ({ values: { tax: 1 } }),
+    });
+    defineFulfiller(invoice, {
+      ...short,
+      // @ts-expect-error: taxCents is a number
+      fulfill: () => ({ values: { taxCents: "none" } }),
+    });
+    // Offers add up across attempts, so any of the fields may be left out.
+    defineFulfiller(invoice, { ...short, fulfill: () => ({ values: { totalCents: 1000 } }) });
+  });
+
+  it("has the identity and hash of the same fulfiller written in full", () => {
+    const fulfiller = defineFulfiller(invoice, { ...short, fulfill: () => ({ values: {} }) });
+    const full = defineFulfiller({ ...short, fulfill: () => ({ values: {} }) });
+    expect(fulfiller.identity).toEqual(full.identity);
+    expect(fulfiller.source).toBe(import.meta.url);
+    expect(isFulfiller(fulfiller)).toBe(true);
+    expect(Object.isFrozen(fulfiller)).toBe(true);
+  });
+
+  it("refuses a contract not made by defineContract, and a definition defineFulfiller would", () => {
+    const fulfill = () => ({ values: {} });
+    expect(() => defineFulfiller({ ...invoice }, { ...short, fulfill })).toThrow(
+      /made by defineContract/,
+    );
+    const loosely = (overrides: Record<string, unknown>) => () =>
+      defineFulfiller(invoice, { ...short, fulfill, ...overrides } as never);
+    expect(loosely({ name: "Invoice Drafter" })).toThrow(/lower snake case/);
+    expect(loosely({ version: 0 })).toThrow(/positive integer/);
+    expect(loosely({ source: "fulfiller.ts" })).toThrow(/import\.meta\.url/);
+    expect(loosely({ config: { at: new Date(0) } })).toThrow(/JSON/);
+    expect(loosely({ fulfill: "draft" })).toThrow(/function/);
+  });
+
+  it("fills a run through run, reading each lookup as a recorded source", async () => {
+    const { api, ledger } = loopFor();
+    const seen: unknown[] = [];
+    const fulfiller = defineFulfiller(invoice, {
+      ...short,
+      async fulfill(id, { read, config, attempt, previous, run: started }) {
+        seen.push({ config, attempt, previous, runId: started.runId });
+        const proposal = await read.proposal(id);
+        const client = await read.client(proposal.clientId);
+        seen.push(proposal, client);
+        return {
+          values: { taxCents: 0, totalCents: proposal.totalCents },
+          citations: { taxCents: [{ source: "client-1" }], totalCents: [{ source: "proposal-1" }] },
+        };
+      },
+    });
+
+    const outcome = await run(invoice, "prop-001", fulfiller, { api });
+    expect(outcome.submit.result).toBe("review");
+    expect(seen).toEqual([
+      { config: { model: "model-a" }, attempt: 1, previous: undefined, runId: "run-001" },
+      { clientId: "client-001", totalCents: 1000 },
+      { taxIncluded: true },
+    ]);
+    expect(outcome.attempts[0]?.offer).toEqual({
+      values: { taxCents: 0, totalCents: 1000 },
+      citations: { taxCents: [{ source: "client-1" }], totalCents: [{ source: "proposal-1" }] },
+      supplied: [],
+    });
+    expect(outcome.attempts[0]?.offerResult.findings).toEqual([]);
+    const events = await ledger.events(outcome.runId);
+    expect(
+      events.flatMap((event) =>
+        event.type === "lookup_called" ? [[event.lookup, event.args, event.result]] : [],
+      ),
+    ).toEqual([
+      ["proposal", "prop-001", expect.objectContaining({ ok: true, sourceId: "proposal-1" })],
+      ["client", "client-001", expect.objectContaining({ ok: true, sourceId: "client-1" })],
+    ]);
+  });
+
+  it("gives each attempt after the first the one before it", async () => {
+    const { api } = loopFor(
+      defineContract({
+        ...invoice,
+        checks: ({ blocker }) => ({
+          positive: blocker(["totalCents"], ({ values }) =>
+            values.totalCents > 0 ? undefined : "Bill something",
+          ),
+        }),
+      }),
+    );
+    const previous: (Attempt | undefined)[] = [];
+    const fulfiller = defineFulfiller(invoice, {
+      ...short,
+      fulfill: (_, helpers) => {
+        previous.push(helpers.previous);
+        return { values: { taxCents: 0, totalCents: helpers.attempt === 1 ? 0 : 1000 } };
+      },
+    });
+    const outcome = await run(invoice, "prop-001", fulfiller, { api });
+    expect(outcome.attempts.map((attempt) => attempt.submit.result)).toEqual(["blocked", "review"]);
+    expect(previous).toEqual([undefined, outcome.attempts[0]]);
+  });
+
+  it("ends the attempt on a lookup that fails, leaving the run open", async () => {
+    const { api } = loopFor();
+    const fulfiller = defineFulfiller(invoice, {
+      ...short,
+      async fulfill(id, { read }) {
+        await read.proposal(`${id}-missing`);
+        return { values: {} };
+      },
+    });
+    const error = await run(invoice, "prop-001", fulfiller, { api }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(RunAttemptError);
+    expect((error as Error).message).toMatch(
+      /Lookup "proposal" failed: No record "prop-001-missing"/,
+    );
+    expect((await api.getRun("run-001")).status).toBe("open");
+  });
+
+  it("fills runs of its own contract and version only", async () => {
+    const fulfiller = defineFulfiller(invoice, { ...short, fulfill: () => ({ values: {} }) });
+    const next = defineContract({ ...invoice, version: 2 });
+    const { api } = loopFor(next);
+    await expect(run(next, "prop-001", fulfiller, { api })).rejects.toThrow(
+      /fills toy_invoice version 1, not toy_invoice version 2/,
     );
   });
 });
