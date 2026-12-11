@@ -431,6 +431,10 @@ Replay's limits, each a reason the row stands apart:
 - **Overfitting to the captured cases.** A version tuned until it reproduces every captured case
   can pass replay and still miss new inputs. Replay shows a version holds on the past; promotion
   still rests on a person reading the case.
+- **Extracted fields held word for word.** An extracted value is scored exactly, since it can't
+  be declared free, so a replay that takes it from another source that's just as valid counts as
+  a disagreement. On the eval cases, 13 of the meeting actions' 14 differing replays differ only
+  at the quote: another line of the same exchange ([outcomes](docs/outcomes.md#replaying-the-captured-cases-with-the-current-agents)).
 - **Cases filled from upstream runs** aren't replayed yet (below, under parked).
 
 The row reads only the latest pass, so a pass over a fuller case set replaces the earlier one.
@@ -600,6 +604,10 @@ makes on it. Everything else is left to what's built on top, through a seam the 
   each value, for extracted fields filled from one model call, is parked. Reopens when a
   contract filled that way has extracted fields that need the model to point at exact source
   text.
+- **Accepting a differed extracted value as equivalent.** A person could mark a replay's
+  extracted value, taken from another valid source, as equal to the accepted one, so it no
+  longer counts as a disagreement. Reopens when a cheaper fulfiller fails to qualify only on
+  extracted fields with more than one valid source.
 - **One fingerprint per definition.** A module that defines both a contract and a fulfiller is
   refused rather than fingerprinted per definition. Reopens if people ask to keep the two in one
   file.
