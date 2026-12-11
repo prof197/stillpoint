@@ -516,7 +516,8 @@ if (import.meta.main) {
   judgment source, so it takes `{ api }`.
 - **Keep the contract and the fulfiller in separate files.** A fingerprint covers a whole module,
   so in one file a change to either would raise both versions; `stillpoint check` refuses a file
-  that defines both. The script's own run sits behind `import.meta.main`, so `stillpoint check`
+  that defines both. A fulfiller of a few lines still gets a file of its own, beside the contract
+  it imports. The script's own run sits behind `import.meta.main`, so `stillpoint check`
   and `stillpoint serve` can import the module without filling a run.
 
 ### Replaying a new version
