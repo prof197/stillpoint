@@ -12,6 +12,7 @@ import {
   readOnly,
 } from "stillpoint";
 import { z } from "zod";
+import { loadReplays, readReplayAgents } from "../agent/replay-files.ts";
 import type { RunResult } from "../agent/results.ts";
 import { byCodePoint } from "../load.ts";
 import { type CommittedRun, readLedgers } from "../replay/replay.ts";
@@ -68,6 +69,11 @@ export interface PromotionOptions {
   readonly answers?: AnswersLookup;
   /** People's blind answers to judgment questions, shown in their version's cases. */
   readonly blindLabels?: readonly BlindLabels[];
+  /**
+   * The committed replays of the eval cases, if any: each case reads its population's latest
+   * pass as its own row, never pooled with the live runs.
+   */
+  readonly replaysDir?: string;
 }
 
 export interface PromotionCases {
@@ -92,6 +98,7 @@ export async function promotionCases({
   contracts,
   answers,
   blindLabels,
+  replaysDir,
 }: PromotionOptions): Promise<PromotionCases> {
   const { runs, errors } = readLedgers(ledgersDir);
   if (errors.length > 0) {
@@ -100,7 +107,12 @@ export async function promotionCases({
     );
   }
   const ledger = await loaded(runs);
-  const at = lastInstant(runs);
+  if (replaysDir !== undefined) await loadReplays(replaysDir, ledger);
+  // Read once the last pass is recorded too, so its row is part of the case.
+  const passes = await ledger.replayRecords();
+  const at = [lastInstant(runs), ...passes.map((record) => record.at)].reduce((a, b) =>
+    Date.parse(b) > Date.parse(a) ? b : a,
+  );
   const byRun = new Map(results.map((result) => [result.runId, result]));
 
   const populations = new Map<
@@ -109,6 +121,17 @@ export async function promotionCases({
   >();
   for (const result of results) {
     if (!populations.has(result.population)) populations.set(result.population, result);
+  }
+  // A pass by an agent with no live runs on its contract is the evidence its case rests on.
+  const agents = replaysDir === undefined ? {} : readReplayAgents(replaysDir);
+  for (const record of passes) {
+    const population = record.population.replace(/ replay$/, "");
+    if (populations.has(population)) continue;
+    const agent = agents[record.fulfiller.configHash];
+    if (agent === undefined) {
+      throw new Error(`No agent is named for the pass on ${record.population}`);
+    }
+    populations.set(population, { population, contract: record.contract.name, ...agent });
   }
   for (const result of [...populations.values()]) {
     const later = latestKey(result.population, contracts);

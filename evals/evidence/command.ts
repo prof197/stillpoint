@@ -78,6 +78,7 @@ export async function evidenceOutputs(): Promise<Output[]> {
     ledgersDir: files.ledgersDir,
     contracts: files.contracts,
     ...(files.answers === undefined ? {} : { answers: files.answers }),
+    ...(files.replaysDir === undefined ? {} : { replaysDir: files.replaysDir }),
   });
   const rows = measuredRows(built);
   const gates = await readJson(at("evals/gates/results.json"), gateReportSchema);

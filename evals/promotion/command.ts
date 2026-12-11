@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { type AnswersLookup, type AnyContract, formatCase, readCacheFile } from "stillpoint";
+import { REPLAYS_DIR } from "../agent/replay-files.ts";
 import { LEDGERS_DIR, RESULTS_FILE, resultsSchema } from "../agent/results.ts";
 import { biomeFormat } from "../format.ts";
 import { loadContracts, readJson } from "../load.ts";
@@ -17,6 +18,8 @@ export interface PromotionFiles {
   readonly contracts: readonly AnyContract[];
   /** Answers by request key beyond the ledgers' own, such as the committed cache. */
   readonly answers?: AnswersLookup;
+  /** The committed replays of the eval cases. */
+  readonly replaysDir?: string;
 }
 
 /** The judgment answers the committed runs were given once, live, so CI judges them with no key. */
@@ -32,6 +35,7 @@ export async function committedPromotionFiles(): Promise<PromotionFiles> {
     contracts: await loadContracts(new URL("../../examples/", import.meta.url)),
     // No blind labels: on the eval ledgers, agreement waits for real reviews to answer.
     answers: (key) => cached.get(key)?.answers,
+    replaysDir: fileURLToPath(REPLAYS_DIR),
   };
 }
 
@@ -56,6 +60,7 @@ export async function promotionCommand(
     ledgersDir: files.ledgersDir,
     contracts: files.contracts,
     ...(files.answers === undefined ? {} : { answers: files.answers }),
+    ...(files.replaysDir === undefined ? {} : { replaysDir: files.replaysDir }),
   });
   const markdown = formatted(renderPromotion(built), files.markdownFile, "report.md");
   const json = formatted(
