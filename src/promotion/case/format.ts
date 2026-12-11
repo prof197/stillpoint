@@ -16,6 +16,7 @@ export function formatCase(shown: PromotionCase): string[] {
     ...shown.agreement.map((row) => lead(row)),
     shown.carryover.line,
     ...qualificationLines(shown.qualification),
+    ...replayLines(shown.replay),
     "",
   ];
 
@@ -235,4 +236,38 @@ function qualificationLines(qualification: PromotionCase["qualification"]): stri
         `  missed ${miss.runId} review ${miss.reviewSeq}: ${miss.error ?? `differs at ${miss.fields.join(", ")}`}`,
     ),
   ];
+}
+
+/**
+ * The replay row, under the lead it's never pooled with: what was replayed and from when, then
+ * how the replays agreed, by the automated reviewer that scored them.
+ */
+function replayLines(replay: PromotionCase["replay"]): string[] {
+  if (replay === undefined) return [];
+  const tried = replay.replayed + replay.notReplayable.length;
+  const scored = replay.clean - replay.waiting;
+  const versions = replay.versions.join(", ");
+  const lines = [
+    `Replayed: ${replay.replayed} of ${tried} captured ${plural(tried, "case")} (${replay.at}, by ${replay.by}), scored by the automated reviewer "${replay.reviewer.name}", never pooled`,
+    `  cases from ${plural(replay.versions.length, "version")} ${versions}${replay.captured === undefined ? "" : `, captured ${replay.captured.first} to ${replay.captured.last}`}`,
+    scored === 0
+      ? `  ${replay.clean} clean ${plural(replay.clean, "replay")}, none scored yet`
+      : `  agreement, replay (automated): ${replay.agreed} of ${scored} clean ${plural(scored, "replay")} matched; at least ${percent(replay.lowerBound ?? 0)} at ${Math.round(CONFIDENCE * 100)}% confidence`,
+  ];
+  if (replay.waiting > 0) {
+    lines.push(
+      `  waiting for a person: ${replay.waiting} clean ${plural(replay.waiting, "replay")} with fields no case had a value for`,
+    );
+  }
+  for (const run of replay.disagreed) {
+    lines.push(
+      `  ${run.runId} (case ${run.of.runId} review ${run.of.reviewSeq}): differs at ${run.fields.join(", ")}`,
+    );
+  }
+  for (const missed of replay.notReplayable) {
+    lines.push(
+      `  not replayable: ${missed.runId} review ${missed.reviewSeq} (version ${missed.version}): ${missed.reason}`,
+    );
+  }
+  return lines;
 }

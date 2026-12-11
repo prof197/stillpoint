@@ -9,6 +9,7 @@ export type {
   CaseJudgment,
   CaseOptions,
   CaseQualification,
+  CaseReplay,
   CaseRun,
   Correction,
   Disagreement,

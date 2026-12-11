@@ -32,6 +32,13 @@ export interface PromotionCase {
    * Absent when none was run, so a population that never needed one reads as it always did.
    */
   readonly qualification?: CaseQualification;
+  /**
+   * The latest replay of captured cases through this population's fulfiller under its version,
+   * as of the instant, scored by the automated reviewer `replay`: a row of its own, never pooled
+   * with people's. Absent when none was recorded, so a population never replayed reads as it
+   * always did.
+   */
+  readonly replay?: CaseReplay;
   /** Runs replay judged differently under this version than under the one they ran under. */
   readonly moved: readonly MovedRun[];
   /**
@@ -82,6 +89,50 @@ export interface CaseQualification {
     readonly reviewSeq: number;
     readonly fields: readonly string[];
     readonly error?: string;
+  }[];
+}
+
+/**
+ * A pass of replay over captured cases, as the case shows it: what was replayed and from where,
+ * and how the replays agreed with the cases' accepted values. A clean replay is one whose last
+ * submit drew no blocker, no flag and no gap, as a clean run's does, and it agrees when every
+ * field matched its accepted value, or, for a field the case had no value for, a person judged
+ * it right. The lower bound follows the rule the agreement rows use.
+ */
+export interface CaseReplay {
+  /** The replay population the row reads: this population's key with ` replay` at the end. */
+  readonly population: string;
+  /** The reviewer whose scores the row counts: automated, never a person. */
+  readonly reviewer: { readonly kind: "automated"; readonly name: string };
+  /** When the pass ran, and who ran it. */
+  readonly at: string;
+  readonly by: string;
+  /** The cases replayed: the pass's runs. */
+  readonly replayed: number;
+  /** The cases the pass couldn't replay, each with why; never counted. */
+  readonly notReplayable: readonly {
+    readonly runId: string;
+    readonly reviewSeq: number;
+    readonly version: number;
+    readonly reason: string;
+  }[];
+  /** The contract versions the cases ran under, oldest first. */
+  readonly versions: readonly number[];
+  /** When the cases were captured: their runs' first and last starts. */
+  readonly captured: { readonly first: string; readonly last: string } | undefined;
+  /** Replays whose last submit was clean. */
+  readonly clean: number;
+  /** Of them, those with a new field no person has judged yet: not counted until one does. */
+  readonly waiting: number;
+  /** Clean replays every field of which matched, or was judged right by a person. */
+  readonly agreed: number;
+  /** The one-sided lower bound on agreement over the clean replays scored; undefined for none. */
+  readonly lowerBound: number | undefined;
+  /** Clean replays that didn't agree, with the fields that differed or were judged wrong. */
+  readonly disagreed: readonly {
+    readonly runId: string;
+    readonly of: { readonly runId: string; readonly reviewSeq: number };
+    readonly fields: readonly string[];
   }[];
 }
 

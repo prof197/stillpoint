@@ -43,6 +43,7 @@ import type {
   CaseCoverage,
   CaseJudgment,
   CaseOptions,
+  CaseReplay,
   Correction,
   Disagreement,
   Evidence,
@@ -72,6 +73,12 @@ interface Stop {
   /** Of them, those this version's judgment has no answers for, so it can't judge them again. */
   readonly unanswered: number;
 }
+
+/**
+ * The automated reviewer replay scores as. Only its scores count in the replay row, so an
+ * automated score of another name can't pass for replay's.
+ */
+const REPLAY_REVIEWER_NAME = "replay";
 
 /** The agreement levels the rule-of-three table shows. */
 const LEVELS = [0.9, 0.95, 0.98, 0.99] as const;
@@ -299,6 +306,7 @@ export const buildCase: BuildCase = async (ledger, population, options) => {
   const qualified = (await ledger.qualifications({ population }))
     .filter((made) => Date.parse(made.at) <= atMs)
     .at(-1);
+  const replay = await replayRow(ledger, population, atMs);
 
   const dependent = dependenciesOf(contract).length > 0;
   return {
@@ -324,6 +332,7 @@ export const buildCase: BuildCase = async (ledger, population, options) => {
         })),
       },
     }),
+    ...(replay && { replay }),
     moved: movedRuns(replayed),
     ...(dependent ? { upstreamOut: upstreamOutOf(evidence) } : {}),
     unread: {
@@ -355,6 +364,95 @@ export const buildCase: BuildCase = async (ledger, population, options) => {
     ),
   };
 };
+
+/**
+ * The replay row: the latest pass recorded for the population's replay population at or before
+ * the instant, with each of its runs read as of the instant, so a person's later judgment of a
+ * new field counts only once it's made.
+ */
+async function replayRow(
+  ledger: ReadonlyLedger,
+  population: string,
+  atMs: number,
+): Promise<CaseReplay | undefined> {
+  // The key replayPopulationKey gives for this population's runs.
+  const key = `${population} replay`;
+  const pass = (await ledger.replayRecords({ population: key }))
+    .filter((record) => Date.parse(record.at) <= atMs)
+    .at(-1);
+  if (pass === undefined) return undefined;
+
+  const starts: string[] = [];
+  let clean = 0;
+  let waiting = 0;
+  let agreed = 0;
+  const disagreed: CaseReplay["disagreed"][number][] = [];
+  for (const { runId, of } of pass.runs) {
+    const events = (await ledger.events(runId)).filter((event) => Date.parse(event.at) <= atMs);
+    const [start] = events;
+    if (start !== undefined) starts.push(start.at);
+    const scores = events.filter(
+      (event): event is StoredEventOf<"replay_scored"> => event.type === "replay_scored",
+    );
+    const automated = scores.findLast(
+      (score) => score.by.kind === "automated" && score.by.name === REPLAY_REVIEWER_NAME,
+    );
+    const submit = events.findLast((event): event is Submitted => event.type === "submitted");
+    // Clean as a live run is, and on the draft the score read: a later offer was never submitted.
+    const isClean =
+      automated !== undefined &&
+      submit?.offerSeq === automated.offerSeq &&
+      cleanByRecord(submit, revisedBefore(events, Number.POSITIVE_INFINITY));
+    if (!isClean) continue;
+    clean += 1;
+    const fresh = automated.fields.filter((score) => score.outcome === "new");
+    const person = scores.findLast(
+      (score) => score.by.kind === "person" && score.seq > automated.seq,
+    );
+    if (fresh.length > 0 && person === undefined) {
+      waiting += 1;
+      continue;
+    }
+    const wrong = [
+      ...automated.fields.filter((score) => score.outcome === "differed"),
+      ...(fresh.length > 0 ? (person?.fields ?? []) : []).filter(
+        (score) => score.outcome === "wrong",
+      ),
+    ].map((score) => score.field);
+    if (wrong.length === 0) agreed += 1;
+    else {
+      disagreed.push({ runId, of: { runId: of.runId, reviewSeq: of.reviewSeq }, fields: wrong });
+    }
+  }
+  // A case not replayable left no run here, but its own run may be in this ledger.
+  for (const { runId } of pass.notReplayable) {
+    const [start] = await ledger.events(runId);
+    if (start !== undefined) starts.push(start.at);
+  }
+  const sorted = starts.sort((a, b) => Date.parse(a) - Date.parse(b));
+  const first = sorted[0];
+  const last = sorted.at(-1);
+  return {
+    population: key,
+    reviewer: { kind: "automated", name: REPLAY_REVIEWER_NAME },
+    at: pass.at,
+    by: pass.by.name,
+    replayed: pass.runs.length,
+    notReplayable: pass.notReplayable.map((missed) => ({ ...missed })),
+    versions: [
+      ...new Set([
+        ...pass.runs.map((run) => run.of.version),
+        ...pass.notReplayable.map((c) => c.version),
+      ]),
+    ].sort((a, b) => a - b),
+    captured: first === undefined || last === undefined ? undefined : { first, last },
+    clean,
+    waiting,
+    agreed,
+    lowerBound: lowerBound(agreed, clean - waiting),
+    disagreed,
+  };
+}
 
 /** A population key's leading `name@version`, and what follows it. */
 function parseKey(population: string): { name: string; version: number; rest: string } {
