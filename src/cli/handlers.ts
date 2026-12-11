@@ -127,6 +127,36 @@ export interface Handlers {
   }): Promise<void>;
   /** Lists a run's act approvals and the attempt each let through. */
   actShow(args: { readonly db: string; readonly runId: string }): Promise<void>;
+  /**
+   * Replays a population's captured cases through its fulfiller under the population's contract
+   * version, and records them under its replay population, or with `dryRun` only works them out.
+   */
+  replay(args: {
+    readonly db: string;
+    readonly population: string;
+    /** The module exporting the fulfiller, whose identity must be the population's. */
+    readonly fulfiller: string;
+    readonly contracts: readonly string[];
+    /** The judgment answer cache replay reads, and with `live` adds to. */
+    readonly answers?: string;
+    readonly dryRun: boolean;
+    /** Whether requests no recorded answer covers go to the pinned model, within `maxUsd`. */
+    readonly live: boolean;
+    readonly maxUsd?: number;
+    readonly label?: string;
+    /** The person running it; the automated replay when absent. */
+    readonly by?: string;
+  }): Promise<void>;
+  /** Lists the replays whose new fields wait for a person. */
+  replayWaiting(args: { readonly db: string; readonly population?: string }): Promise<void>;
+  /** Records a person's judgment of a replay's new fields. */
+  replayJudge(args: {
+    readonly db: string;
+    readonly runId: string;
+    readonly by: string;
+    readonly right: readonly string[];
+    readonly wrong: readonly string[];
+  }): Promise<void>;
 }
 
 /** Where a handler writes: one line at a time, results to `out` and problems to `err`. */
@@ -167,6 +197,9 @@ export const UNBUILT: Handlers = {
   decide: unbuilt("promote, keep and demote"),
   actApprove: unbuilt("act approve"),
   actShow: unbuilt("act show"),
+  replay: unbuilt("replay"),
+  replayWaiting: unbuilt("replay waiting"),
+  replayJudge: unbuilt("replay judge"),
 };
 
 function unbuilt(command: string): () => Promise<void> {

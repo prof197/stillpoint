@@ -8,6 +8,7 @@ import { serveStdio } from "../server/index.ts";
 import { createHandlers } from "./create.ts";
 import { CommandFailure } from "./handlers.ts";
 import { buildProgram } from "./program.ts";
+import { replayHandlers } from "./replay.ts";
 
 // The command's entry point. It isn't exported from the library, so using stillpoint as a
 // library never loads the CLI's parser. Here, and only here, the real clock, run ids and the
@@ -55,6 +56,16 @@ const reviewsNeverJudge: JudgmentSource = async () => ({
   costUsd: 0,
 });
 
+const openLedger = async (db: string) => {
+  if (!existsSync(db)) throw new CommandFailure([`There's no ledger at ${db}`]);
+  return open(db);
+};
+const now = () => new Date().toISOString();
+const output = {
+  out: (line: string) => process.stdout.write(`${line}\n`),
+  err: (line: string) => process.stderr.write(`${line}\n`),
+};
+
 const handlers = createHandlers({
   openReview: async (db, contracts) => {
     // A review reads runs that were served into a ledger; a missing file is a mistyped path,
@@ -84,19 +95,15 @@ const handlers = createHandlers({
     );
     serving = true;
   },
-  openLedger: async (db) => {
-    if (!existsSync(db)) throw new CommandFailure([`There's no ledger at ${db}`]);
-    return open(db);
-  },
-  now: () => new Date().toISOString(),
-  output: {
-    out: (line) => process.stdout.write(`${line}\n`),
-    err: (line) => process.stderr.write(`${line}\n`),
-  },
+  openLedger,
+  now,
+  output,
 });
 
+const replay = replayHandlers({ openLedger, now, output });
+
 try {
-  await buildProgram(handlers).parseAsync(process.argv);
+  await buildProgram({ ...handlers, ...replay }).parseAsync(process.argv);
 } catch (error) {
   // A CommandFailure is the person's to act on, one line each; anything else is a fault.
   const lines =

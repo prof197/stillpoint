@@ -31,7 +31,7 @@ async function parse(argv: string[]): Promise<{ calls: [string, unknown][]; erro
 }
 
 describe("the stillpoint command", () => {
-  it("has the review commands, serve, check, stats, evals, the rung and the act commands", () => {
+  it("has the review commands, serve, check, stats, evals, the rung, act and replay commands", () => {
     const names = buildProgram(UNBUILT).commands.map((c) => c.name());
     expect(names).toEqual([
       "review",
@@ -47,6 +47,7 @@ describe("the stillpoint command", () => {
       "keep",
       "demote",
       "act",
+      "replay",
     ]);
   });
 
@@ -98,6 +99,127 @@ describe("the stillpoint command", () => {
     expect(help).toContain("show [options] <population>");
     expect(help).toContain("Usage: stillpoint promote [options] <population>");
     for (const option of ["--by <name>", "--reason <text>", "--case <hash>", "--contracts"]) {
+      expect(help).toContain(option);
+    }
+  });
+
+  it("parses replay <population>, replay waiting and replay judge", async () => {
+    const population = "toy@2 fulfiller=plain@1#abc";
+    expect(
+      (await parse(["replay", population, "--fulfiller", "f.ts", "--contracts", "a.ts", "b.ts"]))
+        .calls,
+    ).toEqual([
+      [
+        "replay",
+        {
+          population,
+          fulfiller: "f.ts",
+          contracts: ["a.ts", "b.ts"],
+          dryRun: false,
+          live: false,
+          db: "stillpoint.db",
+        },
+      ],
+    ]);
+    const { calls } = await parse([
+      "replay",
+      population,
+      "--fulfiller",
+      "f.ts",
+      "--contracts",
+      "a.ts",
+      "--live",
+      "--max-usd",
+      "2.5",
+      "--answers",
+      "answers.jsonl",
+      "--label",
+      "trial",
+      "--by",
+      "Reviewer One",
+      "--db",
+      "x.db",
+    ]);
+    expect(calls).toEqual([
+      [
+        "replay",
+        {
+          population,
+          fulfiller: "f.ts",
+          contracts: ["a.ts"],
+          dryRun: false,
+          live: true,
+          maxUsd: 2.5,
+          answers: "answers.jsonl",
+          label: "trial",
+          by: "Reviewer One",
+          db: "x.db",
+        },
+      ],
+    ]);
+    expect(
+      (
+        await parse([
+          "replay",
+          population,
+          "--fulfiller",
+          "f.ts",
+          "--contracts",
+          "a.ts",
+          "--dry-run",
+        ])
+      ).calls[0]?.[1],
+    ).toMatchObject({ dryRun: true, live: false });
+    expect((await parse(["replay", population, "--contracts", "a.ts"])).errors).toMatch(
+      /required option '--fulfiller <module>'/,
+    );
+
+    expect((await parse(["replay", "waiting"])).calls).toEqual([
+      ["replayWaiting", { db: "stillpoint.db" }],
+    ]);
+    expect((await parse(["replay", "waiting", "--population", "toy@2 replay"])).calls).toEqual([
+      ["replayWaiting", { population: "toy@2 replay", db: "stillpoint.db" }],
+    ]);
+    expect(
+      (
+        await parse([
+          "replay",
+          "judge",
+          "replay-run-001-1",
+          "--by",
+          "Reviewer One",
+          "--right",
+          "tone",
+          "note",
+          "--wrong",
+          "total",
+        ])
+      ).calls,
+    ).toEqual([
+      [
+        "replayJudge",
+        {
+          runId: "replay-run-001-1",
+          by: "Reviewer One",
+          right: ["tone", "note"],
+          wrong: ["total"],
+          db: "stillpoint.db",
+        },
+      ],
+    ]);
+    expect((await parse(["replay", "judge", "replay-run-001-1"])).errors).toMatch(
+      /required option '--by <name>'/,
+    );
+  });
+
+  it("lists the options of replay <population> in replay's help", () => {
+    const replay = buildProgram(UNBUILT).commands.find((c) => c.name() === "replay");
+    let help = "";
+    replay?.configureOutput({ writeOut: (text) => (help += text) }).outputHelp();
+    expect(help).toContain("waiting [options]");
+    expect(help).toContain("judge [options] <run>");
+    expect(help).toContain("Usage: stillpoint replay [options] <population>");
+    for (const option of ["--fulfiller <module>", "--contracts", "--dry-run", "--max-usd"]) {
       expect(help).toContain(option);
     }
   });
