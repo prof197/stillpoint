@@ -1,4 +1,13 @@
 export { answersJsonSchema, type ParsedAnswers, parseAnswers } from "./answers.ts";
+export {
+  DRY_RUN,
+  type EstimatedRequest,
+  estimatingJudgment,
+  type JudgmentEstimate,
+  judgmentEstimate,
+  type LimitedJudgment,
+  limitSpending,
+} from "./budget.ts";
 export { type CachedAnswers, cachedAnswersSchema, type JudgmentCache } from "./cache.ts";
 export { fileCache, memoryCache, readCacheFile } from "./caches.ts";
 export {
