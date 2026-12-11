@@ -6,16 +6,27 @@ import {
   ledgerEventSchema,
   type Qualification,
   qualificationSchema,
+  type ReplayRecord,
+  replayRecordSchema,
   type StoredDecision,
   type StoredEvent,
   type StoredEventOf,
   type StoredQualification,
+  type StoredReplayRecord,
   storedDecisionSchema,
   storedEventSchema,
   storedQualificationSchema,
+  storedReplayRecordSchema,
 } from "../events.ts";
 import { deepFreeze } from "../freeze.ts";
-import { type Ledger, LedgerRefusal, type LedgerRefusalCode, type Rung } from "../ledger.ts";
+import {
+  type Ledger,
+  LedgerRefusal,
+  type LedgerRefusalCode,
+  NOT_REPLAY,
+  REPLAY_RUN,
+  type Rung,
+} from "../ledger.ts";
 import { ConstraintError, type Driver, type Row, type Statement } from "./driver.ts";
 import { openDatabase, REFUSAL_PREFIX } from "./schema.ts";
 
@@ -39,6 +50,9 @@ export class SqliteLedger implements Ledger {
   readonly #qualify: Statement;
   readonly #qualifications: Statement;
   readonly #qualificationsOf: Statement;
+  readonly #recordReplay: Statement;
+  readonly #replayRecords: Statement;
+  readonly #replayRecordsOf: Statement;
 
   private constructor(driver: Driver) {
     this.#driver = driver;
@@ -82,6 +96,15 @@ export class SqliteLedger implements Ledger {
     this.#qualifications = driver.prepare("SELECT seq, body FROM qualifications ORDER BY id");
     this.#qualificationsOf = driver.prepare(
       "SELECT seq, body FROM qualifications WHERE population = ? ORDER BY seq",
+    );
+    this.#recordReplay = driver.prepare(
+      `INSERT INTO replay_records (population, seq, body)
+       SELECT ?, coalesce(max(seq), 0) + 1, ? FROM replay_records WHERE population = ?
+       RETURNING seq`,
+    );
+    this.#replayRecords = driver.prepare("SELECT seq, body FROM replay_records ORDER BY id");
+    this.#replayRecordsOf = driver.prepare(
+      "SELECT seq, body FROM replay_records WHERE population = ? ORDER BY seq",
     );
   }
 
@@ -210,6 +233,32 @@ export class SqliteLedger implements Ledger {
       return deepFreeze(made) as StoredQualification;
     });
   }
+
+  async recordReplay(record: ReplayRecord): Promise<StoredReplayRecord> {
+    const parsed = replayRecordSchema.safeParse(record);
+    if (!parsed.success) {
+      throw new LedgerRefusal("invalid_event", `Not a replay record: ${parsed.error.message}`);
+    }
+    const next = parsed.data;
+    const row = this.#recordReplay.get(next.population, JSON.stringify(next), next.population);
+    return deepFreeze({ ...next, seq: Number(row?.seq) }) as StoredReplayRecord;
+  }
+
+  async replayRecords(
+    filter: { readonly population?: string } = {},
+  ): Promise<readonly StoredReplayRecord[]> {
+    const rows =
+      filter.population === undefined
+        ? this.#replayRecords.all()
+        : this.#replayRecordsOf.all(filter.population);
+    return rows.map((row) => {
+      const made = storedReplayRecordSchema.parse({
+        ...JSON.parse(String(row.body)),
+        seq: row.seq,
+      });
+      return deepFreeze(made) as StoredReplayRecord;
+    });
+  }
 }
 
 function parseEvent(event: LedgerEvent): LedgerEvent {
@@ -236,6 +285,8 @@ const REFUSALS: Partial<Record<string, { code: LedgerRefusalCode; message: strin
   unknown_run: { code: "unknown_run", message: "hasn't started" },
   run_exists: { code: "run_exists", message: "has already started" },
   already_settled: { code: "already_settled", message: "has already settled" },
+  replay_run: { code: "replay_run", message: REPLAY_RUN },
+  not_replay: { code: "not_replay", message: NOT_REPLAY },
 };
 
 /** The LedgerRefusal a database refusal stands for, with the in-memory ledger's wording. */

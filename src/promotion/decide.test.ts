@@ -135,6 +135,16 @@ describe("decide", () => {
     ]);
   });
 
+  it("refuses a decision on a replay population, naming the live one", async () => {
+    const ledger = new MemoryLedger();
+    const shown = sampleCase("assist", `${POPULATION} replay`);
+    await expect(decide(ledger, shown, input(shown), AT)).rejects.toThrow(
+      `decide on "${POPULATION}"`,
+    );
+    expect(await refusal(decide(ledger, shown, input(shown), AT))).toBe("invalid_decision");
+    expect(await ledger.decisions()).toEqual([]);
+  });
+
   describe("refuses, and writes nothing,", () => {
     async function expectNothingWritten(
       ledger: MemoryLedger,

@@ -6,13 +6,16 @@ import {
   ledgerEventSchema,
   type Qualification,
   qualificationSchema,
+  type ReplayRecord,
+  replayRecordSchema,
   type StoredDecision,
   type StoredEvent,
   type StoredEventOf,
   type StoredQualification,
+  type StoredReplayRecord,
 } from "./events.ts";
 import { deepFreeze } from "./freeze.ts";
-import { type Ledger, LedgerRefusal, type Rung } from "./ledger.ts";
+import { type Ledger, LedgerRefusal, NOT_REPLAY, REPLAY_RUN, type Rung } from "./ledger.ts";
 
 /**
  * A ledger held in memory: for tests, for the loop before a database is wired, and as the
@@ -24,6 +27,7 @@ export class MemoryLedger implements Ledger {
   readonly #starts: StoredEventOf<"run_started">[] = [];
   readonly #decisions: StoredDecision[] = [];
   readonly #qualifications: StoredQualification[] = [];
+  readonly #replayRecords: StoredReplayRecord[] = [];
 
   async append(event: LedgerEvent): Promise<StoredEvent> {
     const [stored] = await this.appendAll([event]);
@@ -35,6 +39,7 @@ export class MemoryLedger implements Ledger {
     // it, and only then is any of them kept, so a refusal writes nothing.
     const lengths = new Map<string, number>();
     const settled = new Set<string>();
+    const replays = new Set<string>();
     const stored: StoredEvent[] = [];
     for (const event of events) {
       const parsed = ledgerEventSchema.safeParse(event);
@@ -55,6 +60,20 @@ export class MemoryLedger implements Ledger {
         (settled.has(next.runId) || history?.some((e) => e.type === "settled"))
       ) {
         throw new LedgerRefusal("already_settled", `Run "${next.runId}" has already settled`);
+      }
+      if (next.type !== "run_started") {
+        const start = history?.[0];
+        const replay =
+          replays.has(next.runId) ||
+          (start?.type === "run_started" && start.replayOf !== undefined);
+        if (replay && (next.type === "settled" || next.type === "reviewed")) {
+          throw new LedgerRefusal("replay_run", `Run "${next.runId}" ${REPLAY_RUN}`);
+        }
+        if (!replay && next.type === "replay_scored") {
+          throw new LedgerRefusal("not_replay", `Run "${next.runId}" ${NOT_REPLAY}`);
+        }
+      } else if (next.replayOf !== undefined) {
+        replays.add(next.runId);
       }
       if (next.type === "settled") settled.add(next.runId);
       lengths.set(next.runId, length + 1);
@@ -135,6 +154,25 @@ export class MemoryLedger implements Ledger {
     filter: { readonly population?: string } = {},
   ): Promise<readonly StoredQualification[]> {
     return this.#qualifications.filter(
+      (made) => filter.population === undefined || made.population === filter.population,
+    );
+  }
+
+  async recordReplay(record: ReplayRecord): Promise<StoredReplayRecord> {
+    const parsed = replayRecordSchema.safeParse(record);
+    if (!parsed.success) {
+      throw new LedgerRefusal("invalid_event", `Not a replay record: ${parsed.error.message}`);
+    }
+    const made = await this.replayRecords({ population: parsed.data.population });
+    const stored = deepFreeze({ ...parsed.data, seq: made.length + 1 }) as StoredReplayRecord;
+    this.#replayRecords.push(stored);
+    return stored;
+  }
+
+  async replayRecords(
+    filter: { readonly population?: string } = {},
+  ): Promise<readonly StoredReplayRecord[]> {
+    return this.#replayRecords.filter(
       (made) => filter.population === undefined || made.population === filter.population,
     );
   }

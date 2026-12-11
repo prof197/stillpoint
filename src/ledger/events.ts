@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { citationSchema, hashJson, type RecordedFinding } from "../contract/index.ts";
+import { parseReplayPopulation } from "./population.ts";
 
 /**
  * The ledger's records. A run's history is a list of events, appended in order and never
@@ -141,58 +142,86 @@ export const upstreamLinkSchema = z.strictObject({
 });
 export type UpstreamLink = z.output<typeof upstreamLinkSchema>;
 
-export const runStartedSchema = z.strictObject({
-  ...base,
-  type: z.literal("run_started"),
-  /**
-   * The contract's name and declared version. The check command holds each version to a
-   * fingerprint of its code before it ships, so runs don't read source to fingerprint it again.
-   */
-  contract: z.strictObject({ name: z.string().min(1), version: z.number().int().positive() }),
-  /** stillpoint's own version: a change to validation changes findings, not contracts. */
-  stillpoint: z.string().min(1),
-  input: json,
-  /** From the MCP handshake, on the server path. */
-  client: z.strictObject({ name: z.string().min(1), version: z.string().min(1) }).optional(),
-  /** From the server's or the wrapper's configuration. */
-  label: z.string().min(1).optional(),
-  /**
-   * On the run wrapper's path: who filled the run, its declared version, held to its code by the
-   * check command as a contract's is, and a hash of its configuration.
-   */
-  fulfiller: z
-    .strictObject({
-      name: z.string().min(1),
-      version: z.number().int().positive(),
-      configHash: z.string().min(1),
-    })
-    .optional(),
-  population: z.string().min(1),
-  blockedSubmitLimit: z.number().int().positive(),
-  /**
-   * Hours the run may sit open between events before stats count it as abandoned. Recorded with
-   * the run, as the blocked-submit limit is, so stats work it out from the ledger alone.
-   */
-  idleLimitHours: z.number().positive(),
-  /**
-   * A hash of what the agent is shown of the contract, less its version and its checks
-   * (`agentViewHash`). Across a version bump that leaves it unchanged, a run's evidence can carry
-   * over through replay; one that changes it starts the evidence over. Runs recorded before it
-   * existed lack it.
-   */
-  agentView: hash.optional(),
-  /**
-   * At auto, one clean run in this many still goes to a person as a spot check. Recorded with
-   * the run, as its limits are, so which runs were spot checks can be worked out from the
-   * ledger alone. Runs recorded before it existed lack it.
-   */
-  spotCheckEvery: z.number().int().positive().optional(),
-  /**
-   * The upstream runs the input was filled from, in the order the run named them: for each
-   * dependency, one run, or several in list order for one that takes many.
-   */
-  upstream: z.array(upstreamLinkSchema).min(1).optional(),
-});
+export const runStartedSchema = z
+  .strictObject({
+    ...base,
+    type: z.literal("run_started"),
+    /**
+     * The contract's name and declared version. The check command holds each version to a
+     * fingerprint of its code before it ships, so runs don't read source to fingerprint it again.
+     */
+    contract: z.strictObject({ name: z.string().min(1), version: z.number().int().positive() }),
+    /** stillpoint's own version: a change to validation changes findings, not contracts. */
+    stillpoint: z.string().min(1),
+    input: json,
+    /** From the MCP handshake, on the server path. */
+    client: z.strictObject({ name: z.string().min(1), version: z.string().min(1) }).optional(),
+    /** From the server's or the wrapper's configuration. */
+    label: z.string().min(1).optional(),
+    /**
+     * On the run wrapper's path: who filled the run, its declared version, held to its code by the
+     * check command as a contract's is, and a hash of its configuration.
+     */
+    fulfiller: z
+      .strictObject({
+        name: z.string().min(1),
+        version: z.number().int().positive(),
+        configHash: z.string().min(1),
+      })
+      .optional(),
+    population: z.string().min(1),
+    blockedSubmitLimit: z.number().int().positive(),
+    /**
+     * Hours the run may sit open between events before stats count it as abandoned. Recorded with
+     * the run, as the blocked-submit limit is, so stats work it out from the ledger alone.
+     */
+    idleLimitHours: z.number().positive(),
+    /**
+     * A hash of what the agent is shown of the contract, less its version and its checks
+     * (`agentViewHash`). Across a version bump that leaves it unchanged, a run's evidence can carry
+     * over through replay; one that changes it starts the evidence over. Runs recorded before it
+     * existed lack it.
+     */
+    agentView: hash.optional(),
+    /**
+     * At auto, one clean run in this many still goes to a person as a spot check. Recorded with
+     * the run, as its limits are, so which runs were spot checks can be worked out from the
+     * ledger alone. Runs recorded before it existed lack it.
+     */
+    spotCheckEvery: z.number().int().positive().optional(),
+    /**
+     * The upstream runs the input was filled from, in the order the run named them: for each
+     * dependency, one run, or several in list order for one that takes many.
+     */
+    upstream: z.array(upstreamLinkSchema).min(1).optional(),
+    /**
+     * For a replay: the captured case it fills again, by its run, the review that labeled it and
+     * the contract version it ran under. A replay run is in a replay population, never settles
+     * and is never reviewed: its scores are `replay_scored` events, and no live count reads it.
+     */
+    replayOf: z
+      .strictObject({
+        runId: z.string().min(1),
+        reviewSeq: z.number().int().positive(),
+        version: z.number().int().positive(),
+      })
+      .optional(),
+  })
+  .superRefine((start, ctx) => {
+    if (
+      (start.replayOf !== undefined) !==
+      (parseReplayPopulation(start.population) !== undefined)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["population"],
+        message:
+          start.replayOf === undefined
+            ? "ends as a replay population's key does, so a live run's label can't end in \" replay\""
+            : "must be a replay population for a replay run",
+      });
+    }
+  });
 
 /**
  * A person corrected a field an upstream run gave this run, so the run's input was filled again
@@ -399,6 +428,60 @@ export const actPerformedSchema = z.strictObject({
   ]),
 });
 
+/**
+ * A replay's draft scored field by field against the accepted values of the case it replays.
+ * An automated reviewer scores every field: `matched` (equal, or for a free field given with no
+ * blocker or flag at it), `differed` (with the accepted value), or `new` when the case holds no
+ * accepted value for it, as for a field a later version added. A person then judges only the
+ * new fields, `right` or `wrong`, in a score of their own.
+ */
+export const replayScoredSchema = z
+  .strictObject({
+    ...base,
+    type: z.literal("replay_scored"),
+    by: reviewerSchema,
+    /** The offer whose draft was scored. */
+    offerSeq: z.number().int().positive(),
+    fields: z
+      .array(
+        z.strictObject({
+          field: z.string().min(1),
+          outcome: z.enum(["matched", "differed", "new", "right", "wrong"]),
+          /** For a field that differed, the case's accepted value. */
+          accepted: json.optional(),
+        }),
+      )
+      .min(1),
+  })
+  .superRefine((scored, ctx) => {
+    const allowed =
+      scored.by.kind === "automated" ? ["matched", "differed", "new"] : ["right", "wrong"];
+    const seen = new Set<string>();
+    scored.fields.forEach((score, i) => {
+      if (!allowed.includes(score.outcome)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["fields", i, "outcome"],
+          message:
+            scored.by.kind === "automated"
+              ? "an automated score is matched, differed or new"
+              : "a person judges a new field right or wrong",
+        });
+      }
+      if ((score.accepted !== undefined) !== (score.outcome === "differed")) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["fields", i, "accepted"],
+          message: "is given for a field that differed, and only then",
+        });
+      }
+      if (seen.has(score.field)) {
+        ctx.addIssue({ code: "custom", path: ["fields", i], message: "scores a field twice" });
+      }
+      seen.add(score.field);
+    });
+  });
+
 export const ledgerEventSchema = z.discriminatedUnion("type", [
   runStartedSchema,
   lookupCalledSchema,
@@ -411,6 +494,7 @@ export const ledgerEventSchema = z.discriminatedUnion("type", [
   upstreamChangedSchema,
   actApprovedSchema,
   actPerformedSchema,
+  replayScoredSchema,
 ]);
 export type LedgerEvent = z.output<typeof ledgerEventSchema>;
 export type LedgerEventOf<T extends LedgerEvent["type"]> = Extract<LedgerEvent, { type: T }>;
@@ -445,6 +529,13 @@ export const decisionSchema = z
     case: z.strictObject({ hash, content: json }),
   })
   .superRefine((decision, ctx) => {
+    if (parseReplayPopulation(decision.population) !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["population"],
+        message: "is a replay population, which runs no live work and so has no rung",
+      });
+    }
     const move = decision.action === "keep" ? undefined : MOVES[decision.action];
     const fits =
       move === undefined
@@ -515,6 +606,13 @@ export const qualificationSchema = z
     ),
   })
   .superRefine((qualification, ctx) => {
+    if (parseReplayPopulation(qualification.population) !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["population"],
+        message: "is a replay population; a qualification is for the fulfiller's live one",
+      });
+    }
     if (qualification.reproduced + qualification.misses.length !== qualification.cases.count) {
       ctx.addIssue({
         code: "custom",
@@ -547,6 +645,67 @@ export function qualifies(qualification: Qualification): boolean {
     qualification.misses.length === 0 && qualification.reproduced === qualification.cases.count
   );
 }
+
+/**
+ * One pass of a fulfiller's replay over captured cases, recorded under its replay population:
+ * the replay runs it recorded, each with the case it fills again, and the cases it couldn't
+ * replay, each with why. Replays never move a rung, so a record only adds to what a promotion
+ * case shows. Kept per population and never changed, as qualifications are.
+ */
+export const replayRecordSchema = z
+  .strictObject({
+    type: z.literal("replayed"),
+    /** The replay population: the fulfiller's live population with ` replay` at the end. */
+    population: z.string().min(1),
+    at,
+    /** Who ran the replay: a person, or an automated actor such as CI. */
+    by: reviewerSchema,
+    /** The contract version the cases were replayed under. */
+    contract: z.strictObject({ name: z.string().min(1), version: z.number().int().positive() }),
+    fulfiller: z.strictObject({
+      name: z.string().min(1),
+      version: z.number().int().positive(),
+      configHash: z.string().min(1),
+    }),
+    runs: z.array(
+      z.strictObject({
+        runId: z.string().min(1),
+        of: z.strictObject({
+          runId: z.string().min(1),
+          reviewSeq: z.number().int().positive(),
+          version: z.number().int().positive(),
+        }),
+      }),
+    ),
+    notReplayable: z.array(
+      z.strictObject({
+        runId: z.string().min(1),
+        reviewSeq: z.number().int().positive(),
+        version: z.number().int().positive(),
+        reason: z.string().min(1),
+      }),
+    ),
+  })
+  .superRefine((record, ctx) => {
+    if (parseReplayPopulation(record.population) === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["population"],
+        message: "must be a replay population",
+      });
+    }
+    if (record.runs.length + record.notReplayable.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["runs"], message: "names no case it tried" });
+    }
+  });
+export type ReplayRecord = z.output<typeof replayRecordSchema>;
+
+/** A replay record as stored: numbered from 1 within its population, in the order recorded. */
+export const storedReplayRecordSchema = z.intersection(
+  replayRecordSchema,
+  z.object({ seq: z.number().int().positive() }),
+);
+export type StoredReplayRecord = ReplayRecord & { readonly seq: number };
 
 /** An event as stored: numbered from 1 within its run, in the order it was appended. */
 export const storedEventSchema = z.intersection(

@@ -17,6 +17,7 @@ import {
   type Draft,
   type LedgerEvent,
   type LedgerEventOf,
+  parseReplayPopulation,
   populationKey,
   qualifies,
   type Reason,
@@ -1097,6 +1098,12 @@ export function createLoop(options: LoopOptions): RunApi & ReviewApi {
     };
     const contractRef = { name: contract.name, version: contract.version };
     const population = populationKey({ contract: contractRef, ...identity });
+    if (parseReplayPopulation(population) !== undefined) {
+      // A configuration mistake rather than the agent's, so it isn't a RunError for the agent.
+      throw new Error(
+        `The label "${runOptions.label}" ends in " replay", which marks a replay's population; choose another`,
+      );
+    }
     if (runOptions.fulfiller?.swap === true) {
       const latest = (await ledger.qualifications({ population })).at(-1);
       if (latest === undefined || !qualifies(latest)) {

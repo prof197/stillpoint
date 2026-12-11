@@ -40,3 +40,26 @@ export function majorOf(version: string): string {
   const [, major, minor] = match;
   return major === "0" ? `0.${minor}` : (major ?? version);
 }
+
+/**
+ * What ends a replay's population key. A live key ends in its last part, which no part ends in
+ * this way but a label, and a live run's label can't (the ledger refuses one), so the ending is
+ * the replay's mark alone.
+ */
+const REPLAY_ENDING = " replay";
+
+/**
+ * The population a fulfiller's replays of captured cases fall in: its live population's key
+ * with ` replay` at the end. Kept apart so that no live count (stats, spot checks, rung
+ * decisions, the promotion case's live rows) can take a replay for a run.
+ */
+export function replayPopulationKey(run: PopulationOf): string {
+  return `${populationKey(run)}${REPLAY_ENDING}`;
+}
+
+/** The live population a replay population replays for; undefined for a live key. */
+export function parseReplayPopulation(key: string): { readonly live: string } | undefined {
+  return key.endsWith(REPLAY_ENDING) && key.length > REPLAY_ENDING.length
+    ? { live: key.slice(0, -REPLAY_ENDING.length) }
+    : undefined;
+}

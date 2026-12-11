@@ -3,6 +3,7 @@ import {
   type Decision,
   type Ledger,
   LedgerRefusal,
+  parseReplayPopulation,
   type Rung,
   type StoredDecision,
 } from "../ledger/index.ts";
@@ -44,6 +45,13 @@ export async function decide(
     throw new PromotionError("invalid_decision", z.prettifyError(parsed.error));
   }
   const { population, action, by, reason } = parsed.data;
+  const replayed = parseReplayPopulation(population);
+  if (replayed !== undefined) {
+    throw new PromotionError(
+      "invalid_decision",
+      `"${population}" holds replays, which fill no live work and so have no rung; decide on "${replayed.live}", whose case shows them`,
+    );
+  }
 
   if (shown.population !== population) {
     throw new PromotionError(

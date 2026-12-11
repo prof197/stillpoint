@@ -566,7 +566,15 @@ describe("rising corrections in spot checks at auto", () => {
 });
 
 describe("readings only read", () => {
-  const READS = ["cases", "decisions", "events", "qualifications", "rungOf", "runs"];
+  const READS = [
+    "cases",
+    "decisions",
+    "events",
+    "qualifications",
+    "replayRecords",
+    "rungOf",
+    "runs",
+  ];
 
   function busyRuns(): Run[] {
     return [
@@ -631,6 +639,7 @@ describe("readings only read", () => {
       decisions: (filter) => ledger.decisions(filter),
       rungOf: (population) => ledger.rungOf(population),
       qualifications: (filter) => ledger.qualifications(filter),
+      replayRecords: (filter) => ledger.replayRecords(filter),
     };
     const report = await readingsOf(reads, { at: AT, contracts: [contract] });
     expect(report.populations).toHaveLength(1);

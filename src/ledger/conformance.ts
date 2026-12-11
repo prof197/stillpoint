@@ -6,6 +6,7 @@ import {
   type LedgerEventOf,
   type Qualification,
   qualifies,
+  type ReplayRecord,
   type StoredFinding,
 } from "./events.ts";
 import { type Ledger, LedgerRefusal, type LedgerRefusalCode } from "./ledger.ts";
@@ -149,6 +150,129 @@ export function describeLedgerConformance(name: string, make: () => Ledger): voi
         "invalid_event",
       );
       expect(await ledger.qualifications()).toEqual([]);
+    });
+
+    it("keeps a replay run in its own population, scored and never reviewed or settled", async () => {
+      const ledger = make();
+      await ledger.append(start("run-001"));
+      await appendEach(ledger, [replayStart("replay-001"), lookup("replay-001")]);
+      await ledger.append(agentOffer("replay-001", { total: 3000, payer: "alpha" }));
+      await ledger.append(replayScore("replay-001"));
+      await ledger.append({
+        ...replayScore("replay-001"),
+        by: reviewer,
+        fields: [{ field: "payer", outcome: "right" }],
+      });
+      await expectRefusal(
+        ledger.append({ ...settle("replay-001"), via: { type: "submitted", seq: 3 } }),
+        "replay_run",
+      );
+      await expectRefusal(
+        ledger.append({
+          type: "reviewed",
+          runId: "replay-001",
+          at: "2026-08-01T09:04:00Z",
+          by: reviewer,
+          action: "approve",
+          offerSeq: 3,
+          verdicts: [],
+          changes: [],
+        }),
+        "replay_run",
+      );
+      expect((await ledger.events("replay-001")).map((e) => e.type)).toEqual([
+        "run_started",
+        "lookup_called",
+        "offer_made",
+        "replay_scored",
+        "replay_scored",
+      ]);
+      expect((await ledger.runs({ population: "toy@1" })).map((r) => r.runId)).toEqual(["run-001"]);
+      expect(await ledger.cases()).toEqual([]);
+    });
+
+    it("refuses a replay score on a live run, and a replay mark outside a replay population", async () => {
+      const ledger = make();
+      await ledger.append(start("run-001"));
+      await expectRefusal(ledger.append(replayScore("run-001")), "not_replay");
+      const { replayOf, ...live } = replayStart("run-002");
+      await expectRefusal(ledger.append(live), "invalid_event");
+      await expectRefusal(
+        ledger.append({ ...start("run-003"), replayOf: replayOf ?? REPLAY_OF }),
+        "invalid_event",
+      );
+      expect((await ledger.runs()).map((r) => r.runId)).toEqual(["run-001"]);
+    });
+
+    it("refuses a replay score that mixes up who may give which outcome", async () => {
+      const ledger = make();
+      await ledger.append(replayStart("replay-001"));
+      const bad: unknown[] = [
+        { ...replayScore("replay-001"), fields: [{ field: "total", outcome: "right" }] },
+        {
+          ...replayScore("replay-001"),
+          by: reviewer,
+          fields: [{ field: "total", outcome: "matched" }],
+        },
+        { ...replayScore("replay-001"), fields: [{ field: "total", outcome: "differed" }] },
+        {
+          ...replayScore("replay-001"),
+          fields: [{ field: "total", outcome: "matched", accepted: 3000 }],
+        },
+        {
+          ...replayScore("replay-001"),
+          fields: [
+            { field: "total", outcome: "matched" },
+            { field: "total", outcome: "new" },
+          ],
+        },
+        { ...replayScore("replay-001"), fields: [] },
+      ];
+      for (const one of bad) {
+        await expectRefusal(ledger.append(one as LedgerEvent), "invalid_event");
+      }
+      expect(await ledger.events("replay-001")).toHaveLength(1);
+    });
+
+    it("refuses a decision or a qualification on a replay population", async () => {
+      const ledger = make();
+      await expectRefusal(ledger.decide(decision(REPLAY_POPULATION, "promote")), "invalid_event");
+      await expectRefusal(
+        ledger.qualify({ ...qualification(), population: REPLAY_POPULATION }),
+        "invalid_event",
+      );
+      expect(await ledger.decisions()).toEqual([]);
+      expect(await ledger.qualifications()).toEqual([]);
+    });
+
+    it("keeps each replay population's records, numbered within it, in the order recorded", async () => {
+      const ledger = make();
+      const other = { ...replayRecord(), population: "toy@1 fulfiller=other@1#cfg-2 replay" };
+      await ledger.recordReplay(replayRecord());
+      await ledger.recordReplay(other);
+      await ledger.recordReplay({ ...replayRecord(), notReplayable: [] });
+      expect(
+        (await ledger.replayRecords()).map(({ population, seq }) => [population, seq]),
+      ).toEqual([
+        [REPLAY_POPULATION, 1],
+        [other.population, 1],
+        [REPLAY_POPULATION, 2],
+      ]);
+      const own = await ledger.replayRecords({ population: REPLAY_POPULATION });
+      expect(own[0]).toEqual({ ...replayRecord(), seq: 1 });
+    });
+
+    it("refuses a replay record outside a replay population, or naming no case, and writes nothing", async () => {
+      const ledger = make();
+      await expectRefusal(
+        ledger.recordReplay({ ...replayRecord(), population: "toy@1 fulfiller=plain@1#cfg-1" }),
+        "invalid_event",
+      );
+      await expectRefusal(
+        ledger.recordReplay({ ...replayRecord(), runs: [], notReplayable: [] }),
+        "invalid_event",
+      );
+      expect(await ledger.replayRecords()).toEqual([]);
     });
 
     it("refuses an event for a run that hasn't started", async () => {
@@ -790,6 +914,54 @@ function actOn(runId: string): LedgerEvent[] {
       result: { ok: true, receipt: { sent: 2 } },
     },
   ];
+}
+
+const REPLAY_POPULATION = "toy@1 fulfiller=plain@1#cfg-1 replay";
+const REPLAY_OF = { runId: "run-001", reviewSeq: 5, version: 1 } as const;
+
+/** A replay of run-001's case by a fulfiller, under the same contract version. */
+function replayStart(runId: string): LedgerEventOf<"run_started"> {
+  const { client: _, label: __, ...live } = start(runId, REPLAY_POPULATION);
+  return {
+    ...live,
+    fulfiller: { name: "plain", version: 1, configHash: "cfg-1" },
+    replayOf: REPLAY_OF,
+  };
+}
+
+/** The automated score of a replay's draft at seq 3: one field matched, one new. */
+function replayScore(runId: string): LedgerEventOf<"replay_scored"> {
+  return {
+    type: "replay_scored",
+    runId,
+    at: "2026-08-02T09:00:00Z",
+    by: { kind: "automated", name: "replay" },
+    offerSeq: 3,
+    fields: [
+      { field: "total", outcome: "matched" },
+      { field: "payer", outcome: "new" },
+    ],
+  };
+}
+
+function replayRecord(): ReplayRecord {
+  return {
+    type: "replayed",
+    population: REPLAY_POPULATION,
+    at: "2026-08-02T09:00:00Z",
+    by: { kind: "automated", name: "replay" },
+    contract: { name: "toy", version: 2 },
+    fulfiller: { name: "plain", version: 1, configHash: "cfg-1" },
+    runs: [{ runId: "replay-001", of: REPLAY_OF }],
+    notReplayable: [
+      {
+        runId: "run-002",
+        reviewSeq: 4,
+        version: 1,
+        reason: "It called get_expenses with arguments no run recorded",
+      },
+    ],
+  };
 }
 
 function qualification(): Qualification {

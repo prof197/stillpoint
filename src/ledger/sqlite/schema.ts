@@ -159,7 +159,62 @@ END;
 `,
 };
 
-export const MIGRATIONS: readonly Migration[] = [events, decisions, qualifications];
+// A replay run is scored, never reviewed or settled, and only a replay is scored: the database
+// holds both rules, read from the run's start, as it holds the settlement rule. Replay records
+// are numbered within their population and never changed, as qualifications are.
+const replays: Migration = {
+  version: 4,
+  name: "replays",
+  sql: `
+CREATE TRIGGER events_replay_rules BEFORE INSERT ON events
+WHEN NEW.type IN ('reviewed', 'settled', 'replay_scored')
+BEGIN
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}replay_run')
+    WHERE NEW.type IN ('reviewed', 'settled') AND EXISTS (
+      SELECT 1 FROM events
+      WHERE run_id = NEW.run_id AND type = 'run_started'
+        AND json_extract(body, '$.replayOf') IS NOT NULL
+    );
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}not_replay')
+    WHERE NEW.type = 'replay_scored' AND EXISTS (
+      SELECT 1 FROM events
+      WHERE run_id = NEW.run_id AND type = 'run_started'
+        AND json_extract(body, '$.replayOf') IS NULL
+    );
+END;
+
+CREATE TABLE replay_records (
+  id INTEGER PRIMARY KEY CHECK (id > 0),
+  population TEXT NOT NULL,
+  seq INTEGER NOT NULL CHECK (seq > 0),
+  body TEXT NOT NULL CHECK (json_valid(body)),
+  UNIQUE (population, seq),
+  CHECK (json_extract(body, '$.population') IS population)
+) STRICT;
+
+CREATE TRIGGER replay_records_append_only BEFORE INSERT ON replay_records
+BEGIN
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}id_taken')
+    WHERE EXISTS (SELECT 1 FROM replay_records WHERE id = NEW.id);
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}seq_out_of_order')
+    WHERE NEW.seq IS NOT (
+      SELECT coalesce(max(seq), 0) + 1 FROM replay_records WHERE population = NEW.population
+    );
+END;
+
+CREATE TRIGGER replay_records_no_update BEFORE UPDATE ON replay_records
+BEGIN
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}append_only');
+END;
+
+CREATE TRIGGER replay_records_no_delete BEFORE DELETE ON replay_records
+BEGIN
+  SELECT RAISE(ABORT, '${REFUSAL_PREFIX}append_only');
+END;
+`,
+};
+
+export const MIGRATIONS: readonly Migration[] = [events, decisions, qualifications, replays];
 
 // The record of migrations is history too, guarded like the events.
 const MIGRATIONS_TABLE = `

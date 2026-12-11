@@ -248,6 +248,17 @@ describe("startRun", () => {
     });
   });
 
+  it("refuses a label that would end its key as a replay population's does", async () => {
+    const { ledger, loop } = setup();
+    await expect(
+      loop.startRun("toy_order", { orderId: "order-001" }, { label: "nightly replay" }),
+    ).rejects.toThrow(/marks a replay's population/);
+    await loop.startRun("toy_order", { orderId: "order-001" }, { label: "replay" });
+    expect((await ledger.runs()).map((run) => run.population)).toEqual([
+      "toy_order@2 label=replay",
+    ]);
+  });
+
   it("refuses an unknown contract and an input its schema rejects, recording nothing", async () => {
     const { ledger, loop } = setup();
     expect(await rejection(loop.startRun("other", { orderId: "order-001" }))).toBe(

@@ -3,11 +3,13 @@ import type {
   Decision,
   LedgerEvent,
   Qualification,
+  ReplayRecord,
   Rung,
   StoredDecision,
   StoredEvent,
   StoredEventOf,
   StoredQualification,
+  StoredReplayRecord,
 } from "./events.ts";
 
 export type { Rung } from "./events.ts";
@@ -22,7 +24,8 @@ export interface Ledger {
   /**
    * Appends one event to its run and resolves to it as stored, numbered within the run. Rejects
    * with LedgerRefusal when the event is malformed, names a run that hasn't started, starts a run a
-   * second time, or settles a run that has already settled. Nothing is written when it rejects.
+   * second time, settles a run that has already settled, reviews or settles a replay run, or
+   * scores a run that isn't a replay as one. Nothing is written when it rejects.
    */
   append(event: LedgerEvent): Promise<StoredEvent>;
   /**
@@ -64,10 +67,20 @@ export interface Ledger {
   qualifications(filter?: {
     readonly population?: string;
   }): Promise<readonly StoredQualification[]>;
+  /**
+   * Records one pass of a replay over captured cases, numbered within its replay population.
+   * Rejects with LedgerRefusal when the record is malformed, and writes nothing.
+   */
+  recordReplay(record: ReplayRecord): Promise<StoredReplayRecord>;
+  /** Every replay record, in the order recorded, optionally for one replay population. */
+  replayRecords(filter?: { readonly population?: string }): Promise<readonly StoredReplayRecord[]>;
 }
 
 /** The reading half of a ledger: everything but appending events and recording decisions. */
-export type ReadonlyLedger = Omit<Ledger, "append" | "appendAll" | "decide" | "qualify">;
+export type ReadonlyLedger = Omit<
+  Ledger,
+  "append" | "appendAll" | "decide" | "qualify" | "recordReplay"
+>;
 
 /**
  * A view of a ledger that can only read. What reads the ledger to suggest a change, such as the
@@ -82,6 +95,7 @@ export function readOnly(ledger: ReadonlyLedger): ReadonlyLedger {
     decisions: (filter?: { readonly population?: string }) => ledger.decisions(filter),
     rungOf: (population: string) => ledger.rungOf(population),
     qualifications: (filter?: { readonly population?: string }) => ledger.qualifications(filter),
+    replayRecords: (filter?: { readonly population?: string }) => ledger.replayRecords(filter),
   });
 }
 
@@ -91,7 +105,15 @@ export type LedgerRefusalCode =
   | "run_exists"
   | "already_settled"
   /** A decision whose `from` isn't the rung its population is at. */
-  | "stale_decision";
+  | "stale_decision"
+  /** A review or settlement of a replay run, which only replay scores label. */
+  | "replay_run"
+  /** A replay score on a run that isn't a replay. */
+  | "not_replay";
+
+/** How every ledger words its replay refusals, after the run's id. */
+export const REPLAY_RUN = "is a replay, which is scored and never reviewed or settled";
+export const NOT_REPLAY = "isn't a replay, so it has no replay score";
 
 /** Why a ledger refused an append. Nothing is written when it throws. */
 export class LedgerRefusal extends Error {

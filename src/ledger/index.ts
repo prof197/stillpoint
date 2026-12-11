@@ -21,10 +21,13 @@ export {
   qualificationSchema,
   qualifies,
   type Reason,
+  type ReplayRecord,
   type Reviewer,
   reasonSchema,
   recordedFindingSchema,
   recordFinding,
+  replayRecordSchema,
+  replayScoredSchema,
   reviewerSchema,
   rungSchema,
   type StoredDecision,
@@ -32,9 +35,11 @@ export {
   type StoredEventOf,
   type StoredFinding,
   type StoredQualification,
+  type StoredReplayRecord,
   storedDecisionSchema,
   storedEventSchema,
   storedQualificationSchema,
+  storedReplayRecordSchema,
   type UpstreamLink,
   upstreamChangedSchema,
   upstreamLinkSchema,
@@ -50,4 +55,10 @@ export {
   readOnly,
 } from "./ledger.ts";
 export { MemoryLedger } from "./memory.ts";
-export { majorOf, type PopulationOf, populationKey } from "./population.ts";
+export {
+  majorOf,
+  type PopulationOf,
+  parseReplayPopulation,
+  populationKey,
+  replayPopulationKey,
+} from "./population.ts";
