@@ -365,3 +365,71 @@ describe("defineFulfiller for a contract", () => {
     );
   });
 });
+
+describe("cite", () => {
+  // The model call a fulfiller makes, scripted: it answers with the values it was given.
+  const llm = {
+    parse: async <S extends z.ZodType>(schema: S, answer: unknown): Promise<z.output<S>> =>
+      schema.parse(answer),
+  };
+
+  /** The README's fulfiller, with the model's answer scripted. */
+  const drafter = (taxCents: number) =>
+    defineFulfiller(invoice, {
+      ...short,
+      async fulfill(id, { read }) {
+        const proposal = await read.proposal(id);
+        const client = await read.client(proposal.clientId);
+        const drafted = await llm.parse(Invoice, { taxCents, totalCents: proposal.totalCents });
+        return { values: drafted, cite: { taxCents: client, totalCents: proposal } };
+      },
+    });
+
+  it("cites each value by the read it came from, and the checks see it", async () => {
+    const { api } = loopFor();
+    const clean = await run(invoice, "prop-001", drafter(0), { api });
+    expect(clean.attempts[0]?.offer.citations).toEqual({
+      taxCents: [{ source: "client-1" }],
+      totalCents: [{ source: "proposal-1" }],
+    });
+    // Every derived value is cited, so nothing stands at review but the rung.
+    expect(clean.attempts[0]?.offerResult.findings).toEqual([]);
+
+    const taxed = await run(invoice, "prop-001", drafter(80), { api });
+    expect(taxed.attempts[0]?.offerResult.findings).toEqual([
+      expect.objectContaining({
+        checkId: "taxIncluded",
+        severity: "flag",
+        path: ["taxCents"],
+        message: "Tax already in proposal",
+      }),
+    ]);
+  });
+
+  it("ends the attempt on a value read didn't return, naming its field", async () => {
+    const { api } = loopFor();
+    const fulfiller = defineFulfiller(invoice, {
+      ...short,
+      async fulfill(id, { read }) {
+        const proposal = await read.proposal(id);
+        return { values: { totalCents: 1000 }, cite: { totalCents: { ...proposal } } };
+      },
+    });
+    const error = await run(invoice, "prop-001", fulfiller, { api }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(RunAttemptError);
+    expect((error as Error).message).toMatch(/cite\.totalCents isn't a result read returned/);
+  });
+
+  it("types its keys by the fields and its values as results", () => {
+    defineFulfiller(invoice, {
+      ...short,
+      // @ts-expect-error: tax is not a field
+      fulfill: () => ({ values: {}, cite: { tax: {} } }),
+    });
+    defineFulfiller(invoice, {
+      ...short,
+      // @ts-expect-error: a number can't be told from an equal one, so it can't be cited by value
+      fulfill: () => ({ values: {}, cite: { taxCents: 80 } }),
+    });
+  });
+});

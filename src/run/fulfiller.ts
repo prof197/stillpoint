@@ -15,7 +15,7 @@ import type {
   StartedRun,
   SubmitResult,
 } from "../loop/index.ts";
-import { type Readers, readersFor } from "./read.ts";
+import { type Cite, citationsFrom, type Readers, readersFor } from "./read.ts";
 
 /**
  * A fulfiller is the developer's own function that fills a contract, with the configuration it
@@ -120,7 +120,7 @@ export interface FulfillHelpers<
   readonly run: StartedRun;
   /**
    * Calls a lookup and returns its result as recorded, with the source id it was recorded
-   * under, for a citation that names it, such as one at a place inside the result.
+   * under, for a citation `cite` can't give, such as one at a place inside the result.
    */
   lookup(name: C["lookups"][number]["name"], args: unknown): Promise<LookupCallResult>;
 }
@@ -133,7 +133,16 @@ export type OfferValues<F extends Fields> = {
 /** What a fulfiller written for its contract returns: an offer, typed by the contract's fields. */
 export interface ShortOffer<F extends Fields> {
   readonly values: OfferValues<F>;
-  /** Citations by path, each naming a recorded source and, optionally, a place inside it. */
+  /**
+   * Citations by the results `read` returned, by field: `{ taxCents: client }` cites the whole
+   * source `read.client` returned `client` from. Only those very objects resolve, never a part
+   * of one or a text or number, which `citations` cites by source id instead.
+   */
+  readonly cite?: Cite<F>;
+  /**
+   * Citations by path, each naming a recorded source and, optionally, a place inside it. They
+   * add up with `cite`'s, field by field.
+   */
   readonly citations?: Citations;
   /** Text found with the fulfiller's own tools, kept as a source it can cite, as its own word. */
   readonly supplied?: OfferInput["supplied"];
@@ -199,15 +208,22 @@ export function defineFulfiller(
         );
       }
       const lookup = (name: string, args: unknown) => context.lookup(name, args);
+      const runId = context.run.runId;
       const offer = await fulfill(context.input, {
-        read: readersFor(contract, lookup),
+        read: readersFor(contract, runId, lookup),
         config: context.config,
         attempt: context.attempt,
         previous: context.previous,
         run: context.run,
         lookup,
       });
-      return offer as OfferInput;
+      // Anything but an object goes to the loop as it is, which refuses it as no offer.
+      if (typeof offer !== "object" || offer === null) return offer as OfferInput;
+      const { cite, citations, ...rest } = offer;
+      return {
+        ...rest,
+        citations: citationsFrom(contract, runId, cite, citations),
+      } as OfferInput;
     },
   });
 }
