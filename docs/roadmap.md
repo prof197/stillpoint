@@ -634,7 +634,7 @@ Shorthands
 - [ ] Lookups declared as `lookup(input, output, run)` take their name from their key in
       `lookups` and their description from that name by default, and a contract declared this way
       serves over MCP
-- [ ] Checks may be an object of `flag(covers, fn)` and `blocker(covers, fn)` keyed by id, where
+- [ ] Checks may be declared as `checks: ({ flag, blocker }) => ({ id: flag(covers, fn) })`, where
       `fn` returns a message or nothing, and break-one-field proves their covers
 - [ ] Shorthand checks read `recorded.<name>`. A fulfiller defined against a contract calls
       lookups through `read.<name>(args)` in `fulfill(input, …)`, and cites a field by returning
