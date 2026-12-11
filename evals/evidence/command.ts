@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { SPEND_FILE, type SpendLine, spendLineSchema } from "../agent/budget.ts";
 import { resultsSchema } from "../agent/results.ts";
 import { biomeFormat } from "../format.ts";
 import { gateReportSchema } from "../gates/gates.ts";
@@ -13,6 +14,7 @@ import { attendeeExhibit, freightExhibit, oneCentExhibit, rebased } from "./exhi
 import { compactChart, compactRows, measuredRows } from "./measured.ts";
 import { evidencePage } from "./page.ts";
 import { headlineBlock, statusBlock } from "./readme.ts";
+import { replayBlock } from "./replays.ts";
 import { THEMES } from "./svg.ts";
 
 /**
@@ -108,10 +110,22 @@ export async function evidenceOutputs(): Promise<Output[]> {
     { file: at("docs/outcomes.md"), block: "outcomes-headline", inner: headlineBlock(rows, gates) },
     {
       file: at("docs/outcomes.md"),
+      block: "agent-replays",
+      inner: replayBlock(built, spendLines()),
+    },
+    {
+      file: at("docs/outcomes.md"),
       block: "exhibit:one-cent",
       inner: rebased(oneCentExhibit(files.ledgersDir, results), 1),
     },
   ];
+}
+
+function spendLines(): SpendLine[] {
+  return readFileSync(SPEND_FILE, "utf8")
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => spendLineSchema.parse(JSON.parse(line)));
 }
 
 /**

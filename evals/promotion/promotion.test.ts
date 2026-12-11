@@ -5,10 +5,12 @@ import {
   blindLabelsSchema,
   caseHash,
   defineContract,
+  MemoryLedger,
   type PromotionCase,
 } from "stillpoint";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { loadReplays } from "../agent/replay-files.ts";
 import { resultsSchema } from "../agent/results.ts";
 import { FORMAT_TIMEOUT_MS } from "../format.ts";
 import { tempDirs, writeEvalRuns } from "../replay/test-runs.ts";
@@ -227,8 +229,18 @@ describe("the promotion cases on the committed eval ledgers", () => {
       );
       return [`${name}@${version}`, ...rest].join(" ");
     };
+    // And each committed replay pass's, whose agent may have no live run on its contract.
+    const passes = new MemoryLedger();
+    if (files.replaysDir === undefined) throw new Error("No committed replays to read");
+    await loadReplays(files.replaysDir, passes);
+    const replayed = (await passes.replayRecords()).map((r) =>
+      r.population.replace(/ replay$/, ""),
+    );
     expect(new Set(cases.map((shown) => shown.population))).toEqual(
-      new Set(results.flatMap((result) => [result.population, latest(result.population)])),
+      new Set([
+        ...results.flatMap((result) => [result.population, latest(result.population)]),
+        ...replayed,
+      ]),
     );
     for (const [index, shown] of cases.entries()) {
       expect(report.populations[index]?.caseHash).toBe(caseHash(shown));

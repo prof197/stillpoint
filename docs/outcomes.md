@@ -307,13 +307,15 @@ stale. The [evidence page](evidence/index.html) shows the same cases beside the 
 them. The report gives each case in full with its hash, and what it shows for and against
 promotion; it weighs nothing, since a person decides.
 
-Across the 60 cases, 57 with a clean run, all 439 clean runs were approved unchanged, so no case
+Across the 66 cases, 57 with a clean run, all 439 clean runs were approved unchanged, so no case
 is held back by a correction. Three current versions have no runs of their own: donor letter
 version 5, expense split version 2 and meeting actions version 3 only declare their free fields,
 which changes nothing an agent sees, so their cases judge the earlier versions' runs again. The
 runs still clean count in those cases as well as in their own versions': 50 under donor letter
-version 5, 57 under expense split version 2 and 41 under meeting actions version 3. Each case
-shows why that isn't yet enough:
+version 5, 57 under expense split version 2 and 41 under meeting actions version 3. Six of the
+nine cases without a clean run are the current agents' on the expense split, the invoice and the
+meeting actions, which rest on their [replays](#replaying-the-captured-cases-with-the-current-agents)
+alone. Each case shows why that isn't yet enough:
 
 - **No person reviewed any of them.** The agreement is the automated reviewer's, against right
   values labeled before the runs, and sits in its own row.
@@ -334,6 +336,43 @@ shows why that isn't yet enough:
   runs move, since they never called the delivery lookup version 2 added. Its five corrections made
   against withdrawn labels are shown and not counted. Gemini 4 Neon's version 1 population has
   no case to read: all 10 of its runs were left unfinished.
+
+## Replaying the captured cases with the current agents
+
+`npm run agent-replays -- --live --tier cheap --providers anthropic,openai` replayed every
+captured case that the current agent fulfillers could see under the current contract versions:
+Claude Haiku 5.5 and GPT-6 Luna, each at fulfiller version 2. Each replay is served the case's
+input and recorded lookup results again, and the automated reviewer `replay` scores its clean
+replays against the case's accepted values, holding the contract's free fields to its checks.
+Invoice version 1's cases are left out before any call: the agent saw different lookups then.
+The passes are committed under [evals/agent/replays/](../evals/agent/replays/), and
+`npm run evidence` builds this table from them; each row is also its population's replay row in
+the [promotion report](../evals/promotion/report.md), never pooled with live runs and left out
+of the headline and the measured chart.
+
+<!-- agent-replays:start -->
+| Contract               | Provider  | Model            | Replayed | Not replayable | Clean | Waiting for a person |  Matched | Lower bound, 95% |
+| ---------------------- | --------- | ---------------- | -------: | -------------: | ----: | -------------------: | -------: | ---------------: |
+| donor_thank_you@5      | anthropic | claude-haiku-5-5 |      119 |              0 |    79 |                    0 | 79 of 79 |            96.3% |
+| donor_thank_you@5      | openai    | gpt-6-luna       |      119 |              0 |    35 |                    0 | 35 of 35 |            91.8% |
+| expense_split@2        | anthropic | claude-haiku-5-5 |       60 |              0 |    57 |                    0 | 57 of 57 |            94.9% |
+| expense_split@2        | openai    | gpt-6-luna       |       60 |              0 |    28 |                    0 | 28 of 28 |            89.9% |
+| invoice_from_po@2      | anthropic | claude-haiku-5-5 |       60 |              0 |    48 |                    0 | 48 of 48 |            93.9% |
+| invoice_from_po@2      | openai    | gpt-6-luna       |       60 |              0 |    48 |                    0 | 48 of 48 |            93.9% |
+| meeting_action_items@3 | anthropic | claude-haiku-5-5 |       60 |              0 |    40 |                    0 | 33 of 40 |            69.6% |
+| meeting_action_items@3 | openai    | gpt-6-luna       |       60 |              0 |    42 |                    0 | 35 of 42 |            71.0% |
+
+The passes cost $1.15: $0.52 for the agents' calls and $0.63 for the judgment's, from the committed spend log.
+<!-- agent-replays:end -->
+
+Every replayed case was replayable. A replay with findings isn't clean, so it isn't scored, as at
+auto it would go to a person. The meeting actions' disagreements are listed in each case: most
+are the quote, where the replay quoted another line of the same exchange, such as the answer
+"Yes, November 9." for the question that set the date. The quote is extracted, so it can't be
+declared free and is held word for word; whether another line will do is a person's call,
+which no review has made yet. One replay added an item the accepted values don't have. Six of the cases these
+passes give the two agents have no live runs at all, so they rest on the replays alone and say
+so: the automated reviewer's agreement on replays is evidence a person reads, not a promotion.
 
 ## Plain code in place of the agent
 

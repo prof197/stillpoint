@@ -1,0 +1,10 @@
+{
+  "1682f4a58f60f40b0edce805ee3e67f112e4da989151f6b31e492a495ea4a9c8": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5"
+  },
+  "28ea1500654701f61ea757d909c5993a0f9418e639c58668055377bc7287c7bb": {
+    "provider": "openai",
+    "model": "gpt-6-luna"
+  }
+}

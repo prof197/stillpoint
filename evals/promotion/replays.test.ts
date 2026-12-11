@@ -9,6 +9,7 @@ import { chooseCases, committedCases, replayAll } from "../agent/replays.ts";
 import { LEDGERS_DIR, RESULTS_FILE, resultsSchema } from "../agent/results.ts";
 import { measuredRows } from "../evidence/measured.ts";
 import { headlineBlock } from "../evidence/readme.ts";
+import { replayBlock } from "../evidence/replays.ts";
 import { gateReportSchema } from "../gates/gates.ts";
 import { loadContracts, readJson } from "../load.ts";
 import { promotionCases } from "./cases.ts";
@@ -71,5 +72,30 @@ describe("the eval ledgers' cases with a replay pass committed", async () => {
     expect(headlineBlock(measuredRows(withReplays), gates)).toBe(
       headlineBlock(measuredRows(without), gates),
     );
+  });
+
+  it("puts the pass's row in outcomes, and its cost from the spend log", () => {
+    const spend = [
+      { at: "2026-12-11T09:00:01Z", runId: "replay-a-1", costUsd: 0.25 },
+      { at: "2026-12-11T09:00:02Z", runId: "judgment-b", costUsd: 0.5 },
+      { at: "2026-12-11T08:00:00Z", runId: "judgment-c", costUsd: 9 },
+      { at: "2026-12-11T08:00:00Z", runId: "run-d", costUsd: 9 },
+      { at: "2026-12-11T10:00:00Z", runId: "run-e", costUsd: 9 },
+      { at: "2026-12-11T10:00:01Z", runId: "judgment-f", costUsd: 9 },
+    ].map((line) => ({
+      ...line,
+      provider: "anthropic" as const,
+      model: "m",
+      inputTokens: 1,
+      outputTokens: 1,
+    }));
+    const block = replayBlock(withReplays, spend);
+    expect(block).toContain(
+      `| expense_split@2 | anthropic | ${agent.config.model} | 60 | 0 | 60 | 0 | 60 of 60 |`,
+    );
+    expect(block).toContain(
+      "The passes cost $0.75: $0.25 for the agents' calls and $0.50 for the judgment's",
+    );
+    expect(replayBlock(without, spend)).toBe("_No replay pass committed yet._");
   });
 });

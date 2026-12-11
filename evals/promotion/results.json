@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-07T13:35:51.507Z",
+  "at": "2026-12-11T15:54:14.218Z",
   "populations": [
     {
       "population": "donor_thank_you@1 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
@@ -341,6 +341,37 @@
       "carryover": "8 clean runs, all live: no earlier version of the contract has runs in this population."
     },
     {
+      "population": "donor_thank_you@5 fulfiller=anthropic_agent@2#1682f4a58f60f40b0edce805ee3e67f112e4da989151f6b31e492a495ea4a9c8",
+      "contract": "donor_thank_you",
+      "version": 5,
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "43d35e05a0002acd3a609fefb5bd921b01df1f36fc52589aaf0c276a8fb1f3bd",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "automated": {
+        "clean": 8,
+        "agreed": 8,
+        "lowerBound": 0.6877
+      },
+      "for": [
+        "Every one of 8 clean runs was approved unchanged by the automated reviewer; agreement is at least 68.8% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.",
+        "Replayed 119 captured cases: 79 of 79 clean replays matched the accepted values, by the automated reviewer, in a row of their own."
+      ],
+      "against": [
+        "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
+        "Auto would settle fields unread (not judged by the automated reviewer: letter).",
+        "1 earlier run moved when judged again under this version: run-20261207T131946221Z-002-anthropic-gift-002.",
+        "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.",
+        "The model answered warmth 3 in all 10 runs, so it tells no work apart: a default to tune."
+      ],
+      "carryover": "0 live and 8 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed."
+    },
+    {
       "population": "donor_thank_you@5 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
       "contract": "donor_thank_you",
       "version": 5,
@@ -368,36 +399,6 @@
         "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet."
       ],
       "carryover": "0 live and 6 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed."
-    },
-    {
-      "population": "donor_thank_you@5 fulfiller=anthropic_agent@2#1682f4a58f60f40b0edce805ee3e67f112e4da989151f6b31e492a495ea4a9c8",
-      "contract": "donor_thank_you",
-      "version": 5,
-      "provider": "anthropic",
-      "model": "claude-haiku-5-5",
-      "finished": 0,
-      "unfinished": 0,
-      "caseHash": "d2881ca718e904871db1428a9e792a458f119a58cefefe754239c77fbf638675",
-      "people": {
-        "clean": 0,
-        "agreed": 0
-      },
-      "automated": {
-        "clean": 8,
-        "agreed": 8,
-        "lowerBound": 0.6877
-      },
-      "for": [
-        "Every one of 8 clean runs was approved unchanged by the automated reviewer; agreement is at least 68.8% at 95% confidence, where 95.0% takes 59 clean runs, all agreed."
-      ],
-      "against": [
-        "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
-        "Auto would settle fields unread (not judged by the automated reviewer: letter).",
-        "1 earlier run moved when judged again under this version: run-20261207T131946221Z-002-anthropic-gift-002.",
-        "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet.",
-        "The model answered warmth 3 in all 10 runs, so it tells no work apart: a default to tune."
-      ],
-      "carryover": "0 live and 8 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed."
     },
     {
       "population": "donor_thank_you@5 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
@@ -570,6 +571,36 @@
       "carryover": "0 live and 8 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed."
     },
     {
+      "population": "donor_thank_you@5 fulfiller=openai_agent@2#28ea1500654701f61ea757d909c5993a0f9418e639c58668055377bc7287c7bb",
+      "contract": "donor_thank_you",
+      "version": 5,
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "9e80dc48fad3c4c330ba9b25f1cb75ac80de1743ed01413221afe20abc5dfc2c",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "automated": {
+        "clean": 1,
+        "agreed": 1,
+        "lowerBound": 0.05
+      },
+      "for": [
+        "Every one of 1 clean runs was approved unchanged by the automated reviewer; agreement is at least 5.0% at 95% confidence, where 95.0% takes 59 clean runs, all agreed.",
+        "Replayed 119 captured cases: 35 of 35 clean replays matched the accepted values, by the automated reviewer, in a row of their own."
+      ],
+      "against": [
+        "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
+        "Auto would settle fields unread (not judged by the automated reviewer: letter).",
+        "7 earlier runs moved when judged again under this version: run-20261207T131946221Z-011-openai-gift-001, run-20261207T131946221Z-014-openai-gift-004, run-20261207T131946221Z-015-openai-gift-005, run-20261207T131946221Z-016-openai-gift-006, run-20261207T131946221Z-017-openai-gift-007, run-20261207T131946221Z-019-openai-gift-009, run-20261207T131946221Z-020-openai-gift-010.",
+        "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet."
+      ],
+      "carryover": "0 live and 1 replayed clean run. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed."
+    },
+    {
       "population": "donor_thank_you@5 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
       "contract": "donor_thank_you",
       "version": 5,
@@ -597,35 +628,6 @@
         "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet."
       ],
       "carryover": "0 live and 1 replayed clean run. Replayed runs ran under version 1 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed."
-    },
-    {
-      "population": "donor_thank_you@5 fulfiller=openai_agent@2#28ea1500654701f61ea757d909c5993a0f9418e639c58668055377bc7287c7bb",
-      "contract": "donor_thank_you",
-      "version": 5,
-      "provider": "openai",
-      "model": "gpt-6-luna",
-      "finished": 0,
-      "unfinished": 0,
-      "caseHash": "4792cf0596ae7e4537919413d04c188429eb0adf6cd62d0055618cb6e10a589d",
-      "people": {
-        "clean": 0,
-        "agreed": 0
-      },
-      "automated": {
-        "clean": 1,
-        "agreed": 1,
-        "lowerBound": 0.05
-      },
-      "for": [
-        "Every one of 1 clean runs was approved unchanged by the automated reviewer; agreement is at least 5.0% at 95% confidence, where 95.0% takes 59 clean runs, all agreed."
-      ],
-      "against": [
-        "No person reviewed a clean run: the agreement is the automated reviewer's alone, against right values labeled before the runs, and never pooled with a person's.",
-        "Auto would settle fields unread (not judged by the automated reviewer: letter).",
-        "7 earlier runs moved when judged again under this version: run-20261207T131946221Z-011-openai-gift-001, run-20261207T131946221Z-014-openai-gift-004, run-20261207T131946221Z-015-openai-gift-005, run-20261207T131946221Z-016-openai-gift-006, run-20261207T131946221Z-017-openai-gift-007, run-20261207T131946221Z-019-openai-gift-009, run-20261207T131946221Z-020-openai-gift-010.",
-        "The judgment's agreement with people is unmeasured: no review or blind label has answered its questions yet."
-      ],
-      "carryover": "0 live and 1 replayed clean run. Replayed runs ran under version 2 and were judged again under version 5; they count because the agent saw the same contract: only checks or code changed."
     },
     {
       "population": "donor_thank_you@5 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
@@ -848,6 +850,25 @@
       "carryover": "10 clean runs, all live: no earlier version of the contract has runs in this population."
     },
     {
+      "population": "expense_split@2 fulfiller=anthropic_agent@2#1682f4a58f60f40b0edce805ee3e67f112e4da989151f6b31e492a495ea4a9c8",
+      "contract": "expense_split",
+      "version": 2,
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "a3e15e9de2af3625dabcfd3e2f4f43f8b550ba18cec8729905f7b873362b4fcd",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "for": [
+        "Replayed 60 captured cases: 57 of 57 clean replays matched the accepted values, by the automated reviewer, in a row of their own."
+      ],
+      "against": ["No person reviewed a clean run, so there's no agreement to read."],
+      "carryover": "0 clean runs, all live: no earlier version of the contract has runs in this population."
+    },
+    {
       "population": "expense_split@2 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
       "contract": "expense_split",
       "version": 2,
@@ -954,6 +975,25 @@
         "Auto would settle fields unread (not judged by the automated reviewer: transfers)."
       ],
       "carryover": "0 live and 10 replayed clean runs. Replayed runs ran under version 1 and were judged again under version 2; they count because the agent saw the same contract: only checks or code changed."
+    },
+    {
+      "population": "expense_split@2 fulfiller=openai_agent@2#28ea1500654701f61ea757d909c5993a0f9418e639c58668055377bc7287c7bb",
+      "contract": "expense_split",
+      "version": 2,
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "ead98456fa71725dd65316ed57c4f664dd1eb7e1568977cf3f0f42bdd304d306",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "for": [
+        "Replayed 60 captured cases: 28 of 28 clean replays matched the accepted values, by the automated reviewer, in a row of their own."
+      ],
+      "against": ["No person reviewed a clean run, so there's no agreement to read."],
+      "carryover": "0 clean runs, all live: no earlier version of the contract has runs in this population."
     },
     {
       "population": "expense_split@2 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",
@@ -1195,6 +1235,25 @@
       "carryover": "8 clean runs, all live. Version 1's runs don't count: the agent saw a different contract (its fields, descriptions or lookups changed), so they're shown beside, never pooled; replay moved 8 of its 10 reviewed runs."
     },
     {
+      "population": "invoice_from_po@2 fulfiller=anthropic_agent@2#1682f4a58f60f40b0edce805ee3e67f112e4da989151f6b31e492a495ea4a9c8",
+      "contract": "invoice_from_po",
+      "version": 2,
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "f8e78381cb6bbb80a7d2ded0a814814bafbdab4e71add2daeacc8d42f514d437",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "for": [
+        "Replayed 60 captured cases: 48 of 48 clean replays matched the accepted values, by the automated reviewer, in a row of their own."
+      ],
+      "against": ["No person reviewed a clean run, so there's no agreement to read."],
+      "carryover": "0 clean runs, all live: no earlier version of the contract has runs in this population."
+    },
+    {
       "population": "invoice_from_po@2 fulfiller=anthropic_agent@1#452d7bb8a3f6ac5bb2d4a90b5abef15aff19921710946a36709b01848f82ebc0",
       "contract": "invoice_from_po",
       "version": 2,
@@ -1305,6 +1364,25 @@
         "invoice_from_po@1 is shown beside, never pooled, because the agent's view changed since that version: 6 of 6 clean runs agreed there; judged again under this version, 7 of its reviewed runs move."
       ],
       "carryover": "8 clean runs, all live. Version 1's runs don't count: the agent saw a different contract (its fields, descriptions or lookups changed), so they're shown beside, never pooled; replay moved 7 of its 10 reviewed runs."
+    },
+    {
+      "population": "invoice_from_po@2 fulfiller=openai_agent@2#28ea1500654701f61ea757d909c5993a0f9418e639c58668055377bc7287c7bb",
+      "contract": "invoice_from_po",
+      "version": 2,
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "e0d876e35294faf29fdceaaeedaf136c50ed89347d70c7b92a0fde7f090a58c6",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "for": [
+        "Replayed 60 captured cases: 48 of 48 clean replays matched the accepted values, by the automated reviewer, in a row of their own."
+      ],
+      "against": ["No person reviewed a clean run, so there's no agreement to read."],
+      "carryover": "0 clean runs, all live: no earlier version of the contract has runs in this population."
     },
     {
       "population": "invoice_from_po@2 fulfiller=openai_agent@1#1f780a2c10de3ea4e84f19aad2f990df8d267f3601892f3885fd220f5b3bc4f6",
@@ -1497,6 +1575,26 @@
       "carryover": "7 clean runs, all live: no earlier version of the contract has runs in this population."
     },
     {
+      "population": "meeting_action_items@3 fulfiller=anthropic_agent@2#1682f4a58f60f40b0edce805ee3e67f112e4da989151f6b31e492a495ea4a9c8",
+      "contract": "meeting_action_items",
+      "version": 3,
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "5f3923f325ebe03954b1e0eff4e10d33261e075b3cf70a9c8828b27a9095f1e5",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "for": [],
+      "against": [
+        "No person reviewed a clean run, so there's no agreement to read.",
+        "Replayed 60 captured cases: 33 of 40 clean replays matched the accepted values, by the automated reviewer, in a row of their own; 7 differed (items 7)."
+      ],
+      "carryover": "0 clean runs, all live: no earlier version of the contract has runs in this population."
+    },
+    {
       "population": "meeting_action_items@3 fulfiller=anthropic_agent@1#d8e3775afd714a574627ecefd43387f550c7b348237a4a949c0f604f3546a1b3",
       "contract": "meeting_action_items",
       "version": 3,
@@ -1603,6 +1701,26 @@
         "Auto would settle fields unread (not judged by the automated reviewer: items.quote, items.task)."
       ],
       "carryover": "0 live and 7 replayed clean runs. Replayed runs ran under version 2 and were judged again under version 3; they count because the agent saw the same contract: only checks or code changed."
+    },
+    {
+      "population": "meeting_action_items@3 fulfiller=openai_agent@2#28ea1500654701f61ea757d909c5993a0f9418e639c58668055377bc7287c7bb",
+      "contract": "meeting_action_items",
+      "version": 3,
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "finished": 0,
+      "unfinished": 0,
+      "caseHash": "e65fbe4d21390fdbe003520828cdeb4528d172323c031c417288420f9df130de",
+      "people": {
+        "clean": 0,
+        "agreed": 0
+      },
+      "for": [],
+      "against": [
+        "No person reviewed a clean run, so there's no agreement to read.",
+        "Replayed 60 captured cases: 35 of 42 clean replays matched the accepted values, by the automated reviewer, in a row of their own; 7 differed (items 7)."
+      ],
+      "carryover": "0 clean runs, all live: no earlier version of the contract has runs in this population."
     },
     {
       "population": "meeting_action_items@3 fulfiller=openai_agent@1#1cbb2d53fe16f0a0a0976f26de85ff30034c26db2d21f9c97fe734aae75bb87a",

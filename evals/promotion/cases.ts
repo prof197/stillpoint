@@ -255,6 +255,18 @@ export function readCase(
     ];
     cons.push(`Auto would settle fields unread (${parts.join("; ")}).`);
   }
+  const replay = shown.replay;
+  if (replay !== undefined) {
+    // Its own row: what the replays agreed on bears beside the live runs, never added to them.
+    const scored = replay.clean - replay.waiting;
+    const sentence = `Replayed ${replay.replayed} captured cases: ${replay.agreed} of ${scored} clean replays matched the accepted values, by the automated reviewer, in a row of their own`;
+    if (scored > 0 && replay.disagreed.length === 0) pros.push(`${sentence}.`);
+    else {
+      cons.push(
+        `${sentence}${replay.disagreed.length === 0 ? "" : `; ${replay.disagreed.length} differed (${replayFields(replay.disagreed)})`}.`,
+      );
+    }
+  }
   if (shown.moved.length > 0) {
     cons.push(
       `${count(shown.moved.length, "earlier run", "earlier runs")} moved when judged again under this version: ${shown.moved.map((run) => run.runId).join(", ")}.`,
@@ -354,6 +366,14 @@ function readJudgment(shown: PromotionCase, pros: string[], cons: string[]): voi
       `The model answered ${entry.question} ${formatAnswer(entry.answer)} in all ${entry.runs} runs, so it tells no work apart: a default to tune.`,
     );
   }
+}
+
+function replayFields(disagreed: NonNullable<PromotionCase["replay"]>["disagreed"]): string {
+  const counts = new Map<string, number>();
+  for (const run of disagreed) {
+    for (const field of run.fields) counts.set(field, (counts.get(field) ?? 0) + 1);
+  }
+  return [...counts].map(([field, count]) => `${field} ${count}`).join(", ");
 }
 
 function rowOf(row: AgreementRow | undefined): z.output<typeof rowSchema> {
