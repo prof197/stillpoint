@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -90,6 +90,8 @@ function noLedger(): never {
 }
 
 const RULES = "export const limit = 100;\n";
+// A fulfiller's own module: one defined beside a contract would share its fingerprint.
+const BOT = 'export const model = "model-a";\n';
 
 describe("stillpoint check", () => {
   it("fails on entries the lockfile lacks, and --write records them, sorted", async () => {
@@ -98,7 +100,7 @@ describe("stillpoint check", () => {
     const modules = {
       "rules.ts": {
         order: contract("order_total", 1, src),
-        filler: fulfiller("order_bot", 2, src),
+        filler: fulfiller("order_bot", 2, ws.source("bot.ts", BOT)),
       },
     };
 
@@ -223,7 +225,7 @@ describe("stillpoint check", () => {
 
     const clash = await check(
       {
-        "a.ts": { order, bot: fulfiller("order_total", 1, src) },
+        "a.ts": { order, bot: fulfiller("order_total", 1, ws.source("bot.ts", BOT)) },
         "b.ts": { other: contract("order_total", 1, src), again: contract("order_total", 1, src) },
       },
       ws.lock,
@@ -450,6 +452,44 @@ describe("stillpoint check", () => {
     expect(after.contracts.order_total.version).toBe(2);
   });
 
+  it("refuses a contract and a fulfiller defined in one module, with or without --write", async () => {
+    const ws = workspace();
+    const src = ws.source("step.ts", RULES);
+    const modules = {
+      "step.ts": { order: contract("order_total", 1, src), bot: fulfiller("order_bot", 1, src) },
+    };
+    const why = `fulfiller "order_bot" (step.ts#bot) is defined in the module of contract "order_total" (step.ts#order): a change to either would raise both versions, so keep them in separate files`;
+    expect((await check(modules, ws.lock, true)).problems).toEqual([why]);
+    expect((await check(modules, ws.lock)).problems).toEqual([why]);
+    // Neither was recorded, so moving them apart needs no new version.
+    const lock = JSON.parse(readFileSync(ws.lock, "utf8"));
+    expect([lock.contracts, lock.fulfillers]).toEqual([{}, {}]);
+
+    // The same module by another URL, or through a link, is still one module.
+    const linked = join(ws.root, "linked.ts");
+    symlinkSync(join(ws.root, "step.ts"), linked);
+    const viaLink = await check(
+      {
+        "step.ts": { order: contract("order_total", 1, `${src}?v=1`) },
+        "linked.ts": { bot: fulfiller("order_bot", 1, pathToFileURL(linked).href) },
+      },
+      ws.lock,
+    );
+    expect(viaLink.problems).toEqual([
+      expect.stringMatching(
+        /^fulfiller "order_bot" \(linked\.ts#bot\) is defined in the module of contract "order_total"/,
+      ),
+    ]);
+
+    // Apart, each is fingerprinted on its own.
+    const apart = {
+      "step.ts": { order: contract("order_total", 1, src) },
+      "bot.ts": { bot: fulfiller("order_bot", 1, ws.source("bot.ts", BOT)) },
+    };
+    expect((await check(apart, ws.lock, true)).problems).toEqual([]);
+    expect((await check(apart, ws.lock)).problems).toEqual([]);
+  });
+
   it("imports the modules it's given by path", async () => {
     const ws = workspace();
     ws.source(
@@ -489,8 +529,9 @@ describe("stillpoint check --rehash", () => {
   it("is what a parser mismatch asks for, and rewrites every fingerprint when no source moved", async () => {
     const ws = workspace();
     const src = ws.source("rules.ts", RULES);
+    const bot = ws.source("bot.ts", BOT);
     const modules = {
-      "rules.ts": { order: contract("order_total", 2, src), bot: fulfiller("order_bot", 1, src) },
+      "rules.ts": { order: contract("order_total", 2, src), bot: fulfiller("order_bot", 1, bot) },
     };
     await check(modules, ws.lock, true);
     const fresh = readFileSync(ws.lock, "utf8");
@@ -516,7 +557,7 @@ describe("stillpoint check --rehash", () => {
     const modules = {
       "rules.ts": {
         order: contract("order_total", 1, rules),
-        bot: fulfiller("order_bot", 1, rules),
+        bot: fulfiller("order_bot", 1, ws.source("bot.ts", BOT)),
       },
       "other.ts": { refund: contract("refund", 1, other) },
     };
@@ -525,6 +566,7 @@ describe("stillpoint check --rehash", () => {
 
     // Even a comment counts: with the old parser gone, nothing can show it changed no code.
     ws.source("rules.ts", `// A note.\n${RULES}`);
+    ws.source("bot.ts", `// A note.\n${BOT}`);
     const { problems } = await check(modules, ws.lock, false, true);
     expect(problems).toEqual([
       `refusing to rehash: the source of contract "order_total", fulfiller "order_bot" changed since ${ws.lock} was written; with the old parser installed, commit that change with stillpoint check --write first, then upgrade in a commit of its own, with no rule changes`,
@@ -540,7 +582,7 @@ describe("stillpoint check --rehash", () => {
     const aged = age(ws.lock);
 
     const added = await check(
-      { "rules.ts": { order, bot: fulfiller("order_bot", 1, src) } },
+      { "rules.ts": { order, bot: fulfiller("order_bot", 1, ws.source("bot.ts", BOT)) } },
       ws.lock,
       false,
       true,
@@ -650,7 +692,9 @@ describe("stillpoint check --since", () => {
     const order = contract("order_total", 1, src);
     await check({ "rules.ts": { order } }, ws.lock, true);
     const text = readFileSync(ws.lock, "utf8");
-    const modules = { "rules.ts": { order, bot: fulfiller("order_bot", 1, src) } };
+    const modules = {
+      "rules.ts": { order, bot: fulfiller("order_bot", 1, ws.source("bot.ts", BOT)) },
+    };
     await check(modules, ws.lock, true);
 
     const upgraded = await check(modules, ws.lock, false, false, {

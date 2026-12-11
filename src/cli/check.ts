@@ -130,6 +130,45 @@ export async function collect(
   return { declared: [...byName.values()].map((entry) => entry.declared), problems };
 }
 
+/**
+ * Fulfillers defined in a contract's module, one problem each, and the entries of those modules.
+ * Each fingerprint covers its module whole, so a change to either would raise both versions,
+ * starting a new population for a fulfiller whose code didn't change, or for a contract whose
+ * rules didn't.
+ */
+export function sharedModules(declared: readonly Declared[]): {
+  readonly problems: string[];
+  readonly shared: ReadonlySet<Declared>;
+} {
+  const contracts = new Map<string, Declared[]>();
+  for (const entry of declared) {
+    if (entry.kind !== "contract") continue;
+    const module = moduleOf(entry.source);
+    contracts.set(module, [...(contracts.get(module) ?? []), entry]);
+  }
+  const problems: string[] = [];
+  const shared = new Set<Declared>();
+  for (const entry of declared) {
+    if (entry.kind !== "fulfiller") continue;
+    for (const contract of contracts.get(moduleOf(entry.source)) ?? []) {
+      problems.push(
+        `fulfiller "${entry.name}" (${entry.where}) is defined in the module of contract "${contract.name}" (${contract.where}): a change to either would raise both versions, so keep them in separate files`,
+      );
+      shared.add(entry).add(contract);
+    }
+  }
+  return { problems, shared };
+}
+
+/** The file a source URL names, through any link, or the URL as given when it names none. */
+function moduleOf(source: string): string {
+  try {
+    return realpathSync(fileURLToPath(source));
+  } catch {
+    return source;
+  }
+}
+
 /** Each judgment question's gaps, as `question "id" lacks …`. */
 function judgmentGaps(contract: AnyContract): string[] {
   return Object.entries(contract.judgment?.questions ?? {}).flatMap(([id, question]) => {
@@ -489,11 +528,15 @@ export async function runCheck(options: {
       checked: [],
     };
   }
-  const { declared, problems } = await collect(options.modules, options.importModule);
-  if (declared.length === 0 && problems.length === 0) {
+  const collected = await collect(options.modules, options.importModule);
+  const { problems } = collected;
+  if (collected.declared.length === 0 && problems.length === 0) {
     problems.push(`${options.modules.join(", ")} export no contracts or fulfillers`);
   }
-  const entries = measure(declared);
+  // Left unrecorded, so moving them apart later records each as new, with no version to raise.
+  const { problems: sharing, shared } = sharedModules(collected.declared);
+  problems.push(...sharing);
+  const entries = measure(collected.declared.filter((entry) => !shared.has(entry)));
   const lock = readLockfile(options.lock);
   const installed = installedParser();
   const result = options.rehash
