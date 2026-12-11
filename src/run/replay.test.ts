@@ -6,6 +6,7 @@ import { createLoop } from "../loop/index.ts";
 import {
   type FulfillContext,
   NO_RECORDED_ANSWERS,
+  replayAgain,
   replayCase,
   run,
   type ScriptStep,
@@ -324,5 +325,142 @@ describe("replayCase on a contract with a judgment", () => {
     expect(replay.judged).toBe(false);
     expect(replay.judgmentError).toBe(NO_RECORDED_ANSWERS);
     expect(replay.findings).toEqual([]);
+  });
+});
+
+describe("replayAgain under a later version", () => {
+  // Version 2 adds a field and a lookup, and reads the input with a default it lacked.
+  const findStock = lookup({
+    name: "find_stock",
+    description: "How many of an item are on hand.",
+    input: z.object({ id: z.string() }),
+    output: z.object({ onHand: z.number().int() }),
+    run: () => {
+      liveCalls += 1;
+      return { onHand: 4 };
+    },
+  });
+  const itemNoteV2 = defineContract({
+    name: "item_note",
+    version: 2,
+    source: import.meta.url,
+    description: itemNote.description,
+    input: z.object({ itemId: z.string(), currency: z.string().default("USD") }),
+    lookups: [findItem, findStock],
+    fields: { ...itemNote.fields, tone: derived(z.enum(["plain", "warm"]).optional()) },
+    checks: [
+      {
+        id: "note_names_label",
+        severity: "blocker",
+        covers: ["label", "note"],
+        run: (v) => (v.note.includes(v.label) ? [] : [{ path: "note", message: "Name the item." }]),
+      },
+    ],
+  });
+  type ItemInputV2 = z.output<typeof itemNoteV2.input>;
+
+  const warm = scriptedFulfiller<ItemInputV2>({
+    name: "warm_note",
+    steps: [
+      async (context) => {
+        const offer = await noteFor(context as unknown as FulfillContext<ItemInput>);
+        return { ...offer, values: { ...offer.values, tone: "warm" } };
+      },
+    ],
+  });
+
+  it("fills an earlier version's case under this one, from what the case recorded", async () => {
+    const labeled = await labeledCase("item-001");
+    const seen: unknown[] = [];
+    const watching = scriptedFulfiller<ItemInputV2>({
+      name: "watching",
+      steps: [
+        (context) => {
+          seen.push(context.input);
+          return warm.fulfill(context);
+        },
+      ],
+    });
+    liveCalls = 0;
+    const replay = await replayAgain(itemNoteV2, labeled, watching, { label: "nightly" });
+
+    expect(liveCalls).toBe(0);
+    expect(replay.error).toBeUndefined();
+    expect(replay.unserved).toBeUndefined();
+    // The input is parsed by version 2's schema, its default filled in.
+    expect(seen).toEqual([{ itemId: "item-001", currency: "USD" }]);
+    expect(replay.events[0]).toMatchObject({
+      type: "run_started",
+      at: labeled.startedAt,
+      contract: { name: "item_note", version: 2 },
+      label: "nightly",
+    });
+    expect(replay.draft?.values).toEqual({ ...labeled.acceptedValues, tone: "warm" });
+  });
+
+  it("names a call the case never made, a lookup it never called included", async () => {
+    const labeled = await labeledCase("item-001");
+    const stocked = scriptedFulfiller<ItemInputV2>({
+      name: "stocked",
+      steps: [
+        async (context) => {
+          await context.lookup("find_stock", { id: context.input.itemId }).catch(() => undefined);
+          return warm.fulfill(context);
+        },
+      ],
+    });
+    liveCalls = 0;
+    const replay = await replayAgain(itemNoteV2, labeled, stocked);
+    expect(liveCalls).toBe(0);
+    // The fulfiller went on without it, but what it offered rests on a call replay couldn't serve.
+    expect(replay.draft).toBeDefined();
+    expect(replay.unserved).toMatch(/never called find_stock with \{"id":"item-001"\}/);
+  });
+
+  it("refuses a case of a later version or another contract", async () => {
+    const labeled = await labeledCase("item-001");
+    await expect(
+      replayAgain(itemNote, { ...labeled, contract: { name: "item_note", version: 2 } }, plain),
+    ).rejects.toThrow(/fills item_note version 2, not item_note version 1 or earlier/);
+    await expect(
+      replayAgain(itemNote, { ...labeled, contract: { name: "other", version: 1 } }, plain),
+    ).rejects.toThrow(/fills other version 1/);
+  });
+});
+
+describe("replayAgain on a contract with a judgment", () => {
+  const friendly = defineContract({
+    ...itemNote,
+    name: "friendly_note",
+    judgment: {
+      model: { provider: "synthetic", id: "judge-1" },
+      questions: {
+        friendly: { ask: "Does the note read friendly?", covers: ["note"], answer: z.boolean() },
+      },
+      judge: () => [],
+    },
+  });
+
+  it("asks the source given only for a request the recorded answers lack", async () => {
+    const labeled = {
+      ...(await labeledCase("item-001")),
+      contract: { name: "friendly_note", version: 1 },
+    };
+    const asked: string[] = [];
+    const source = async (request: { key: string }) => {
+      asked.push(request.key);
+      return { ok: true as const, answers: { friendly: true }, cached: false, costUsd: 0.01 };
+    };
+    const live = await replayAgain(friendly, labeled, plain, { judgment: source });
+    expect(live.judged).toBe(true);
+    expect(asked).toHaveLength(1);
+
+    const [key = ""] = asked;
+    const recorded = await replayAgain(friendly, labeled, plain, {
+      answers: (k) => (k === key ? { friendly: true } : undefined),
+      judgment: source,
+    });
+    expect(recorded.judged).toBe(true);
+    expect(asked).toHaveLength(1);
   });
 });

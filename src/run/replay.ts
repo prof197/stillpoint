@@ -23,9 +23,20 @@ export interface ReplayOptions {
   /**
    * The judgment's recorded answers by request key: from the ledger's judged events or a
    * committed cache. A request with none fails the judgment, as a miss in a cache with live
-   * judgment off does; replay never calls a model.
+   * judgment off does, unless `judgment` answers it.
    */
   readonly answers?: (key: string) => Readonly<Record<string, unknown>> | undefined;
+  /**
+   * Where a request the recorded answers lack goes: a model behind a cache and a spending
+   * limit, say. Without one, replay never calls a model.
+   */
+  readonly judgment?: JudgmentSource;
+}
+
+/** How a case is replayed under a version of its contract, the same one or a later one. */
+export interface ReplayAgainOptions extends ReplayOptions {
+  /** The label the fulfiller's runs carry, recorded on the replayed run. */
+  readonly label?: string;
 }
 
 /** A labeled case filled again by a fulfiller, offline, in a ledger of its own. */
@@ -53,13 +64,9 @@ export const NO_RECORDED_ANSWERS =
   "No recorded answers for this request, and replay never calls a model";
 
 /**
- * Fills a labeled case again with any fulfiller, offline: the fulfiller gets the case's input,
- * and each lookup serves the results the case recorded for the same lookup and arguments again,
- * so every fulfiller sees what the agent saw. Arguments are parsed by the lookup's schema and
- * compared as canonical JSON. Calls with the same arguments get the case's results in the order
- * it made them, the last again once they run out, so a recorded failure fails again. A call the
- * case never made fails like any failed lookup, and is recorded so. The run starts when the case
- * did, so checks that read the start see the same instant.
+ * Fills a labeled case again with any fulfiller, offline, under the version of its contract it
+ * ran under (see `replayAgain`). A case of another version is refused: `replayAgain` replays one
+ * under a later version.
  *
  * A case filled from upstream runs isn't replayed yet: the loop can't start a run from them, and
  * a run started on the filled input alone would have no upstream sources to cite.
@@ -80,24 +87,62 @@ export async function replayCase(
   if (labeled.upstream !== undefined) {
     throw new Error(`${named} was filled from upstream runs, which replay can't start a run from`);
   }
+  const { unserved: _, ...replay } = await replayAgain(contract, labeled, fulfiller, options);
+  return replay;
+}
+
+/** A replay, with the first lookup call it made that the case never recorded. */
+export interface ReplayAttempt extends Replay {
+  /** Why the fulfiller's first call the case can't serve failed: replay has no result for it. */
+  readonly unserved?: string;
+}
+
+/**
+ * Fills a labeled case again with any fulfiller, offline, under the version of its contract it
+ * ran under or a later one, in a ledger of its own: the fulfiller gets the case's input, parsed
+ * by this version's input schema, and each lookup serves the results the case recorded for the
+ * same lookup and arguments again, so every fulfiller sees what the agent saw. Arguments are
+ * parsed by this version's lookup schema and compared as canonical JSON. Calls with the same
+ * arguments get the case's results in the order it made them, the last again once they run out,
+ * so a recorded failure fails again. A call the case never made fails like any failed lookup,
+ * is recorded so, and is named in `unserved`. The run starts when the case did, so checks that
+ * read the start see the same instant.
+ */
+export async function replayAgain(
+  contract: AnyContract,
+  labeled: LabeledCase,
+  fulfiller: AnyFulfiller,
+  options: ReplayAgainOptions = {},
+): Promise<ReplayAttempt> {
+  if (!isContract(contract)) throw new Error("replay needs a contract made by defineContract.");
+  const named = `Case ${labeled.runId}.${labeled.reviewSeq}`;
+  if (labeled.contract.name !== contract.name || labeled.contract.version > contract.version) {
+    throw new Error(
+      `${named} fills ${labeled.contract.name} version ${labeled.contract.version}, not ${contract.name} version ${contract.version} or earlier`,
+    );
+  }
 
   const ledger = new MemoryLedger();
+  const unserved: string[] = [];
   const replayed = defineContract({
     ...contract,
-    lookups: contract.lookups.map((declared) => servedAgain(declared, labeled)),
+    lookups: contract.lookups.map((declared) =>
+      servedAgain(declared, labeled, (why) => unserved.push(why)),
+    ),
   });
   const api = createLoop({
     ledger,
     contracts: [replayed],
     now: () => labeled.startedAt,
     newRunId: () => `replay-${labeled.runId}-${labeled.reviewSeq}`,
-    ...(contract.judgment === undefined ? {} : { judgment: recordedAnswers(options) }),
+    ...(contract.judgment === undefined ? {} : { judgment: answering(options) }),
   });
 
   let runId: string | undefined;
   let error: string | undefined;
   try {
-    runId = (await run(replayed, labeled.input, fulfiller, { api })).runId;
+    const label = options.label === undefined ? {} : { label: options.label };
+    runId = (await run(replayed, labeled.input, fulfiller, { api, ...label })).runId;
   } catch (cause) {
     if (cause instanceof RunAttemptError) runId = cause.runId;
     const why = cause instanceof RunAttemptError ? cause.cause : cause;
@@ -114,6 +159,7 @@ export async function replayCase(
   // nothing was offered after that submit.
   const judged = submit !== undefined && submit.offerSeq === offer?.seq ? submit : undefined;
   const judgmentError = judged?.reasons.find((reason) => reason.kind === "judgment_failed");
+  const [firstUnserved] = unserved;
   return {
     ...(runId === undefined ? {} : { runId }),
     events,
@@ -122,11 +168,19 @@ export async function replayCase(
     judged: judged?.judgment !== undefined,
     ...(judgmentError === undefined ? {} : { judgmentError: judgmentError.error }),
     ...(error === undefined ? {} : { error }),
+    ...(firstUnserved === undefined ? {} : { unserved: firstUnserved }),
   };
 }
 
-/** A lookup that serves the case's recorded results for its calls, and calls nothing. */
-function servedAgain(declared: AnyLookup, labeled: LabeledCase): AnyLookup {
+/**
+ * A lookup that serves the case's recorded results for its calls, and calls nothing. A call the
+ * case never made is told to `missed` before it fails.
+ */
+function servedAgain(
+  declared: AnyLookup,
+  labeled: LabeledCase,
+  missed: (why: string) => void,
+): AnyLookup {
   const byArgs = new Map<string, LabeledCase["lookups"][number]["result"][]>();
   for (const call of labeled.lookups) {
     if (call.lookup !== declared.name) continue;
@@ -143,9 +197,9 @@ function servedAgain(declared: AnyLookup, labeled: LabeledCase): AnyLookup {
       const key = canonicalJson(args);
       const results = byArgs.get(key);
       if (results === undefined) {
-        throw new Error(
-          `The case never called ${declared.name} with ${key}, so replay has no result to serve`,
-        );
+        const why = `The case never called ${declared.name} with ${key}, so replay has no result to serve`;
+        missed(why);
+        throw new Error(why);
       }
       const index = Math.min(served.get(key) ?? 0, results.length - 1);
       served.set(key, index + 1);
@@ -157,11 +211,15 @@ function servedAgain(declared: AnyLookup, labeled: LabeledCase): AnyLookup {
   });
 }
 
-function recordedAnswers(options: ReplayOptions): JudgmentSource {
+/**
+ * Answers from the recorded ones first, then from the source given; a request neither answers
+ * fails the judgment, which leaves the replay unjudged rather than calling a model unasked.
+ */
+function answering(options: ReplayOptions): JudgmentSource {
   return async (request) => {
     const answers = options.answers?.(request.key);
-    return answers === undefined
-      ? { ok: false, error: NO_RECORDED_ANSWERS, costUsd: 0 }
-      : { ok: true, answers, cached: true, costUsd: 0 };
+    if (answers !== undefined) return { ok: true, answers, cached: true, costUsd: 0 };
+    if (options.judgment !== undefined) return options.judgment(request);
+    return { ok: false, error: NO_RECORDED_ANSWERS, costUsd: 0 };
   };
 }

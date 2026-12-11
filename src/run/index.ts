@@ -18,7 +18,10 @@ export type { Readers } from "./read.ts";
 export {
   NO_RECORDED_ANSWERS,
   type Replay,
+  type ReplayAgainOptions,
+  type ReplayAttempt,
   type ReplayOptions,
+  replayAgain,
   replayCase,
 } from "./replay.ts";
 export { type ResumeOptions, resume } from "./resume.ts";
