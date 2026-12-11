@@ -3,10 +3,10 @@ import type { Handlers } from "../handlers.ts";
 import { DEFAULT_ANSWERS } from "../judged.ts";
 
 const POPULATION =
-  "The live population whose fulfiller replays, as stats and review list print it.";
+  "The live population whose fulfiller replays, as stats and review list print it. Leave it out for a version with no runs yet: it's worked out from --contracts and --fulfiller, and printed.";
 
 /**
- * `replay <population>` fills a population's captured cases again with its fulfiller, under its
+ * `replay [population]` fills a population's captured cases again with its fulfiller, under its
  * contract's version, and records the replays apart from live runs; `replay waiting` lists the
  * replays with fields only a person can judge, and `replay judge` records that person's call.
  */
@@ -37,13 +37,14 @@ export function registerReplay(program: Command, handlers: Handlers): void {
         handlers.replayJudge({ runId, ...options }),
     );
 
-  // `replay <population>` runs this default subcommand, so waiting and judge stay subcommands;
-  // its help is printed under replay's, as promote's is, since a hidden command has no listing.
+  // `replay [population]` runs this default subcommand, so waiting and judge stay subcommands.
+  // Replay's help is this command's, with the two subcommands listed under it: one usage line,
+  // since a hidden command has no listing of its own.
   const run = replay
     .command("run", { isDefault: true, hidden: true })
     .description("Replay a population's captured cases through its fulfiller.")
-    .configureHelp({ commandUsage: () => "stillpoint replay [options] <population>" })
-    .argument("<population>", POPULATION)
+    .configureHelp({ commandUsage: () => "stillpoint replay [options] [population]" })
+    .argument("[population]", POPULATION)
     .requiredOption(
       "--fulfiller <module>",
       "The module that exports the population's fulfiller, at the version and config it ran.",
@@ -79,7 +80,7 @@ export function registerReplay(program: Command, handlers: Handlers): void {
     .option("--db <path>", "The ledger file.", "stillpoint.db")
     .action(
       (
-        population: string,
+        population: string | undefined,
         options: {
           fulfiller: string;
           contracts: string[];
@@ -91,7 +92,23 @@ export function registerReplay(program: Command, handlers: Handlers): void {
           by?: string;
           db: string;
         },
-      ) => handlers.replay({ population, ...options }),
+      ) => handlers.replay({ ...(population === undefined ? {} : { population }), ...options }),
     );
-  replay.addHelpText("after", () => `\n${run.helpInformation().trimEnd()}`);
+  replay.configureHelp({
+    formatHelp: (command, helper) => {
+      const width = helper.padWidth(command, helper);
+      const listed = helper
+        .visibleCommands(command)
+        .filter((each) => each.name() !== "help")
+        .map((each) =>
+          helper.formatItem(
+            helper.subcommandTerm(each),
+            width,
+            helper.subcommandDescription(each),
+            helper,
+          ),
+        );
+      return `${run.helpInformation().trimEnd()}\n\nCommands:\n${listed.join("\n")}\n`;
+    },
+  });
 }

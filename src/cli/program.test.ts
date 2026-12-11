@@ -218,7 +218,8 @@ describe("the stillpoint command", () => {
     replay?.configureOutput({ writeOut: (text) => (help += text) }).outputHelp();
     expect(help).toContain("waiting [options]");
     expect(help).toContain("judge [options] <run>");
-    expect(help).toContain("Usage: stillpoint replay [options] <population>");
+    expect(help).toContain("Usage: stillpoint replay [options] [population]");
+    expect(help.match(/Usage:/g)).toHaveLength(1);
     for (const option of ["--fulfiller <module>", "--contracts", "--dry-run", "--max-usd"]) {
       expect(help).toContain(option);
     }

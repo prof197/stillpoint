@@ -133,7 +133,11 @@ export interface Handlers {
    */
   replay(args: {
     readonly db: string;
-    readonly population: string;
+    /**
+     * The live population whose fulfiller replays; when absent, the one the fulfiller module's
+     * fulfiller makes with the latest version the contract modules export.
+     */
+    readonly population?: string;
     /** The module exporting the fulfiller, whose identity must be the population's. */
     readonly fulfiller: string;
     readonly contracts: readonly string[];

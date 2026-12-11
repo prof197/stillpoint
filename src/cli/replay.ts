@@ -76,17 +76,26 @@ export function replayHandlers(
       const { openLedger, now } = needs("replay");
       const problems = flagProblems(args);
       if (problems.length > 0) throw new CommandFailure(problems);
-      const population = parseReplayPopulation(args.population)?.live ?? args.population;
-      const label = args.label ?? labelIn(population);
+      const given =
+        args.population === undefined
+          ? undefined
+          : (parseReplayPopulation(args.population)?.live ?? args.population);
+      const label = args.label ?? (given === undefined ? undefined : labelIn(given));
 
-      const contract = await contractOf(population, args.contracts, importModule);
-      const fulfiller = await fulfillerOf(
-        population,
-        contract,
-        label,
-        args.fulfiller,
-        importModule,
-      );
+      let contract: AnyContract;
+      let fulfiller: AnyFulfiller;
+      if (given === undefined) {
+        ({ contract, fulfiller } = await workedOut(
+          args.contracts,
+          args.fulfiller,
+          label,
+          importModule,
+        ));
+        print([`Population: ${keyOf(contract, fulfiller, label)}`]);
+      } else {
+        contract = await contractOf(given, args.contracts, importModule);
+        fulfiller = await fulfillerOf(given, contract, label, args.fulfiller, importModule);
+      }
       const models = contract.judgment === undefined ? [] : [contract.judgment.model];
       if (args.live) {
         const missing = liveJudgmentProblems(
@@ -239,6 +248,63 @@ async function contractOf(
 }
 
 /**
+ * The population a version with no runs yet replays as, worked out from what the modules export:
+ * the latest version of the one contract they export, filled by the one fulfiller the fulfiller
+ * module exports. Anything less certain asks for the key, so a pass never lands in a population
+ * nobody named.
+ */
+async function workedOut(
+  modules: readonly string[],
+  module: string,
+  label: string | undefined,
+  importModule: ImportModule,
+): Promise<{ contract: AnyContract; fulfiller: AnyFulfiller }> {
+  const loaded = await loadContractVersions(modules, importModule);
+  const names = [...new Set(loaded.map((each) => each.name))];
+  const [name] = names;
+  if (name === undefined || names.length > 1) {
+    throw new CommandFailure([
+      `${modules.join(", ")} export ${names.length === 0 ? "no contract" : `${names.join(", ")}`}: give the population key, as stats and review list print it, to say which contract replays`,
+    ]);
+  }
+  const contract = loaded
+    .filter((each) => each.name === name)
+    .reduce((latest, each) => (each.version > latest.version ? each : latest));
+  const fulfillers = await fulfillersIn(module, importModule);
+  const [fulfiller] = fulfillers;
+  if (fulfiller === undefined || fulfillers.length > 1) {
+    throw new CommandFailure([
+      `${module} exports ${fulfillers.length} fulfillers: give the population key to say which replays; with ${contract.name}@${contract.version}, they fill:`,
+      ...[...new Set(fulfillers.map((each) => keyOf(contract, each, label)))].map(
+        (key) => `  ${key}`,
+      ),
+    ]);
+  }
+  return { contract, fulfiller };
+}
+
+/** The live population a fulfiller makes with a contract version and a label. */
+function keyOf(contract: AnyContract, fulfiller: AnyFulfiller, label: string | undefined): string {
+  return populationKey({
+    contract: { name: contract.name, version: contract.version },
+    fulfiller: { ...fulfiller.identity },
+    ...(label === undefined ? {} : { label }),
+  });
+}
+
+async function fulfillersIn(module: string, importModule: ImportModule): Promise<AnyFulfiller[]> {
+  let exports: Record<string, unknown>;
+  try {
+    exports = await importModule(module);
+  } catch (error) {
+    throw new CommandFailure([`${module}: couldn't import it: ${(error as Error).message}`]);
+  }
+  const fulfillers = Object.values(exports).filter(isFulfiller);
+  if (fulfillers.length === 0) throw new CommandFailure([`${module} exports no fulfiller`]);
+  return fulfillers;
+}
+
+/**
  * The fulfiller the module exports whose identity, with the contract and label, is the
  * population's key: replaying with any other would record its replays as this population's.
  */
@@ -249,25 +315,14 @@ async function fulfillerOf(
   module: string,
   importModule: ImportModule,
 ): Promise<AnyFulfiller> {
-  let exports: Record<string, unknown>;
-  try {
-    exports = await importModule(module);
-  } catch (error) {
-    throw new CommandFailure([`${module}: couldn't import it: ${(error as Error).message}`]);
-  }
-  const fulfillers = Object.values(exports).filter(isFulfiller);
-  const keyOf = (fulfiller: AnyFulfiller) =>
-    populationKey({
-      contract: { name: contract.name, version: contract.version },
-      fulfiller: { ...fulfiller.identity },
-      ...(label === undefined ? {} : { label }),
-    });
-  const found = fulfillers.find((fulfiller) => keyOf(fulfiller) === population);
+  const fulfillers = await fulfillersIn(module, importModule);
+  const found = fulfillers.find((fulfiller) => keyOf(contract, fulfiller, label) === population);
   if (found !== undefined) return found;
-  if (fulfillers.length === 0) throw new CommandFailure([`${module} exports no fulfiller`]);
   throw new CommandFailure([
-    `No fulfiller ${module} exports fills ${population}; with ${contract.name}@${contract.version}, they fill:`,
-    ...[...new Set(fulfillers.map(keyOf))].map((key) => `  ${key}`),
+    `${module} exports no fulfiller of ${population}; with ${contract.name}@${contract.version}, its fulfillers fill:`,
+    ...[...new Set(fulfillers.map((each) => keyOf(contract, each, label)))].map(
+      (key) => `  ${key}`,
+    ),
   ]);
 }
 

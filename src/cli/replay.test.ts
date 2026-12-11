@@ -213,6 +213,35 @@ describe("stillpoint replay", () => {
     expect((await ledger.replayRecords())[0]?.by).toEqual({ kind: "person", name: "Reviewer One" });
   });
 
+  it("works the population out from the modules when no key is given, and prints it", async () => {
+    const ledger = await captured();
+    const { lines, handlers } = setup(ledger, { "plain.ts": { plain } });
+    const { population: _, ...unkeyed } = args;
+    await handlers.replay({ ...unkeyed, fulfiller: "plain.ts" });
+    expect(lines[0]).toBe(`Population: ${population}`);
+    expect(lines[1]).toMatch(/^Replayed 2 of 3 cases under item_note version 2/);
+    expect((await ledger.replayRecords())[0]?.population).toBe(`${population} replay`);
+  });
+
+  it("asks for the key when the modules leave the population in doubt", async () => {
+    const ledger = await captured();
+    const other = defineContract({ ...itemNote, name: "other_note" });
+    const { handlers } = setup(ledger, { "plain.ts": { plain }, "both.ts": { itemNote, other } });
+    const { population: _, ...unkeyed } = args;
+
+    const twoFulfillers = await failure(handlers.replay(unkeyed));
+    expect(twoFulfillers[0]).toBe(
+      "fulfiller.ts exports 2 fulfillers: give the population key to say which replays; with item_note@2, they fill:",
+    );
+    expect(twoFulfillers.slice(1)).toContain(`  ${population}`);
+    expect(
+      await failure(handlers.replay({ ...unkeyed, fulfiller: "plain.ts", contracts: ["both.ts"] })),
+    ).toEqual([
+      "both.ts export item_note, other_note: give the population key, as stats and review list print it, to say which contract replays",
+    ]);
+    expect(await ledger.replayRecords()).toEqual([]);
+  });
+
   it("accepts the replay population's key for the live one's", async () => {
     const ledger = await captured();
     const { lines, handlers } = setup(ledger);
@@ -239,7 +268,7 @@ describe("stillpoint replay", () => {
 
     const problems = await failure(handlers.replay({ ...args, fulfiller: "other.ts" }));
     expect(problems[0]).toBe(
-      `No fulfiller other.ts exports fills ${population}; with item_note@2, they fill:`,
+      `other.ts exports no fulfiller of ${population}; with item_note@2, its fulfillers fill:`,
     );
     expect(problems.slice(1)).toEqual([
       `  ${populationKey({ contract: { name: "item_note", version: 2 }, fulfiller: { ...agent.identity } })}`,
@@ -251,7 +280,7 @@ describe("stillpoint replay", () => {
     ]);
     // A label the key doesn't name makes another population.
     expect((await failure(handlers.replay({ ...args, label: "trial" })))[0]).toMatch(
-      /^No fulfiller fulfiller\.ts exports fills/,
+      /^fulfiller\.ts exports no fulfiller of /,
     );
 
     const empty = setup(new MemoryLedger());
