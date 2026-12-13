@@ -763,6 +763,10 @@ README and release
 ## Before the public release
 
 - [ ] A harder set of eval inputs, so the gate comparison can reach its bar
+
+      Among them, inputs that give the donor letter real material, such as the Fund's programs
+      and donors' notes, so a large gift's letter can reach warmth level 4.
+
 - [ ] One-line check descriptions for agents, with their version bumps and fresh live runs
 - [x] A hand trial in a second vendor's client
 

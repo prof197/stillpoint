@@ -160,7 +160,9 @@ schema and 18 were schema misses, short of the 20 the bar needs, so it claims no
 record, outside the bar: the gates beyond the schema stopped all 18, 3 by the citation checks and 15
 by the contracts' checks, and 16 of those runs ended right after the finding; they also raised false
 alarms on 70 of the 314 first offers that passed the schema and were right, far more than the 1 in
-10 the bar would allow.
+10 the bar would allow. That's more than the results table's 40 false alarms, since the gates
+judge each run's first offer and the table the agent's last offer before review, after it revised
+against any blockers.
 
 Those 70 false alarms, by cause, from the report's count by check:
 
@@ -250,7 +252,7 @@ The 60 runs recorded under version 1 got their answers once, in a live backfill,
 judge them with no key; `npm run judgments` finds none left to answer. Judged again under version 2,
 9 of them drew the flag and stopped counting as clean (`git show 83e326f:evals/promotion/report.md`,
 read before version 2 had runs of its own). The backfill, the 63 attempts and their judgment calls
-brought the spend log to $4.9618 of the $40 cap, as `npm run agent-evals -- --dry-run` reports.
+cost $1.1390.
 
 A scoring bug, fixed after the run: the table first ignored judgment flags. Scoring judged each
 run by its checks alone, so the table showed no flag at the letter. Runs are now scored with the
@@ -281,12 +283,10 @@ runs. Both Claude Sonnet 5.5 populations still have none: the judge put all 10 o
 letters at level 2, and the never-varies reading names them, along with one Claude Haiku 5.5 and
 one Gemini 4 Neon population whose letters all sit at level 3 (`npm run promotion`). Version 3
 stays frozen under [`examples/donor-letter/v3/`](../examples/donor-letter/v3/README.md), replayable
-with its own answers. The two passes cost $0.6335 together, bringing the spend log to $5.5953 of
-the $40 cap (`npm run agent-evals -- --dry-run`).
+with its own answers. The two passes cost $0.6335 together.
 
 Only a gift with items or a donor's note gives a letter something particular to say, so a large
-gift's letter rarely reaches level 4. Inputs that give the agent real material, such as the
-Fund's programs and donors' notes, are left for the harder eval inputs before the public release.
+gift's letter rarely reaches level 4.
 
 The judge is an Anthropic model for every letter, including those Claude models wrote, Claude
 Sonnet 5.5's own among them. A model may favor writing like its own, and nothing here measures
@@ -305,7 +305,9 @@ stale. The [evidence page](evidence/index.html) shows the same cases beside the 
 them. The report gives each case in full with its hash, and what it shows for and against
 promotion; it weighs nothing, since a person decides.
 
-Across the 66 cases, 57 with a clean run, all 439 clean runs were approved unchanged, so no case is
+Across the 66 cases, 57 with a clean run, all 439 clean runs were approved unchanged (more than the headline's 291
+live clean runs, since a run still clean under a later version counts again in that version's
+case, as below), so no case is
 held back by a correction. Three current versions have no runs of their own: donor letter version 5,
 expense split version 2 and meeting actions version 3 only declare their free fields, which changes
 nothing an agent sees, so their cases judge the earlier versions' runs again. The runs still clean
