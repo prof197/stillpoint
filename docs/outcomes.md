@@ -32,11 +32,11 @@ confidence, and it shortens as clean runs build up. The chart leaves out later v
 replayed runs, as the headline above does; the [evidence page](evidence/index.html) shows
 every population, replayed ones included.
 
-No clean run on the eval data was a check miss. That isn't yet evidence
-that any population can stop being reviewed: each has only a handful of clean runs, so the most
-the miss rate could be, at 95% confidence, is still large, and the reviewer was automated, not a
-person ([the promotion cases](#promotion-cases-on-the-eval-ledgers)). Output flagged for review
-rose across the donor letter's versions, because each version added judgment
+No clean run on the eval data was a check miss. That isn't yet evidence that any population can stop
+being reviewed: each has only a handful of clean runs, so the most the miss rate could be, at 95%
+confidence, is still large, and the reviewer was automated, not a person ([the promotion
+cases](#promotion-cases-on-the-eval-ledgers)). Output flagged for review rose from the donor
+letter's version 1 to version 2, when version 2 added judgment
 ([why](how-it-works.md#the-two-numbers)). `npm run evidence` rebuilds the chart.
 
 ## Check evals
@@ -48,18 +48,17 @@ rose across the donor letter's versions, because each version added judgment
   [`evals/coverage/`](../evals/coverage/), which `npx vitest run evals` checks.
 - **Proven coverage.** Break-one-field proves every `covers` claim on all six examples, and the
   same reports list the fields no check covers: none, on any of the six.
-- **Scripted outcomes.** `npx vitest run test/e2e` drives the real server over stdio with a
-  scripted MCP client, one server hosting all four examples. It replays every golden offer and
-  gets the route it should at assist: blocked, review, or review for a person who then approves
-  it and settles the run. It also exhausts a run on each example, reviews runs with the CLI on
-  the ledger the server wrote, fills each example through the run wrapper with scripted
-  fulfillers, and fills a run through the tools hosted over HTTP. One agent's behavior,
-  malformed lookup arguments, a value its field's schema refuses and something that isn't an
-  offer, is played through both the tools and the run wrapper, and leaves the same ledger and
-  the same errors on both. And it promotes a population on its case's hash, then fills runs at
-  auto: a clean run settles, flagged and `as_is` runs wait, the twentieth clean run waits as a
-  spot check, a run settled with no person refuses review, and after a demotion a clean run
-  waits again.
+- **Scripted outcomes.** `npx vitest run test/e2e` drives the real server over stdio with a scripted
+  MCP client, one server hosting the four single-contract examples. It replays every golden offer
+  and gets the route it should at assist: blocked, review, or review for a person who then approves
+  it and settles the run. It also exhausts a run on each example, reviews runs with the CLI on the
+  ledger the server wrote, fills each example through the run wrapper with scripted fulfillers, and
+  fills a run through the tools hosted over HTTP. One agent's behavior, malformed lookup arguments,
+  a value its field's schema refuses and something that isn't an offer, is played through both the
+  tools and the run wrapper, and leaves the same ledger and the same errors on both. And it promotes
+  a population on its case's hash, then fills runs at auto: a clean run settles, flagged and `as_is`
+  runs wait, the twentieth clean run waits as a spot check, a run settled with no person refuses
+  review, and after a demotion a clean run waits again.
 - **The example chain.** `npx vitest run test/e2e/chain.test.ts` fans two trips' expense splits into
   one settle-up, in process and over MCP with the CLI: at assist the chain gets one review, a
   correction to a trip refills the netting, which goes back to its fulfiller while approve-the-rest
@@ -144,11 +143,11 @@ that leaves part of its PO unbilled (job-001 and job-006), a meeting that agreed
 (mtg-002), and an item with no due date (mtg-003). The other is a derived expense-split value left
 without a citation. Of the 11 unfinished runs, 10 are Gemini 4 Neon's on invoice version 1, left by
 a depleted prepaid credit, and version 2's runs replace them; the other is a donor letter version 2
-run whose attempt and retry both met a provider outage. The full run and a $0.0552 smoke check kept
-out of the table spent $3.8228 of the $40 cap. The spend log now holds $7.2582, as `npm run
+run whose attempt and retry both met a provider outage. The first full run and a $0.0552 smoke check
+kept out of the table spent $3.8228 of the $40 cap. The spend log now holds $7.2582, as `npm run
 agent-evals -- --dry-run` reports: that $3.8228, then $1.1390 for the donor letter's judgment
-backfill and its version 2 runs, $0.6335 for the two warmth passes, $0.5163 for the [Gemini CLI
-hand trial](trials/gemini-cli-expense-split.md) and $1.1467 for [the live
+backfill and its version 2 runs, $0.6335 for the two warmth passes, $0.5163 for the [Gemini CLI hand
+trial](trials/gemini-cli-expense-split.md) and $1.1467 for [the live
 replay](#replaying-the-captured-cases-with-the-current-agents); rounded, the parts add up to
 $7.2583.
 

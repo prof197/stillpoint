@@ -323,10 +323,10 @@ In a clone of this repository, the repo's own script runs the CLI from source:
 `npm run stillpoint -- serve examples/expense-split/contract.ts`. An MCP client starts that as
 `node --conditions=source --experimental-strip-types /path/to/stillpoint/src/cli/main.ts serve …`.
 
-For a contract with a judgment, `serve` answers from a cache, `stillpoint-answers.jsonl` by
-default (`--answers <path>`). With `--live-judgment` it asks the pinned model on a miss, with the
-provider's key from the environment, and keeps the answers; without it, a miss sends the run to
-a person.
+For a contract with a judgment, `serve` answers from a cache, `stillpoint-answers.jsonl` by default
+(`--answers <path>`). With `--live-judgment` it asks the pinned model on a miss (live calls reach
+Anthropic's API only, for now), with the provider's key from the environment, and keeps the answers;
+without it, a miss sends the run to a person.
 
 Two clients have filled the expense split end to end, each with a person settling the run from
 the CLI: Claude Code, by hand ([transcript](trials/claude-code-expense-split.md)), and Gemini
@@ -336,12 +336,12 @@ it starts. Other MCP clients speak the same protocol but haven't been tried yet.
 
 Each contract gets five kinds of tool, named `<contract>__<tool>` so one server can host several:
 `start_run`, one per lookup, `offer`, `submit` and `get_run`. Offers add up into one draft, and
-`submit` decides: **blocked** on any blocker, or a missing field submitted `complete`; **review**
-on a flag, an `as_is` submit, or a population still at assist; **settled** otherwise. The third
-blocked submit suspends the run and sends it to review. Every population starts at assist, where
-every run waits for a person, until a person [promotes](#promotion) it. A run records the client's name and version from the MCP
-handshake and the server's label, and groups with runs from the same client major version and
-label.
+`submit` decides: **blocked** on any blocker, or a missing field submitted `complete`; **review** on
+a flag, an `as_is` submit, a population still at assist, or a spot check at auto; **settled**
+otherwise. By default, the third blocked submit suspends the run and sends it to review. Every
+population starts at assist, where every run waits for a person, until a person
+[promotes](#promotion) it. A run records the client's name and version from the MCP handshake and
+the server's label, and groups with runs from the same client major version and label.
 
 ### In your own MCP server
 
@@ -409,11 +409,11 @@ it.
 ### From your own code
 
 The run wrapper fills a contract from a fulfiller: your function, with a name, a version and its
-configuration (model, prompt, tools), so runs from different configurations never pool. stillpoint
-never calls a model itself. `run` offers each attempt and submits it; when a submit is blocked,
-it feeds the findings back for another attempt, until the run settles, waits for review or
-reaches its limit. The expense split needs no model at all, since its receipts determine every
-value:
+configuration (model, prompt, tools), so runs from different configurations never pool. The run
+wrapper never calls a model itself; the only model stillpoint calls is a judgment's pinned one.
+`run` offers each attempt and submits it; when a submit is blocked, it feeds the findings back for
+another attempt, until the run settles, waits for review or reaches its limit. The expense split
+needs no model at all, since its receipts determine every value:
 
 ```ts
 import { createLoop, defineFulfiller, type FulfillContext, MemoryLedger, run } from "stillpoint";
@@ -593,9 +593,9 @@ npx stillpoint replay judge <run> --by reviewer-one --right newField
   new field waits for a person, who judges only that field: `replay judge` with `--right` and
   `--wrong`.
 - Replays are recorded under their own population, the live key with ` replay` at the end, each
-  marked with the case it fills again. They never settle and never count in stats, readings,
-  spot checks, the evidence charts or the headline. `promote show` gives the latest pass its own
-  row: how many cases it replayed, from which versions and capture dates, and how they agreed.
+  marked with the case it fills again. They never settle and never count in stats, readings or spot
+  checks. `promote show` gives the latest pass its own row: how many cases it replayed, from which
+  versions and capture dates, and how they agreed.
 - A judged contract's questions are answered from recorded answers. Answers it lacks come from
   the pinned model only with `--live`, after the dry-run estimate and within `--max-usd`, and are
   kept in the answers file. The same pass is available in code as `replayCases`, with
@@ -629,9 +629,9 @@ on the run that owns the field, and they settle together. A correction to a trip
 fills the netting's input again; its offer is stale, so it goes back to its fulfiller (`resume`)
 or agent while the chain waits, or the person corrects it directly.
 
-A dependency with `requirePriorSettlement: true` waits instead: payment requests start only from
-a settled netting, and are refused with `upstream_waiting` until then. A step that writes to an
-outside system either waits like that or is declared an irreversible act.
+A dependency with `requirePriorSettlement: true` waits instead: payment requests start only from a
+settled netting, and are refused with `upstream_waiting` until then. A step that writes to an
+outside system should either wait like that or be declared an irreversible act.
 
 ## Reviewing
 
@@ -732,19 +732,19 @@ failed one needs a new approval.
 
 ## Examples
 
-Six contracts, from fully checkable to mostly judgment, two of them built on others' work, and
-the quickstart's invoice step. Each README names the rules its contract
-implements and nothing more; the examples illustrate the library and don't cover their domains.
+Six contracts, from fully checkable to partly judged, two of them built on others' work, and the
+quickstart's invoice step. Each README names the rules its contract implements and nothing more; the
+examples illustrate the library and don't cover their domains.
 
-| Example                                               | Checks can see                                                                      | No check can see                          |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Group expense split](../examples/expense-split/)     | Every value: balances and transfers follow from the receipts                        | Nothing                                   |
-| [Donor thank-you letter](../examples/donor-letter/)   | The donor, the amount, and the goods-or-services statement                          | Whether the tone suits the donor          |
-| [Invoice from a purchase order](../examples/invoice/) | Delivered lines against the estimate, the subtotal and total, billing within the PO | A line billed twice, and the freight rule |
-| [Meeting action items](../examples/meeting-actions/)  | Owners attended, due dates follow the meeting, quotes are in the transcript         | Whether every action item was caught      |
-| [Settle up across trips](../examples/settle-up/)      | Every value: net balances and transfers follow from the trips' balances             | Nothing                                   |
-| [Payment requests](../examples/payment-requests/)     | One request per settled transfer, copied from it; each note names payee and amount  | Whether a note reads well                 |
-| [Quickstart invoice step](../examples/quickstart/)    | Tax added to a proposal that already includes it                                    | The total                                 |
+| Example                                               | Checks can see                                                                      | No check can see                                                |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| [Group expense split](../examples/expense-split/)     | Every value: balances and transfers follow from the receipts                        | Nothing                                                         |
+| [Donor thank-you letter](../examples/donor-letter/)   | The donor, the amount, and the goods-or-services statement                          | Whether the tone suits the donor                                |
+| [Invoice from a purchase order](../examples/invoice/) | Delivered lines against the estimate, the subtotal and total, billing within the PO | A line billed twice, and freight when the PO doesn't include it |
+| [Meeting action items](../examples/meeting-actions/)  | Owners attended, due dates follow the meeting, quotes are in the transcript         | Whether every action item was caught                            |
+| [Settle up across trips](../examples/settle-up/)      | Every value: net balances and transfers follow from the trips' balances             | Nothing                                                         |
+| [Payment requests](../examples/payment-requests/)     | One request per settled transfer, copied from it; each note names payee and amount  | Whether a note reads well                                       |
+| [Quickstart invoice step](../examples/quickstart/)    | Tax added to a proposal that already includes it                                    | The total                                                       |
 
 ## Evals
 

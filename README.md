@@ -67,9 +67,9 @@ Version 0.7.0, a reference implementation: tested, with no promise of support, a
 - Checks catch only what they're written to catch. A wrong value no check covers gets through until a reviewer or a spot check finds it.
 - Checks that are too eager cost reviewers time: every false alarm is a run a person reads for nothing.
 - A reviewer's name is taken on trust, so an agent with a shell and the ledger could approve its own work. Keep that boundary outside stillpoint.
-- Claude Code and Gemini CLI have filled contracts over MCP; other clients haven't been tried.
+- Claude Code and Gemini CLI have each filled the expense split end to end over MCP; other clients haven't been tried.
 
-The evals run in CI on every push. The example contracts use synthetic inputs, and none has enough runs to be promoted yet; [outcomes](docs/outcomes.md) has the measured results.
+CI runs the check evals on every push and scores the committed agent-eval runs again, with no model. The example contracts use synthetic inputs, and none has enough runs to be promoted yet; [outcomes](docs/outcomes.md) has the measured results.
 
 ## Docs
 

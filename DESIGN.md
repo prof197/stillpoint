@@ -289,9 +289,10 @@ appends.
 
 Two ledgers implement one interface and pass one conformance suite: an in-memory ledger, and a
 SQLite ledger (`stillpoint/sqlite`, a separate entry so code that only defines contracts needs no
-native build). In SQLite the rules are the database's own: triggers refuse every update and
-delete, and constraints allow one start and one settlement per run, in sequence, whoever writes
-to the file. The interface returns promises, so a ledger can sit on a network database.
+native build). In SQLite the rules are the database's own: triggers refuse every update and delete,
+and constraints allow one start and one settlement per run, in sequence, for whoever writes to the
+file through SQLite, short of dropping the triggers themselves. The interface returns promises, so a
+ledger can sit on a network database.
 
 The ledger stores each lookup's result, not just the call, because a replay can't re-call a live
 system and expect the same answer.

@@ -1,9 +1,9 @@
 # How it works
 
-stillpoint wraps one AI step that ends in something a person can judge, such as a record, a
-draft, an update or an action, and works out from evidence when that step can stop being
-reviewed. This page is for deciding whether it fits your work. [Using stillpoint](usage.md) has
-the API and the commands, and [DESIGN.md](../DESIGN.md) says why each piece is built as it is.
+stillpoint wraps one AI step that ends in something a person can judge, such as a record, a draft,
+an update or an action, and gathers the evidence a person needs to decide when that step can stop
+being reviewed. This page is for deciding whether it fits your work. [Using stillpoint](usage.md)
+has the API and the commands, and [DESIGN.md](../DESIGN.md) says why each piece is built as it is.
 
 ```mermaid
 flowchart LR
@@ -17,8 +17,8 @@ flowchart LR
   evidence -- "a named person decides" --> rung["assist or auto"]
 ```
 
-Few of the pieces are new on their own. What stillpoint adds is the loop that joins them, and
-the discipline it enforces: every value carries its source, every review becomes a test, and no
+Few of the pieces are new on their own. What stillpoint adds is the loop that joins them, and the
+discipline it enforces: every value carries its source, every review becomes a labeled case, and no
 step stops being reviewed without a person deciding it on the evidence.
 
 ## Contracts, lookups and citations
@@ -112,9 +112,8 @@ The second is never lowered by letting the first rise. A validation change, a ne
 question, can only send more runs to a person or back to the agent, and replay judges every recorded
 run again under a new version, so a change that would have passed something people had corrected
 shows up as a moved run in the case. The donor letter shows the trade: its output flagged for review
-rose across its versions, because each version added judgment that flags letters the code checks
-pass. That's the library working as intended: a new check costs review time first and earns it back
-as first offers improve.
+rose when version 2 added judgment, which flags letters the code checks pass. That's the library
+working as intended: a new check costs review time first and earns it back as first offers improve.
 
 **Promotion.** A population starts at assist, where every run waits for a person. A named
 person moves it to auto, where clean runs settle unread, on a promotion case built from the
