@@ -768,7 +768,8 @@ README and release
       and donors' notes, so a large gift's letter can reach warmth level 4.
 
 - [ ] One-line check descriptions for agents, with their version bumps and fresh live runs
-- [x] A hand trial in a second vendor's client
+- [x] A trial in a second vendor's client: Gemini CLI, driven headless while a person watched,
+      with the transcript in the repo
 
       Evidence: [docs/trials/gemini-cli-expense-split.md](trials/gemini-cli-expense-split.md):
       Gemini CLI 0.73.0 on gemini-4-neon fills trip-001 over MCP, its first offer valid, a person
