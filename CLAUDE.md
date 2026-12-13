@@ -28,14 +28,16 @@ npm run fingerprints -- --write   # record a new entry or a raised version
 npm run stillpoint -- <command>   # the CLI from source: serve, review, approve, correct, reject, replay
 npx vitest run evals -u   # rewrite evals/coverage/ after a deliberate change to checks or covers
 npx vitest <pattern>   # one test file or folder, watching
-npm run guard          # the text guard over every tracked file and commit message
+npm run guard          # the text guard: private terms and home paths in tracked files and commit messages
 npm run release -- <version> --title <words> --push   # tag a clean main HEAD that just passed the check
 
 git config core.hooksPath .githooks          # run the guard and npm run check before each commit, once per clone
 git config textguard.termsFile <path>        # the guard's local terms file, relative to the main checkout
 ```
 
-The guard reads its terms from `TEXT_GUARD_TERMS` in CI. Locally it reads the file that
+The guard refuses personal and private terms, which are kept out of the repository, and any
+absolute home-directory path; it reports where a match is, never the term. CI reads the terms
+from the `TEXT_GUARD_TERMS` repository secret. Locally the guard reads the file that
 `textguard.termsFile` names; git config is shared by every worktree of a clone. CI runs the
 guard on every push and on pull requests from this repository. A pull request from a fork gets
 no secrets, so the guard would have no terms: its job is skipped there, and the push to main
@@ -65,7 +67,8 @@ after a merge runs it on the merged commit.
 | `test/`            | The Vitest setup (no network, fixed seed) and repo-wide tests: layering, docs                                                                                                                                                                                                                                                                           |
 | `docs/`            | The roadmap, how it works, the usage guide, outcomes, the client trials, and the charts and evidence page `npm run evidence` writes                                                                                                                                                                                                                     |
 
-Only main edits `package.json`, the lockfile, `tsconfig.json`, CI and `src/contract/`. A
+**main** is the default branch and whoever works on it; a **lane** is a parallel line of work on
+its own branch, in its own git worktree. Only main edits `package.json`, the lockfile, `tsconfig.json`, CI and `src/contract/`. A
 milestone opens with one step on main that fixes the interfaces in `src/contract/`; lanes then
 build against them, each in its own worktree and folders.
 
@@ -98,7 +101,7 @@ build against them, each in its own worktree and folders.
 - Tests never reach the network or a model; `test/setup.ts` fails any test that tries.
 - Property tests run with a fixed fast-check seed (`test/setup.ts`), so the evals and the
   committed coverage report come out the same on every run. Set `FC_SEED` to explore others.
-- Live model calls are opt-in and run by hand, only after the owner approves a dry-run estimate
+- Live model calls are opt-in and run by hand, only after the maintainer approves a dry-run estimate
   of their cost.
 - Secrets come only from the environment. `.env` files are never committed.
 - Fixtures that aren't real records are visibly synthetic: invented names, ids like `trip-001`,
