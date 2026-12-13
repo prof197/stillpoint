@@ -145,10 +145,12 @@ that leaves part of its PO unbilled (job-001 and job-006), a meeting that agreed
 without a citation. Of the 11 unfinished runs, 10 are Gemini 4 Neon's on invoice version 1, left by
 a depleted prepaid credit, and version 2's runs replace them; the other is a donor letter version 2
 run whose attempt and retry both met a provider outage. The full run and a $0.0552 smoke check kept
-out of the table spent $3.8228 of the $40 cap. The spend log now holds $6.1116, as `npm run
+out of the table spent $3.8228 of the $40 cap. The spend log now holds $7.2582, as `npm run
 agent-evals -- --dry-run` reports: that $3.8228, then $1.1390 for the donor letter's judgment
-backfill and its version 2 runs, $0.6335 for the two warmth passes, and $0.5163 for the [Gemini CLI
-hand trial](trials/gemini-cli-expense-split.md).
+backfill and its version 2 runs, $0.6335 for the two warmth passes, $0.5163 for the [Gemini CLI
+hand trial](trials/gemini-cli-expense-split.md) and $1.1467 for [the live
+replay](#replaying-the-captured-cases-with-the-current-agents); rounded, the parts add up to
+$7.2583.
 
 ### The gate comparison, against its bar
 
