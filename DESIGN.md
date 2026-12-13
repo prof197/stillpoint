@@ -120,44 +120,30 @@ findings are recorded and shown, but never route a run.
 ## Judgment
 
 Some fields no check can judge, such as whether a letter's tone suits its reader. A contract may
-declare one judgment: questions, each with the fields it covers and a typed answer, a pinned
-model that answers them, and a judge, code that reads the answers with the offer's values and
-returns flags or info. A judgment never blocks: a model's opinion can send work to a person, but
-it can't stop the agent.
+declare one judgment: a pinned model answers written questions about the offer, and code reads
+the answers with the values and returns flags or info ([declaring one](docs/usage.md#judgment)).
+The choices behind it:
 
-- **One call, recorded first.** At a submit whose offer is complete and unblocked, the loop puts
-  one request to the model, records the reply in the ledger (`judged`), and only then validates
-  with the answers in the check context. Validation stays synchronous and pure; replay reads the
-  recorded answers. A person's correction is never judged: the person is the judgment.
-- **The request** holds the questions, the covered fields' values and the sources those fields
-  cite, and nothing else. Its key hashes the model, the questions, the values and the sources,
-  so answers are reused by key within a run and kept by key in a cache; the same request is put
-  to a model once.
-- **A failed call**, whether the provider erred or its answers didn't fit their questions,
-  sends the run to a person with the reason `judgment_failed`. Without answers a run never
-  settles, and a failed call never blocks one.
-- **Answer kinds** are yes/no, one of a fixed list (`choice()`), and a level on an integer
-  scale (`scale()`), each a row in one table that says how the kind is described, parsed and
-  compared. A scale declares its range, a written description for every level and a tolerance;
-  two answers agree exactly when equal, and within tolerance when at most that many levels
-  apart. Every other kind's tolerance is zero.
-- **Questions say how to answer them.** Each question carries written criteria, what counts and
-  what doesn't, and each choice a definition. A question's options must not overlap, so the work
-  fits exactly one: an overlap makes people and the model split between two right answers,
-  and their disagreement then measures the wording, not the work. The model is shown the
-  criteria and what each answer means beside the question, and both are in the request's key.
-  `stillpoint check` refuses a question without them in the current version of a contract. A
-  frozen version keeps its questions as they were recorded, so its cached answers keep their
-  keys and replay can still judge its runs.
-- **Revising.** A question, or a flag check, may let the agent revise against its finding: the
-  finding then goes back like a blocker, within the same blocked-submit limit. The default is
-  no, since a model arguing its way past a flag is what review exists to stop. A run that
-  revised against a flag or a judgment finding always goes to a person, at any rung, and its
-  review shows what fired and what changed; the promotion case counts it as having had findings.
-- **Shadow mode.** Info findings are recorded and shown but never route a run, so a new
-  judgment can run beside the people reviewing until its agreement with them is known.
-- **Cost.** Each call records what it cost; `stats` reports it per population, in all and per
-  run.
+- **It never blocks.** A model's opinion can send work to a person, but it can't stop the agent.
+- **One call, recorded first.** The reply is recorded in the ledger (`judged`) before validation
+  reads it, so validation stays synchronous and pure, and replay judges from the recorded answers
+  instead of calling a model. A person's correction is never judged: the person is the judgment.
+- **Keyed by what it saw.** A request holds only the questions, the covered fields' values and
+  the sources they cite, and its key hashes them with the model, so the same request is put to a
+  model once and its answers can be served from a cache.
+- **A failed call goes to a person** with the reason `judgment_failed`: without answers a run
+  never settles, and a failed call never blocks one.
+- **Options must not overlap.** Every question carries written criteria and every choice a
+  definition, and a question's options must not overlap, so the work fits exactly one: an overlap
+  makes people and the model split between two right answers, and their disagreement then
+  measures the wording, not the work. `stillpoint check` refuses a question without them in the
+  current version of a contract. A frozen version keeps its questions as they were recorded, so
+  its cached answers keep their keys and replay can still judge its runs.
+- **Revising defaults to no**, since a model arguing its way past a flag is what review exists to
+  stop. A run that revised against a flag or a judgment finding always goes to a person, and the
+  promotion case counts it as having had findings.
+- **Info runs in shadow.** Info findings never route a run, so a new judgment can run beside the
+  people reviewing until its agreement with them is known.
 
 Agreement with people is measured per question, from the answers a person gives in a review and
 from blind label files, each its own row: people's reviews, an automated reviewer's, and each
@@ -168,32 +154,19 @@ and unchecked ones.
 ## Runs
 
 The agent's side of a run is five kinds of tool per contract, named `<contract>__<tool>` so one
-server can host several contracts:
+server can host several contracts. [The usage guide](docs/usage.md#over-mcp) gives what each takes
+and returns, and how `submit` decides.
 
-| Tool           | Takes                                                         | Returns                                                                                                                                  |
-| -------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `start_run`    | The run's input, and the upstream runs it builds on, if any   | A run id; each field with its kind and description; each check with the fields it covers; the unchecked fields; the blocked-submit limit |
-| One per lookup | The lookup's arguments                                        | The result, and the id of the source it was recorded as                                                                                  |
-| `offer`        | Values for some or all fields, their citations, supplied text | The findings, and whether the draft is valid, invalid or incomplete                                                                      |
-| `submit`       | `complete` or `as_is`                                         | Blocked, review or settled, with every reason                                                                                            |
-| `get_run`      | The run id                                                    | Its status and reasons and, once settled, the settled values                                                                             |
+Offers add up into one draft per run, so an agent can fix one field without sending the rest
+again. A value's citations travel with it: replacing a value drops every citation at or under its
+path, so no citation outlives the value it supported. Checks and `submit` judge the combined
+draft.
 
-Offers add up into one draft per run. Each offer is stored as sent; values and citations replace
-per field, a list replaces as a whole, and a value's citations travel with it, so replacing a
-value drops every citation at or under its path. Checks and submit judge the combined draft.
-
-### How submit decides
-
-1. **Blocked** if the draft has any blocker, or a field is missing and the agent submitted
-   `complete`. The run stays open, and the agent can revise and submit again.
-2. **Review** if any flag stands, the agent submitted `as_is`, the run's population is at
-   assist, or the run is a spot check at auto. The run waits for a person.
-3. **Settled** otherwise. A run settles once, and its values are final.
-
-Every applicable reason is recorded separately. Only blocked submits count toward the limit:
-the third, by default, suspends the run for exhaustion and sends it to review with its blockers.
-A flag ends the agent's turn unless its check or judgment question lets the agent revise
-against it; then it goes back like a blocker, and the run goes to a person however it ends.
+A blocker sends the run back to the agent, which can revise and submit again; a flag ends the
+agent's turn and sends the run to a person, unless its check or judgment question lets the agent
+revise against it. Only blocked submits count toward the limit, since a flag already ends the
+turn; the limit stops an agent that can't clear a blocker from trying forever, and hands the run to
+a person with its blockers. Every applicable reason is recorded separately.
 
 `submit` and `get_run` return each reason with a sentence saying what it means; the ledger
 records the reason alone. An agent told only that its run waits at assist tends to guess that
@@ -506,22 +479,19 @@ the keys each takes.
 
 ## Versions and fingerprints
 
-A run records names and declared versions only, never source code. The `stillpoint check`
-command holds each declared version to a fingerprint of the code, in a committed
-`stillpoint.lock.json`, and runs where the source exists: in a pre-commit hook and in CI.
+A run records names and declared versions only, never source code, so filling a run reads no
+source. The `stillpoint check` command holds each declared version to a fingerprint of the code,
+in a committed `stillpoint.lock.json`, and runs where the source exists: in a pre-commit hook and
+in CI ([the rules](docs/usage.md#versions-and-fingerprints)).
 
-The fingerprint covers the contract's module and every module it reaches by relative import,
-parsed with `@babel/parser` and hashed as syntax trees with positions, comments and raw text
-stripped, so formatting and comments don't move it and any change to code does. A package import
-stops at its name. Data read at run time is outside it, so editing synthetic data needs no bump.
-An import the check can't follow, such as a path alias or a computed `import()`, fails it, since
-the fingerprint would otherwise miss code the contract runs.
+The fingerprint hashes syntax trees, not text, so formatting and comments don't move it and any
+change to code does. Data read at run time is outside it, so editing synthetic data needs no bump.
+An import the check can't follow fails it, since the fingerprint would otherwise miss code the
+contract runs.
 
-A fulfiller declares a version and is held to its fingerprint the same way, with two boundaries.
-Its fingerprint stops at any module that defines a contract, keeping only the contract's name,
-because the contract carries its own version: a fulfiller that imports a contract needs no bump
-when only the contract's rules change. And it skips type-only imports, which load nothing at run
-time.
+A fulfiller's fingerprint stops at any module that defines a contract, because the contract
+carries its own version: a fulfiller that imports a contract needs no bump when only the
+contract's rules change. It skips type-only imports, which load nothing at run time.
 
 Because a fingerprint covers whole modules, a contract and a fulfiller defined in one module would
 share one: a change to the check would bump the fulfiller, and a change to the prompt the
@@ -529,31 +499,18 @@ contract, starting both populations' evidence over. The check command refuses su
 the examples keep each in its own file. Splitting a module's fingerprint by definition was the
 alternative; it is parked until people ask to keep both in one file.
 
-The check fails when a fingerprint changed but the version didn't, or a version went down. `--write`
-records new entries and raised versions, and never records a changed fingerprint at an unchanged
-version. A raise keeps the version it replaced in the entry, frozen. A module may go on exporting an
-earlier version beside the latest, so the runs it judged can be judged again by the code that judged
-them; the check holds that version to the fingerprint it was replaced with, and refuses an earlier
-version the lockfile never recorded, since any code could otherwise stand for runs judged before it
-existed. The lockfile records the parser and fingerprint scheme; after a parser upgrade, `--rehash`
-recomputes every fingerprint, but only when no source byte changed since the lockfile was written,
-so an upgrade lands as its own commit with no version bumps. That proof uses a hash of every file
-the entry reaches, past the fingerprint's boundaries, so it holds when a new scheme moves a
-boundary. `--since <revision>` enforces the upgrade's own commit: when the lockfile's parser or
-scheme differs from the one at that git revision, no entry's source may have changed and none may be
-new. This repository's check holds each commit to `HEAD` before it's made, and CI holds the tip to
-its parent.
+An earlier version stays frozen at the fingerprint it was replaced with, so the runs it judged can
+be judged again by the code that judged them. An earlier version the lockfile never recorded is
+refused, since any code could otherwise stand for runs judged before it existed. A parser upgrade
+rehashes only when no source byte changed since the lockfile was written, so it lands as its own
+commit with no version bumps; the proof hashes every file an entry reaches, past the
+fingerprint's boundaries, so it holds when a new scheme moves a boundary.
 
 ## Evals
 
-The check evals run in CI with no model. Each example has golden offers with their expected
-findings, outcome and submit route; break-one-field proves every `covers` claim; and the coverage
-report lists each contract's fields by the checks proven to cover them, and its unchecked fields. CI
-fails when a committed report drifts. End-to-end tests drive every route on the four single-contract
-examples through a scripted MCP client and scripted fulfillers, with no model, and the chain test
-carries the other two from expense-split runs to the sent payment requests. The qualification eval
-replays every agent-eval case of the expense split through plain code and commits its result,
-rebuilt in CI like the coverage reports.
+The check evals, the end-to-end tests and the qualification eval run in CI with no model, so every
+push proves them again without a key or any spend, and CI fails when a committed report drifts,
+so no report goes stale ([what they are](docs/usage.md#evals)).
 
 ## Out of scope by design
 

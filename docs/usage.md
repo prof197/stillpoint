@@ -141,19 +141,9 @@ const contract = defineContract({
   free.
 - **Lookups** declare Zod arguments and a Zod result. Every call is recorded as a source that
   values can cite.
-- **`source`** is the defining module's URL, `import.meta.url`. Nothing reads it while runs are
-  filled: a run records the contract's name and `version`. `stillpoint check <modules...>` holds
-  each version to a fingerprint in `stillpoint.lock.json`, and fails when the code changed but
-  `version` didn't. An earlier version may stay exported beside the latest, frozen at the
-  fingerprint it was replaced with, so its runs can be judged again by the same code. The
-  fingerprint covers the contract's module and every module it reaches by relative import, as syntax
-  trees, so formatting and comments don't move it. An import of a package, a workspace package or a
-  Node builtin stops at the name: only the specifier is hashed, never the package's code or version,
-  which your package lockfile pins. Data read at run time, such as a JSON file loaded with `fs`, is
-  outside the fingerprint. An import the check can't follow, such as a path alias or a computed
-  `import()`, fails it. A fulfiller's fingerprint is taken the same way, but stops at any module
-  that defines a contract, since that contract carries its own version, and skips type-only imports,
-  which load nothing at run time.
+- **`source`** is the defining module's URL, `import.meta.url`, which `stillpoint check` uses to
+  find the code it fingerprints ([versions and fingerprints](#versions-and-fingerprints)).
+  Nothing reads it while runs are filled: a run records the contract's name and `version`.
 
 Validation runs in fixed stages:
 
@@ -169,6 +159,36 @@ Validation runs in fixed stages:
 
 The outcome is `invalid` on any blocker, otherwise `incomplete` if a field is missing, otherwise
 `valid`. Fields no check covers come back as `unchecked`.
+
+### Versions and fingerprints
+
+A run records each contract's name and declared version, and each fulfiller's name, declared
+version and configuration hash, never source code. `stillpoint check <modules...>` holds each
+declared version to a fingerprint of its code in `stillpoint.lock.json`; run it where the source
+exists, in a pre-commit hook and in CI.
+
+- **What a fingerprint covers.** The contract's module and every module it reaches by relative
+  import, parsed with `@babel/parser` and hashed as syntax trees with positions, comments and raw
+  text stripped, so formatting and comments don't move it. An import of a package, a workspace
+  package or a Node builtin stops at the name: only the specifier is hashed, never the package's
+  code or version, which your package lockfile pins. Data read at run time, such as a JSON file
+  loaded with `fs`, is outside it. An import the check can't follow, such as a path alias or a
+  computed `import()`, fails the check.
+- **A fulfiller's** fingerprint is taken the same way, but stops at any module that defines a
+  contract, keeping only the contract's name, and skips type-only imports. The check refuses a
+  module that defines both a contract and a fulfiller.
+- **When it fails.** A fingerprint changed but the version didn't, or a version went down.
+  `--write` records new entries and raised versions, and never a changed fingerprint at an
+  unchanged version.
+- **Earlier versions.** A raise keeps the version it replaced in the entry, frozen. A module may
+  go on exporting an earlier version beside the latest; the check holds it to the fingerprint it
+  was replaced with, and refuses an earlier version the lockfile never recorded.
+- **Parser upgrades.** The lockfile records the parser and the fingerprint scheme. After an
+  upgrade, `--rehash` recomputes every fingerprint, but only when no source byte changed since
+  the lockfile was written, checked against a hash of every file each entry reaches.
+  `--since <revision>` holds an upgrade to its own commit: when the lockfile's parser or scheme
+  differs from the one at that revision, no entry's source may have changed and none may be new.
+  In CI, `--since HEAD^` holds a pushed commit to its parent.
 
 ### The short forms
 
@@ -268,7 +288,8 @@ judgment: {
 
 - **Answers** are yes or no (`z.boolean()`), one of a list of choices (`choice()`, each option
   with its definition), or a level on an integer scale (`scale()`, each level described, with a
-  tolerance for agreement). Every question carries written criteria, and a choice's options must
+  tolerance for agreement). Two answers agree exactly when equal, and within a scale's tolerance
+  when at most that many levels apart; every other kind's tolerance is zero. Every question carries written criteria, and a choice's options must
   not overlap. The model is shown the questions, their criteria, what each answer means, the
   fields they cover and the sources those fields cite, and nothing else.
 - **The judge** reads the answers and the offer's values together, so a threshold can depend on
@@ -336,10 +357,23 @@ Gemini CLI loads a workspace's MCP servers only with `GEMINI_CLI_TRUST_WORKSPACE
 it starts. Other MCP clients speak the same protocol but haven't been tried yet.
 
 Each contract gets five kinds of tool, named `<contract>__<tool>` so one server can host several:
-`start_run`, one per lookup, `offer`, `submit` and `get_run`. Offers add up into one draft, and
-`submit` decides: **blocked** on any blocker, or a missing field submitted `complete`; **review** on
+
+| Tool           | Takes                                                         | Returns                                                                                                                                  |
+| -------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `start_run`    | The run's input, and the upstream runs it builds on, if any   | A run id; each field with its kind and description; each check with the fields it covers; the unchecked fields; the blocked-submit limit |
+| One per lookup | The lookup's arguments                                        | The result, and the id of the source it was recorded as                                                                                  |
+| `offer`        | Values for some or all fields, their citations, supplied text | The findings, and whether the draft is valid, invalid or incomplete                                                                      |
+| `submit`       | `complete` or `as_is`                                         | Blocked, review or settled, with every reason                                                                                            |
+| `get_run`      | The run id                                                    | Its status and reasons and, once settled, the settled values                                                                             |
+
+Offers add up into one draft per run. Each offer is stored as sent; values and citations replace
+per field, a list replaces as a whole, and replacing a value drops every citation at or under its
+path. Checks and `submit` judge the combined draft, and `submit` decides: **blocked** on any blocker, or a missing field submitted `complete`; **review** on
 a flag, an `as_is` submit, a population still at assist, or a spot check at auto; **settled**
-otherwise. By default, the third blocked submit suspends the run and sends it to review. Every
+otherwise. A blocked run stays open for the agent to revise and submit again; by default, the
+third blocked submit suspends the run and sends it to review with its blockers. `submit` and
+`get_run` give each reason with a sentence saying what it means; the ledger records the reason
+alone. Every
 population starts at assist, where every run waits for a person, until a person
 [promotes](#promotion) it. A run records the client's name and version from the MCP handshake and
 the server's label, and groups with runs from the same client major version and label.
@@ -758,6 +792,9 @@ examples illustrate the library and don't cover their domains.
 - **Coverage reports.** [`evals/coverage/`](../evals/coverage/) holds each contract's fields by
   checks as proven, and its unchecked fields. The offer tool's JSON Schema for each example is in
   [`evals/schemas/`](../evals/schemas/). CI fails if either drifts from its committed copy.
+- **End to end.** `npx vitest run test/e2e` drives every route on the four single-contract
+  examples through a scripted MCP client and scripted fulfillers, with no model, and the chain
+  test carries the other two from expense-split runs to the sent payment requests.
 - **Qualification.** The expense split's agent-eval cases are replayed offline through the plain
   splitter, and the result is committed in [`evals/qualify/report.md`](../evals/qualify/report.md),
   which CI rebuilds.
