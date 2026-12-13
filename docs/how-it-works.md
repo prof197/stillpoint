@@ -90,7 +90,7 @@ what it returned, the agent's values, the values the person accepted, and what c
 Those cases are the evals. A correction the current checks would have passed points to a check
 that's missing, and `stillpoint evals backlog` lists them for a person to file; the same cases
 measure the agent, and any cheaper fulfiller that might replace it. Everything is kept in an
-append-only ledger, in memory or in SQLite, where triggers refuse every update and delete.
+append-only ledger, in memory or in SQLite; in SQLite, triggers refuse every update and delete.
 
 Over MCP, an agent's tools can't decide a run. An agent that also has a shell and can reach the
 ledger can, so keep that boundary outside the library ([the warning](usage.md#reviewing)).
@@ -100,10 +100,10 @@ ledger can, so keep that boundary outside the library ([the warning](usage.md#re
 Two numbers say how a step is doing, each per population: one contract version filled by one
 configuration, such as a model and its prompt, or one MCP client's major version.
 
-- **Unflagged output requiring correction.** Of the clean runs, the ones the checks would let
-  settle unread, the share a person still changed or rejected: a wrong answer that passed every
-  check, code and judgment alike, so only a person caught it. Each such run is a **check miss**.
-  This is the number that has to be low, and shown to be low, before review stops.
+- **Unflagged output requiring correction.** The share of clean runs (those the checks would let
+  settle unread) that a person still changed or rejected: a wrong answer that passed every check,
+  code and judgment alike, so only a person caught it. Each such run is a **check miss**. This is
+  the number that has to be low, and shown to be low, before review stops.
 - **Output flagged for review.** Runs whose final offer carries a flag or a judgment finding, so
   they wait for a person even at auto. This is the number that comes down as a step's first
   offers get cleaner.
@@ -216,8 +216,8 @@ mostly moving its reads behind lookups.
 ## Alongside other tools
 
 Schema validation and structured output say an answer has the right shape. Eval runners say how
-often a model is right on a test set. Tracing and review queues record what happened and who
-looked. stillpoint builds on the first, Zod, and speaks MCP; it answers a different question:
-when a given step, under a given configuration, can stop being reviewed, and whether that still
-holds after a model, prompt or code change. It doesn't run agents, so a fulfiller can wrap
-whatever framework already does.
+often a model is right on a test set. Tracing and review queues record what happened and who looked.
+stillpoint builds on schema validation (Zod) and speaks MCP, but answers a different question: when
+a given step, under a given configuration, can stop being reviewed, and whether that still holds
+after a model, prompt or code change. It doesn't run agents, so a fulfiller can wrap whatever
+framework already does.

@@ -27,7 +27,7 @@ _Both charts are illustrative._
 
 ## Adding it to a step
 
-Imagine an agent drafts invoices from proposals. For some clients, tax is already included in the proposal; for others, it's added at invoice time. Structured output guarantees each invoice has the right shape, not that it's right: an invoice that adds tax to a proposal that already includes it passes validation. You can add a check for that rule, but you can't measure what it misses.
+Imagine an agent drafts invoices from proposals. For some clients, tax is already included in the proposal; for others, it's added at invoice time. Structured output guarantees each invoice has the right shape, not that it's right: an invoice that adds tax to a proposal that already includes it passes schema validation. You can add a check for that rule, but you can't measure what it misses.
 
 <!-- Once it's on npm: npm install stillpoint zod better-sqlite3 -->
 
@@ -55,7 +55,7 @@ A new step starts at assist, so a person approves each run until they promote it
 
 ## Where it fits
 
-Any AI step that ends in something a person can judge: a record such as an invoice line or a CRM update, a draft that has to get its facts right, an action such as a payment. It fits poorly where there's no finished output, in high-volume-but-low-stakes applications, or where nobody can say what right is.
+Any AI step that ends in something a person can judge: a record such as an invoice line or a CRM update, a draft that has to get its facts right, an action such as a payment. It fits poorly where there's no finished output, where volume is high and stakes are low, or where nobody can say what right is.
 
 ## Status and limits
 

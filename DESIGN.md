@@ -16,16 +16,16 @@ acceptance boxes.
 
 ## The goal
 
-The aim is earned automation: a step stops being reviewed only once the evidence says people
-have stopped changing its output, and the evidence keeps coming after. Two numbers measure it,
-named as the README's chart names them. **Unflagged output requiring correction** is the share
-of clean runs that every check stillpoint ran, code and judgment alike, passed and a person
-still changed; each such run is a **check miss**. That rate is what a promotion rests on, since
-auto would let every such run through. **Output flagged for review** is the share of runs whose
-final offer carries a flag or a judgment finding, so a person sees them even at auto; it is the
-cost the checks put on review. A third term names what the checks are for: a **schema miss** is
-an offer whose values had the right shape and were wrong, which is all structured output alone
-can catch. Earlier documents and code identifiers call a check miss "wrong but valid".
+The aim is earned automation: a step stops being reviewed only once the evidence says people have
+stopped changing its output, and the evidence keeps coming after. Two numbers measure it, using the
+names in the README's chart. **Unflagged output requiring correction** is the share of clean runs
+that every check stillpoint ran, code and judgment alike, passed and a person still changed; each
+such run is a **check miss**. That rate is what a promotion rests on, since auto would let every
+such run through. **Output flagged for review** is the share of runs whose final offer carries a
+flag or a judgment finding, so a person sees them even at auto; it is the cost the checks put on
+review. A third term names what the checks are for: a **schema miss** is an offer whose values had
+the right shape and were wrong, which is all structured output alone can catch. Earlier documents
+and code identifiers call a check miss "wrong but valid".
 
 Everything below follows from treating the person's review as the scarce resource. Checks catch
 what code can catch before a person looks; the review queue says why each run is waiting; and
@@ -236,15 +236,14 @@ when it starts. stillpoint fills those keys from their values and records each u
 source, which the offer cites like a lookup's; the caller's input leaves the keys out.
 
 **One review for a chain.** By default a downstream run starts as soon as each upstream run has
-submitted with no blockers and its draft holds every field read; it doesn't wait for a person.
-Runs linked this way form one chain. If any run in it needs a person (at assist, flagged or
-spot-checked), the chain gets one review: each correction lands on the run that owns the field,
-and the chain settles together, in one append of every run's settlement, all or none, each
-naming the chain. A clean submit in a chain that is still waiting is held with a `chain` reason
-and settles with the rest, needing no decision of its own. `stats` counts such a run as
-settled with its chain, apart from runs settled without review, since its chain had a review
-even though it didn't. A clean chain at auto settles unread, and its runs count as settled
-without review.
+submitted with no blockers and its draft holds every field read; it doesn't wait for a person. Runs
+linked this way form one chain. If any run in it needs a person (at assist, flagged or
+spot-checked), the chain gets one review: each correction lands on the run that owns the field, and
+the chain settles together, in one append of every run's settlement, all or none, each naming the
+chain. A clean submit in a chain that is still waiting is held with a `chain` reason and settles
+with the rest, needing no decision of its own. `stats` counts such a run as settled with its chain,
+not as settled without review: it had no review of its own, but its chain did. A clean chain at auto
+settles unread, and its runs count as settled without review.
 
 **Stale offers.** A correction to a field a downstream run reads fills that run's input again
 and records `upstream_changed`. Its offer is now stale, and an approval of it no longer counts:
@@ -355,8 +354,9 @@ result, so two at once can't both claim or both skip the same spot check.
    recency, evidence shown beside, every correction, every reject, each field's correction rate
    over time, and past decisions.
 
-A client we don't control carries a call-out that its regressions can't be predicted, marks each
-minor-version change, and shows its previous major version's evidence beside its own.
+An MCP client's case carries a call-out that its regressions can't be predicted, since its model,
+prompt and tools can change unseen, marks each minor-version change, and shows its previous major
+version's evidence beside its own.
 
 ### Version bumps
 
@@ -432,10 +432,11 @@ Replay's limits, each a reason the row stands apart:
 - **Overfitting to the captured cases.** A version tuned until it reproduces every captured case
   can pass replay and still miss new inputs. Replay shows a version holds on the past; promotion
   still rests on a person reading the case.
-- **Extracted fields held word for word.** An extracted value is scored exactly, since it can't
-  be declared free, so a replay that takes it from another source that's just as valid counts as
-  a disagreement. On the eval cases, most of the meeting actions' differing replays differ only
-  at the quote: another line of the same exchange ([outcomes](docs/outcomes.md#replaying-the-captured-cases-with-the-current-agents)).
+- **Extracted fields held word for word.** An extracted value is scored exactly, since it can't be
+  declared free, so a replay that takes it from another source that's just as valid counts as a
+  disagreement. On the eval cases, most of the meeting actions' differing replays differ only at the
+  quote: another line of the same exchange
+  ([outcomes](docs/outcomes.md#replaying-the-captured-cases-with-the-current-agents)).
 - **Cases filled from upstream runs** aren't replayed yet (below, under parked).
 
 The row reads only the latest pass, so a pass over a fuller case set replaces the earlier one.
@@ -488,15 +489,15 @@ configuration (model, prompt, tools), and makes whatever call it likes; the wrap
 calls a model. The wrapper offers each attempt and submits it; when a submit is blocked, it feeds
 the findings back and tries again, until the run settles, waits for review, or reaches the limit.
 
-A fulfiller can also be written against its contract: `defineFulfiller(contract, { fulfill })`
-types `fulfill(input, { read })` by the contract. `read.<name>(args)` calls a lookup through the
-run, so it is recorded as any other call, and returns the parsed result; returning that object
-in `cite` cites the source it was read from, looked up by identity in a weak map. Identity, not
-equality, because two calls can return equal results under different source ids, and a copy or
-a nested part has no place in the source that could be stated. Citations at a place inside a
-source, which extracted values need, still go by source id. Given no `api`, `run` records to
-`./stillpoint.db`, opened on the first such run, never on import: better-sqlite3 is an optional
-peer dependency, and a program that passes its own loop never needs it.
+A fulfiller can also be written against its contract: `defineFulfiller(contract, { fulfill })` types
+`fulfill(input, { read })` by the contract. `read.<name>(args)` calls a lookup through the run, so
+it is recorded as any other call, and returns the parsed result; returning that object in `cite`
+cites the source it was read from, looked up by identity in a weak map. Identity, not equality,
+because two calls can return equal results under different source ids, and a copy or a nested part
+doesn't say which place in the source it came from. Citations at a place inside a source, which
+extracted values need, still go by source id. Given no `api`, `run` records to `./stillpoint.db`,
+opened on the first such run, never on import: better-sqlite3 is an optional peer dependency, and a
+program that passes its own loop never needs it.
 
 Both ways in reach the same loop, which parses everything an agent sends, so the same behavior
 leaves the same record. Each tool advertises its full input schema, field schemas included, but
@@ -551,12 +552,12 @@ its parent.
 
 The check evals run in CI with no model. Each example has golden offers with their expected
 findings, outcome and submit route; break-one-field proves every `covers` claim; and the coverage
-report lists each contract's fields by the checks proven to cover them, and its unchecked fields.
-CI fails when a committed report drifts. End-to-end tests drive every route on the four
-single-contract examples through a scripted MCP client and scripted fulfillers, with no model,
-and the chain test carries the other two from expense-split runs to the sent payment requests.
-The qualification eval replays every generated eval of the expense split through plain code and
-commits its result, rebuilt in CI like the coverage reports.
+report lists each contract's fields by the checks proven to cover them, and its unchecked fields. CI
+fails when a committed report drifts. End-to-end tests drive every route on the four single-contract
+examples through a scripted MCP client and scripted fulfillers, with no model, and the chain test
+carries the other two from expense-split runs to the sent payment requests. The qualification eval
+replays every agent-eval case of the expense split through plain code and commits its result,
+rebuilt in CI like the coverage reports.
 
 ## Out of scope by design
 

@@ -92,8 +92,8 @@ build against them, each in its own worktree and folders.
 - Never weaken a test, threshold or eval to get to green.
 - The boxes in `docs/roadmap.md` change only when one is ticked with its evidence: the command
   and its result. Never reword, drop or weaken a box; propose the change instead.
-- Every number in README.md, DESIGN.md or OUTCOMES comes from a committed eval output, with the
-  command that reproduces it. A number drafted ahead of its measurement is written as the token
+- Every number in README.md, DESIGN.md or docs/outcomes.md comes from a committed eval output, with
+  the command that reproduces it. A number drafted ahead of its measurement is written as the token
   `{{measured}}`; `test/docs.test.ts` fails while any remain, so a draft number can't ship.
 - Tests never reach the network or a model; `test/setup.ts` fails any test that tries.
 - Property tests run with a fixed fast-check seed (`test/setup.ts`), so the evals and the

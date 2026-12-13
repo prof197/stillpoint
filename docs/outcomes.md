@@ -212,11 +212,12 @@ both written for these examples.
 
 ### What the checks stopped
 
-How it works' [flag exhibit](how-it-works.md#checks-and-routing), freight billed on top of a PO that already includes it, comes from invoice
-version 1 (job-004-first); no version 2 run drew such an offer. Only its freight correction counts
-as a label: the total follows from the freight and the agent's own lines, and version 1's labels for
-lines, subtotal and total on jobs that don't close were withdrawn after the run. Beside it, how it
-works shows a blocker, where the agent fixes its own offer.
+The [flag exhibit](how-it-works.md#checks-and-routing) in How it works, freight billed on top of a
+PO that already includes it, comes from invoice version 1 (job-004-first); no version 2 run drew
+such an offer. Only its freight correction counts as a label: the total follows from the freight and
+the agent's own lines, and version 1's labels for lines, subtotal and total on jobs that don't close
+were withdrawn after the run. Beside it, how it works shows a blocker, where the agent fixes its own
+offer.
 
 Most of the schema misses among first offers were one mistake, made by
 every model on the same trip: which person absorbs an odd cent.
@@ -308,15 +309,15 @@ stale. The [evidence page](evidence/index.html) shows the same cases beside the 
 them. The report gives each case in full with its hash, and what it shows for and against
 promotion; it weighs nothing, since a person decides.
 
-Across the 66 cases, 57 with a clean run, all 439 clean runs were approved unchanged, so no case
-is held back by a correction. Three current versions have no runs of their own: donor letter
-version 5, expense split version 2 and meeting actions version 3 only declare their free fields,
-which changes nothing an agent sees, so their cases judge the earlier versions' runs again. The
-runs still clean count in those cases as well as in their own versions': 50 under donor letter
-version 5, 57 under expense split version 2 and 41 under meeting actions version 3. Six of the
-nine cases without a clean run are the current agents' on the expense split, the invoice and the
-meeting actions, which rest on their [replays](#replaying-the-captured-cases-with-the-current-agents)
-alone. Each case shows why that isn't yet enough:
+Across the 66 cases, 57 with a clean run, all 439 clean runs were approved unchanged, so no case is
+held back by a correction. Three current versions have no runs of their own: donor letter version 5,
+expense split version 2 and meeting actions version 3 only declare their free fields, which changes
+nothing an agent sees, so their cases judge the earlier versions' runs again. The runs still clean
+count in those cases as well as in their own versions': 50 under donor letter version 5, 57 under
+expense split version 2 and 41 under meeting actions version 3. Six of the nine cases without a
+clean run are the current agents' on the expense split, the invoice and the meeting actions, which
+rest on their [replays](#replaying-the-captured-cases-with-the-current-agents) alone. Each case
+shows why that isn't yet enough:
 
 - **No person reviewed any of them.** The agreement is the automated reviewer's, against right
   values labeled before the runs, and sits in its own row.
@@ -368,20 +369,20 @@ The passes cost $1.15: $0.52 for the agents' calls and $0.63 for the judgment's,
 
 Every replayed case was replayable. A replay with findings isn't clean, so it isn't scored, as at
 auto it would go to a person. Replays the letter's judgment flagged aren't clean either, which is
-why the two models' clean donor counts differ. The meeting actions' disagreements are listed in each case: most
-are the quote, where the replay quoted another line of the same exchange, such as the answer
-"Yes, November 9." for the question that set the date. The quote is extracted, so it can't be
-declared free and is held word for word; whether another line will do is a person's call,
-which no review has made yet. One replay added an item the accepted values don't have. Six of the cases these
-passes give the two agents have no live runs at all, so they rest on the replays alone and say
-so: the automated reviewer's agreement on replays is evidence a person reads, not a promotion.
+why the two models' clean donor counts differ. The meeting actions' disagreements are listed in each
+case: most are the quote, where the replay quoted another line of the same exchange, such as the
+answer "Yes, November 9." for the question that set the date. The quote is extracted, so it can't be
+declared free and is held word for word; whether another line will do is a person's call, which no
+review has made yet. One replay added an item the accepted values don't have. Six of the promotion
+cases these passes feed have no live runs at all, so they rest on the replays alone and say so: the
+automated reviewer's agreement on replays is evidence a person reads, not a promotion.
 
 ## Plain code in place of the agent
 
-`npx vitest run evals/qualify` replays every generated eval of the expense split, captured under
-version 1, offline under version 2 through the plain splitter, with no key: the 60 labeled cases in the committed agent-eval
-ledgers, all settled. It reproduced 60 of 60, so it qualifies and starts at assist as a swap. The
-balances match exactly; the transfers have many right answers, so they count when the checks
-raise nothing at them, as version 2 declares. Held value for value, the transfers would miss on 33 of the 60; as an
-unordered set, they equal the accepted ones in 60 of 60, which is reported, not required. The
-numbers are in [`evals/qualify/report.md`](../evals/qualify/report.md).
+`npx vitest run evals/qualify` replays every agent-eval case of the expense split, captured under
+version 1, offline under version 2 through the plain splitter, with no key: the 60 labeled cases in
+the committed agent-eval ledgers, all settled. It reproduced 60 of 60, so it qualifies and starts at
+assist as a swap. The balances match exactly; the transfers have many right answers, so they count
+when the checks raise nothing at them, as version 2 declares. Held value for value, the transfers
+would miss on 33 of the 60; as an unordered set, they equal the accepted ones in 60 of 60, which is
+reported, not required. The numbers are in [`evals/qualify/report.md`](../evals/qualify/report.md).

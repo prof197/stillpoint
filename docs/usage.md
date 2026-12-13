@@ -145,14 +145,15 @@ const contract = defineContract({
   filled: a run records the contract's name and `version`. `stillpoint check <modules...>` holds
   each version to a fingerprint in `stillpoint.lock.json`, and fails when the code changed but
   `version` didn't. An earlier version may stay exported beside the latest, frozen at the
-  fingerprint it was replaced with, so its runs can be judged again by the same code. The fingerprint covers the contract's module and every module it reaches by
-  relative import, as syntax trees, so formatting and comments don't move it. An import of a
-  package, a workspace package or a Node builtin stops at the name: only the specifier is
-  hashed, never the package's code or version, which your package lockfile pins. Data read at
-  run time, such as a JSON file loaded with `fs`, is outside the fingerprint. An import the
-  check can't follow, such as a path alias or a computed `import()`, fails it. A fulfiller's
-  fingerprint is taken the same way, but stops at any module that defines a contract, since that
-  contract carries its own version, and skips type-only imports, which load nothing at run time.
+  fingerprint it was replaced with, so its runs can be judged again by the same code. The
+  fingerprint covers the contract's module and every module it reaches by relative import, as syntax
+  trees, so formatting and comments don't move it. An import of a package, a workspace package or a
+  Node builtin stops at the name: only the specifier is hashed, never the package's code or version,
+  which your package lockfile pins. Data read at run time, such as a JSON file loaded with `fs`, is
+  outside the fingerprint. An import the check can't follow, such as a path alias or a computed
+  `import()`, fails it. A fulfiller's fingerprint is taken the same way, but stops at any module
+  that defines a contract, since that contract carries its own version, and skips type-only imports,
+  which load nothing at run time.
 
 Validation runs in fixed stages:
 
@@ -565,10 +566,9 @@ if (import.meta.main) {
 
 ### Replaying a new version
 
-A new version doesn't wait for fresh live runs to say anything. Every review keeps the run's
-input and what each lookup returned, so `stillpoint replay` fills the captured cases again
-through a population's fulfiller, offline, each lookup serving the result the case recorded for
-the same arguments:
+A new version can be judged before it has any live runs. Every review keeps the run's input and what
+each lookup returned, so `stillpoint replay` fills the captured cases again through a population's
+fulfiller, offline, each lookup serving the result the case recorded for the same arguments:
 
 ```sh
 npx stillpoint replay --contracts contract.ts --fulfiller fulfiller.ts --dry-run   # what a pass would record
@@ -603,14 +603,15 @@ npx stillpoint replay judge <run> --by reviewer-one --right newField
 
 ### Taking over from the agent
 
-Every review keeps what each lookup returned, so a labeled case can be replayed offline through
-any fulfiller. `qualify(contract, cases, fulfiller, { ledger, at, by })` replays the settled cases
-of a contract version and its earlier versions, and records whether the fulfiller reproduced the
-accepted values of every one. Fields the contract declares `free`, because the input doesn't
-determine them, count when they're given and no check raises anything at them. A fulfiller started as a swap, `run(contract, input, fulfiller, { api, swap:
-true })`, is refused until its latest qualification reproduced every case, then starts at
-assist, with the qualification in its promotion case. The plain splitter above qualifies on
-every generated eval of the expense split ([outcomes](outcomes.md#plain-code-in-place-of-the-agent)).
+Every review keeps what each lookup returned, so a labeled case can be replayed offline through any
+fulfiller. `qualify(contract, cases, fulfiller, { ledger, at, by })` replays the settled cases of a
+contract version and its earlier versions, and records whether the fulfiller reproduced the accepted
+values of every one. Fields the contract declares `free`, because the input doesn't determine them,
+count when they're given and no check raises anything at them. A fulfiller started as a swap,
+`run(contract, input, fulfiller, { api, swap: true })`, is refused until its latest qualification
+reproduced every case, then starts at assist, with the qualification in its promotion case. The
+plain splitter above qualifies on every agent-eval case of the expense split
+([outcomes](outcomes.md#plain-code-in-place-of-the-agent)).
 
 ## Chains
 
@@ -647,32 +648,31 @@ npx stillpoint reject <run> --reason "<why>" --by <name>
 npx stillpoint approve-rest <run> --by <name>  # every clean, undecided run in its chain
 ```
 
-Each reads and writes `./stillpoint.db`; `--db <path>` names another ledger. An approval names
-the offer the person saw, numbered within the run as `review show` prints it, so a newer offer needs a new review, and it records a
-verdict, right or wrong, on each flag it clears (`--verdict check=right`). A correction is stored
-as the person's own offer and validated like the agent's: an extracted value needs a citation
-(`--cite donorName=find_gift-1@donorName`), and each change can carry a note. A correction settles the
-run when nothing blocks it, or with `--override <reason>` despite a blocker, and the override is
-recorded. A reject closes the run unsettled. In a chain, `review show` lists the chain and what
-it waits on, and says when a run is back with its agent; a correction there needs every
-contract of the chain in `--contracts`, and rejecting a run rejects the runs downstream of it.
-`approve-rest` approves every clean, undecided run in the chain, each on its own run, and lists
-the runs it left, saying what each needs: it never approves a run with a flag, a blocker or a
-gap, nor one waiting for its agent. The CLI is a
-thin layer over the same review API in the library (`waiting`, `show`, `approve`, `correct`,
-`reject`, `approveRest`), so an app can show its own queue.
+Each reads and writes `./stillpoint.db`; `--db <path>` names another ledger. An approval names the
+offer the person saw, numbered within the run as `review show` prints it, so a newer offer needs a
+new review, and it records a verdict, right or wrong, on each flag it clears (`--verdict
+check=right`). A correction is stored as the person's own offer and validated like the agent's: an
+extracted value needs a citation (`--cite donorName=find_gift-1@donorName`), and each change can
+carry a note. A correction settles the run when nothing blocks it, or with `--override <reason>`
+despite a blocker, and the override is recorded. A reject closes the run unsettled. In a chain,
+`review show` lists the chain and what it waits on, and says when a run is back with its agent; a
+correction there needs every contract of the chain in `--contracts`, and rejecting a run rejects the
+runs downstream of it. `approve-rest` approves every clean, undecided run in the chain, each on its
+own run, and lists the runs it left, saying what each needs: it never approves a run with a flag, a
+blocker or a gap, nor one waiting for its agent. The CLI is a thin layer over the same review API in
+the library (`waiting`, `show`, `approve`, `correct`, `reject`, `approveRest`), so an app can show
+its own queue.
 
-On a judged run, a person can give their own answers to the judgment's questions
-(`--answer warmth=4`, with `--contracts` naming the contract's module), and
-a verdict on a judgment finding can name the questions it rests on
-(`--verdict judgment:warmth@letter=wrong`). Those answers are how agreement with the model is
-measured: `stats` and the promotion case show, per question, how often a person's answer matched
-the model's (for a scale, both exactly and within its tolerance), and flag a question people often overrule for rewording or dropping. Until someone
-answers, the agreement is reported as unmeasured. A person can also answer a sample blind, in a
-label file (`--labels`), shown as its own row and never pooled with reviews.
-`review show <run> --contracts <module>` lists each question of the run's own version with its
-criteria and what each answer means, a scale's levels or a choice's definitions, and never the
-model's answers, so the person's stay their own.
+On a judged run, a person can give their own answers to the judgment's questions (`--answer
+warmth=4`, with `--contracts` naming the contract's module), and a verdict on a judgment finding can
+name the questions it rests on (`--verdict judgment:warmth@letter=wrong`). Those answers are how
+agreement with the model is measured: `stats` and the promotion case show, per question, how often a
+person's answer matched the model's (for a scale, both exactly and within its tolerance), and flag a
+question people often overrule for rewording or dropping. Until someone answers, the agreement is
+reported as unmeasured. A person can also answer a sample blind, in a label file (`--labels`), shown
+as its own row and never pooled with reviews. `review show <run> --contracts <module>` lists each
+question of the run's own version with its criteria and what each answer means, a scale's levels or
+a choice's definitions, and never the model's answers, so the person's stay their own.
 
 > [!WARNING]
 > **An agent with a shell can review its own work.** A decision's `--by` is the name the person
@@ -725,10 +725,10 @@ npx stillpoint act show <run>
 ```
 
 A person approves the act on a run once it and every run the payload draws on (`--input`) have
-settled, bound to a hash of the exact payload. `createActRunner({ ledger, now }).perform(act, { runId, approvalSeq, payload })` then
-runs it once: a payload that differs in any way, an unsettled input or a used approval is
-refused, and nothing is called. Every attempt is recorded with its receipt or error, and a
-failed one needs a new approval.
+settled, bound to a hash of the exact payload. `createActRunner({ ledger, now }).perform(act, {
+runId, approvalSeq, payload })` then runs it once: a payload that differs in any way, an unsettled
+input or a used approval is refused, and nothing is called. Every attempt is recorded with its
+receipt or error, and a failed one needs a new approval.
 
 ## Examples
 
@@ -758,6 +758,6 @@ examples illustrate the library and don't cover their domains.
 - **Coverage reports.** [`evals/coverage/`](../evals/coverage/) holds each contract's fields by
   checks as proven, and its unchecked fields. The offer tool's JSON Schema for each example is in
   [`evals/schemas/`](../evals/schemas/). CI fails if either drifts from its committed copy.
-- **Qualification.** The expense split's generated evals are replayed offline through the plain
+- **Qualification.** The expense split's agent-eval cases are replayed offline through the plain
   splitter, and the result is committed in [`evals/qualify/report.md`](../evals/qualify/report.md),
   which CI rebuilds.
