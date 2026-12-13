@@ -553,7 +553,10 @@ if (import.meta.main) {
   ```
 
   Each extracted value cites the place it was copied from with `at`, a path inside the result.
-  `service` is derived, so it cites the whole source.
+  `service` is derived, so it cites the whole source. It's typed before it goes into `values`:
+  a string literal there widens to `string`, even written inline, and an enum field then fails
+  to compile. Give such a value its type first, with a typed constant as here or with
+  `as const`.
 - **Keep the contract and the fulfiller in separate files.** A fingerprint covers a whole module,
   so in one file a change to either would raise both versions; `stillpoint check` refuses a file
   that defines both. A fulfiller of a few lines still gets a file of its own, beside the contract
