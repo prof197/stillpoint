@@ -51,7 +51,7 @@ The image trims each definition to what changes; [the full example](examples/qui
   <img src="docs/assets/outcome-light.svg" alt="Illustrative comparison of 150 invoice runs. Today: one check, then two; flags missed are unknown, so a person reviews all 150. With stillpoint: 2 flags missed in the first 50 runs became a second check, then none; after promotion to auto for runs 101 to 150, a person reviews only the 9 flagged runs and 2 spot checks, 111 in all.">
 </picture>
 
-A new step starts at assist, so a person approves each run until they promote it. To have an agent fill the same step over MCP, serve it with `npx stillpoint serve examples/quickstart/contract.ts`. [Using stillpoint](docs/usage.md) covers the rest.
+A new step starts at assist, so a person approves each run until they promote it. To have an agent fill the same step over MCP, serve its contract from your project's folder with `npx stillpoint serve contract.ts`. [Using stillpoint](docs/usage.md#over-mcp) gives the MCP client's configuration and covers the rest.
 
 ## Where it fits
 
