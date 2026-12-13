@@ -69,7 +69,7 @@ Version 0.7.0, a reference implementation: tested, with no promise of support, a
 - A reviewer's name is taken on trust, so an agent with a shell and the ledger could approve its own work. Keep that boundary outside stillpoint.
 - Claude Code and Gemini CLI have each filled the expense split end to end over MCP; other clients haven't been tried.
 
-CI runs the check evals on every push and scores the committed agent-eval runs again, with no model. The example contracts use synthetic inputs, and none has enough runs to be promoted yet; [outcomes](docs/outcomes.md) has the measured results.
+CI runs the check evals on every push and scores the committed agent-eval runs again, with no model. The example contracts use synthetic inputs, and none has been promoted yet; [outcomes](docs/outcomes.md) has the measured results.
 
 ## Docs
 
