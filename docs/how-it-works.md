@@ -197,8 +197,9 @@ judge fits:
 - gated actions, such as payments and customer emails;
 - a cheaper model or plain code taking over once it reproduces accepted work.
 
-Open-ended work fits when it ends in a deliverable. A pull request has its tests and lint as
-checks and a rubric as its judgment; browsing fits when it ends in a cited answer.
+Open-ended work fits when it ends in a deliverable. A pull request could be one: lookups would
+record its test and lint results for checks to read, and a rubric would be its judgment. Browsing
+fits when it ends in a cited answer.
 
 It fits poorly:
 
