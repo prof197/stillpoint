@@ -51,8 +51,8 @@ A check's severity decides where the run goes:
 
 A run with nothing standing settles on its own, but only once its population has been promoted;
 until then every run waits for a person. Here a blocker sends work back and the agent fixes it
-before anyone looks. Its first offer is a **schema miss**: its values had the right shape, so
-structured output alone would have accepted it, and they were wrong.
+before anyone looks. Its first offer is a [schema miss](#the-two-numbers): its values had the
+right shape, so structured output alone would have accepted it, and they were wrong.
 
 <!-- exhibit:attendee:start -->
 An agent pulls action items from a meeting. One line of the transcript reads “Foxtrot couldn't make it, but Foxtrot has agreed to draft the survey questions.” The attendees were Alpha, Delta and Echo.
@@ -108,12 +108,15 @@ configuration, such as a model and its prompt, or one MCP client's major version
   they wait for a person even at auto. This is the number that comes down as a step's first
   offers get cleaner.
 
-The second is never lowered by letting the first rise. A validation change, a new check or judgment
-question, can only send more runs to a person or back to the agent, and replay judges every recorded
-run again under a new version, so a change that would have passed something people had corrected
-shows up as a moved run in the case. The donor letter shows the trade: its output flagged for review
-rose when version 2 added judgment, which flags letters the code checks pass. That's the library
-working as intended: a new check costs review time first and earns it back as first offers improve.
+What the checks are for is the **schema miss**: an offer whose values had the right shape and were
+wrong, so schema validation alone would have accepted it.
+
+A version can lower one number by raising the other: a check loosened to flag less lets through
+what it used to catch. Replay shows it when a version does: it judges every recorded run again
+under the new version, so a change that would have passed something people had corrected shows
+up as a moved run in the case. The donor letter shows the trade made the intended way: its output
+flagged for review rose when version 2 added judgment, which flags letters the code checks pass. A
+new check costs review time first and earns it back as first offers improve.
 
 **Promotion.** A population starts at assist, where every run waits for a person. A named
 person moves it to auto, where clean runs settle unread, on a promotion case built from the

@@ -17,15 +17,11 @@ acceptance boxes.
 ## The goal
 
 The aim is earned automation: a step stops being reviewed only once the evidence says people have
-stopped changing its output, and the evidence keeps coming after. Two numbers measure it, using the
-names in the README's chart. **Unflagged output requiring correction** is the share of clean runs
-that every check stillpoint ran, code and judgment alike, passed and a person still changed; each
-such run is a **check miss**. That rate is what a promotion rests on, since auto would let every
-such run through. **Output flagged for review** is the share of runs whose final offer carries a
-flag or a judgment finding, so a person sees them even at auto; it is the cost the checks put on
-review. A third term names what the checks are for: a **schema miss** is an offer whose values had
-the right shape and were wrong, which is all structured output alone can catch. Earlier documents
-and code identifiers call a check miss "wrong but valid".
+stopped changing its output, and the evidence keeps coming after. Two numbers measure it,
+[defined in How it works](docs/how-it-works.md#the-two-numbers). Unflagged output requiring
+correction, whose runs are check misses, is what a promotion rests on, since auto would let every
+such run through. Output flagged for review is the cost the checks put on review. Schema misses,
+wrong values of the right shape, are what the checks beyond structured output are for.
 
 Everything below follows from treating the person's review as the scarce resource. Checks catch
 what code can catch before a person looks; the review queue says why each run is waiting; and

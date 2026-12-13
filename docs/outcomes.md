@@ -5,12 +5,8 @@ committed eval output, with the command that reproduces it, and is the record of
 names: the eval inputs are synthetic, written for the examples, and the agents ran on them
 under a spend cap. The [evidence page](evidence/index.html) shows every run behind the numbers.
 
-Two short terms recur, beside the two numbers the README's chart names. A **check miss** is
-unflagged output requiring correction: a clean run that every check stillpoint ran, code and
-judgment alike, passed and a reviewer still changed, so only a person caught it. A **schema
-miss** is an offer whose values had the right shape and were wrong: schema validation alone
-would have accepted it. **Output flagged for review** counts the runs whose final offer carries
-a flag or a judgment finding, so a person sees them even at auto.
+The two numbers the README's chart names, and the two short terms beside them, check miss and
+schema miss, are defined in [How it works](how-it-works.md#the-two-numbers).
 
 Read from the committed eval ledgers by `npm run evidence`:
 
