@@ -1,5 +1,5 @@
 import { formatCase } from "stillpoint";
-import type { RunResult } from "../agent/results.ts";
+import { type RunResult, reportedReason } from "../agent/results.ts";
 import type { PromotionCases } from "../promotion/cases.ts";
 import { type MeasuredRow, measuredChart, percent } from "./measured.ts";
 
@@ -42,7 +42,7 @@ export function evidencePage({ built, rows, results, ledgersHref }: PageInput): 
                   ? Object.keys(result.right).length === 0
                     ? "nothing scored"
                     : (CELL_LABELS[result.outcome.cell] ?? result.outcome.cell)
-                  : `unfinished: ${result.outcome.reason}`;
+                  : `unfinished: ${reportedReason(result.outcome.reason)}`;
               const objections =
                 result.outcome.kind === "scored"
                   ? result.outcome.objections

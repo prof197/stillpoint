@@ -1,5 +1,5 @@
 import { SPEND_CAP_USD } from "../agent/budget.ts";
-import type { RunResult } from "../agent/results.ts";
+import { type RunResult, reportedReason } from "../agent/results.ts";
 import { byCodePoint } from "../load.ts";
 
 export const TABLE_START = "<!-- agent-evals:start -->";
@@ -146,9 +146,10 @@ export function renderTable(results: readonly RunResult[]): string {
       retried: new Map(),
     };
     unfinished.set(result.provider, byProvider);
-    if (finished.has(input)) bump(byProvider.retried, outcome.reason);
+    const reason = reportedReason(outcome.reason);
+    if (finished.has(input)) bump(byProvider.retried, reason);
     else {
-      bump(byProvider.still, outcome.reason);
+      bump(byProvider.still, reason);
       if (!stillUnfinished.has(input)) byProvider.inputs += 1;
       stillUnfinished.add(input);
     }

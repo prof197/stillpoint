@@ -85,3 +85,17 @@ export const resultsSchema = z.strictObject({
   runs: z.array(runResultSchema),
 });
 export type Results = z.output<typeof resultsSchema>;
+
+const PROVIDER_ERROR = /^(provider error: [^:;]+: HTTP (\d{3})(?:: [A-Z_]+)?)(?:: [^;]*)?/;
+
+/**
+ * An unfinished run's reason as the reports print it. A provider error keeps the provider, the
+ * HTTP status and its code, and drops the provider's own message, which can run to a paragraph of
+ * account and billing advice; a refused payment is named as such. `results.json` keeps the reason
+ * as it was recorded.
+ */
+export function reportedReason(reason: string): string {
+  return reason.replace(PROVIDER_ERROR, (_match, head: string, status: string) =>
+    status === "402" ? `${head}, a billing refusal: the account's credit had run out` : head,
+  );
+}

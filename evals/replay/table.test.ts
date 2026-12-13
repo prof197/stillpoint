@@ -262,6 +262,30 @@ describe("renderTable", () => {
     expect(table).toContain("- google: 1 unfinished (provider error: credit ran out. ×1)");
   });
 
+  it("names a provider's status, not its message, and a refused payment as a billing refusal", () => {
+    const table = renderTable([
+      result("expense_split", "google", "model-c", 0, {
+        reason:
+          "provider error: google: HTTP 402: RESOURCE_EXHAUSTED: Your prepayment credits are depleted. Learn more at https://example.invalid/billing.",
+      }),
+      result(
+        "expense_split",
+        "google",
+        "model-c",
+        0,
+        {
+          reason:
+            "provider error: google: HTTP 503: UNAVAILABLE: Try again later.; retried as run-002",
+        },
+        { inputId: "input-002" },
+      ),
+    ]);
+    expect(table).toContain(
+      "- google: 2 unfinished (provider error: google: HTTP 402: RESOURCE_EXHAUSTED, a billing refusal: the account's credit had run out ×1; provider error: google: HTTP 503: UNAVAILABLE; retried as run-002 ×1)",
+    );
+    expect(table).not.toContain("prepayment");
+  });
+
   it("says when no run was left unfinished", () => {
     expect(renderTable([result("expense_split", "openai", "model-b", 0.1, "good")])).toContain(
       "\n\nNo run was left unfinished.\n\n",
