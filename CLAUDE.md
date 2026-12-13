@@ -36,7 +36,10 @@ git config textguard.termsFile <path>        # the guard's local terms file, rel
 ```
 
 The guard reads its terms from `TEXT_GUARD_TERMS` in CI. Locally it reads the file that
-`textguard.termsFile` names; git config is shared by every worktree of a clone.
+`textguard.termsFile` names; git config is shared by every worktree of a clone. CI runs the
+guard on every push and on pull requests from this repository. A pull request from a fork gets
+no secrets, so the guard would have no terms: its job is skipped there, and the push to main
+after a merge runs it on the merged commit.
 
 ## Layout
 
