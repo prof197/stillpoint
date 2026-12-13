@@ -17,7 +17,7 @@ numbers for the report to read.
 ## The bar
 
 The population is every first offer that the schema-only gate accepts and whose scored values are
-wrong, across all providers and tiers.
+wrong, across all providers and tiers: the schema misses.
 
 1. **It applies only with at least 20 such offers.** With fewer, the result is "too few errors to
    judge; the inputs were too easy", and nothing more is claimed.
@@ -27,7 +27,7 @@ wrong, across all providers and tiers.
    schema accepts whose scored values are right, full stillpoint objects to at most one in ten.
 
 Clearing the bar supports one claim: on these contracts, the checks beyond structured output at
-least halve wrong-but-valid offers. A miss is reported as plainly, and the per-gate breakdown shows
+least halve schema misses. A miss is reported as plainly, and the per-gate breakdown shows
 where checking effort goes next: citations, contract rules or judgment.
 
 ## Caveats, stated either way
