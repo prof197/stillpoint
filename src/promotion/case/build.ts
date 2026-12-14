@@ -53,6 +53,7 @@ import type {
   Recency,
   Reject,
   RuleOfThreeRow,
+  Unread,
   UpstreamMiss,
   UpstreamOut,
 } from "./types.ts";
@@ -309,6 +310,11 @@ export const buildCase: BuildCase = async (ledger, population, options) => {
   const replay = await replayRow(ledger, population, atMs);
 
   const dependent = dependenciesOf(contract).length > 0;
+  const judgment = judging
+    ? caseJudgment(contract, evidence, answers, options.blindLabels ?? [])
+    : undefined;
+  const unmeasured =
+    judgment === undefined ? [] : unmeasuredFields(covered.judged, contract, judgment);
   return {
     population,
     contract: { name, version },
@@ -338,11 +344,10 @@ export const buildCase: BuildCase = async (ledger, population, options) => {
     unread: {
       unchecked: [...covered.unchecked],
       unjudged: agreement.map((row) => ({ reviewer: row.reviewer, fields: row.unjudged })),
+      ...(unmeasured.length === 0 ? {} : { unmeasured }),
     },
     coverage: caseCoverage(contract, covered),
-    ...(judging
-      ? { judgment: caseJudgment(contract, evidence, answers, options.blindLabels ?? []) }
-      : {}),
+    ...(judgment === undefined ? {} : { judgment }),
     ruleOfThree: LEVELS.map(
       (level): RuleOfThreeRow => ({ agreement: level, cleanRuns: cleanRunsFor(level) }),
     ),
@@ -787,6 +792,29 @@ function caseJudgment(
       DEFAULT_READING_THRESHOLDS.unvaryingQuestion.minRuns,
     ).map(({ question, answer, runIds }) => ({ question, answer, runs: runIds.length })),
   };
+}
+
+/**
+ * The judged fields whose questions no person has answered, each with those questions. An
+ * automated reviewer's answers don't count: the measure is agreement with people. A question
+ * any person's row has compared, in reviews or in blind labels, is measured.
+ */
+function unmeasuredFields(
+  judged: readonly string[],
+  contract: AnyContract,
+  judgment: CaseJudgment,
+): NonNullable<Unread["unmeasured"]> {
+  const measured = new Set(
+    judgment.agreement
+      .filter((row) => row.from !== "automated")
+      .flatMap((row) => row.questions.filter((q) => q.agreed.of > 0).map((q) => q.question)),
+  );
+  return judged.flatMap((field) => {
+    const questions = Object.entries(contract.judgment?.questions ?? {})
+      .filter(([id, question]) => question.covers.includes(field) && !measured.has(id))
+      .map(([id]) => id);
+    return questions.length === 0 ? [] : [{ field, questions }];
+  });
 }
 
 /**

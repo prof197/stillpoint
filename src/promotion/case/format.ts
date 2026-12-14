@@ -57,7 +57,8 @@ export function formatCase(shown: PromotionCase): string[] {
   }
 
   const unjudged = shown.unread.unjudged.filter((entry) => entry.fields.length > 0);
-  if (shown.unread.unchecked.length === 0 && unjudged.length === 0) {
+  const unmeasured = shown.unread.unmeasured ?? [];
+  if (shown.unread.unchecked.length === 0 && unjudged.length === 0 && unmeasured.length === 0) {
     lines.push("Settled unread at auto: nothing; every field is checked and judged");
   } else {
     lines.push("Settled unread at auto:");
@@ -66,6 +67,10 @@ export function formatCase(shown: PromotionCase): string[] {
     }
     for (const entry of unjudged) {
       lines.push(`  not judged by ${KIND[entry.reviewer]} reviews: ${entry.fields.join(", ")}`);
+    }
+    if (unmeasured.length > 0) {
+      const fields = unmeasured.map(({ field, questions }) => `${field} (${questions.join(", ")})`);
+      lines.push(`  judged, agreement unmeasured: ${fields.join(", ")}`);
     }
   }
 

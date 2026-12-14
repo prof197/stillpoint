@@ -1383,6 +1383,7 @@ Moved by replay: none
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (thanksThisGift, readsWarm, register)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -1433,7 +1434,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 06ecc4e6b5656e564f902aeca1e4d220be1405d59d36d8d441ae0568fd884149
+Case a43fdae0c0a003c34a7809ed23bdce0ddf52f89f3f75bf246a8083ac32fc9556
 ```
 
 ### donor_thank_you@2 anthropic claude-sonnet-5-5
@@ -1450,6 +1451,7 @@ Moved by replay: none
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (thanksThisGift, readsWarm, register)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -1500,7 +1502,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 67d8d17fb0f5cf2bb40efd086246fd08f27fb2d310f3f85e71a0710719f4e1d5
+Case 069c611cd4d0798c81b60baa020eddb08a5aa0957f4d754f55ddf5c462e53378
 ```
 
 ### donor_thank_you@2 google gemini-4-hydrogen
@@ -1517,6 +1519,7 @@ Moved by replay: none
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (thanksThisGift, readsWarm, register)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -1567,7 +1570,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 55088b4a0b1375488b5ea190dd5c12e607770f56ccea605e2a7203801326f4d5
+Case 76a67acfee02c3ee55ab2895048d3fbad53d8fc6984f2a34d03fd43eef93aba0
 ```
 
 ### donor_thank_you@2 google gemini-4-neon
@@ -1584,6 +1587,7 @@ Moved by replay: none
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (thanksThisGift, readsWarm, register)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -1634,7 +1638,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 813dd8057d87b6c44c3b93baa59a5d933e886347eaefaf7887e3c0cdccb9e2a4
+Case 414e1012d25a44b30428ec9994158f79f7639ae00598858b0e1984e6f3ac8857
 ```
 
 ### donor_thank_you@2 openai gpt-6-luna
@@ -1651,6 +1655,7 @@ Moved by replay: none
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (thanksThisGift, readsWarm, register)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -1703,7 +1708,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case a94671b6c169a94ff67f052242cc1ff732b7351c2b06e6c632949471ebbe1786
+Case 481fce62823fc7fa592fbe9e0e9cffebc9621c9028edc42b41efd055df7c4164
 ```
 
 ### donor_thank_you@2 openai gpt-6.2-sol
@@ -1720,6 +1725,7 @@ Moved by replay: none
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (thanksThisGift, readsWarm, register)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -1772,7 +1778,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 9c89e60fa5db4324c04862bcdbfc4a0601461b036a31dd38ddc18176a6363313
+Case 8700e01e3da2aef11e9bd084ed8b8c1f976a58769ed50f5986ac5f82aef5f5ab
 ```
 
 ### donor_thank_you@5 anthropic claude-haiku-5-5
@@ -1793,6 +1799,7 @@ Moved by replay:
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (warmth)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -1841,7 +1848,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 43d35e05a0002acd3a609fefb5bd921b01df1f36fc52589aaf0c276a8fb1f3bd
+Case f5974dadb54a2caae59c37c7dabde4c8017df04a57f1fa69623e9e7f47121957
 ```
 
 ### donor_thank_you@5 anthropic claude-haiku-5-5
@@ -1862,6 +1869,7 @@ Moved by replay:
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (warmth)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -1910,7 +1918,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case f3ce3519f4c53cb10321f4768b7492c29025e07b792dc78b5794a8178dbb4b9f
+Case 5d9643e70fd39da14f6acf7a1fb4315653ca28d98a10b20fe1fef25a7fcfcb74
 ```
 
 ### donor_thank_you@5 anthropic claude-sonnet-5-5
@@ -1935,7 +1943,8 @@ Moved by replay:
   run-20261206T190816228Z-009-anthropic-gift-009 (version 1): was clean, now findings: flag judgment at letter
   run-20261206T190816228Z-010-anthropic-gift-010 (version 1): was clean, now findings: flag judgment at letter
 
-Settled unread at auto: nothing; every field is checked and judged
+Settled unread at auto:
+  judged, agreement unmeasured: letter (warmth)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -1984,7 +1993,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 51bc14265abb08ab17e6009ed200987ca3dd9c3a0bfd25600dc536c218d2027d
+Case 97c3cc761fa3fbb1a80f4a685140d74264efac54b11fc5865b770fb70406d0a4
 ```
 
 ### donor_thank_you@5 anthropic claude-sonnet-5-5
@@ -2007,7 +2016,8 @@ Moved by replay:
   run-20261207T132319501Z-009-anthropic-gift-009 (version 2): was clean, now findings: flag judgment at letter
   run-20261207T132319501Z-010-anthropic-gift-010 (version 2): was clean, now findings: flag judgment at letter
 
-Settled unread at auto: nothing; every field is checked and judged
+Settled unread at auto:
+  judged, agreement unmeasured: letter (warmth)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -2056,7 +2066,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 00871c387cdfc618b9cbff896bcd910b435558ec4102793b3a190aed30914ec9
+Case 4b1bb19ae59c7e3f57e0339caee28936d0e0e81a1cba6f803cd0858dbbe60381
 ```
 
 ### donor_thank_you@5 google gemini-4-hydrogen
@@ -2078,6 +2088,7 @@ Moved by replay:
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (warmth)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -2126,7 +2137,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case e29258b7e7aafdfedce58e1a9e4a53074337ea290f9e98724f223a3e273344de
+Case 40ddcf6d63a7b14c4a0860383b5080c8b40d09ee4143f16693c58cd51a44d477
 ```
 
 ### donor_thank_you@5 google gemini-4-hydrogen
@@ -2145,6 +2156,7 @@ Moved by replay:
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (warmth)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -2193,7 +2205,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 273d6a7b51ed4b777bc60c6380273a926aeff511449bbb209648863ea3f2baef
+Case 158c9364a36b2c83754630d64a4c380df9ea01dc16b0b970982a4d09d2e80e63
 ```
 
 ### donor_thank_you@5 google gemini-4-neon
@@ -2212,6 +2224,7 @@ Moved by replay:
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (warmth)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -2260,7 +2273,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 8ccc7517c1f0df542750936d18ea2428a592a29ca063a4b5f2bf16ae98cafeac
+Case 56896b1a35f0ecba3b91ee84ccc761db0cc7b901d1580c38f0b6b5e3e1debae6
 ```
 
 ### donor_thank_you@5 google gemini-4-neon
@@ -2277,6 +2290,7 @@ Moved by replay: none
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (warmth)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -2325,7 +2339,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case b6c23d16f35f757b9893e89c73bd2d9ebd7e2d0f173df8ae01b16dc4e2e24841
+Case 1b4b7964cd9d62f46183597b7143246af4fe2710bf6351202886bf76926126eb
 ```
 
 ### donor_thank_you@5 openai gpt-6-luna
@@ -2352,6 +2366,7 @@ Moved by replay:
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (warmth)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -2400,7 +2415,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 9e80dc48fad3c4c330ba9b25f1cb75ac80de1743ed01413221afe20abc5dfc2c
+Case 1fe24eec5bbeccfc951946b98bf913fcdefa330569c573c0f46e45dc57dabe44
 ```
 
 ### donor_thank_you@5 openai gpt-6-luna
@@ -2426,6 +2441,7 @@ Moved by replay:
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (warmth)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -2474,7 +2490,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case e563756d0b4f695c99012cd0f4b129046d39eb6a1c494acd4ca315e0066bf6bd
+Case 2552b47319b9001f501255d43b34553fadf2d0ff80addb0cd97ac82a35970fa3
 ```
 
 ### donor_thank_you@5 openai gpt-6.2-sol
@@ -2496,6 +2512,7 @@ Moved by replay:
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (warmth)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -2544,7 +2561,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 27d403e0c1979f13d7b404c78155cfa398cefc79d01e8fafc8f2e2069f219d5b
+Case cbb00fccf1704034cac712e7994a043d93b94a636db8d2ec75905ecc502617c9
 ```
 
 ### donor_thank_you@5 openai gpt-6.2-sol
@@ -2566,6 +2583,7 @@ Moved by replay:
 
 Settled unread at auto:
   not judged by automated reviews: letter
+  judged, agreement unmeasured: letter (warmth)
 
 Agreement in detail
   people: 0 clean (0 live, 0 replayed), 0 approved unchanged
@@ -2614,7 +2632,7 @@ Correction rate by field, in windows of reviews in run order
 Decisions
   none
 
-Case 92ed9a0f852211a8c3d288d6f08f390b63a4154b991132ec57d1d4979ff329d6
+Case f287ed858bf536409008ef1b13597bf3dfeae9abb08594188dbd7b946ffccb0c
 ```
 
 ### expense_split@1 anthropic claude-haiku-5-5

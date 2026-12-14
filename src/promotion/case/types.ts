@@ -258,6 +258,17 @@ export interface Unread {
     readonly reviewer: Reviewer["kind"];
     readonly fields: readonly string[];
   }[];
+  /**
+   * Each field a judgment question reads, with those of its questions no person has answered
+   * yet, in a review or a blind label. Code checks on the field don't vouch for what the
+   * question decides, so at auto the model's answer to it would settle the field unread.
+   * Absent when every question has a person's answers, or for a contract without a judgment,
+   * so those cases hash as they did.
+   */
+  readonly unmeasured?: readonly {
+    readonly field: string;
+    readonly questions: readonly string[];
+  }[];
 }
 
 export interface CaseCoverage {

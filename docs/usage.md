@@ -759,8 +759,9 @@ npx stillpoint demote "<population>" --by <name> --reason "<why>" --case <hash> 
 The case leads with one number: of the clean runs, those auto would have settled, how many were
 approved unchanged, with a lower bound at 95% confidence. People's reviews and an automated
 reviewer's are separate rows, never pooled. Under it come how many runs are live and how many
-replayed from an earlier version, the runs replay moved, and the fields auto would settle unread,
-then the detail: coverage, the rule-of-three table, recency, corrections and rejects, rates and
+replayed from an earlier version, the runs replay moved, and the fields auto would settle unread
+(a judged field among them while no person has answered its questions, as `judged, agreement
+unmeasured`), then the detail: coverage, the rule-of-three table, recency, corrections and rejects, rates and
 past decisions. `--contracts` takes every kept version of a contract, so earlier versions' runs
 can be judged again.
 

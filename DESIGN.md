@@ -318,7 +318,9 @@ result, so two at once can't both claim or both skip the same spot check.
 4. **The fields auto would settle unread:** those no check covers, and those a counted review
    didn't judge, such as free text the automated reviewer had no right value for. Fields a
    judgment covers are listed as judged by the model, with each question's agreement with
-   people, or unmeasured.
+   people, or unmeasured. While no person has answered a question, its fields are also listed
+   here as judged, agreement unmeasured: code checks on a field don't vouch for what the
+   question decides, so at auto the model's answer would settle it unread.
 5. **The detail:** coverage, the rule-of-three table of clean runs needed per agreement level,
    recency, evidence shown beside, every correction, every reject, each field's correction rate
    over time, and past decisions.
@@ -581,7 +583,8 @@ makes on it. Everything else is left to what's built on top, through a seam the 
   ([how to keep it](docs/usage.md#reviewing)).
 - **Judgment's agreement with people is unmeasured on the eval data.** The measure is built and
   tested, but no person's review has answered the donor letter's questions yet, so its cases
-  report that agreement as unmeasured, and the promotion report counts it against promotion.
+  list the letter among the fields auto would settle unread, as judged with agreement
+  unmeasured, and the promotion report counts it against promotion.
 - **The evidence so far is synthetic.** The examples ran on inputs written for them, and no
   population has the clean runs a promotion needs ([outcomes](docs/outcomes.md)).
 - **One process per ledger.** Spot checks and acts take turns only within a process (above).

@@ -241,7 +241,12 @@ export function readCase(
     if (shown.unread.unchecked.length > 0) {
       cons.push(`Auto would settle fields no check covers: ${shown.unread.unchecked.join(", ")}.`);
     }
-  } else if (shown.unread.unchecked.length === 0 && unjudged.length === 0) {
+  } else if (
+    shown.unread.unchecked.length === 0 &&
+    unjudged.length === 0 &&
+    // An unmeasured judgment is read against promotion below, so it can't also read as judged.
+    (shown.unread.unmeasured ?? []).length === 0
+  ) {
     pros.push("Every field is checked by a check and judged by the reviews that count.");
   } else {
     const parts = [
@@ -253,7 +258,8 @@ export function readCase(
           `not judged by ${entry.reviewer === "person" ? "people" : "the automated reviewer"}: ${entry.fields.join(", ")}`,
       ),
     ];
-    cons.push(`Auto would settle fields unread (${parts.join("; ")}).`);
+    // Fields left only by an unmeasured judgment leave no part: its own line below says so.
+    if (parts.length > 0) cons.push(`Auto would settle fields unread (${parts.join("; ")}).`);
   }
   const replay = shown.replay;
   if (replay !== undefined) {

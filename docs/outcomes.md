@@ -325,8 +325,8 @@ shows why that isn't yet enough:
   letters the judge rated lowest ([above](#judgment-on-the-donor-letter)).
 - **The donor letter's judgment is unmeasured.** Its 18 judged cases, 6 for version 2 and 12
   for version 5, list the letter as judged by the model, apart from the code-checked fields, and
-  report its agreement as unmeasured, since no review has answered the judgment's questions yet;
-  the promotion report counts that against promotion.
+  among the fields auto would settle unread, as judged with agreement unmeasured, since no review
+  has answered the judgment's questions yet; the promotion report counts that against promotion.
 - **Fields auto would settle unread.** The automated reviewer didn't judge the donor letter's
   `letter`, the expense split's `transfers` or the meeting actions' `items.task` and
   `items.quote`, and on invoice version 1 the labels withdrawn after the run leave `lines`,
