@@ -11,7 +11,14 @@ import { loadContracts, loadContractVersions } from "./contracts.ts";
 import { evalsHandlers } from "./evals.ts";
 import { CommandFailure, type Handlers, type Output, UNBUILT } from "./handlers.ts";
 import { replayHandlers } from "./replay.ts";
-import { findingsOn, formatRun, formatWaiting, type OpenReview, offerSeqOf } from "./review.ts";
+import {
+  findingsOn,
+  formatRun,
+  formatWaiting,
+  type OpenReview,
+  offerSeqOf,
+  unansweredNote,
+} from "./review.ts";
 import type { ReadAtRevision } from "./revision.ts";
 import { rungHandlers } from "./rungs.ts";
 import { statsHandlers } from "./stats.ts";
@@ -82,9 +89,8 @@ export function createHandlers(options: HandlerOptions): Handlers {
       const review = await openReview(db, loaded);
       // People number offers within the run, as review show prints them; the ledger names an
       // offer by its event's seq.
-      const offers = (await review.show(runId)).history.filter(
-        (event) => event.type === "offer_made",
-      );
+      const waiting = await review.show(runId);
+      const offers = waiting.history.filter((event) => event.type === "offer_made");
       const offerSeq = offerSeqOf(offers, offer);
       if (offerSeq === undefined) {
         throw new CommandFailure([
@@ -101,6 +107,8 @@ export function createHandlers(options: HandlerOptions): Handlers {
         ...answersOf(answers),
       });
       print(reportReview(runId, by, result, "approve"));
+      if (Object.keys(answers ?? {}).length === 0)
+        print(unansweredNote(waiting, loaded, "approve"));
     },
 
     async correct({ db, contracts, runId, by, values, notes, cites, verdicts, override, answers }) {
@@ -111,7 +119,15 @@ export function createHandlers(options: HandlerOptions): Handlers {
         );
       }
       const citations = parseCites(cites);
-      const review = await openReview(db, await loadContracts(contracts, importModule));
+      const loaded = await loadContracts(contracts, importModule);
+      const review = await openReview(db, loaded);
+      // The run as it waited, for the note on a judged run at assist; read only when it could
+      // apply, since a run whose contract has no judgment needs no note.
+      const unanswered = Object.keys(answers ?? {}).length === 0;
+      const waiting =
+        unanswered && loaded.some((contract) => contract.judgment !== undefined)
+          ? await review.show(runId)
+          : undefined;
       const result = await review.correct(runId, {
         by,
         // The handler parses values as JSON or text, so each is JSON; the API parses them again.
@@ -124,6 +140,7 @@ export function createHandlers(options: HandlerOptions): Handlers {
         ...answersOf(answers),
       });
       print(reportReview(runId, by, result, "correct"));
+      if (waiting !== undefined) print(unansweredNote(waiting, loaded, "correct"));
     },
 
     async reject({ db, runId, by, reason }) {

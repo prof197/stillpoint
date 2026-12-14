@@ -21,6 +21,45 @@ export type OpenReview = (
   contracts: readonly AnyContract[],
 ) => ReviewApi | Promise<ReviewApi>;
 
+/**
+ * The note after an approval or correction that gave no answers on a judged run waiting at
+ * assist, read from the run as it waited. Every run at assist reaches a person anyway, so that
+ * review is when the judgment's agreement with people costs least to measure, and a review
+ * without answers measures none of it. A note, never a refusal: a reviewer who can't judge a
+ * question shouldn't be made to guess. The questions come from the run's own version when the
+ * contracts are given, and otherwise from the model's recorded answers, which name them.
+ */
+export function unansweredNote(
+  detail: RunDetail,
+  contracts: readonly AnyContract[],
+  action: "approve" | "correct",
+): string[] {
+  const { view, history } = detail;
+  if (!view.reasons.some((reason) => reason.kind === "assist")) return [];
+  const contract = contracts.find(
+    (each) => each.name === view.contract.name && each.version === view.contract.version,
+  );
+  const answered = history.findLast(
+    (event): event is StoredEventOf<"judged"> => event.type === "judged" && event.result.ok,
+  );
+  const judged = history.some((event) => event.type === "judged");
+  if (contract?.judgment === undefined && !judged) return [];
+  const questions =
+    contract?.judgment !== undefined
+      ? Object.keys(contract.judgment.questions)
+      : answered?.result.ok === true
+        ? Object.keys(answered.result.answers)
+        : [];
+  const flags = (questions.length > 0 ? questions : ["<question>"])
+    .map((question) => `--answer ${question}=<value>`)
+    .join(" ");
+  // approve reads answers only with the run's contract; correct already names it.
+  const contractsFlag = action === "approve" ? " --contracts <modules...>" : "";
+  return [
+    `Note: this review gave no answers, so it doesn't measure the judgment's agreement with people; at assist, add ${flags}${contractsFlag}.`,
+  ];
+}
+
 /** The queue, grouped by population in the order each first waits, oldest run first. */
 export function formatWaiting(runs: readonly RunView[]): string[] {
   if (runs.length === 0) return ["No runs are waiting for review."];

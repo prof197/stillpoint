@@ -727,7 +727,9 @@ the agent's offer the person saw, a correction's included, since that's the offe
 answered about. A question left out is left uncompared. An approval without answers measures
 nothing: the judgment's agreement stays unmeasured, and the promotion case says so to whoever
 decides. After promotion only flagged runs and spot checks reach a person, so assist is when this
-data is cheapest to collect.
+data is cheapest to collect. So an approval or correction of a judged run at assist that gives no
+answers ends with a one-line note naming the `--answer` flags to add; it's a reminder, never a
+refusal, since a reviewer who can't judge a question shouldn't have to guess.
 
 Answers given in review aren't blind: the person has seen the run's findings, and a judgment flag
 says the model's answer fell short of the bar. A blind label file (`--labels`) is the complement: a

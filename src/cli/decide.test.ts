@@ -132,6 +132,99 @@ describe("approve", () => {
   });
 });
 
+describe("the note on a judged run at assist reviewed without answers", () => {
+  // The fake's judged run: thank_you_note@1, waiting at assist with a flag on its letter.
+  const note = defineContract({
+    name: "thank_you_note",
+    version: 1,
+    source: import.meta.url,
+    description: "A toy thank-you note.",
+    input: z.object({}),
+    fields: { donorName: derived(z.string()), letter: derived(z.string()) },
+    checks: [],
+    judgment: {
+      model: { provider: "synthetic", id: "judge-1" },
+      questions: {
+        readsWarm: { ask: "Does it read warm?", covers: ["letter"], answer: z.boolean() },
+        namesDonor: { ask: "Does it name the donor?", covers: ["letter"], answer: z.boolean() },
+      },
+      judge: () => [],
+    },
+  });
+
+  function judgedSetup(run = sampleJudgedRun("run-002")) {
+    const review = new FakeReview();
+    review.details.set("run-002", run);
+    review.result = { status: "settled", values: {}, blockers: [], missing: [] };
+    const lines: string[] = [];
+    const handlers = createHandlers({
+      openReview: () => review,
+      importModule: async (path) => (path === "note.ts" ? { note } : {}),
+      output: { out: (line) => lines.push(line), err: (line) => lines.push(`ERR ${line}`) },
+    });
+    return { review, lines, handlers };
+  }
+  const approveArgs = { db: "x.db", runId: "run-002", by: "r", offer: 2, verdicts: [] };
+  const correctArgs = {
+    db: "x.db",
+    contracts: ["note.ts"],
+    runId: "run-002",
+    by: "r",
+    values: { letter: "Thank you, Donor 1." },
+    notes: {},
+    cites: [],
+    verdicts: [],
+  };
+
+  it("follows an approval with a note naming the --answer flags, its questions from the model's answers", async () => {
+    const { lines, handlers } = judgedSetup();
+    await handlers.approve(approveArgs);
+    expect(lines).toEqual([
+      "run-002 settled by r.",
+      "Note: this review gave no answers, so it doesn't measure the judgment's agreement with people; at assist, add --answer readsWarm=<value> --contracts <modules...>.",
+    ]);
+  });
+
+  it("names every question of the run's version when given its contract, and still settles", async () => {
+    const { review, lines, handlers } = judgedSetup();
+    await handlers.approve({ ...approveArgs, contracts: ["note.ts"] });
+    expect(review.calls.at(-1)?.[0]).toBe("approve");
+    expect(lines.at(-1)).toBe(
+      "Note: this review gave no answers, so it doesn't measure the judgment's agreement with people; at assist, add --answer readsWarm=<value> --answer namesDonor=<value> --contracts <modules...>.",
+    );
+  });
+
+  it("follows a correction with the note, without --contracts, which it already names", async () => {
+    const { lines, handlers } = judgedSetup();
+    await handlers.correct(correctArgs);
+    expect(lines).toEqual([
+      "run-002 settled by r.",
+      "Note: this review gave no answers, so it doesn't measure the judgment's agreement with people; at assist, add --answer readsWarm=<value> --answer namesDonor=<value>.",
+    ]);
+  });
+
+  it("gives no note when the review answers, or when the run doesn't wait at assist", async () => {
+    const answered = judgedSetup();
+    await answered.handlers.approve({
+      ...approveArgs,
+      answers: { readsWarm: true },
+      contracts: ["note.ts"],
+    });
+    await answered.handlers.correct({ ...correctArgs, answers: { readsWarm: true } });
+    expect(answered.lines).toEqual(["run-002 settled by r.", "run-002 settled by r."]);
+
+    const run = sampleJudgedRun("run-002");
+    const atAuto = {
+      ...run,
+      view: { ...run.view, reasons: run.view.reasons.filter((reason) => reason.kind !== "assist") },
+    };
+    const flagged = judgedSetup(atAuto);
+    await flagged.handlers.approve(approveArgs);
+    await flagged.handlers.correct(correctArgs);
+    expect(flagged.lines).toEqual(["run-002 settled by r.", "run-002 settled by r."]);
+  });
+});
+
 describe("correct", () => {
   it("sends the person's values, notes, verdicts on the latest offer, and an override", async () => {
     const { review, lines, handlers } = setup();
