@@ -760,6 +760,17 @@ README and release
       `package.json` and `STILLPOINT_VERSION` are 0.7.0, which `test/version.test.ts` holds
       equal; `npm run release -- 0.7.0 --push` tags this commit `v0.7.0` after the full check
       passes on it, and pushes main and the tag together
+## After 0.7.0
+
+- [x] A promotion case lists judged fields whose agreement with people is unmeasured among the
+      fields auto would settle unread, and a review at assist that gives no answers says so
+
+      Evidence: `npm test`: `test/e2e/unmeasured.test.ts` "lists the letter as judged, agreement
+      unmeasured, until a person answers warmth" passes on the donor letter at assist, before and
+      after a person's answers, and `src/cli/decide.test.ts`'s four tests under "the note on a
+      judged run at assist reviewed without answers" pass; `npm run promotion`: the committed
+      report lists `judged, agreement unmeasured: letter` with its questions in all 18
+      donor-letter cases.
 ## Before the public release
 
 - [ ] A harder set of eval inputs, so the gate comparison can reach its bar
