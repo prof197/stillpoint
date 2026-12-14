@@ -581,7 +581,7 @@ makes on it. Everything else is left to what's built on top, through a seam the 
   ([how to keep it](docs/usage.md#reviewing)).
 - **Judgment's agreement with people is unmeasured on the eval data.** The measure is built and
   tested, but no person's review has answered the donor letter's questions yet, so its cases
-  count that against promotion.
+  report that agreement as unmeasured, and the promotion report counts it against promotion.
 - **The evidence so far is synthetic.** The examples ran on inputs written for them, and no
   population has the clean runs a promotion needs ([outcomes](docs/outcomes.md)).
 - **One process per ledger.** Spot checks and acts take turns only within a process (above).

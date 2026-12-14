@@ -13,7 +13,7 @@ An AI step that drafts a record, a letter or an action usually starts with a per
 
 - **Output flagged for review** (blue): what a person has to look at. At auto, it's all a person sees, apart from spot checks.
 - **Unflagged output requiring correction** (orange): output that passed every check and still needed a fix. Each one is kept as a labeled case, ready to file as a test. A person promotes the step once this stays near zero.
-- **Validation changes** add a check or a judgment question, so what reviewers used to catch gets flagged first.
+- **Validation changes** add a check or a judgment question, so what reviewers used to catch gets flagged first. At assist, reviewers answer a judgment's questions too, which measures how often people agree with it.
 - **Execution changes** improve the step itself. Each new version starts back at assist, and a person promotes it again once its runs on the captured cases convince them.
 
 <picture>

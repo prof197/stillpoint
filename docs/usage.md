@@ -307,6 +307,9 @@ judgment: {
   a person, at any rung, and its review shows what fired and what changed.
 - **Info findings** are recorded and shown but never route a run, so a new judgment can run in
   shadow until its agreement with people is known.
+- **Agreement** comes from people answering the questions themselves. The cheapest time is while
+  the step is at assist, when every run waits for a person anyway: answer in the same review, with
+  `--answer` ([Reviewing](#reviewing)).
 
 Fields a question covers count as judged, apart from code-checked and unchecked ones, in the
 coverage report and the promotion case.
@@ -699,14 +702,37 @@ its own queue.
 
 On a judged run, a person can give their own answers to the judgment's questions (`--answer
 warmth=4`, with `--contracts` naming the contract's module), and a verdict on a judgment finding can
-name the questions it rests on (`--verdict judgment:warmth@letter=wrong`). Those answers are how
+name the questions it rests on (`--verdict judgment:warmth@letter=wrong`). The answers are how
 agreement with the model is measured: `stats` and the promotion case show, per question, how often a
 person's answer matched the model's (for a scale, both exactly and within its tolerance), and flag a
-question people often overrule for rewording or dropping. Until someone answers, the agreement is
-reported as unmeasured. A person can also answer a sample blind, in a label file (`--labels`), shown
-as its own row and never pooled with reviews. `review show <run> --contracts <module>` lists each
-question of the run's own version with its criteria and what each answer means, a scale's levels or
-a choice's definitions, and never the model's answers, so the person's stay their own.
+question people often overrule for rewording or dropping. A verdict says only whether the flag was
+right, and counts with the other flags' verdicts in `stats`. Until someone answers, the agreement is
+reported as unmeasured. `review show <run> --contracts <module>` lists each question of the run's
+own version with its criteria and what each answer means, a scale's levels or a choice's
+definitions, and never the model's answers, so the person's stay their own.
+
+While a step is at assist, answer the questions in every review of a judged run, clean runs
+included. Every run waits for a person at assist anyway, so answering costs the seconds it takes to
+read the levels, and it measures the judgment's agreement with people while the step builds its own
+evidence:
+
+```sh
+npx stillpoint review show <run> --contracts <module>   # the questions, their criteria and levels
+npx stillpoint approve <run> --offer <n> --by <name> --answer warmth=4 --contracts <module>
+npx stillpoint correct <run> letter="<text>" --by <name> --answer warmth=2 --contracts <module>
+```
+
+`review show` prints the approve line for a judged run, with each question named. The answers rate
+the agent's offer the person saw, a correction's included, since that's the offer the model
+answered about. A question left out is left uncompared. An approval without answers measures
+nothing: the judgment's agreement stays unmeasured, and the promotion case says so to whoever
+decides. After promotion only flagged runs and spot checks reach a person, so assist is when this
+data is cheapest to collect.
+
+Answers given in review aren't blind: the person has seen the run's findings, and a judgment flag
+says the model's answer fell short of the bar. A blind label file (`--labels`) is the complement: a
+person answers a sample of recorded work, by request key, without seeing findings or the model's
+answers, and the file is shown as its own row, never pooled with reviews.
 
 > [!WARNING]
 > **An agent with a shell can review its own work.** A decision's `--by` is the name the person

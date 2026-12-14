@@ -148,7 +148,10 @@ supports, letters that could have gone to any donor
 A model grading writing shows consistency, not correctness, until people agree with it. So
 agreement with people is measured per question, from the answers reviewers give and from blind
 label files, and reported as unmeasured until someone has answered. A new judgment can run as
-info alongside people until that agreement is known.
+info alongside people until that agreement is known. While the step is at assist, every run waits
+for a person anyway, so the reviewer can answer the questions in the same review, in seconds; an
+approval without answers leaves agreement unmeasured. After promotion only flagged runs and spot
+checks reach a person, so assist is when the answers are cheapest to collect.
 
 ## Chains and approved acts
 
